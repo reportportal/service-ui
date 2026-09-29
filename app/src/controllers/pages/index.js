@@ -41,6 +41,8 @@ export {
   activeProjectRoleSelector,
   userAssignedSelector,
   pageLevelSelector,
+  pipelineIdSelector,
+  iterationIdSelector,
 } from './selectors';
 export { userRolesSelector } from './userRolesSelector';
 export { updatePagePropertiesAction, clearPageStateAction } from './actionCreators';
@@ -109,6 +111,8 @@ export {
   TEST_CASE_LIBRARY_PAGE,
   PROJECT_MILESTONES_PAGE,
   PROJECT_TEST_PLAN_DETAILS_PAGE,
+  PROJECT_PIPELINES_PAGE,
+  PROJECT_PIPELINE_ITERATION_PAGE,
   APP_LEVEL,
 } from './constants';
 export { NOT_FOUND } from 'redux-first-router';
