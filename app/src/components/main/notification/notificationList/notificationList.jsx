@@ -399,6 +399,10 @@ export const notificationMessages = defineMessages({
     defaultMessage:
       'The Test Case was saved without these tags because they could not be created or found: {tags}',
   },
+  testCaseScenarioChangedToDraft: {
+    id: 'TestCaseLibraryPage.testCaseScenarioChangedToDraft',
+    defaultMessage: 'Scenario changed — status set to Draft',
+  },
   testCaseMovedSuccess: {
     id: 'TestCaseLibraryPage.testCaseMovedSuccess',
     defaultMessage: 'Test Case has been moved successfully.',

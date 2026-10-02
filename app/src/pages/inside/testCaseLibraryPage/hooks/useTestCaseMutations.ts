@@ -21,6 +21,7 @@ import { projectKeySelector } from 'controllers/project';
 import { FolderWithFullPath, GET_TEST_CASE_DETAILS } from 'controllers/testCase';
 import { hideModalAction } from 'controllers/modal';
 import { showWarningNotification } from 'controllers/notification';
+import { useAiFactoryEnabled } from 'controllers/aiFactory';
 import { fetch } from 'common/utils';
 import { useDebouncedSpinner, useNotification } from 'common/hooks';
 import { urlFolderIdSelector } from 'controllers/pages';
@@ -28,6 +29,7 @@ import { NotificationMessageKey } from 'common/hooks/useNotification';
 import { URLS } from 'common/urls';
 import { getApiErrorMessage } from 'common/utils/apiResponse';
 import { escapeHtml } from 'common/utils/escapeHtml';
+import { ScenarioUpdateRS } from 'types/aiFactory';
 import { Attribute } from 'types/testCase';
 
 import { CreateTestCaseFormData } from '../types';
@@ -45,7 +47,7 @@ import {
   saveTestCaseWithRequirementRetry,
 } from './testCaseSaveUtils';
 
-export interface TestCaseResponse {
+export interface TestCaseResponse extends Partial<ScenarioUpdateRS> {
   id?: number;
   testFolder?: {
     id: number;
@@ -70,6 +72,7 @@ export interface UpdateTestCasePayload {
 }
 
 export const useTestCaseMutations = (testCaseId?: number) => {
+  const isAiFactoryEnabled = useAiFactoryEnabled();
   const { isLoading, showSpinner, hideSpinner } = useDebouncedSpinner();
   const dispatch = useDispatch();
   const projectKey = useSelector(projectKeySelector);
@@ -174,8 +177,17 @@ export const useTestCaseMutations = (testCaseId?: number) => {
           }
         }
 
+        if (isAiFactoryEnabled && options.method === 'PUT' && !options.isDetailsPage) {
+          refetchCurrentTestCases();
+        }
+
         dispatch(hideModalAction());
-        showSuccessNotification({ messageId: options.successMessageId });
+        const successMessageId =
+          isAiFactoryEnabled && response?.lifecycleChanged === 'TO_DRAFT'
+            ? 'testCaseScenarioChangedToDraft'
+            : options.successMessageId;
+
+        showSuccessNotification({ messageId: successMessageId });
 
         // The save does not fail for a tag that could not be created or found, but the user must know.
         const skippedTagNames = getSkippedTagNames(payload.attributes, updatedAttributes);
@@ -219,6 +231,7 @@ export const useTestCaseMutations = (testCaseId?: number) => {
       testCaseId,
       refetchCurrentTestCases,
       currentUrlFolderId,
+      isAiFactoryEnabled,
     ],
   );
 

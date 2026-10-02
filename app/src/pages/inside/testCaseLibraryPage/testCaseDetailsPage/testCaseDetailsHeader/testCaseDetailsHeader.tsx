@@ -40,11 +40,13 @@ import { PopoverControl } from 'pages/common/popoverControl';
 import { PopoverItem } from 'pages/common/popoverControl/popoverControl';
 import { COMMON_LOCALE_KEYS } from 'common/constants/localization';
 import { REVERSED_DATE_FORMAT } from 'common/constants/timeDateFormat';
+import { useAiFactoryEnabled } from 'controllers/aiFactory';
 import { TEST_CASE_LIBRARY_PAGE, urlOrganizationAndProjectSelector } from 'controllers/pages';
 import { useUserPermissions } from 'hooks/useUserPermissions';
 import { useHasTestPlans } from 'hooks/useHasTestPlans';
 import { PriorityIcon } from 'pages/inside/common/priorityIcon';
 import { ExecutionEstimationTime } from 'pages/inside/common/executionEstimationTime';
+import { LifecycleBadge } from 'pages/inside/aiFactory/common';
 import type { ExtendedTestCase, TestCasePriority } from 'types/testCase';
 
 import { messages } from './messages';
@@ -88,11 +90,11 @@ export const TestCaseDetailsHeader = ({
   const { openModal: openEditScenarioModal } = useEditScenarioModal();
   const { openModal: openEditNameAndPriorityModal } = useEditNameAndPriorityModal();
   const { hasTestPlans } = useHasTestPlans();
+  const isAiFactoryEnabled = useAiFactoryEnabled();
 
   const testCaseBusinessId = testCase.displayId;
 
-  const testCasePriority = (testCase.priority?.toLowerCase() ??
-    'unspecified') as TestCasePriority;
+  const testCasePriority = (testCase.priority?.toLowerCase() ?? 'unspecified') as TestCasePriority;
 
   const handleHistoryOfActions = () => {
     trackEvent(
@@ -175,6 +177,9 @@ export const TestCaseDetailsHeader = ({
         <span className={cx('header__title-text')} title={testCase.name}>
           {testCase.name}
         </span>
+        {isAiFactoryEnabled && testCase.lifecycle && (
+          <LifecycleBadge lifecycle={testCase.lifecycle} />
+        )}
         {canManageTestCases && (
           <button
             type="button"
