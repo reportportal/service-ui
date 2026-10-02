@@ -169,7 +169,7 @@ export const ProjectSidebar = ({ onClickNavBtn }) => {
               },
               icon: PipelinesIcon,
               message: formatMessage(messages.pipelines),
-              menuOrder: (menuCounter += menuStep),
+              menuOrder: nextMenuOrder(),
             },
           ]
         : []),
