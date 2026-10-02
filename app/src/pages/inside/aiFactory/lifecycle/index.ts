@@ -16,3 +16,4 @@
 
 export { LifecycleHistory } from './lifecycleHistory';
 export { useTestCaseAi } from './useTestCaseAi';
+export type { TestCaseAiLoadState } from './useTestCaseAi';
