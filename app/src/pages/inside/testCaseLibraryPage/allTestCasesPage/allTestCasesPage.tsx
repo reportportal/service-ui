@@ -46,6 +46,14 @@ import { useUserPermissions } from 'hooks/useUserPermissions';
 import { useHasTestPlans } from 'hooks/useHasTestPlans';
 import { useURLBoundPagination } from 'pages/inside/common/testCaseList/useURLBoundPagination';
 import { useProjectDetails } from 'hooks/useTypedSelector';
+import { useAiFactoryEnabled } from 'controllers/aiFactory';
+import { updatePagePropertiesAction } from 'controllers/pages';
+import { getTestCaseAiQueryParams } from 'controllers/testCase/actionCreators';
+import {
+  QuickFilters,
+  useIterationNumber,
+  type QuickFiltersValue,
+} from 'pages/inside/aiFactory/library';
 
 import { CHANGE_PRIORITY_MODAL_KEY } from './changePriorityModal';
 import { messages } from './messages';
@@ -68,6 +76,7 @@ interface AllTestCasesPageProps {
   testCasesPageData: Page;
   isLoading: boolean;
   instanceKey: TMS_INSTANCE_KEY;
+  reviewQueueCount?: number;
 }
 
 export const AllTestCasesPage = ({
@@ -75,6 +84,7 @@ export const AllTestCasesPage = ({
   isLoading,
   instanceKey,
   testCasesPageData,
+  reviewQueueCount,
 }: AllTestCasesPageProps) => {
   const { formatMessage } = useIntl();
   const { trackEvent } = useTracking();
@@ -115,6 +125,14 @@ export const AllTestCasesPage = ({
   const { openModal: openBatchEditTagsModal } = useBatchEditTagsModal();
   const { canManageTestCases } = useUserPermissions();
   const { hasTestPlans } = useHasTestPlans();
+  const isAiFactoryEnabled = useAiFactoryEnabled();
+  const { lifecycle, ai, iteration } = getTestCaseAiQueryParams(query);
+  const hasAiFilters = Boolean(lifecycle || ai || iteration);
+  const iterationNumber = useIterationNumber(
+    isAiFactoryEnabled ? iteration : undefined,
+    testCases,
+    !isLoading,
+  );
 
   const isAnyRowSelected = !isEmpty(selectedRows);
   const selectedRowIds = useMemo(() => selectedRows.map((row) => row.id), [selectedRows]);
@@ -233,12 +251,17 @@ export const AllTestCasesPage = ({
     });
   }, [trackBulkOperation, selectedRows, openMoveTestCaseModal, selectedRowIds, onClearSelection]);
 
+  const handleQuickFiltersChange = (value: QuickFiltersValue) => {
+    dispatch(updatePagePropertiesAction({ ...value, ...TestCasePageDefaultValues }));
+  };
+
   if (
     isEmpty(testCases) &&
     !isLoading &&
     !query?.testCasesSearchParams &&
     !query?.filterPriorities &&
-    !query?.filterTags
+    !query?.filterTags &&
+    !(isAiFactoryEnabled && hasAiFilters)
   ) {
     return <FolderEmptyState folderTitle={folderTitle} />;
   }
@@ -251,6 +274,16 @@ export const AllTestCasesPage = ({
           isAnyRowSelected ? 'all-test-cases-page__with-panel' : '',
         )}
       >
+        {isAiFactoryEnabled && (
+          <QuickFilters
+            lifecycle={lifecycle}
+            ai={ai}
+            iteration={iteration}
+            iterationNumber={iterationNumber}
+            reviewQueueCount={reviewQueueCount}
+            onChange={handleQuickFiltersChange}
+          />
+        )}
         <TestCaseList
           testCases={testCases}
           isLoading={isLoading}
@@ -259,6 +292,7 @@ export const AllTestCasesPage = ({
           folderTitle={folderTitle}
           instanceKey={instanceKey}
           handleSelectedRows={handleSelectedRows}
+          hasAiFilters={isAiFactoryEnabled && hasAiFilters}
         />
       </div>
       {Boolean(testCasesPageData?.totalElements) && (
