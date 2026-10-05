@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 
+import type { AiLifecycle } from 'types/aiFactory';
+
 export interface FilterOption {
   label: string;
   value: string;
@@ -30,5 +32,7 @@ export enum TestCaseMenuAction {
 export interface SelectedTestCaseRow {
   id: number;
   folderId: number;
+  displayId?: string;
+  lifecycle?: AiLifecycle;
   name?: string;
 }
