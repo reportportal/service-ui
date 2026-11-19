@@ -255,7 +255,11 @@ export const AllTestCasesPage = ({
       baseUrl: `/organizations/${organizationSlug}/projects/${projectSlug}/testLibrary${payload.testCasePageRoute ? '/' + payload.testCasePageRoute : ''}`,
     });
   const [selection, setSelection] = useState({ scope: selectionScope, rows: EMPTY_SELECTION });
-  const selectedRows = selection.scope === selectionScope ? selection.rows : EMPTY_SELECTION;
+  const isSelectionInCurrentProject = selection.scope === selectionScope;
+  if (!isSelectionInCurrentProject) {
+    setSelection({ scope: selectionScope, rows: EMPTY_SELECTION });
+  }
+  const selectedRows = isSelectionInCurrentProject ? selection.rows : EMPTY_SELECTION;
   const folderId = useSelector(urlFolderIdSelector);
   // The selection survives paging but not a change of folder, search or filters, so a bulk action
   // never applies to test cases that are no longer in the list on screen.
