@@ -188,6 +188,8 @@ const isNotFoundOrForbidden = (error: unknown) =>
 function* getTestCaseDetails(action: TestCaseDetailsAction) {
   try {
     const projectKey = (yield select(projectKeySelector)) as string;
+    const organizationSlug = (yield select(urlOrganizationSlugSelector)) as string;
+    const projectSlug = (yield select(urlProjectSlugSelector)) as string;
     const testCaseDetails = (yield call(
       fetch,
       URLS.testCaseDetails(projectKey, action.payload.testCaseId),
@@ -196,6 +198,7 @@ function* getTestCaseDetails(action: TestCaseDetailsAction) {
     yield put({
       type: GET_TEST_CASE_DETAILS_SUCCESS,
       payload: testCaseDetails,
+      context: { projectKey, organizationSlug, projectSlug },
     });
   } catch (error: unknown) {
     yield put({
@@ -584,7 +587,7 @@ function* watchGetTestCases() {
 }
 
 function* watchGetTestCaseDetails() {
-  yield takeEvery(GET_TEST_CASE_DETAILS, getTestCaseDetails);
+  yield takeLatest(GET_TEST_CASE_DETAILS, getTestCaseDetails);
 }
 
 function* watchGetFilteredFolders() {
