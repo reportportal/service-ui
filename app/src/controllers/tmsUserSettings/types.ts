@@ -29,3 +29,10 @@ export interface UpdateTmsUserSettingsAction {
     settings: TmsUserSettings;
   };
 }
+
+/** An updateStorageItem call: the key, the given fields and the item before the update. */
+export interface StorageItemUpdate {
+  key: string;
+  value: TmsUserSettings;
+  previousItem: TmsUserSettings;
+}

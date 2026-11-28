@@ -14,16 +14,31 @@
  * limitations under the License.
  */
 
-import { all, call, select, takeEvery } from 'redux-saga/effects';
+import { buffers, eventChannel, type Channel } from 'redux-saga';
+import { all, call, put, select, takeEvery } from 'redux-saga/effects';
 import { isEmpty } from 'es-toolkit/compat';
 
 import { URLS } from 'common/urls';
 import { fetch } from 'common/utils/fetch';
+import { addStorageItemUpdateListener } from 'common/utils/storageUtils';
 import { activeProjectKeySelector, userIdSelector } from 'controllers/user/selectors';
 
+import { updateTmsUserSettingsAction } from './actionCreators';
 import { UPDATE_TMS_USER_SETTINGS } from './constants';
-import type { TmsUserSettingsRS, UpdateTmsUserSettingsAction } from './types';
-import { applyTmsUserSettingsToStorage, getTmsUserSettingsToMigrate } from './utils';
+import type {
+  StorageItemUpdate,
+  TmsUserSettings,
+  TmsUserSettingsRS,
+  UpdateTmsUserSettingsAction,
+} from './types';
+import {
+  applyTmsUserSettingsToStorage,
+  getChangedTmsUserSettings,
+  getTmsUserSettingsToMigrate,
+  getUserSettingsKey,
+  splitTmsUserSettings,
+  USER_SETTINGS_KEY_SUFFIX,
+} from './utils';
 
 /**
  * Loads the TMS list settings of the current user in the project and puts them into local
@@ -51,10 +66,11 @@ export function* syncTmsUserSettings(projectKey: string): Generator {
     const serverSettings = response?.settings ?? {};
     const settingsToMigrate = getTmsUserSettingsToMigrate(userId, serverSettings);
 
-    if (!isEmpty(settingsToMigrate)) {
+    // Per-launch and per-test-plan keys can exceed the number of keys the API takes at once
+    for (const settings of splitTmsUserSettings(settingsToMigrate)) {
       yield call(fetch, URLS.tmsUserSettings(projectKey), {
         method: 'put',
-        data: { settings: settingsToMigrate },
+        data: { settings },
       });
     }
 
@@ -75,10 +91,58 @@ export function* updateTmsUserSettings({ payload }: UpdateTmsUserSettingsAction)
   }
 }
 
+/**
+ * Sends the TMS list settings that an updateStorageItem of the current user's settings changed to
+ * the server for the active project. Only writes made in this tab arrive here: the server sync
+ * writes with setStorageItem and changes from other tabs come as storage events, so nothing is
+ * sent back in a loop.
+ */
+export function* sendChangedTmsUserSettings({
+  key,
+  value,
+  previousItem,
+}: StorageItemUpdate): Generator {
+  const userId = (yield select(userIdSelector)) as string | number | undefined;
+  const projectKey = (yield select(activeProjectKeySelector)) as string | undefined;
+
+  if (!userId || !projectKey || key !== getUserSettingsKey(userId)) {
+    return;
+  }
+
+  const changedSettings: TmsUserSettings = getChangedTmsUserSettings(value, previousItem);
+
+  if (!isEmpty(changedSettings)) {
+    yield put(updateTmsUserSettingsAction(projectKey, changedSettings));
+  }
+}
+
+/**
+ * updateStorageItem calls of the user settings entries. Emitted after the current call stack:
+ * some reducers write local storage, and the store must not be read while a reducer runs.
+ */
+export const createStorageItemUpdateChannel = (): Channel<StorageItemUpdate> =>
+  eventChannel<StorageItemUpdate>(
+    (emit) =>
+      addStorageItemUpdateListener(
+        (key: string, value: TmsUserSettings, previousItem: TmsUserSettings) => {
+          if (key.endsWith(USER_SETTINGS_KEY_SUFFIX)) {
+            void Promise.resolve().then(() => emit({ key, value, previousItem }));
+          }
+        },
+      ),
+    buffers.expanding(),
+  );
+
 function* watchUpdateTmsUserSettings() {
   yield takeEvery(UPDATE_TMS_USER_SETTINGS, updateTmsUserSettings);
 }
 
+function* watchLocalTmsUserSettingsChanges() {
+  const channel = (yield call(createStorageItemUpdateChannel)) as Channel<StorageItemUpdate>;
+
+  yield takeEvery(channel, sendChangedTmsUserSettings);
+}
+
 export function* tmsUserSettingsSagas() {
-  yield all([watchUpdateTmsUserSettings()]);
+  yield all([watchUpdateTmsUserSettings(), watchLocalTmsUserSettingsChanges()]);
 }
