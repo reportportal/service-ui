@@ -21,15 +21,12 @@ import {
 } from './constants';
 import {
   applyTmsUserSettingsToStorage,
+  getChangedTmsUserSettings,
   getTmsUserSettingEntry,
   getTmsUserSettingsToMigrate,
   isTmsUserSettingKey,
+  splitTmsUserSettings,
 } from './utils';
-
-jest.mock('./constants', () => ({
-  ...jest.requireActual<Record<string, unknown>>('./constants'),
-  TMS_USER_SETTINGS_KEY_PREFIXES: ['manualLaunchFolderTreeViewMode_'],
-}));
 
 const USER_ID = 7;
 const SETTINGS_KEY = `${USER_ID}_settings`;
@@ -92,5 +89,80 @@ describe('controllers/tmsUserSettings/utils', () => {
       lastPath: '/x',
       [TMS_USER_SETTINGS_MIGRATED_KEY]: ALL_ENTRIES,
     });
+  });
+
+  test('sort, tree view mode (also the older Flat view toggle) and tree width are listed', () => {
+    [
+      'testCaseListSorting',
+      'testCaseLibraryFolderTreeViewMode',
+      'testCaseLibraryFolderTreeFlatView',
+      'tmsFolderTreeWidth',
+      'testPlanFolderTreeViewMode_3',
+      'testPlanFolderTreeFlatView_3',
+      'manualLaunchFolderTreeViewMode_12',
+      'manualLaunchFolderTreeFlatView_12',
+    ].forEach((key) => expect(isTmsUserSettingKey(key)).toBe(true));
+    expect(getTmsUserSettingEntry('testPlanFolderTreeFlatView_3')).toBe(
+      'testPlanFolderTreeFlatView_',
+    );
+    expect(isTmsUserSettingKey('testPlanFolderTreeViewMode')).toBe(false);
+  });
+
+  test('values stored before these settings were listed are copied once', () => {
+    writeSettings({
+      testCaseListPageSize: 50,
+      testCaseListSorting: { field: 'name', direction: 'ASC' },
+      testCaseLibraryFolderTreeFlatView: true,
+      tmsFolderTreeWidth: 480,
+      manualLaunchFolderTreeViewMode_12: 'subfolders',
+      // the marker of the release that stored only page sizes
+      [TMS_USER_SETTINGS_MIGRATED_KEY]: ['testCaseListPageSize'],
+    });
+
+    expect(getTmsUserSettingsToMigrate(USER_ID, {})).toEqual({
+      testCaseListSorting: { field: 'name', direction: 'ASC' },
+      testCaseLibraryFolderTreeFlatView: true,
+      tmsFolderTreeWidth: 480,
+      manualLaunchFolderTreeViewMode_12: 'subfolders',
+    });
+  });
+
+  test('getChangedTmsUserSettings returns changed TMS keys only, a removed value as null', () => {
+    const sorting = { field: 'name', direction: 'ASC' };
+
+    expect(
+      getChangedTmsUserSettings(
+        {
+          testCaseListSorting: { ...sorting },
+          tmsFolderTreeWidth: 500,
+          testCaseLibraryFolderTreeViewMode: undefined,
+          lastPath: '/y',
+        },
+        {
+          testCaseListSorting: sorting,
+          tmsFolderTreeWidth: 480,
+          testCaseLibraryFolderTreeViewMode: 'flat',
+          lastPath: '/x',
+        },
+      ),
+    ).toEqual({ tmsFolderTreeWidth: 500, testCaseLibraryFolderTreeViewMode: null });
+    expect(getChangedTmsUserSettings({ testCaseListPageSize: 20 }, null)).toEqual({
+      testCaseListPageSize: 20,
+    });
+    expect(getChangedTmsUserSettings(undefined, {})).toEqual({});
+  });
+
+  test('splitTmsUserSettings splits settings into parts of at most 50 keys', () => {
+    const settings = Object.fromEntries(
+      Array.from({ length: 120 }, (_, index) => [
+        `manualLaunchFolderTreeViewMode_${index}`,
+        'flat',
+      ]),
+    );
+    const parts = splitTmsUserSettings(settings);
+
+    expect(parts.map((part) => Object.keys(part).length)).toEqual([50, 50, 20]);
+    expect(Object.assign({}, ...parts)).toEqual(settings);
+    expect(splitTmsUserSettings({})).toEqual([]);
   });
 });

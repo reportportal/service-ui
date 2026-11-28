@@ -14,16 +14,37 @@
  * limitations under the License.
  */
 
-import { all, call, select, takeEvery } from 'redux-saga/effects';
+import { buffers, delay, eventChannel, type Channel, type Task } from 'redux-saga';
+import { all, call, cancel, fork, put, select, take, takeEvery } from 'redux-saga/effects';
 import { isEmpty } from 'es-toolkit/compat';
 
 import { URLS } from 'common/urls';
 import { fetch } from 'common/utils/fetch';
+import { addStorageItemUpdateListener } from 'common/utils/storageUtils';
 import { activeProjectKeySelector, userIdSelector } from 'controllers/user/selectors';
 
-import { UPDATE_TMS_USER_SETTINGS } from './constants';
-import type { TmsUserSettingsRS, UpdateTmsUserSettingsAction } from './types';
-import { applyTmsUserSettingsToStorage, getTmsUserSettingsToMigrate } from './utils';
+import { updateTmsUserSettingsAction } from './actionCreators';
+import {
+  FLUSH_PENDING_TMS_USER_SETTINGS,
+  TMS_USER_SETTINGS_SAVE_DELAY,
+  UPDATE_TMS_USER_SETTINGS,
+} from './constants';
+import type {
+  ChangedTmsUserSettings,
+  LocalTmsUserSettingsEvent,
+  StorageItemUpdate,
+  TmsUserSettings,
+  TmsUserSettingsRS,
+  UpdateTmsUserSettingsAction,
+} from './types';
+import {
+  applyTmsUserSettingsToStorage,
+  getChangedTmsUserSettings,
+  getTmsUserSettingsToMigrate,
+  getUserSettingsKey,
+  splitTmsUserSettings,
+  USER_SETTINGS_KEY_SUFFIX,
+} from './utils';
 
 /**
  * Loads the TMS list settings of the current user in the project and puts them into local
@@ -51,10 +72,11 @@ export function* syncTmsUserSettings(projectKey: string): Generator {
     const serverSettings = response?.settings ?? {};
     const settingsToMigrate = getTmsUserSettingsToMigrate(userId, serverSettings);
 
-    if (!isEmpty(settingsToMigrate)) {
+    // Per-launch and per-test-plan keys can exceed the number of keys the API takes at once
+    for (const settings of splitTmsUserSettings(settingsToMigrate)) {
       yield call(fetch, URLS.tmsUserSettings(projectKey), {
         method: 'put',
-        data: { settings: settingsToMigrate },
+        data: { settings },
       });
     }
 
@@ -75,10 +97,115 @@ export function* updateTmsUserSettings({ payload }: UpdateTmsUserSettingsAction)
   }
 }
 
+/**
+ * The TMS list settings that an updateStorageItem of the current user's settings changed, with the
+ * active project, or null. Only writes made in this tab arrive here: the server sync writes with
+ * setStorageItem and changes from other tabs come as storage events, so nothing is sent back in a
+ * loop.
+ */
+export function* collectChangedTmsUserSettings({
+  key,
+  value,
+  previousItem,
+}: StorageItemUpdate): Generator<unknown, ChangedTmsUserSettings | null, unknown> {
+  const userId = (yield select(userIdSelector)) as string | number | undefined;
+  const projectKey = (yield select(activeProjectKeySelector)) as string | undefined;
+
+  if (!userId || !projectKey || key !== getUserSettingsKey(userId)) {
+    return null;
+  }
+
+  const settings: TmsUserSettings = getChangedTmsUserSettings(value, previousItem);
+
+  return isEmpty(settings) ? null : { projectKey, settings };
+}
+
+/**
+ * updateStorageItem calls of the user settings entries, and FLUSH_PENDING_TMS_USER_SETTINGS when
+ * the page is hidden. Updates are emitted after the current call stack: some reducers write local
+ * storage, and the store must not be read while a reducer runs.
+ */
+export const createStorageItemUpdateChannel = (): Channel<LocalTmsUserSettingsEvent> =>
+  eventChannel<LocalTmsUserSettingsEvent>((emit) => {
+    const removeListener = addStorageItemUpdateListener(
+      (key: string, value: TmsUserSettings, previousItem: TmsUserSettings) => {
+        if (key.endsWith(USER_SETTINGS_KEY_SUFFIX)) {
+          void Promise.resolve().then(() => emit({ key, value, previousItem }));
+        }
+      },
+    );
+    const handlePageHide = () => emit(FLUSH_PENDING_TMS_USER_SETTINGS);
+
+    window.addEventListener('pagehide', handlePageHide);
+
+    return () => {
+      removeListener();
+      window.removeEventListener('pagehide', handlePageHide);
+    };
+  }, buffers.expanding());
+
+/**
+ * Sends local changes of TMS list settings to the server. A burst of changes (e.g. resizing the
+ * folder tree with the keyboard) is sent as one update per project after
+ * TMS_USER_SETTINGS_SAVE_DELAY, the last value of each key wins. Pending changes are sent at once
+ * when the page is hidden.
+ */
+export function* watchLocalTmsUserSettingsChanges(): Generator {
+  const channel = (yield call(
+    createStorageItemUpdateChannel,
+  )) as Channel<LocalTmsUserSettingsEvent>;
+  let pending: Record<string, TmsUserSettings> = {};
+  let delayedFlush: Task | null = null;
+
+  function* flushPending(): Generator {
+    const settingsByProject = pending;
+
+    pending = {};
+
+    for (const [projectKey, settings] of Object.entries(settingsByProject)) {
+      yield put(updateTmsUserSettingsAction(projectKey, settings));
+    }
+  }
+
+  function* flushAfterDelay(): Generator {
+    yield call(delay, TMS_USER_SETTINGS_SAVE_DELAY);
+    yield call(flushPending);
+  }
+
+  while (true) {
+    const event = (yield take(channel)) as LocalTmsUserSettingsEvent;
+
+    if (delayedFlush) {
+      yield cancel(delayedFlush);
+      delayedFlush = null;
+    }
+
+    if (event === FLUSH_PENDING_TMS_USER_SETTINGS) {
+      yield call(flushPending);
+    } else {
+      const changed = (yield call(
+        collectChangedTmsUserSettings,
+        event,
+      )) as ChangedTmsUserSettings | null;
+
+      if (changed) {
+        pending = {
+          ...pending,
+          [changed.projectKey]: { ...pending[changed.projectKey], ...changed.settings },
+        };
+      }
+
+      if (!isEmpty(pending)) {
+        delayedFlush = (yield fork(flushAfterDelay)) as Task;
+      }
+    }
+  }
+}
+
 function* watchUpdateTmsUserSettings() {
   yield takeEvery(UPDATE_TMS_USER_SETTINGS, updateTmsUserSettings);
 }
 
 export function* tmsUserSettingsSagas() {
-  yield all([watchUpdateTmsUserSettings()]);
+  yield all([watchUpdateTmsUserSettings(), watchLocalTmsUserSettingsChanges()]);
 }
