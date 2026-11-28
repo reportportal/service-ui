@@ -23,4 +23,6 @@ export type MilestoneCardProps = {
   onDeleteMilestone?: (milestone: TmsMilestoneRS) => void;
   onCreateTestPlan?: (milestone: TmsMilestoneRS) => void;
   onChangeMilestoneStatus?: (milestone: TmsMilestoneRS, targetStatus: TmsMilestoneStatus) => void;
+  /** Active Milestones page search: expands the card, filters and highlights its Test Plans. */
+  searchQuery?: string;
 };

@@ -68,6 +68,10 @@
     white-space: nowrap;
   }
 
+  &__name-highlight {
+    color: var(--rp-ui-color-primary-text);
+  }
+
   &__dates {
     @include ms.milestone-body-13;
 

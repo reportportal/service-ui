@@ -22,6 +22,8 @@ import { Button, ChevronDownDropdownIcon, PlusIcon } from '@reportportal/ui-kit'
 
 import { MILESTONES_PAGE_EVENTS, PLACE_TP_ROW } from 'analyticsEvents/milestonesPageEvents';
 import { createClassnames } from 'common/utils';
+import { highlightText } from 'common/utils/textHighlight';
+import { filterMilestoneTestPlansBySearch } from 'controllers/milestone';
 import { useUserPermissions } from 'hooks/useUserPermissions';
 
 import { formatIsoDateShortDashed } from '../../milestoneDateUtils';
@@ -51,10 +53,21 @@ export const MilestoneCard = ({
   onDuplicateMilestone,
   onDeleteMilestone,
   onChangeMilestoneStatus,
+  searchQuery = '',
 }: MilestoneCardProps) => {
   const { formatMessage } = useIntl();
   const { trackEvent } = useTracking();
-  const [expanded, setExpanded] = useState(false);
+  // Search results are shown expanded, so the matching Test Plans are visible.
+  const [expanded, setExpanded] = useState(Boolean(searchQuery.trim()));
+  const [prevSearchQuery, setPrevSearchQuery] = useState(searchQuery);
+
+  if (searchQuery !== prevSearchQuery) {
+    setPrevSearchQuery(searchQuery);
+
+    if (searchQuery.trim()) {
+      setExpanded(true);
+    }
+  }
   const { canManageTestPlans } = useUserPermissions();
   const { openModal: openCreateTestPlanModal } = useCreateTestPlanModal();
   const handleMenuCreateTestPlan = useCallback(
@@ -67,8 +80,12 @@ export const MilestoneCard = ({
   const dateRange = `${formatIsoDateShortDashed(milestone.startDate) || NO_DATE} — ${formatIsoDateShortDashed(milestone.endDate) || NO_DATE}`;
 
   const testPlanRows = useMemo(
-    () => milestoneTestPlansAsTestPlanDtos(milestone.testPlans, milestone.id),
-    [milestone.id, milestone.testPlans],
+    () =>
+      milestoneTestPlansAsTestPlanDtos(
+        filterMilestoneTestPlansBySearch(milestone, searchQuery),
+        milestone.id,
+      ),
+    [milestone, searchQuery],
   );
 
   const toggleExpanded = () => {
@@ -109,7 +126,7 @@ export const MilestoneCard = ({
             <MilestoneTypeIcon type={milestone.type} />
             <div className={cx('milestone-card__title-block')}>
               <div className={cx('milestone-card__name')} title={milestone.name}>
-                {milestone.name}
+                {highlightText(milestone.name, searchQuery, cx('milestone-card__name-highlight'))}
               </div>
               <div className={cx('milestone-card__dates')}>{dateRange}</div>
             </div>
@@ -182,6 +199,7 @@ export const MilestoneCard = ({
                   isLoading={false}
                   showTestPlanBusinessId={false}
                   analyticsPlace={PLACE_TP_ROW}
+                  highlightQuery={searchQuery}
                 />
               </div>
               {canManageTestPlans && (

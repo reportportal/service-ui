@@ -23,4 +23,6 @@ export interface TestPlansTableProps {
   isLoading: boolean;
   showTestPlanBusinessId?: boolean;
   analyticsPlace?: 'expanded_milestone_test_plan';
+  /** Search query whose matches are highlighted in Test Plan names. */
+  highlightQuery?: string;
 }
