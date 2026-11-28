@@ -24,10 +24,11 @@ import {
   TMS_USER_SETTINGS_KEYS,
   TMS_USER_SETTINGS_KEY_PREFIXES,
   TMS_USER_SETTINGS_MIGRATED_KEY,
+  TMS_USER_SETTINGS_SAVE_DELAY,
 } from './constants';
 import { updateTmsUserSettingsAction } from './actionCreators';
 import {
-  sendChangedTmsUserSettings,
+  collectChangedTmsUserSettings,
   syncTmsUserSettings,
   tmsUserSettingsSagas,
   updateTmsUserSettings,
@@ -214,57 +215,18 @@ describe('controllers/tmsUserSettings/sagas', () => {
   });
 
   describe('sending local changes', () => {
-    const dispatched: unknown[] = [];
+    const runCollect = (key: string, value: object, previousItem: object, rootState = state) =>
+      runSaga({ dispatch: () => {}, getState: () => rootState }, collectChangedTmsUserSettings, {
+        key,
+        value,
+        previousItem,
+      }).done as Promise<unknown>;
 
-    const runSend = (key: string, value: object, previousItem: object, rootState = state) =>
-      runSaga(
-        { dispatch: (action: unknown) => dispatched.push(action), getState: () => rootState },
-        sendChangedTmsUserSettings,
-        { key, value, previousItem },
-      ).done;
-
-    beforeEach(() => {
-      dispatched.length = 0;
-    });
-
-    test('dispatches the changed TMS settings of the current user for the active project', async () => {
-      await runSend(
-        SETTINGS_KEY,
-        { testCaseListSorting: { field: 'name', direction: 'ASC' }, lastPath: '/y' },
-        { testCaseListSorting: { field: 'createdAt', direction: 'DESC' } },
-      );
-
-      expect(dispatched).toEqual([
-        updateTmsUserSettingsAction(PROJECT_KEY, {
-          testCaseListSorting: { field: 'name', direction: 'ASC' },
-        }),
-      ]);
-    });
-
-    test('ignores unchanged values, other settings, other users and pages without a project', async () => {
-      await runSend(SETTINGS_KEY, { tmsFolderTreeWidth: 480 }, { tmsFolderTreeWidth: 480 });
-      await runSend(SETTINGS_KEY, { lastPath: '/y' }, {});
-      await runSend('8_settings', { tmsFolderTreeWidth: 500 }, {});
-      await runSend('launchFilters', { tmsFolderTreeWidth: 500 }, {});
-      await runSend(
-        SETTINGS_KEY,
-        { tmsFolderTreeWidth: 500 },
-        {},
-        {
-          user: { info: { userId: USER_ID }, activeProjectKey: '' },
-        },
-      );
-
-      expect(dispatched).toEqual([]);
-    });
-
-    test('updateStorageItem of a listed key sends it once; the server sync sends nothing', async () => {
-      // A reducer that writes local storage: the store is not read while it runs
-      const getState = jest.fn(() => state);
-      fetchMock.mockResolvedValue({ settings: { tmsFolderTreeWidth: 600 } });
-      // A store: actions put by the sagas reach their own takers
+    // A store: actions put by the sagas reach their own takers
+    const runSagas = (getState: () => object = () => state): Task => {
       const subscribers = new Set<(action: unknown) => void>();
-      const task: Task = runSaga(
+
+      return runSaga(
         {
           subscribe: (callback: (action: unknown) => void) => {
             subscribers.add(callback);
@@ -276,15 +238,64 @@ describe('controllers/tmsUserSettings/sagas', () => {
         },
         tmsUserSettingsSagas,
       );
+    };
+
+    // Lets the deferred channel emits and the saga effects run
+    const flushPromises = () =>
+      [1, 2, 3, 4, 5].reduce<Promise<void>>(
+        (promise) => promise.then(() => undefined),
+        Promise.resolve(),
+      );
+
+    afterEach(() => {
+      jest.useRealTimers();
+    });
+
+    test('collects the changed TMS settings of the current user for the active project', async () => {
+      await expect(
+        runCollect(
+          SETTINGS_KEY,
+          { testCaseListSorting: { field: 'name', direction: 'ASC' }, lastPath: '/y' },
+          { testCaseListSorting: { field: 'createdAt', direction: 'DESC' } },
+        ),
+      ).resolves.toEqual({
+        projectKey: PROJECT_KEY,
+        settings: { testCaseListSorting: { field: 'name', direction: 'ASC' } },
+      });
+    });
+
+    test('ignores unchanged values, other settings, other users and pages without a project', async () => {
+      const results = await Promise.all([
+        runCollect(SETTINGS_KEY, { tmsFolderTreeWidth: 480 }, { tmsFolderTreeWidth: 480 }),
+        runCollect(SETTINGS_KEY, { lastPath: '/y' }, {}),
+        runCollect('8_settings', { tmsFolderTreeWidth: 500 }, {}),
+        runCollect('launchFilters', { tmsFolderTreeWidth: 500 }, {}),
+        runCollect(
+          SETTINGS_KEY,
+          { tmsFolderTreeWidth: 500 },
+          {},
+          { user: { info: { userId: USER_ID }, activeProjectKey: '' } },
+        ),
+      ]);
+
+      expect(results).toEqual([null, null, null, null, null]);
+    });
+
+    test('updateStorageItem of a listed key sends it once; the server sync sends nothing', async () => {
+      jest.useFakeTimers();
+      // A reducer that writes local storage: the store is not read while it runs
+      const getState = jest.fn(() => state);
+      fetchMock.mockResolvedValue({ settings: { tmsFolderTreeWidth: 600 } });
+      const task = runSagas(getState);
 
       updateStorageItem(SETTINGS_KEY, { testCaseLibraryFolderTreeViewMode: 'subfolders' });
       updateStorageItem(SETTINGS_KEY, { testCaseLibraryFolderTreeViewMode: 'subfolders' });
       expect(getState).not.toHaveBeenCalled();
       setStorageItem(SETTINGS_KEY, { tmsFolderTreeWidth: 700 });
       await runSync();
-      await new Promise((resolve) => {
-        setTimeout(resolve, 0);
-      });
+      await flushPromises();
+      jest.advanceTimersByTime(TMS_USER_SETTINGS_SAVE_DELAY);
+      await flushPromises();
       task.cancel();
 
       expect(getPutCalls()).toEqual([
@@ -296,6 +307,71 @@ describe('controllers/tmsUserSettings/sagas', () => {
           },
         ],
       ]);
+    });
+
+    test('a burst of changes is sent as one update with the last values', async () => {
+      jest.useFakeTimers();
+      fetchMock.mockResolvedValue({});
+      const task = runSagas();
+
+      const changeWidth = async (width: number) => {
+        updateStorageItem(SETTINGS_KEY, { tmsFolderTreeWidth: width });
+        await flushPromises();
+        jest.advanceTimersByTime(TMS_USER_SETTINGS_SAVE_DELAY - 100);
+      };
+
+      await changeWidth(370);
+      await changeWidth(380);
+      await changeWidth(390);
+      updateStorageItem(SETTINGS_KEY, { testCaseListSorting: { field: 'name', direction: 'ASC' } });
+      await flushPromises();
+      jest.advanceTimersByTime(TMS_USER_SETTINGS_SAVE_DELAY - 1);
+      await flushPromises();
+
+      expect(getPutCalls()).toEqual([]);
+
+      jest.advanceTimersByTime(1);
+      await flushPromises();
+      task.cancel();
+
+      expect(getPutCalls()).toEqual([
+        [
+          URLS.tmsUserSettings(PROJECT_KEY),
+          {
+            method: 'put',
+            data: {
+              settings: {
+                tmsFolderTreeWidth: 390,
+                testCaseListSorting: { field: 'name', direction: 'ASC' },
+              },
+            },
+          },
+        ],
+      ]);
+    });
+
+    test('pending changes are sent at once when the page is hidden', async () => {
+      jest.useFakeTimers();
+      fetchMock.mockResolvedValue({});
+      const task = runSagas();
+
+      updateStorageItem(SETTINGS_KEY, { tmsFolderTreeWidth: 420 });
+      await flushPromises();
+      window.dispatchEvent(new Event('pagehide'));
+      await flushPromises();
+
+      expect(getPutCalls()).toEqual([
+        [
+          URLS.tmsUserSettings(PROJECT_KEY),
+          { method: 'put', data: { settings: { tmsFolderTreeWidth: 420 } } },
+        ],
+      ]);
+
+      jest.advanceTimersByTime(TMS_USER_SETTINGS_SAVE_DELAY);
+      await flushPromises();
+      task.cancel();
+
+      expect(getPutCalls()).toHaveLength(1);
     });
   });
 });

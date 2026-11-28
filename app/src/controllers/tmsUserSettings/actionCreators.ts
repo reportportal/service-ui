@@ -18,9 +18,9 @@ import { UPDATE_TMS_USER_SETTINGS } from './constants';
 import type { TmsUserSettings, UpdateTmsUserSettingsAction } from './types';
 
 /**
- * Saves TMS list settings of the current user in the project on the server. Dispatched for every
- * updateStorageItem of a listed key (see sendChangedTmsUserSettings); local storage is already
- * updated then.
+ * Saves TMS list settings of the current user in the project on the server. Dispatched for local
+ * changes of listed keys (see watchLocalTmsUserSettingsChanges); local storage is already updated
+ * then.
  */
 export const updateTmsUserSettingsAction = (
   projectKey: string,

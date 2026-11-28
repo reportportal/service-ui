@@ -72,3 +72,9 @@ export const TMS_USER_SETTINGS_KEY_PREFIXES: readonly string[] = [
 
 /** The API accepts at most this many keys in one update. */
 export const TMS_USER_SETTINGS_MAX_KEYS_PER_REQUEST = 50;
+
+/** Local changes within this time are sent to the server as one update (last value wins). */
+export const TMS_USER_SETTINGS_SAVE_DELAY = 500;
+
+/** Event of the local changes channel: send the pending changes now (the page is hidden). */
+export const FLUSH_PENDING_TMS_USER_SETTINGS = 'flushPendingTmsUserSettings' as const;

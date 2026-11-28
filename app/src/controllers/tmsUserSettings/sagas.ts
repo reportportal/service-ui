@@ -14,8 +14,8 @@
  * limitations under the License.
  */
 
-import { buffers, eventChannel, type Channel } from 'redux-saga';
-import { all, call, put, select, takeEvery } from 'redux-saga/effects';
+import { buffers, delay, eventChannel, type Channel, type Task } from 'redux-saga';
+import { all, call, cancel, fork, put, select, take, takeEvery } from 'redux-saga/effects';
 import { isEmpty } from 'es-toolkit/compat';
 
 import { URLS } from 'common/urls';
@@ -24,8 +24,14 @@ import { addStorageItemUpdateListener } from 'common/utils/storageUtils';
 import { activeProjectKeySelector, userIdSelector } from 'controllers/user/selectors';
 
 import { updateTmsUserSettingsAction } from './actionCreators';
-import { UPDATE_TMS_USER_SETTINGS } from './constants';
+import {
+  FLUSH_PENDING_TMS_USER_SETTINGS,
+  TMS_USER_SETTINGS_SAVE_DELAY,
+  UPDATE_TMS_USER_SETTINGS,
+} from './constants';
 import type {
+  ChangedTmsUserSettings,
+  LocalTmsUserSettingsEvent,
   StorageItemUpdate,
   TmsUserSettings,
   TmsUserSettingsRS,
@@ -92,55 +98,112 @@ export function* updateTmsUserSettings({ payload }: UpdateTmsUserSettingsAction)
 }
 
 /**
- * Sends the TMS list settings that an updateStorageItem of the current user's settings changed to
- * the server for the active project. Only writes made in this tab arrive here: the server sync
- * writes with setStorageItem and changes from other tabs come as storage events, so nothing is
- * sent back in a loop.
+ * The TMS list settings that an updateStorageItem of the current user's settings changed, with the
+ * active project, or null. Only writes made in this tab arrive here: the server sync writes with
+ * setStorageItem and changes from other tabs come as storage events, so nothing is sent back in a
+ * loop.
  */
-export function* sendChangedTmsUserSettings({
+export function* collectChangedTmsUserSettings({
   key,
   value,
   previousItem,
-}: StorageItemUpdate): Generator {
+}: StorageItemUpdate): Generator<unknown, ChangedTmsUserSettings | null, unknown> {
   const userId = (yield select(userIdSelector)) as string | number | undefined;
   const projectKey = (yield select(activeProjectKeySelector)) as string | undefined;
 
   if (!userId || !projectKey || key !== getUserSettingsKey(userId)) {
-    return;
+    return null;
   }
 
-  const changedSettings: TmsUserSettings = getChangedTmsUserSettings(value, previousItem);
+  const settings: TmsUserSettings = getChangedTmsUserSettings(value, previousItem);
 
-  if (!isEmpty(changedSettings)) {
-    yield put(updateTmsUserSettingsAction(projectKey, changedSettings));
-  }
+  return isEmpty(settings) ? null : { projectKey, settings };
 }
 
 /**
- * updateStorageItem calls of the user settings entries. Emitted after the current call stack:
- * some reducers write local storage, and the store must not be read while a reducer runs.
+ * updateStorageItem calls of the user settings entries, and FLUSH_PENDING_TMS_USER_SETTINGS when
+ * the page is hidden. Updates are emitted after the current call stack: some reducers write local
+ * storage, and the store must not be read while a reducer runs.
  */
-export const createStorageItemUpdateChannel = (): Channel<StorageItemUpdate> =>
-  eventChannel<StorageItemUpdate>(
-    (emit) =>
-      addStorageItemUpdateListener(
-        (key: string, value: TmsUserSettings, previousItem: TmsUserSettings) => {
-          if (key.endsWith(USER_SETTINGS_KEY_SUFFIX)) {
-            void Promise.resolve().then(() => emit({ key, value, previousItem }));
-          }
-        },
-      ),
-    buffers.expanding(),
-  );
+export const createStorageItemUpdateChannel = (): Channel<LocalTmsUserSettingsEvent> =>
+  eventChannel<LocalTmsUserSettingsEvent>((emit) => {
+    const removeListener = addStorageItemUpdateListener(
+      (key: string, value: TmsUserSettings, previousItem: TmsUserSettings) => {
+        if (key.endsWith(USER_SETTINGS_KEY_SUFFIX)) {
+          void Promise.resolve().then(() => emit({ key, value, previousItem }));
+        }
+      },
+    );
+    const handlePageHide = () => emit(FLUSH_PENDING_TMS_USER_SETTINGS);
+
+    window.addEventListener('pagehide', handlePageHide);
+
+    return () => {
+      removeListener();
+      window.removeEventListener('pagehide', handlePageHide);
+    };
+  }, buffers.expanding());
+
+/**
+ * Sends local changes of TMS list settings to the server. A burst of changes (e.g. resizing the
+ * folder tree with the keyboard) is sent as one update per project after
+ * TMS_USER_SETTINGS_SAVE_DELAY, the last value of each key wins. Pending changes are sent at once
+ * when the page is hidden.
+ */
+export function* watchLocalTmsUserSettingsChanges(): Generator {
+  const channel = (yield call(
+    createStorageItemUpdateChannel,
+  )) as Channel<LocalTmsUserSettingsEvent>;
+  let pending: Record<string, TmsUserSettings> = {};
+  let delayedFlush: Task | null = null;
+
+  function* flushPending(): Generator {
+    const settingsByProject = pending;
+
+    pending = {};
+
+    for (const [projectKey, settings] of Object.entries(settingsByProject)) {
+      yield put(updateTmsUserSettingsAction(projectKey, settings));
+    }
+  }
+
+  function* flushAfterDelay(): Generator {
+    yield call(delay, TMS_USER_SETTINGS_SAVE_DELAY);
+    yield call(flushPending);
+  }
+
+  while (true) {
+    const event = (yield take(channel)) as LocalTmsUserSettingsEvent;
+
+    if (delayedFlush) {
+      yield cancel(delayedFlush);
+      delayedFlush = null;
+    }
+
+    if (event === FLUSH_PENDING_TMS_USER_SETTINGS) {
+      yield call(flushPending);
+    } else {
+      const changed = (yield call(
+        collectChangedTmsUserSettings,
+        event,
+      )) as ChangedTmsUserSettings | null;
+
+      if (changed) {
+        pending = {
+          ...pending,
+          [changed.projectKey]: { ...pending[changed.projectKey], ...changed.settings },
+        };
+      }
+
+      if (!isEmpty(pending)) {
+        delayedFlush = (yield fork(flushAfterDelay)) as Task;
+      }
+    }
+  }
+}
 
 function* watchUpdateTmsUserSettings() {
   yield takeEvery(UPDATE_TMS_USER_SETTINGS, updateTmsUserSettings);
-}
-
-function* watchLocalTmsUserSettingsChanges() {
-  const channel = (yield call(createStorageItemUpdateChannel)) as Channel<StorageItemUpdate>;
-
-  yield takeEvery(channel, sendChangedTmsUserSettings);
 }
 
 export function* tmsUserSettingsSagas() {
