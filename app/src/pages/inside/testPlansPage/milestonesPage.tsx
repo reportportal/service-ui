@@ -18,7 +18,7 @@ import { useIntl } from 'react-intl';
 import { isNotNil } from 'es-toolkit';
 import { isEmpty } from 'es-toolkit/compat';
 import { useSelector, useDispatch } from 'react-redux';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTracking } from 'react-tracking';
 import { Button, RefreshIcon } from '@reportportal/ui-kit';
 
@@ -121,6 +121,20 @@ export const MilestonesPage = () => {
     [dispatch, appliedSearchQuery],
   );
 
+  // Cancels the pending URL update, so a search typed just before leaving the page (e.g. a click
+  // on a Test Plan) is not written into the next page's URL.
+  const cancelPendingSearchRef = useRef<(() => void) | null>(null);
+
+  const handleFilterChange = useCallback(
+    (value: string) => {
+      cancelPendingSearchRef.current?.();
+      cancelPendingSearchRef.current = debouncedUpdateSearch(value);
+    },
+    [debouncedUpdateSearch],
+  );
+
+  useEffect(() => () => cancelPendingSearchRef.current?.(), []);
+
   const isSearchLoading = searchValue.trim() !== appliedSearchQuery || milestonesLoading;
 
   useInitialMilestonesFetch(queryParams);
@@ -199,7 +213,7 @@ export const MilestonesPage = () => {
                   searchValue={searchValue}
                   placeholder={formatMessage(commonMessages.searchPlaceholder)}
                   setSearchValue={setSearchValue}
-                  onFilterChange={debouncedUpdateSearch}
+                  onFilterChange={handleFilterChange}
                 />
               )}
               <Button
