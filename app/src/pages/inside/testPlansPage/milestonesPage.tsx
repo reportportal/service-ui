@@ -192,7 +192,7 @@ export const MilestonesPage = () => {
           breadcrumbDescriptors={breadcrumbDescriptors}
           actions={
             <div className={cx('milestones-page__header-actions')}>
-              {(appliedSearchQuery || searchValue || !isEmpty(milestones)) && (
+              {(appliedSearchQuery || searchValue || milestonesLoading || !isEmpty(milestones)) && (
                 <SearchField
                   className={cx('milestones-page__search')}
                   isLoading={isSearchLoading}
