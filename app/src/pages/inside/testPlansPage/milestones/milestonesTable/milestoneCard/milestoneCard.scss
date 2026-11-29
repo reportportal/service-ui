@@ -279,7 +279,13 @@
   }
 
   &__test-plans-footer {
+    display: flex;
+    align-items: center;
     margin-top: 16px;
+  }
+
+  &__create-test-plan {
+    margin-inline-start: auto;
   }
 
   &__placeholder {
