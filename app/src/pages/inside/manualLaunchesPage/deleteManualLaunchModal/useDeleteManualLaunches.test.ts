@@ -56,13 +56,13 @@ const mockedFetch = fetch as unknown as jest.Mock;
 
 type DeleteLaunches = ReturnType<typeof useDeleteManualLaunches>['deleteLaunches'];
 
-const renderHook = (data: DeleteManualLaunchModalData) => {
+const renderHook = (data: DeleteManualLaunchModalData, onSuccess?: () => void) => {
   let deleteLaunches: DeleteLaunches | null = null;
   const capture = (result: ReturnType<typeof useDeleteManualLaunches>) => {
     deleteLaunches = result.deleteLaunches;
   };
   const Harness = () => {
-    capture(useDeleteManualLaunches({ data }));
+    capture(useDeleteManualLaunches({ data, onSuccess }));
     return null;
   };
   mount(createElement(Harness));
@@ -198,5 +198,41 @@ describe('useDeleteManualLaunches', () => {
     expect(mockDispatch).not.toHaveBeenCalledWith(
       expect.objectContaining({ type: GET_MANUAL_LAUNCHES }),
     );
+  });
+
+  test('a delete from the launch page does not reload the list and leaves navigation to the caller', async () => {
+    mockState = createState({ searchQuery: 'login', offset: '40', limit: '20' }, 1);
+    mockedFetch.mockResolvedValue(undefined);
+    const onSuccess = jest.fn();
+    const data: DeleteManualLaunchModalData = {
+      type: 'single',
+      id: 7,
+      name: 'Regression',
+      refetchList: false,
+    };
+    const deleteLaunches = renderHook(data, onSuccess);
+
+    await act(async () => {
+      await deleteLaunches(data);
+    });
+
+    expect(mockedFetch).toHaveBeenCalledWith(expect.stringContaining('/launch/manual/7'), {
+      method: 'DELETE',
+    });
+    expect(mockDispatch).toHaveBeenCalledWith(
+      expect.objectContaining({
+        payload: expect.objectContaining({
+          messageId: 'manualLaunchDeletedSuccess',
+          values: { name: 'Regression' },
+        }) as unknown,
+      }),
+    );
+    expect(mockDispatch).not.toHaveBeenCalledWith(
+      expect.objectContaining({ type: GET_MANUAL_LAUNCHES }),
+    );
+    expect(mockDispatch).not.toHaveBeenCalledWith(
+      updatePagePropertiesAction({ offset: 20, limit: 20 }),
+    );
+    expect(onSuccess).toHaveBeenCalledTimes(1);
   });
 });

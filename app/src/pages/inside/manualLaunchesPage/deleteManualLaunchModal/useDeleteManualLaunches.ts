@@ -114,7 +114,11 @@ export const useDeleteManualLaunches = ({ onSuccess }: UseDeleteManualLaunchesOp
         }
 
         dispatch(hideModalAction());
-        refetchLaunches(deletedCount);
+
+        if (data.type === 'batch' || data.refetchList !== false) {
+          refetchLaunches(deletedCount);
+        }
+
         onSuccess?.();
       } catch (error) {
         dispatch(apiErrorNotificationAction(error));

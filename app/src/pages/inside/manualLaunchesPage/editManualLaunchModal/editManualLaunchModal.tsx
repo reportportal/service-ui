@@ -45,6 +45,7 @@ const cx = createClassnames(styles);
 const EditManualLaunchModalComponent = ({
   data,
   onSuccess = noop,
+  successMessage,
   handleSubmit,
   invalid,
   pristine,
@@ -59,6 +60,7 @@ const EditManualLaunchModalComponent = ({
   const { handleSubmit: handleEditLaunch, isLoading } = useEditManualLaunch({
     launchId: data.id,
     onSuccess,
+    successMessage,
   });
 
   const onSubmit = useMemo(
@@ -122,7 +124,7 @@ const EditManualLaunchModalReduxForm = reduxForm<LaunchFormData, EditManualLaunc
     if (Array.isArray(values.attributes)) {
       const hasIncompleteAttribute = values.attributes.some((attr: Attribute) => attr.edited);
       if (hasIncompleteAttribute) {
-        errors.attributes = INCOMPLETE_ATTRIBUTE_ERROR as string;
+        errors.attributes = INCOMPLETE_ATTRIBUTE_ERROR;
       }
     }
 

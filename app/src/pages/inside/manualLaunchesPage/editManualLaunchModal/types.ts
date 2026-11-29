@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import { MessageDescriptor } from 'react-intl';
 import { VoidFn } from '@reportportal/ui-kit/common';
 
 import { Attribute, TestPlanOption } from 'pages/inside/common/launchFormFields/types';
@@ -36,13 +37,17 @@ export interface EditManualLaunchDto {
 export interface EditManualLaunchModalProps {
   data: ManualLaunchData;
   onSuccess?: VoidFn;
+  // Replaces the default "Launch ... updated successfully" alert.
+  successMessage?: MessageDescriptor;
 }
 
 export interface UseEditManualLaunchModalOptions {
   onSuccess?: VoidFn;
+  successMessage?: MessageDescriptor;
 }
 
 export interface UseEditManualLaunchParams {
   launchId: number;
   onSuccess?: VoidFn;
+  successMessage?: MessageDescriptor;
 }
