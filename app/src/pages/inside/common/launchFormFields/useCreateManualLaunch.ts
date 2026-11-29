@@ -38,7 +38,7 @@ import { foldersSelector } from 'controllers/testCase';
 import type { Folder } from 'controllers/testCase/types';
 import type { BatchAddTestCasesRQ } from 'controllers/testPlan/types';
 import { getAllSubfolderIds } from 'common/utils/folderUtils';
-import { addByFolderLaunchLimitSelector } from 'controllers/appInfo';
+import { addByFolderLaunchLimitSelector, addByFolderPlanLimitSelector } from 'controllers/appInfo';
 
 import { getIsManualCovered } from 'pages/inside/common/testCaseList/utils';
 import { CreateManualLaunchDto, isLaunchObject, LaunchFormData, LaunchMode } from './types';
@@ -148,10 +148,15 @@ const getPlanSyncRequest = (
   return isEmpty(addedTestCaseIds) ? null : { testCaseIds: addedTestCaseIds };
 };
 
+const fetchLaunchDetail = (projectKey: string, launchId: number): Promise<ManualLaunchItem> =>
+  fetch(URLS.manualLaunchById(projectKey, launchId));
+
 const addTestCasesToExistingLaunch = async (
   projectKey: string,
   launchId: number,
   request: BatchAddTestCasesRQ,
+  // The launch, when it was already loaded for the folder limit check.
+  loadedLaunchDetail?: ManualLaunchItem,
 ): Promise<AddToExistingLaunchResult> => {
   const response: unknown = await fetch(URLS.batchAddTestCasesToLaunch(projectKey, launchId), {
     method: 'POST',
@@ -165,7 +170,7 @@ const addTestCasesToExistingLaunch = async (
   }
 
   try {
-    const launchDetail: ManualLaunchItem = await fetch(URLS.manualLaunchById(projectKey, launchId));
+    const launchDetail = loadedLaunchDetail ?? (await fetchLaunchDetail(projectKey, launchId));
     const linkedTestPlanId = launchDetail?.testPlan?.id;
 
     if (isNumber(linkedTestPlanId)) {
@@ -195,7 +200,8 @@ export const useCreateManualLaunch = (
   const dispatch = useDispatch();
   const projectKey = useSelector(projectKeySelector);
   const folders = useSelector(foldersSelector);
-  const addByFolderLimit = useSelector(addByFolderLaunchLimitSelector);
+  const addByFolderLaunchLimit = useSelector(addByFolderLaunchLimitSelector);
+  const addByFolderPlanLimit = useSelector(addByFolderPlanLimitSelector);
   const { formatMessage } = useIntl();
 
   const showLaunchCreationError = useCallback(() => {
@@ -230,21 +236,6 @@ export const useCreateManualLaunch = (
 
   const handleSubmit = useCallback(
     async (formValues: LaunchFormData) => {
-      if (isFolderSubmit) {
-        const folderTestCasesCount = countSubtreeTestCases(folderIds ?? [], folders);
-
-        if (folderTestCasesCount > addByFolderLimit) {
-          dispatch(
-            showErrorNotification({
-              messageId: 'addByFolderLimitExceeded',
-              values: { count: folderTestCasesCount, limit: addByFolderLimit },
-            }),
-          );
-
-          return;
-        }
-      }
-
       setIsLoading(true);
 
       const resolvedTestPlanId = testPlanId ?? formValues.testPlan?.id;
@@ -254,6 +245,43 @@ export const useCreateManualLaunch = (
         activeMode === LaunchMode.NEW && isWholeTestPlanSubmit && !formValues.uncoveredTestsOnly;
 
       try {
+        const existingLaunchId = isLaunchObject(formValues.name)
+          ? formValues.name.id
+          : selectedLaunchId;
+        let loadedLaunchDetail: ManualLaunchItem | undefined;
+
+        if (isFolderSubmit) {
+          const folderTestCasesCount = countSubtreeTestCases(folderIds ?? [], folders);
+          let folderLimit = addByFolderLaunchLimit;
+
+          // Folders added to an existing launch also go to its test plan (see
+          // addTestCasesToExistingLaunch), so a linked launch is bound by the lower of both limits.
+          // The launch is loaded only when the plan limit decides.
+          if (
+            activeMode === LaunchMode.EXISTING &&
+            existingLaunchId &&
+            folderTestCasesCount > addByFolderPlanLimit &&
+            folderTestCasesCount <= addByFolderLaunchLimit
+          ) {
+            loadedLaunchDetail = await fetchLaunchDetail(projectKey, existingLaunchId);
+
+            if (isNumber(loadedLaunchDetail?.testPlan?.id)) {
+              folderLimit = addByFolderPlanLimit;
+            }
+          }
+
+          if (folderTestCasesCount > folderLimit) {
+            dispatch(
+              showErrorNotification({
+                messageId: 'addByFolderLimitExceeded',
+                values: { count: folderTestCasesCount, limit: folderLimit },
+              }),
+            );
+
+            return;
+          }
+        }
+
         let testCaseIds: number[] = [];
         let primaryTestCaseName: string | undefined;
 
@@ -283,16 +311,15 @@ export const useCreateManualLaunch = (
         }
 
         if (activeMode === LaunchMode.EXISTING) {
-          const launchId = isLaunchObject(formValues.name) ? formValues.name.id : selectedLaunchId;
-
-          if (!launchId) {
+          if (!existingLaunchId) {
             return;
           }
 
           const { result, planSyncError } = await addTestCasesToExistingLaunch(
             projectKey,
-            launchId,
+            existingLaunchId,
             isFolderSubmit ? { folderIds } : { testCaseIds },
+            loadedLaunchDetail,
           );
 
           if (result.failureCount > 0) {
@@ -364,7 +391,8 @@ export const useCreateManualLaunch = (
       isFolderSubmit,
       folderIds,
       folders,
-      addByFolderLimit,
+      addByFolderLaunchLimit,
+      addByFolderPlanLimit,
       selectedTestCaseIds,
       selectedLaunchId,
       activeMode,
