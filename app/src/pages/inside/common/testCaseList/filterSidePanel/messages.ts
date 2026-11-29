@@ -42,6 +42,10 @@ export const messages = defineMessages({
     id: 'FilterSidePanel.addRequirement',
     defaultMessage: 'Add Requirement',
   },
+  requirementFieldLabel: {
+    id: 'FilterSidePanel.requirementFieldLabel',
+    defaultMessage: 'Requirement {number}',
+  },
   removeRequirement: {
     id: 'FilterSidePanel.removeRequirement',
     defaultMessage: 'Remove requirement',

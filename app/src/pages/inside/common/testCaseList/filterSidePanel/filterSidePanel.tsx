@@ -290,6 +290,7 @@ const FilterSidePanelComponent = ({
                   value={value}
                   onChange={handleRequirementChange(index)}
                   placeholder={formatMessage(messages.requirementPlaceholder)}
+                  aria-label={formatMessage(messages.requirementFieldLabel, { number: index + 1 })}
                   title={value}
                   defaultWidth={false}
                 />
