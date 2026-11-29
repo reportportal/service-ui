@@ -18,7 +18,6 @@ import { act, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 
 import { URLS } from 'common/urls';
-import { ADD_BY_FOLDER_LIMIT } from 'common/constants/tms';
 import type { TestPlanDto } from 'controllers/testPlan/types';
 
 import { useAddTestCasesToTestPlan } from './useAddTestCasesToTestPlan';
@@ -28,7 +27,22 @@ const mockDispatch = jest.fn();
 const mockFetch = jest.fn();
 const mockShowSuccessNotification = jest.fn();
 const mockShowErrorNotification = jest.fn();
-const mockState = { project: { info: { projectKey: 'demo' } }, form: {} };
+const PLAN_LIMIT = 50000;
+const LAUNCH_LIMIT = 5000;
+const mockState = {
+  project: { info: { projectKey: 'demo' } },
+  form: {},
+  appInfo: {
+    api: {
+      extensions: {
+        result: {
+          'tms.add-by-folder.max-test-cases.plan': PLAN_LIMIT,
+          'tms.add-by-folder.max-test-cases.launch': LAUNCH_LIMIT,
+        },
+      },
+    },
+  },
+};
 
 jest.mock('react-redux', () => ({
   ...jest.requireActual<Record<string, unknown>>('react-redux'),
@@ -156,16 +170,29 @@ describe('useAddTestCasesToTestPlan', () => {
     expect(mockShowSuccessNotification).toHaveBeenCalled();
   });
 
-  test('a folder above the limit shows the limit message and sends nothing', async () => {
-    render({ folderId: FOLDER_ID, itemCount: ADD_BY_FOLDER_LIMIT + 1 });
+  test('a folder above the plan limit shows the limit message and sends nothing', async () => {
+    render({ folderId: FOLDER_ID, itemCount: PLAN_LIMIT + 1 });
 
     await submit();
 
     expect(mockFetch).not.toHaveBeenCalled();
     expect(mockShowErrorNotification).toHaveBeenCalledWith({
       messageId: 'addByFolderLimitExceeded',
-      values: { count: ADD_BY_FOLDER_LIMIT + 1, limit: ADD_BY_FOLDER_LIMIT },
+      values: { count: PLAN_LIMIT + 1, limit: PLAN_LIMIT },
     });
+  });
+
+  test('a folder above the launch limit but within the plan limit is added to the plan', async () => {
+    mockFetch.mockResolvedValueOnce({ totalCount: 1, successCount: 1, failureCount: 0 });
+    render({ folderId: FOLDER_ID, itemCount: LAUNCH_LIMIT + 1 });
+
+    await submit();
+
+    expect(mockFetch).toHaveBeenCalledWith(URLS.testPlanTestCasesBatch('demo', TEST_PLAN_ID), {
+      method: 'post',
+      data: { folderIds: [FOLDER_ID] },
+    });
+    expect(mockShowErrorNotification).not.toHaveBeenCalled();
   });
 
   test('a folder rejected by the server shows the server message', async () => {

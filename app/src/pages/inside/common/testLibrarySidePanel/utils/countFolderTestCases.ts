@@ -16,7 +16,7 @@
 
 import { TransformedFolder } from 'controllers/testCase';
 
-// Adding more test cases than this by dropping whole folders asks for confirmation first.
+// Adding more test cases than this to a launch by dropping whole folders asks for confirmation first.
 export const LARGE_FOLDER_ADD_THRESHOLD = 1000;
 
 // Test cases in the given folders and all their subfolders (testsCount is per folder).

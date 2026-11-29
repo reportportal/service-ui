@@ -38,7 +38,7 @@ import { foldersSelector } from 'controllers/testCase';
 import type { Folder } from 'controllers/testCase/types';
 import type { BatchAddTestCasesRQ } from 'controllers/testPlan/types';
 import { getAllSubfolderIds } from 'common/utils/folderUtils';
-import { ADD_BY_FOLDER_LIMIT } from 'common/constants/tms';
+import { addByFolderLaunchLimitSelector } from 'controllers/appInfo';
 
 import { getIsManualCovered } from 'pages/inside/common/testCaseList/utils';
 import { CreateManualLaunchDto, isLaunchObject, LaunchFormData, LaunchMode } from './types';
@@ -195,6 +195,7 @@ export const useCreateManualLaunch = (
   const dispatch = useDispatch();
   const projectKey = useSelector(projectKeySelector);
   const folders = useSelector(foldersSelector);
+  const addByFolderLimit = useSelector(addByFolderLaunchLimitSelector);
   const { formatMessage } = useIntl();
 
   const showLaunchCreationError = useCallback(() => {
@@ -232,11 +233,11 @@ export const useCreateManualLaunch = (
       if (isFolderSubmit) {
         const folderTestCasesCount = countSubtreeTestCases(folderIds ?? [], folders);
 
-        if (folderTestCasesCount > ADD_BY_FOLDER_LIMIT) {
+        if (folderTestCasesCount > addByFolderLimit) {
           dispatch(
             showErrorNotification({
               messageId: 'addByFolderLimitExceeded',
-              values: { count: folderTestCasesCount, limit: ADD_BY_FOLDER_LIMIT },
+              values: { count: folderTestCasesCount, limit: addByFolderLimit },
             }),
           );
 
@@ -363,6 +364,7 @@ export const useCreateManualLaunch = (
       isFolderSubmit,
       folderIds,
       folders,
+      addByFolderLimit,
       selectedTestCaseIds,
       selectedLaunchId,
       activeMode,

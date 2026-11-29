@@ -19,16 +19,27 @@ import { mount } from 'enzyme';
 import { IntlProvider } from 'react-intl';
 import { URLS } from 'common/urls';
 import { fetch } from 'common/utils';
-import { ADD_BY_FOLDER_LIMIT } from 'common/constants/tms';
 import { NOTIFICATION_TYPES } from 'controllers/notification';
 import { ExtendedTestCase } from 'types/testCase';
 import { useCreateManualLaunch } from './useCreateManualLaunch';
 import { LaunchFormData, LaunchMode } from './types';
 
 const mockDispatch = jest.fn();
+const PLAN_LIMIT = 50000;
+const LAUNCH_LIMIT = 5000;
 const mockState = {
   project: { info: { projectKey: 'demo' } },
   testCase: { folders: { data: [] as unknown[] } },
+  appInfo: {
+    api: {
+      extensions: {
+        result: {
+          'tms.add-by-folder.max-test-cases.plan': PLAN_LIMIT,
+          'tms.add-by-folder.max-test-cases.launch': LAUNCH_LIMIT,
+        },
+      },
+    },
+  },
 };
 
 jest.mock('react-redux', () => ({
@@ -237,8 +248,8 @@ describe('useCreateManualLaunch: add folders', () => {
     expect(onSubmitSuccess).toHaveBeenCalledWith(LaunchMode.NEW);
   });
 
-  test('a folder subtree above the limit shows the limit message and sends nothing', async () => {
-    setLibraryFolders(ADD_BY_FOLDER_LIMIT, 1);
+  test('a folder subtree above the launch limit shows the limit message and sends nothing', async () => {
+    setLibraryFolders(LAUNCH_LIMIT, 1);
     const onSubmitSuccess = jest.fn();
     const handleSubmit = renderHook(onSubmitSuccess, {
       folderIds: [FOLDER_ID],
@@ -255,7 +266,7 @@ describe('useCreateManualLaunch: add folders', () => {
         payload: expect.objectContaining({
           type: NOTIFICATION_TYPES.ERROR,
           messageId: 'addByFolderLimitExceeded',
-          values: { count: ADD_BY_FOLDER_LIMIT + 1, limit: ADD_BY_FOLDER_LIMIT },
+          values: { count: LAUNCH_LIMIT + 1, limit: LAUNCH_LIMIT },
         }) as unknown,
       }),
     );
