@@ -1873,6 +1873,7 @@
   "MethodTypes.beforeTest": "测试之前",
   "MethodTypes.step": "测试",
   "MethodTypes.test": "测试类",
+  "MilestonesPage.searchPlaceholder": "Search by Milestone or Test Plan name",
   "MostConsuming.table.header.duration": "时长",
   "MostConsuming.table.header.startTime": "开始时间",
   "MostConsuming.table.header.status": "状态",
