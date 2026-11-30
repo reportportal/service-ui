@@ -449,6 +449,11 @@ export const notificationMessages = defineMessages({
     defaultMessage:
       'The selected folders contain {count} test cases, but at most {limit} test cases can be added from folders at once. Add smaller folders or select test cases instead.',
   },
+  addByFolderTooManyFolders: {
+    id: 'TestCaseLibraryPage.addByFolderTooManyFolders',
+    defaultMessage:
+      '{count} folders are selected, but at most {limit} folders can be added at once. Select fewer folders or their parent folder.',
+  },
   errorOccurredTryAgain: {
     id: 'Common.errorOccurredTryAgain',
     defaultMessage: 'An error occurred. Please try again later.',

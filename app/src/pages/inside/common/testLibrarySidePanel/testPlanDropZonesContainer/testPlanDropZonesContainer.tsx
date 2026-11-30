@@ -31,7 +31,7 @@ import {
 import { useModal, useNotification } from 'common/hooks';
 import { COMMON_LOCALE_KEYS } from 'common/constants/localization';
 import { showModalAction } from 'controllers/modal';
-import { ADD_BY_FOLDER_LIMIT } from 'common/constants/tms';
+import { ADD_BY_FOLDER_LIMIT, ADD_BY_FOLDER_MAX_FOLDERS } from 'common/constants/tms';
 import { BULK_ADD_TO_LAUNCH_MIN_SELECTION } from 'pages/inside/common/constants';
 import { TestCase } from 'types/testCase';
 import { TransformedFolder } from 'controllers/testCase';
@@ -223,8 +223,26 @@ export const TestPlanDropZonesContainer = ({
     [isAddInFlight, onAddTestCases, onClose, openAddToLaunchModal, testPlanId, trackDropSuccess],
   );
 
+  // The API takes at most ADD_BY_FOLDER_MAX_FOLDERS folder ids per request: say so before sending.
+  const isWithinFolderCountLimit = (folders: TransformedFolder[]) => {
+    if (folders.length <= ADD_BY_FOLDER_MAX_FOLDERS) {
+      return true;
+    }
+
+    showErrorNotification({
+      messageId: 'addByFolderTooManyFolders',
+      values: { count: folders.length, limit: ADD_BY_FOLDER_MAX_FOLDERS },
+    });
+
+    return false;
+  };
+
   // Above the API limit nothing is sent; above the threshold the user confirms the large add first.
   const confirmLargeFolderAdd = (folders: TransformedFolder[], proceed: () => void) => {
+    if (!isWithinFolderCountLimit(folders)) {
+      return;
+    }
+
     const count = countFolderTestCases(folders);
 
     if (count > ADD_BY_FOLDER_LIMIT) {
