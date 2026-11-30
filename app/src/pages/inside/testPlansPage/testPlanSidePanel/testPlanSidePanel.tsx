@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { memo, useRef, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useIntl } from 'react-intl';
 import { useSelector } from 'react-redux';
@@ -112,6 +112,13 @@ export const TestPlanSidePanel = memo(
     const folderId = testCaseDetails?.testFolder?.id;
 
     useOnClickOutside(sidePanelRef, onClose);
+
+    // Close instead of staying hidden, so a click on the same row loads the details again.
+    useEffect(() => {
+      if (isFailed) {
+        onClose();
+      }
+    }, [isFailed, onClose]);
 
     if (!testPlan || isFailed) {
       return null;
