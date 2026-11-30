@@ -71,12 +71,11 @@ const EditScenarioModalComponent = ({
 
   const handleUpdate = useCallback(
     async (formData: CreateTestCaseFormData): Promise<void> => {
-      const response = await editTestCase(
-        formData,
-        testCase?.testFolder?.id,
-        true,
-        getRequirementIds(initialFormValues?.requirements),
-      );
+      const response = await editTestCase(formData, {
+        currentFolderId: testCase?.testFolder?.id,
+        isDetailsPage: true,
+        persistedRequirementIds: getRequirementIds(initialFormValues?.requirements),
+      });
 
       if (response && testCase?.id) {
         trackEvent(

@@ -215,9 +215,15 @@ export const useTestCaseMutations = (testCaseId?: number) => {
   const editTestCase = useCallback(
     async (
       payload: CreateTestCaseFormData,
-      currentFolderId?: number,
-      isDetailsPage?: boolean,
-      persistedRequirementIds?: Set<string>,
+      {
+        currentFolderId,
+        isDetailsPage = false,
+        persistedRequirementIds,
+      }: {
+        currentFolderId?: number;
+        isDetailsPage?: boolean;
+        persistedRequirementIds?: Set<string>;
+      } = {},
     ): Promise<TestCaseResponse | null> => {
       if (!testCaseId) {
         showErrorNotification({ messageId: 'testCaseUpdateFailed' });

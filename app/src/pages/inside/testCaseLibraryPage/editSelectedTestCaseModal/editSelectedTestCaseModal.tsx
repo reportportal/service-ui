@@ -76,12 +76,10 @@ const EditTestCaseModalComponent = ({
 
   const handleUpdate = useCallback(
     async (formData: CreateTestCaseFormData): Promise<void> => {
-      const response = await editTestCase(
-        formData,
-        testCase?.testFolder?.id,
-        false,
-        getRequirementIds(initialFormValues?.requirements),
-      );
+      const response = await editTestCase(formData, {
+        currentFolderId: testCase?.testFolder?.id,
+        persistedRequirementIds: getRequirementIds(initialFormValues?.requirements),
+      });
 
       if (response && testCase?.id) {
         trackEvent(
