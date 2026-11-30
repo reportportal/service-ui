@@ -282,6 +282,36 @@ describe('controllers/manualLaunch/sagas', () => {
     );
   });
 
+  test('a status change on the execution page reloads the launch statistics but not the folders', async () => {
+    mockedFetch.mockImplementation(() => Promise.resolve({ id: 1, status: 'PASSED' }));
+    const { store, dispatched } = setupStore({
+      project: { info: { projectKey: 'demo' } },
+      location: {
+        type: 'MANUAL_LAUNCH_EXECUTION_PAGE',
+        payload: { launchId: '10', executionId: '1' },
+        prev: { payload: { launchId: '10' } },
+      },
+      manualLaunch: { activeManualLaunch: { id: 10 } },
+    });
+
+    store.dispatch(
+      updateManualLaunchExecutionStatusAction({
+        projectKey: 'demo',
+        launchId: 10,
+        executionId: 1,
+        status: 'PASSED',
+      }),
+    );
+    await flush();
+
+    // Going back to the details page reuses the stored launch, so it must already be fresh.
+    expect(dispatched).toContainEqual(getManualLaunchAction({ launchId: 10, force: true }));
+    expect(mockedFetch).toHaveBeenCalledWith(URLS.manualLaunchById('demo', 10));
+    expect(dispatched.map((action) => action.type as string)).not.toContain(
+      getManualLaunchFoldersAction({ launchId: 10 }).type,
+    );
+  });
+
   test('a silent execution reload keeps the page shown instead of starting a load', async () => {
     mockedFetch.mockResolvedValue({ id: 2 });
     const { store, dispatched } = setupStore({ project: { info: { projectKey: 'demo' } } });

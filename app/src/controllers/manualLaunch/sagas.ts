@@ -787,9 +787,12 @@ function mergeNonToRunExecutionComment(
 }
 
 // A status change moves the launch statistics and the folder counters: reload both in place
-// while the details page of that launch is shown.
+// while the details page of that launch is shown. On the execution page only the launch is
+// reloaded, because going back to the details page reuses the stored launch.
 function* reloadManualLaunchStatistics(projectKey: string, launchId: string | number): Generator {
-  if ((yield select(pageSelector)) !== MANUAL_LAUNCH_DETAILS_PAGE) {
+  const page = (yield select(pageSelector)) as string;
+
+  if (page !== MANUAL_LAUNCH_DETAILS_PAGE && page !== MANUAL_LAUNCH_EXECUTION_PAGE) {
     return;
   }
 
@@ -803,9 +806,14 @@ function* reloadManualLaunchStatistics(projectKey: string, launchId: string | nu
     return;
   }
 
+  yield put(getManualLaunchAction({ launchId, force: true }));
+
+  if (page === MANUAL_LAUNCH_EXECUTION_PAGE) {
+    return;
+  }
+
   const state = (yield select()) as AppState;
 
-  yield put(getManualLaunchAction({ launchId, force: true }));
   yield put(
     getManualLaunchFoldersAction({
       ...buildGetManualLaunchFoldersParams(getManualLaunchDetailsFetchParams(state), launchId),
