@@ -27,7 +27,6 @@ import {
   getManualLaunchFoldersAction,
   getManualLaunchAction,
   getManualLaunchDetailsFetchParams,
-  MANUAL_LAUNCH_FOLDERS_LIMIT,
 } from 'controllers/manualLaunch';
 
 import type { DeleteExecutionModalData } from './types';
@@ -76,7 +75,7 @@ export const useDeleteExecution = () => {
           getManualLaunchFoldersAction({
             launchId: payload.launchId,
             offset: 0,
-            limit: MANUAL_LAUNCH_FOLDERS_LIMIT,
+            limit: 100,
             ...(params.filterPriorities && { filterPriorities: params.filterPriorities }),
             ...(params.filterTags && { filterTags: params.filterTags }),
           }),
