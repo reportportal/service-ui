@@ -93,13 +93,16 @@ describe('useDuplicateFolder', () => {
 
   test('reports a partial duplication even when the folder refresh fails', async () => {
     mockFetch.mockResolvedValueOnce({ id: 7, name: 'Copy', parentFolderId: null });
-    mockFetchAllFolders.mockRejectedValueOnce(new Error('refresh failed'));
+    mockFetchAllFolders.mockRejectedValueOnce(new TypeError('refresh failed'));
 
     await act(() => hook.duplicateFolder?.({ folderId: 3, folderName: 'Copy' }));
 
     expect(mockHandleOperationError).toHaveBeenCalled();
     expect(mockHandleOperationSuccess).not.toHaveBeenCalled();
-    expect(mockShowErrorNotification).toHaveBeenCalledWith({ messageId: 'errorOccurredTryAgain' });
+    expect(mockShowErrorNotification).toHaveBeenCalledWith({
+      messageId: 'errorOccurredTryAgain',
+      message: undefined,
+    });
     expect(mockDispatch).toHaveBeenCalledWith(
       expect.objectContaining({
         payload: expect.objectContaining({
@@ -110,5 +113,17 @@ describe('useDuplicateFolder', () => {
         }) as unknown,
       }),
     );
+  });
+
+  test('shows the API message when the folder refresh after a duplicate fails', async () => {
+    mockFetch.mockResolvedValueOnce({ id: 7, name: 'Copy', parentFolderId: null });
+    mockFetchAllFolders.mockRejectedValueOnce({ errorCode: 5000, message: 'Folders are unavailable' });
+
+    await act(() => hook.duplicateFolder?.({ folderId: 3, folderName: 'Copy' }));
+
+    expect(mockShowErrorNotification).toHaveBeenCalledWith({
+      messageId: undefined,
+      message: 'Folders are unavailable',
+    });
   });
 });

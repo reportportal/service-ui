@@ -105,8 +105,13 @@ export const useDuplicateFolder = () => {
         const updatedFolders = await fetchAllFolders({ projectKey });
 
         dispatch(fetchSuccessAction(NAMESPACE, { content: updatedFolders }));
-      } catch {
-        showErrorNotification({ messageId: 'errorOccurredTryAgain' });
+      } catch (error) {
+        const message = getApiErrorMessage(error);
+
+        showErrorNotification({
+          messageId: message ? undefined : 'errorOccurredTryAgain',
+          message,
+        });
         handleOperationError({ fromDragDrop: isDragDropOperation });
 
         return;
