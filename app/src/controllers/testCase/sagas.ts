@@ -89,7 +89,7 @@ import {
 import {
   FolderTreeViewModeScope,
   getAllFolderIdsToDelete,
-  getFolderIdsForViewMode,
+  getFolderFilterForViewMode,
   getFolderTreeViewMode,
 } from 'common/utils/folderUtils';
 import { userIdSelector } from 'controllers/user';
@@ -114,13 +114,8 @@ function* getTestCasesByFolderId(action: GetTestCasesByFolderIdAction): Generato
       action.payload;
     const projectKey = (yield select(projectKeySelector)) as string;
     const userId = (yield select(userIdSelector)) as string | undefined;
-    const folders = (yield select(foldersSelector)) as Folder[];
     const viewMode = getFolderTreeViewMode(userId, FolderTreeViewModeScope.TEST_CASE_LIBRARY);
-    const folderIds = getFolderIdsForViewMode(folderId, folders, viewMode);
-    const folderFilter =
-      folderIds.length > 1
-        ? { 'filter.in.testFolderId': folderIds.join(',') }
-        : { 'filter.eq.testFolderId': folderId };
+    const folderFilter = getFolderFilterForViewMode(folderId, viewMode);
     const result = (yield call(
       fetch,
       URLS.testCases(projectKey, {

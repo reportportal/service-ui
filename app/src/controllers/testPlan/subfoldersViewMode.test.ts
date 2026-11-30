@@ -82,14 +82,15 @@ describe('controllers/testPlan/sagas: tree view modes', () => {
     localStorage.clear();
   });
 
-  test('"All test cases within subfolders" requests the folder and every subfolder of the plan tree', async () => {
+  test('"All test cases within subfolders" requests the folder with its subfolders by one id', async () => {
     saveViewMode(FolderTreeViewMode.SUBFOLDERS);
     const store = setupStore(TEST_PLAN_ID);
 
     store.dispatch(getTestPlanAction({ testPlanId: TEST_PLAN_ID, folderId: 1, offset: 0 }));
     await flush();
 
-    expect(testCasesQuery().get('filter.in.testFolderId')).toBe('1,2,3');
+    expect(testCasesQuery().get('filter.eq.testFolderIdWithSubfolders')).toBe('1');
+    expect(testCasesQuery().get('filter.in.testFolderId')).toBeNull();
     expect(testCasesQuery().get('filter.eq.testFolderId')).toBeNull();
   });
 
@@ -101,7 +102,7 @@ describe('controllers/testPlan/sagas: tree view modes', () => {
     await flush();
 
     expect(testCasesQuery().get('filter.eq.testFolderId')).toBe('1');
-    expect(testCasesQuery().get('filter.in.testFolderId')).toBeNull();
+    expect(testCasesQuery().get('filter.eq.testFolderIdWithSubfolders')).toBeNull();
   });
 
   test('a list-only reload after a view mode switch does not reload the plan and its folders', async () => {
