@@ -124,7 +124,7 @@ describe('readBatchResult', () => {
 
   it('reads DeleteBulkRS', () => {
     const result = readBatchResult(
-      { deleted: [1], notFound: [2], errors: [{ message: 'In progress' }] },
+      { successfullyDeleted: [1], notFound: [2], errors: [{ message: 'In progress' }] },
       3,
     );
 
