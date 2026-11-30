@@ -16,6 +16,8 @@
 
 import { renderToStaticMarkup } from 'react-dom/server';
 
+import { commonMessages } from 'pages/inside/common/common-messages';
+
 import { STATUS_TYPES } from '../constants';
 import { renderPriorityOption } from './filterSidePanel';
 
@@ -53,5 +55,11 @@ describe('renderPriorityOption', () => {
 
     expect(option.querySelector('.priority-icon')).toBeNull();
     expect(option.textContent).toBe('Unknown');
+  });
+});
+
+describe('filter panel footer', () => {
+  test('labels the reset button "Clear All Filters" in Title Case', () => {
+    expect(commonMessages.clearAllFilters.defaultMessage).toBe('Clear All Filters');
   });
 });
