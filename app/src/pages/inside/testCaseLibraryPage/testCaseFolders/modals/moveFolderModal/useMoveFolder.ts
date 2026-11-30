@@ -29,6 +29,7 @@ import { useFolderOperationUI } from '../../../hooks/useFolderOperationUI';
 import { processFolderDestination } from '../../../utils/processFolderDestination';
 import { getFolderNames } from '../../../utils/getFolderNames';
 import { MoveFolderApiParams, MoveFolderResponse } from './types';
+import { escapeHtml } from 'common/utils/escapeHtml';
 
 export const useMoveFolder = () => {
   const {
@@ -106,8 +107,9 @@ export const useMoveFolder = () => {
           fromDragDrop: isDragDropOperation,
           successMessageId: 'testCaseFolderMovedSuccess',
           messageValues: {
-            folderName,
-            targetFolderName: resolvedTargetFolderName,
+            folderName: escapeHtml(folderName),
+            // null selects the "root folder" text of the message, so it is kept as is
+            targetFolderName: resolvedTargetFolderName && escapeHtml(resolvedTargetFolderName),
           },
         });
 
