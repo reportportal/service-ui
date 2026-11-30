@@ -89,4 +89,34 @@ describe('ExpandedTextSection', () => {
     expect(getText().className).toContain('truncated');
     expect(getToggle().textContent).toBe('Show More');
   });
+
+  test('should keep the expansion while the text stays the same', () => {
+    contentHeight = LINE_HEIGHT * 8;
+    renderSection('Text A');
+
+    act(() => getToggle().click());
+    renderSection('Text A');
+
+    expect(getText().className).not.toContain('truncated');
+    expect(getToggle().textContent).toBe('Show Less');
+  });
+
+  test('should collapse again when the text changes from A to B and back to A', () => {
+    contentHeight = LINE_HEIGHT * 8;
+    renderSection('Text A');
+
+    act(() => getToggle().click());
+
+    expect(getText().className).not.toContain('truncated');
+
+    renderSection('Text B');
+
+    expect(getText().className).toContain('truncated');
+    expect(getToggle().textContent).toBe('Show More');
+
+    renderSection('Text A');
+
+    expect(getText().className).toContain('truncated');
+    expect(getToggle().textContent).toBe('Show More');
+  });
 });

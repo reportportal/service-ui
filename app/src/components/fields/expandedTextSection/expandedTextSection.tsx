@@ -37,10 +37,15 @@ export const ExpandedTextSection = ({
   isCompact = false,
 }: ExpandedTextSectionProps) => {
   const { formatMessage } = useIntl();
-  const [expandedText, setExpandedText] = useState<string | null>(null);
+  const [isExpanded, setIsExpanded] = useState(false);
+  const [renderedText, setRenderedText] = useState(text);
   const [isOverflowing, setIsOverflowing] = useState(false);
   const textRef = useRef<HTMLDivElement>(null);
-  const isExpanded = expandedText === text;
+
+  if (renderedText !== text) {
+    setRenderedText(text);
+    setIsExpanded(false);
+  }
 
   useLayoutEffect(() => {
     const element = textRef.current;
@@ -65,7 +70,7 @@ export const ExpandedTextSection = ({
   }, [text, defaultVisibleLines, isExpanded]);
 
   const handleToggle = () => {
-    setExpandedText(isExpanded ? null : text);
+    setIsExpanded((expanded) => !expanded);
   };
 
   return (
