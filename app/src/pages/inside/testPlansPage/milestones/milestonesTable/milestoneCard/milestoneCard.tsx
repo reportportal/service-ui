@@ -54,19 +54,20 @@ export const MilestoneCard = ({
   onDeleteMilestone,
   onChangeMilestoneStatus,
   searchQuery = '',
+  isExpandedWithoutSearch = false,
+  onExpandedWithoutSearchChange,
 }: MilestoneCardProps) => {
   const { formatMessage } = useIntl();
   const { trackEvent } = useTracking();
+  const isSearchActive = Boolean(searchQuery.trim());
   // Search results are shown expanded, so the matching Test Plans are visible.
-  const [expanded, setExpanded] = useState(Boolean(searchQuery.trim()));
+  // Without a search the card keeps the state the user gave it before the search.
+  const [expanded, setExpanded] = useState(isSearchActive || isExpandedWithoutSearch);
   const [prevSearchQuery, setPrevSearchQuery] = useState(searchQuery);
 
   if (searchQuery !== prevSearchQuery) {
     setPrevSearchQuery(searchQuery);
-
-    if (searchQuery.trim()) {
-      setExpanded(true);
-    }
+    setExpanded(isSearchActive || isExpandedWithoutSearch);
   }
   const { canManageTestPlans } = useUserPermissions();
   const { openModal: openCreateTestPlanModal } = useCreateTestPlanModal();
@@ -89,10 +90,16 @@ export const MilestoneCard = ({
   );
 
   const toggleExpanded = () => {
-    if (!expanded) {
+    const isExpanded = !expanded;
+
+    if (isExpanded) {
       trackEvent(MILESTONES_PAGE_EVENTS.CLICK_MILESTONE_ROW_EXPAND);
     }
-    setExpanded((isExpanded) => !isExpanded);
+    setExpanded(isExpanded);
+
+    if (!isSearchActive) {
+      onExpandedWithoutSearchChange?.(milestone.id, isExpanded);
+    }
   };
 
   const handleEmptyStateCreateTestPlan = () => {

@@ -25,4 +25,8 @@ export type MilestoneCardProps = {
   onChangeMilestoneStatus?: (milestone: TmsMilestoneRS, targetStatus: TmsMilestoneStatus) => void;
   /** Active Milestones page search: expands the card, filters and highlights its Test Plans. */
   searchQuery?: string;
+  /** Expanded state outside a search; the card returns to it when the search is cleared. */
+  isExpandedWithoutSearch?: boolean;
+  /** Called when the user expands or collapses the card outside a search. */
+  onExpandedWithoutSearchChange?: (milestoneId: number, isExpanded: boolean) => void;
 };

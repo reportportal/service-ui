@@ -29,6 +29,12 @@ interface SearchFieldProps {
   onFilterChange: (value: string) => void;
 }
 
+interface MilestonesTableProps {
+  isLoading: boolean;
+  expandedMilestoneIds?: ReadonlySet<number>;
+  onMilestoneExpandedChange?: (milestoneId: number, isExpanded: boolean) => void;
+}
+
 interface MockState {
   milestone: { data: { content: unknown[] } | null; isLoading: boolean };
   location: {
@@ -48,6 +54,7 @@ const mockSearchMounts = jest.fn();
 const mockSearchUnmounts = jest.fn();
 let mockState: MockState;
 let mockSearchProps: SearchFieldProps | null = null;
+let mockTableProps: MilestonesTableProps | null = null;
 
 jest.mock('react-redux', () => ({
   useDispatch: () => mockDispatch,
@@ -88,8 +95,14 @@ jest.mock('../common/pageHeaderWithBreadcrumbsAndActions', () => ({
 }));
 jest.mock('./useInitialMilestonesFetch', () => ({ useInitialMilestonesFetch: jest.fn() }));
 jest.mock('./milestones', () => ({
-  MilestonesTable: ({ isLoading }: { isLoading: boolean }) =>
-    mockCreateElement('div', { 'data-test': 'milestones-table', 'data-loading': isLoading }),
+  MilestonesTable: (props: MilestonesTableProps) => {
+    mockTableProps = props;
+
+    return mockCreateElement('div', {
+      'data-test': 'milestones-table',
+      'data-loading': props.isLoading,
+    });
+  },
   EmptyMilestones: () => mockCreateElement('div', { 'data-test': 'empty-milestones' }),
   useCreateMilestoneModal: () => ({ openModal: jest.fn() }),
   useEditMilestoneModal: () => ({ openModal: jest.fn() }),
@@ -146,6 +159,7 @@ describe('MilestonesPage search', () => {
     mockSearchMounts.mockClear();
     mockSearchUnmounts.mockClear();
     mockSearchProps = null;
+    mockTableProps = null;
     container = document.createElement('div');
     root = createRoot(container);
   });
@@ -180,6 +194,24 @@ describe('MilestonesPage search', () => {
     expect(query('[data-test="search-field"]')).not.toBeNull();
     expect(mockSearchMounts).toHaveBeenCalledTimes(1);
     expect(mockSearchUnmounts).not.toHaveBeenCalled();
+  });
+
+  test('restores the expanded Milestones of before the search when the search is cleared', () => {
+    render(createState({ content: [milestone] }));
+    act(() => mockTableProps?.onMilestoneExpandedChange?.(milestone.id, true));
+
+    // a search without a match unmounts the list
+    render(createState({ searchQuery: 'shevchenko', content: [] }));
+    expect(query('[data-test="milestones-table"]')).toBeNull();
+
+    render(createState({ content: [], isLoading: true }));
+    render(createState({ content: [milestone] }));
+
+    expect([...(mockTableProps?.expandedMilestoneIds ?? [])]).toEqual([milestone.id]);
+
+    act(() => mockTableProps?.onMilestoneExpandedChange?.(milestone.id, false));
+
+    expect(mockTableProps?.expandedMilestoneIds?.size).toBe(0);
   });
 
   test('writes the typed search into the URL after the debounce delay', () => {
