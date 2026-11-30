@@ -79,6 +79,16 @@ export const createNewTags = async (
   return [...existingTags, ...createdTags.filter((tag): tag is Attribute => tag !== null)];
 };
 
+const isSameTag = (first: Attribute, second: Attribute) =>
+  first.key === second.key && (first.value ?? '') === (second.value ?? '');
+
+// Names ("key:value", or "key" alone) of the new tags that createNewTags had to skip.
+export const getSkippedTagNames = (requested: Attribute[] = [], saved: Attribute[] = []) =>
+  requested
+    .filter(({ id }) => id < 0)
+    .filter((tag) => !saved.some((savedTag) => isSameTag(savedTag, tag)))
+    .map(({ key, value }) => (value ? `${key}:${value}` : key));
+
 interface TestCaseRequestData {
   manualScenario?: { requirements?: Requirement[] };
 }
