@@ -22,6 +22,7 @@ import { VoidFn } from '@reportportal/ui-kit/common';
 
 import { createClassnames } from 'common/utils';
 import { NavLink } from 'components/main/navLink';
+import { TruncatedText } from 'components/truncatedText';
 
 import styles from './popoverControl.scss';
 
@@ -57,6 +58,8 @@ interface PopoverControlProps {
   shouldUsePortal?: ComponentProps<typeof Popover>['shouldUsePortal'];
   isFocusDisabled?: ComponentProps<typeof Popover>['isFocusDisabled'];
   isCompact?: boolean;
+  /** Cuts long labels to the menu width; a cut label shows the full text in a tooltip */
+  isLabelTruncated?: boolean;
   children?: ReactNode;
   isOpened?: boolean;
   setIsOpened?: (isOpened: boolean) => void;
@@ -70,6 +73,7 @@ export const PopoverControl = ({
   shouldUsePortal,
   isFocusDisabled,
   isCompact = false,
+  isLabelTruncated = false,
   children,
   isOpened,
   setIsOpened,
@@ -92,7 +96,7 @@ export const PopoverControl = ({
 
     const buttonContent = (
       <>
-        {icon} {label}
+        {icon} {isLabelTruncated ? <TruncatedText text={label} /> : label}
         {isItemLoading && (
           <span className={cx('popover-control__item-loader')} aria-hidden="true">
             <BubblesLoader />
@@ -104,6 +108,7 @@ export const PopoverControl = ({
     const itemClassName = cx('popover-control__item-button', className, {
       [`popover-control__item-button--${variant}`]: Boolean(variant),
       'popover-control__item-button--disabled': isItemDisabled,
+      'popover-control__item-button--truncated': isLabelTruncated,
     });
 
     const itemContent = tooltip ? (

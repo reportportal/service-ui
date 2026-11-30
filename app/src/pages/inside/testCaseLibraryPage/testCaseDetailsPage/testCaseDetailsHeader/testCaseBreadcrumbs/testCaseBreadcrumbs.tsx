@@ -20,6 +20,7 @@ import { Breadcrumbs, BreadcrumbsTreeIcon, MeatballMenuIcon } from '@reportporta
 
 import { createClassnames } from 'common/utils';
 import { NavLink } from 'components/main/navLink';
+import { TruncatedText } from 'components/truncatedText';
 import { TEST_CASE_LIBRARY_PAGE, urlOrganizationAndProjectSelector } from 'controllers/pages';
 import { foldersSelector } from 'controllers/testCase';
 import { ProjectDetails } from 'pages/organization/constants';
@@ -63,7 +64,8 @@ export const TestCaseBreadcrumbs = ({
   });
 
   const getFolderDescriptor = ({ id, name }: FolderCrumb) => ({
-    title: name,
+    // a node title turns off the native `title` of ui-kit; a cut name shows the DS tooltip instead
+    title: <TruncatedText text={name} placement="bottom" />,
     link: getFolderLink(id),
     className: cx('test-case-breadcrumbs__folder'),
   });
@@ -78,6 +80,7 @@ export const TestCaseBreadcrumbs = ({
         placement="bottom"
         shouldUsePortal
         isCompact
+        isLabelTruncated
       >
         <button
           type="button"
