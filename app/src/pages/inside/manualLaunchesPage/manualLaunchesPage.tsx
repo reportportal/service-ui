@@ -63,6 +63,7 @@ import { useCreateManualLaunchModal, createManualLaunchMessages } from './create
 import { commonMessages } from '../testPlansPage/commonMessages';
 import { ITEMS_PER_PAGE_OPTIONS } from './manualLaunchesList/contants';
 import { useURLBoundPagination } from '../common/testCaseList/useURLBoundPagination';
+import { DEFAULT_CURRENT_PAGE } from '../common/testCaseList/configUtils';
 import { BetaBadge } from '../common/betaBadge';
 import { PageHeaderWithBreadcrumbsAndActions } from '../common/pageHeaderWithBreadcrumbsAndActions';
 import {
@@ -176,14 +177,22 @@ export const ManualLaunchesPage = () => {
     [debouncedUpdateSearch],
   );
 
-  const { activePage, pageSize, setPageNumber, setPageSize, totalPages, captions, offset } =
-    useURLBoundPagination({
-      pageData: pageInfo,
-      defaultQueryParams: defaultManualLaunchesQueryParams,
-      namespace: MANUAL_LAUNCHES_NAMESPACE,
-      shouldSaveUserPreferences: true,
-      baseUrl: `/organizations/${organizationSlug}/projects/${projectSlug}/manualLaunches`,
-    });
+  const {
+    activePage,
+    pageSize,
+    setPageNumber,
+    setPageSize,
+    resetToFirstPage,
+    totalPages,
+    captions,
+    offset,
+  } = useURLBoundPagination({
+    pageData: pageInfo,
+    defaultQueryParams: defaultManualLaunchesQueryParams,
+    namespace: MANUAL_LAUNCHES_NAMESPACE,
+    shouldSaveUserPreferences: true,
+    baseUrl: `/organizations/${organizationSlug}/projects/${projectSlug}/manualLaunches`,
+  });
 
   const handleFilterIconClick = useCallback(() => {
     setIsFilterSidePanelVisible(true);
@@ -240,7 +249,21 @@ export const ManualLaunchesPage = () => {
     );
   }, [dispatch, offset, pageSize, appliedSearchQuery, appliedFilters, location?.query]);
 
-  const { openModal: openCreateLaunchModal } = useCreateManualLaunchModal(handleRefresh);
+  // The list is sorted newest first: after Create Launch show page 1, where the new launch is.
+  // On another page only the URL changes; the route reloads the list.
+  const handleLaunchCreated = useCallback(() => {
+    if (activePage === DEFAULT_CURRENT_PAGE) {
+      handleRefresh();
+    } else {
+      resetToFirstPage();
+    }
+  }, [activePage, handleRefresh, resetToFirstPage]);
+
+  const { openModal: openCreateLaunchModal } = useCreateManualLaunchModal(handleLaunchCreated);
+  const handleOpenCreateLaunchModal = useCallback(
+    () => openCreateLaunchModal(),
+    [openCreateLaunchModal],
+  );
 
   const hasListToolbar = Boolean(
     !isEmpty(content) || appliedSearchQuery || searchValue || isLoading || hasActiveFilters,
@@ -250,7 +273,7 @@ export const ManualLaunchesPage = () => {
     <Button
       variant="ghost"
       data-automation-id="createManualLaunchButton"
-      onClick={() => openCreateLaunchModal()}
+      onClick={handleOpenCreateLaunchModal}
     >
       {formatMessage(createManualLaunchMessages.createLaunch)}
     </Button>
@@ -329,6 +352,7 @@ export const ManualLaunchesPage = () => {
             isLoading={isLoading}
             onRefresh={handleRefresh}
             hasActiveSearchOrFilters={hasActiveFilters || Boolean(appliedSearchQuery)}
+            onCreateLaunch={canCreateManualLaunch ? handleOpenCreateLaunchModal : undefined}
           />
         </div>
         {Boolean(pageInfo?.totalElements) && (

@@ -11,8 +11,7 @@ export const messages = defineMessages({
   },
   noLaunchesDescription: {
     id: 'ManualLaunchesPage.noLaunchesDescription',
-    defaultMessage:
-      'You can either create a new Launch from an existing Test Plan or directly in the Test Case Library.',
+    defaultMessage: 'Create a Launch here, or start from a Test Plan or the Test Case Library.',
   },
   noLaunchesViewerDescription: {
     id: 'ManualLaunchesPage.noLaunchesViewerDescription',
