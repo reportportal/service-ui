@@ -39,6 +39,7 @@ export interface ManualLaunchesPageContentProps {
   fullLaunches?: Launch[];
   onRefresh?: VoidFn;
   hasActiveSearchOrFilters?: boolean;
+  onCreateLaunch?: VoidFn;
 }
 
 export const ManualLaunchesPageContent = ({
@@ -46,6 +47,7 @@ export const ManualLaunchesPageContent = ({
   fullLaunches = [],
   onRefresh,
   hasActiveSearchOrFilters = false,
+  onCreateLaunch,
 }: ManualLaunchesPageContentProps) => {
   const { formatMessage } = useIntl();
   const hasData = !isEmpty(fullLaunches);
@@ -71,7 +73,7 @@ export const ManualLaunchesPageContent = ({
       );
     }
 
-    return <ManualLaunchesEmptyState />;
+    return <ManualLaunchesEmptyState onCreateLaunch={onCreateLaunch} />;
   }
 
   return <ManualLaunchesList fullLaunches={fullLaunches} onRefresh={onRefresh} />;

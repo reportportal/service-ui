@@ -241,6 +241,10 @@ export const ManualLaunchesPage = () => {
   }, [dispatch, offset, pageSize, appliedSearchQuery, appliedFilters, location?.query]);
 
   const { openModal: openCreateLaunchModal } = useCreateManualLaunchModal(handleRefresh);
+  const handleOpenCreateLaunchModal = useCallback(
+    () => openCreateLaunchModal(),
+    [openCreateLaunchModal],
+  );
 
   const hasListToolbar = Boolean(
     !isEmpty(content) || appliedSearchQuery || searchValue || isLoading || hasActiveFilters,
@@ -250,7 +254,7 @@ export const ManualLaunchesPage = () => {
     <Button
       variant="ghost"
       data-automation-id="createManualLaunchButton"
-      onClick={() => openCreateLaunchModal()}
+      onClick={handleOpenCreateLaunchModal}
     >
       {formatMessage(createManualLaunchMessages.createLaunch)}
     </Button>
@@ -329,6 +333,7 @@ export const ManualLaunchesPage = () => {
             isLoading={isLoading}
             onRefresh={handleRefresh}
             hasActiveSearchOrFilters={hasActiveFilters || Boolean(appliedSearchQuery)}
+            onCreateLaunch={canCreateManualLaunch ? handleOpenCreateLaunchModal : undefined}
           />
         </div>
         {Boolean(pageInfo?.totalElements) && (
