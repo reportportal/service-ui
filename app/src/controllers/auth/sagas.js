@@ -381,14 +381,15 @@ export function* handleConfirmEmail({ payload: uuid }) {
       }),
     );
   } catch (error) {
-    if (error?.message) {
+    // Only a server answer carries a message for the user; a network or client error
+    // (e.g. "AxiosError: Network Error") gets the generic message.
+    if (error?.message && !(error instanceof Error)) {
       yield put(showNotification({ message: error.message, type: NOTIFICATION_TYPES.ERROR }));
     } else {
       yield put(
         showNotification({
-          messageId: 'failureDefault',
+          messageId: 'errorOccurredTryAgain',
           type: NOTIFICATION_TYPES.ERROR,
-          values: { error: String(error) },
         }),
       );
     }

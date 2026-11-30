@@ -132,6 +132,23 @@ describe('handleConfirmEmail', () => {
     });
   });
 
+  test('shows the generic error message, not the raw text, when the request fails on the network', async () => {
+    const networkError = new Error('Network Error');
+    networkError.name = 'AxiosError';
+    fetch.mockRejectedValue(networkError);
+
+    const dispatched = await run(true);
+
+    expect(dispatched).not.toContainEqual(logoutAction());
+    const { payload } = dispatched[dispatched.length - 1];
+    expect(payload).toMatchObject({
+      messageId: 'errorOccurredTryAgain',
+      type: NOTIFICATION_TYPES.ERROR,
+    });
+    expect(payload.message).toBe('');
+    expect(JSON.stringify(payload)).not.toContain('Network Error');
+  });
+
   test('does nothing without a uuid', async () => {
     const dispatched = await run(false, '');
 
