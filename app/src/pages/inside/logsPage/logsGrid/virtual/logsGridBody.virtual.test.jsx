@@ -371,6 +371,20 @@ describe('LogsGridBody in the page layout', () => {
     expect(mockVirtualizer.measureElement).toHaveBeenCalledWith(mounted);
   });
 
+  test('keeps the row at the top of the view in place when the layout of the rows changes', () => {
+    const wrapper = mountGrid(createTestStore().store, { logsSize: 'medium', layoutKey: 'medium' });
+    // the view starts 6px into log 11 (row 3: 36 + 56 + 32 px from the top of the rows)
+    mockVirtualizer.scrollOffset = 130;
+    wrapper.setProps({});
+
+    // the large preset: 44px log rows and 64px step headers
+    wrapper.setProps({ logsSize: 'large', layoutKey: 'large' });
+
+    expect(mockVirtualizer.measure).toHaveBeenCalledTimes(1);
+    expect(mockVirtualizer.scrollOffset).toBe(44 + 64 + 32 + 6);
+    expect(scrollContainer.current.scrollTop).toBe(44 + 64 + 32 + 6);
+  });
+
   test('keeps the row at the top of the view in place when rows are added above it', () => {
     const { store } = createTestStore();
     const wrapper = mountGrid(store);

@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import {
   LOGS_OVERSCAN,
@@ -94,6 +94,35 @@ export const useLogsVirtualizer = ({ rows, layoutKey, logsSize, scrollContainer 
     };
   }
 
+  // runs before the anchor of the view is recorded again: the anchor is still the row at the top
+  // of the view with the sizes before the change
+  const layoutKeyRef = useRef(layoutKey);
+  useLayoutEffect(() => {
+    if (layoutKeyRef.current === layoutKey) {
+      return;
+    }
+    layoutKeyRef.current = layoutKey;
+    // the sizes of the rows that are not rendered are not valid anymore; the rendered ones are
+    // measured again as a row that kept its height is not reported by the resize observer
+    virtualizer.measure();
+    virtualizer.elementsCache.forEach((element) => virtualizer.measureElement(element));
+
+    // the rows above the view got new sizes: the row that was at the top of the view is shown there
+    const anchor = scrollAnchorRef.current;
+    const scrollElement = enabled ? getScrollElement() : null;
+    if (!anchor || anchor.aboveRows || !scrollElement) {
+      return;
+    }
+    const index = rows.findIndex(({ key }) => key === anchor.key);
+    virtualizer.getTotalSize();
+    const item = index < 0 ? undefined : virtualizer.measurementsCache[index];
+    if (item) {
+      const offset = Math.max(item.start + Math.min(anchor.offsetInRow, item.size), 0);
+      virtualizer.scrollOffset = offset;
+      scrollElement.scrollTop = offset;
+    }
+  }, [layoutKey, virtualizer, enabled, getScrollElement, rows]);
+
   useLayoutEffect(() => {
     const scrollElement = enabled ? getScrollElement() : null;
     if (!scrollElement) {
@@ -134,17 +163,6 @@ export const useLogsVirtualizer = ({ rows, layoutKey, logsSize, scrollContainer 
     Array.from(scrollElement.children).forEach((child) => observer.observe(child));
     return () => observer.disconnect();
   }, [enabled, getScrollElement, scrollElementCheck]);
-
-  const layoutKeyRef = useRef(layoutKey);
-  useEffect(() => {
-    if (layoutKeyRef.current !== layoutKey) {
-      layoutKeyRef.current = layoutKey;
-      // the sizes of the rows that are not rendered are not valid anymore; the rendered ones are
-      // measured again as a row that kept its height is not reported by the resize observer
-      virtualizer.measure();
-      virtualizer.elementsCache.forEach((element) => virtualizer.measureElement(element));
-    }
-  }, [layoutKey, virtualizer]);
 
   return { virtualizer, bodyStartRef, virtual: enabled };
 };
