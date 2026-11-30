@@ -464,6 +464,22 @@ describe('LogsGridBody in the page layout', () => {
       expect(mockVirtualizer.scrollOffset).toBe(100);
       expect(scrollContainer.current.scrollTop).toBe(0);
     });
+
+    test('keeps the first row in place when a previous page is added while the top of the view is above the rows', () => {
+      // the rows start 300px down the page, the view starts 200px above them
+      rowsTop = 300;
+      const wrapper = mountGrid(createTestStore().store);
+      mockVirtualizer.scrollOffset = 100;
+      wrapper.setProps({});
+
+      // the infinite scroll adds a previous page of two logs above the rows
+      wrapper.setProps({ data: [log(-2), log(-1), ...DATA] });
+
+      // the first row stays where it was on the screen: the top sentinel leaves the view and does
+      // not load one more previous page
+      expect(mockVirtualizer.scrollOffset).toBe(100 + 2 * 36);
+      expect(scrollContainer.current.scrollTop).toBe(100 + 2 * 36);
+    });
   });
 });
 

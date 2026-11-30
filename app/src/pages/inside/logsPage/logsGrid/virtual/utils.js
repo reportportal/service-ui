@@ -58,9 +58,9 @@ export const getScrollMargin = (scrollElement, element) =>
 
 // The first row at the top of the view and how far into it the view starts, recorded to keep the
 // view in place when rows are added or removed above it or the rows move down (scroll margin).
-// There is none when the top of the view is above the rows.
+// While the top of the view is above the rows it is the first row, with a negative offset.
 export const getScrollAnchor = (virtualItems, scrollOffset, scrollMargin, rows) => {
-  if (scrollOffset === null || scrollOffset < scrollMargin) {
+  if (scrollOffset === null) {
     return null;
   }
   const item = virtualItems.find(({ end }) => end > scrollOffset);
@@ -71,17 +71,20 @@ export const getScrollAnchor = (virtualItems, scrollOffset, scrollMargin, rows) 
         offsetInRow: scrollOffset - item.start,
         rows,
         scrollMargin,
+        ...(scrollOffset < scrollMargin && { aboveRows: true }),
       }
     : null;
 };
 
 // The scroll offset that shows the anchor row as it was, from its new start; null when the row is
 // gone or did not move (the recorded offset into the row can lag behind a running scroll, it is
-// not written back then).
+// not written back then). While the top of the view is above the rows the view follows the first
+// row only when rows are added above it (a previous page), not when the rows move down in the page.
 export const getAnchoredScrollOffset = (anchor, anchorStart, scrollMargin) => {
   if (
     anchorStart === undefined ||
-    (anchorStart === anchor.start && scrollMargin === anchor.scrollMargin)
+    (anchorStart === anchor.start && scrollMargin === anchor.scrollMargin) ||
+    (anchor.aboveRows && anchorStart - scrollMargin === anchor.start - anchor.scrollMargin)
   ) {
     return null;
   }

@@ -108,8 +108,15 @@ describe('getScrollAnchor', () => {
     expect(getScrollAnchor(items, 145, 100, rows)).toMatchObject({ key: 4, offsetInRow: 5 });
   });
 
-  test('is none while the top of the view is above the rows', () => {
-    expect(getScrollAnchor(items, 99, 100, rows)).toBeNull();
+  test('is the first row with a negative offset while the top of the view is above the rows', () => {
+    expect(getScrollAnchor(items, 99, 100, rows)).toEqual({
+      key: 3,
+      start: 130,
+      offsetInRow: -31,
+      rows,
+      scrollMargin: 100,
+      aboveRows: true,
+    });
   });
 
   test('is none without a scroll offset or rows at the top of the view', () => {
@@ -132,6 +139,21 @@ describe('getAnchoredScrollOffset', () => {
 
   test('is null when the anchor row did not move', () => {
     expect(getAnchoredScrollOffset(anchor, 140, 100)).toBeNull();
+  });
+
+  test('follows rows added above the first row while the top of the view is above the rows', () => {
+    const firstRow = {
+      key: 'log-1',
+      start: 100,
+      offsetInRow: -40,
+      scrollMargin: 100,
+      aboveRows: true,
+    };
+
+    // a previous page of 300px is added above the first row
+    expect(getAnchoredScrollOffset(firstRow, 400, 100)).toBe(360);
+    // the rows only move down in the page: the view stays where it is
+    expect(getAnchoredScrollOffset(firstRow, 160, 160)).toBeNull();
   });
 
   test('is never negative', () => {
