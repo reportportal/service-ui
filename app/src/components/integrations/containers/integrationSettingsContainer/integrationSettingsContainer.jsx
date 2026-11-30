@@ -74,11 +74,12 @@ export class IntegrationSettingsContainer extends Component {
       },
       isGlobal,
     } = this.props;
-    const updatedFormData = applyIntegrationFormPrepare(
-      pluginName,
-      formData,
-      this.props.data.integrationParameters,
-    );
+    // The same parameters the form was given, so a second save in this session compares against
+    // what the first one stored rather than what was loaded.
+    const updatedFormData = applyIntegrationFormPrepare(pluginName, formData, {
+      ...this.props.data.integrationParameters,
+      ...this.state.updatedParameters.integrationParameters,
+    });
     const data = {
       enabled: true,
       integrationParameters: updatedFormData,
