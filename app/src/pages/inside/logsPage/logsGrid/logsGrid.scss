@@ -211,36 +211,38 @@
 // body renders all rows and the grid is laid out as before.
 .virtual-grid:has(> [data-virtual-spacer]) {
   overflow-anchor: none;
+}
 
-  @media (min-width: $SCREEN_XS_MAX + 1) {
+@media (min-width: $SCREEN_XS_MAX + 1) {
+  .virtual-grid:has(> [data-virtual-spacer]) {
     table-layout: fixed;
+  }
 
-    .attachment-column-header {
-      width: 80px;
+  .virtual-grid:has(> [data-virtual-spacer]) .attachment-column-header {
+    width: 80px;
 
-      &.column-size-large {
-        width: 95px;
-      }
-
-      &.console {
-        width: 56px;
-      }
+    &.column-size-large {
+      width: 95px;
     }
 
-    .status-column-header {
-      width: 150px;
+    &.console {
+      width: 56px;
+    }
+  }
+
+  .virtual-grid:has(> [data-virtual-spacer]) .status-column-header {
+    width: 150px;
+  }
+
+  .virtual-grid:has(> [data-virtual-spacer]) .time-column-header {
+    width: 185px;
+
+    &.column-size-small {
+      width: 170px;
     }
 
-    .time-column-header {
-      width: 185px;
-
-      &.column-size-small {
-        width: 170px;
-      }
-
-      &.column-size-large {
-        width: 200px;
-      }
+    &.column-size-large {
+      width: 200px;
     }
   }
 }
