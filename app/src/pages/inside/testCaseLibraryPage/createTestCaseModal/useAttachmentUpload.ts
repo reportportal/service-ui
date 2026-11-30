@@ -46,7 +46,7 @@ export const useAttachmentUpload = () => {
   // so only attachments that are still unsaved may be passed here.
   const deleteAttachment = useCallback(
     (attachmentId: string) => {
-      fetch(URLS.tmsAttachment(projectKey, attachmentId), { method: 'DELETE' }).catch(
+      fetch(URLS.tmsAttachmentDownload(projectKey, attachmentId), { method: 'DELETE' }).catch(
         () => undefined,
       );
     },
