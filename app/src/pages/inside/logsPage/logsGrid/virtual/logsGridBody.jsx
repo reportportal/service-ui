@@ -40,22 +40,32 @@ const cx = classNames.bind(styles);
 const isStep = (item) => 'hasContent' in item;
 
 // Keeps the place of the user when "load previous" adds rows above: the first log row the step had
-// before the load is brought back to the centre of the view once the step is loaded.
+// before the load is brought back to the centre of the view once the step is loaded. A failed load
+// adds no rows and does not move the view.
 const useLoadPreviousAnchor = (nestedSteps, scrollToLog) => {
   const [anchor, setAnchorState] = useState(null);
   const scrolledAnchorRef = useRef(null);
 
   const setAnchor = useCallback((stepId, content) => {
     const logId = content.find((item) => !isStep(item))?.id;
-    setAnchorState(logId === undefined ? null : { stepId, logId, sawLoading: false });
+    setAnchorState(
+      logId === undefined
+        ? null
+        : { stepId, logId, contentLength: content.length, sawLoading: false },
+    );
   }, []);
 
-  const loading = anchor ? (nestedSteps[anchor.stepId] || INITIAL_STATE).loading : false;
+  const { loading, content } = anchor ? nestedSteps[anchor.stepId] || INITIAL_STATE : INITIAL_STATE;
   if (anchor && loading && !anchor.sawLoading) {
     // the request has started: the step is loaded when it stops loading
     setAnchorState({ ...anchor, sawLoading: true });
   }
-  const loaded = !!anchor && anchor.sawLoading && !loading;
+  const stopped = !!anchor && anchor.sawLoading && !loading;
+  const loaded = stopped && content.length > anchor.contentLength;
+  if (stopped && !loaded) {
+    // the request failed: nothing was added above
+    setAnchorState(null);
+  }
 
   useEffect(() => {
     if (loaded && scrolledAnchorRef.current !== anchor) {

@@ -319,6 +319,43 @@ describe('LogsGridBody in the page layout', () => {
     expect(Element.prototype.scrollIntoView).not.toHaveBeenCalled();
   });
 
+  test('does not move the view when "load previous" fails, and scrolls after a successful retry', () => {
+    const { store } = createTestStore();
+    const wrapper = mountGrid(store);
+    const loadPrevious = () =>
+      wrapper.find('.load-more-row .load-button').first().simulate('click');
+
+    loadPrevious();
+    act(() => {
+      store.dispatch({ type: 'fetchNestedStepStartAction', payload: { id: 10 } });
+    });
+    act(() => {
+      store.dispatch({
+        type: 'fetchNestedStepErrorAction',
+        payload: new Error('failed'),
+        meta: { id: 10 },
+      });
+    });
+    wrapper.update();
+
+    // no row was added: the view stays where it is
+    expect(mockVirtualizer.scrollToIndex).not.toHaveBeenCalled();
+
+    loadPrevious();
+    act(() => {
+      store.dispatch({ type: 'fetchNestedStepStartAction', payload: { id: 10 } });
+    });
+    act(() => {
+      store.dispatch({
+        type: 'fetchNestedStepSuccessAction',
+        payload: { id: 10, content: [log(7), log(8), log(11), log(12)], page: page(1, 2, 2) },
+      });
+    });
+
+    expect(mockVirtualizer.scrollToIndex).toHaveBeenCalledTimes(1);
+    expect(mockVirtualizer.scrollToIndex).toHaveBeenCalledWith(4, { align: 'center' });
+  });
+
   describe('keyboard focus after a load', () => {
     let container;
     let wrapper;
