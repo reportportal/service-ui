@@ -165,10 +165,12 @@ export class WidgetsGrid extends Component {
         });
       })
       .catch((error) => {
-        // e.g. 403 for a widget of a locked dashboard: show the server's message
+        // e.g. 403 for a widget of a locked dashboard: show the server's message. A body without
+        // one (an HTML or text error page from a proxy) gets the generic text, not an empty toast.
+        const message = typeof error?.message === 'string' ? error.message.trim() : '';
         this.props.showNotification({
           type: NOTIFICATION_TYPES.ERROR,
-          message: error?.message,
+          ...(message ? { message } : { messageId: 'errorOccurredTryAgain' }),
         });
       });
   };
