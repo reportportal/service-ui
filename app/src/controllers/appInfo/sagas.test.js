@@ -88,6 +88,31 @@ describe('appInfo/sagas', () => {
         meta: { namespace: APP_INFO_NAMESPACE },
       });
     });
+
+    test('asks to keep the loaded info when the signed-in request fails', async () => {
+      fetch.mockImplementation((url) =>
+        url === URLS.appInfoApi() ? Promise.reject(new Error('forbidden')) : Promise.resolve(UI_INFO),
+      );
+
+      const dispatched = await runFetchAppInfo(true);
+
+      expect(dispatched[dispatched.length - 1]).toMatchObject({
+        type: FETCH_ERROR,
+        meta: { namespace: APP_INFO_NAMESPACE, keepState: true },
+      });
+    });
+
+    test('does not keep the loaded info when the anonymous request fails', async () => {
+      fetch.mockImplementation((url) =>
+        url === URLS.appInfoApi() ? Promise.reject(new Error('forbidden')) : Promise.resolve(UI_INFO),
+      );
+
+      const dispatched = await runFetchAppInfo(false);
+      const errorAction = dispatched[dispatched.length - 1];
+
+      expect(errorAction.type).toBe(FETCH_ERROR);
+      expect(errorAction.meta.keepState).toBeUndefined();
+    });
   });
 
   describe('fetchAppInfoAndWait', () => {

@@ -43,9 +43,9 @@ const AUTHORIZED_FETCH_OPTIONS = {};
 const silentFetch = (...args) => fetch(...args).catch(() => null);
 
 export function* fetchAppInfo() {
+  const isAuthorized = yield select(isAuthorizedSelector);
   try {
     yield put(fetchStartAction(APP_INFO_NAMESPACE, {}));
-    const isAuthorized = yield select(isAuthorizedSelector);
     const [apiInfo, uiInfo] = yield all([
       call(
         fetch,
@@ -56,7 +56,14 @@ export function* fetchAppInfo() {
     ]);
     yield put(fetchSuccessAction(APP_INFO_NAMESPACE, composeAppInfo(apiInfo, uiInfo || {})));
   } catch (error) {
-    yield put(fetchErrorAction(APP_INFO_NAMESPACE, error, true));
+    // The error is still reported, as startup and sign-in wait for the result. A failed signed-in
+    // refetch keeps what is loaded (the anonymous subset) so signed-in pages do not run on nothing.
+    // A failed anonymous request clears it: info is kept across sign-out, and the login page must not
+    // keep the previous user's full payload.
+    const errorAction = fetchErrorAction(APP_INFO_NAMESPACE, error, true);
+    yield put(
+      isAuthorized ? { ...errorAction, meta: { ...errorAction.meta, keepState: true } } : errorAction,
+    );
   }
 }
 
