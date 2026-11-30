@@ -20,7 +20,13 @@ import Parser from 'html-react-parser';
 import { useDispatch, useSelector } from 'react-redux';
 import { useTracking } from 'react-tracking';
 import moment from 'moment';
-import { BreadcrumbsTreeIcon, Button, MeatballMenuIcon, Tooltip } from '@reportportal/ui-kit';
+import {
+  BreadcrumbsTreeIcon,
+  Button,
+  EditIcon,
+  MeatballMenuIcon,
+  Tooltip,
+} from '@reportportal/ui-kit';
 import { CopyToClipboard } from 'react-copy-to-clipboard';
 
 import {
@@ -29,7 +35,6 @@ import {
   TEST_CASE_PLACE,
 } from 'analyticsEvents/testCaseLibraryPageEvents';
 import { createClassnames } from 'common/utils';
-import PencilIcon from 'common/img/newIcons/pencil-inline.svg';
 import IconDuplicate from 'common/img/duplicate-inline.svg';
 import { Breadcrumbs } from 'componentLibrary/breadcrumbs';
 import { ProjectDetails } from 'pages/organization/constants';
@@ -140,7 +145,7 @@ export const TestCaseDetailsHeader = ({
   const getCreationDate = (timestamp: number) => {
     const date = new Date(timestamp);
 
-    return moment(date).format(REVERSED_DATE_FORMAT as string);
+    return moment(date).format(REVERSED_DATE_FORMAT);
   };
 
   const items: PopoverItem[] = canManageTestCases
@@ -183,7 +188,7 @@ export const TestCaseDetailsHeader = ({
             className={cx('header__edit-button')}
             onClick={() => openEditNameAndPriorityModal(testCase)}
           >
-            {Parser(PencilIcon as unknown as string)}
+            <EditIcon />
           </button>
         )}
       </div>
@@ -197,7 +202,7 @@ export const TestCaseDetailsHeader = ({
             <span className={cx('header__meta-label')}>{formatMessage(messages.id)}</span>
             <span className={cx('header__meta-value')}>{testCaseBusinessId}</span>
             <CopyToClipboard text={testCaseBusinessId} className={cx('header__copy')}>
-              {Parser(IconDuplicate as unknown as string)}
+              {Parser(IconDuplicate)}
             </CopyToClipboard>
           </div>
           <ExecutionEstimationTime
