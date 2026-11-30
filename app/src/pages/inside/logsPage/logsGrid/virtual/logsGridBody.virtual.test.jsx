@@ -319,6 +319,112 @@ describe('LogsGridBody in the page layout', () => {
     expect(Element.prototype.scrollIntoView).not.toHaveBeenCalled();
   });
 
+  describe('keyboard focus after a load', () => {
+    let container;
+    let wrapper;
+
+    beforeEach(() => {
+      container = document.createElement('div');
+      document.body.appendChild(container);
+    });
+
+    afterEach(() => {
+      wrapper?.unmount();
+      container.remove();
+    });
+
+    const mountAttached = (store) => {
+      wrapper = mount(<GridUnderTest store={store} />, { attachTo: container });
+      return wrapper;
+    };
+    const loadButton = (label) =>
+      Array.from(container.querySelectorAll('.load-more-row button')).find((button) =>
+        button.textContent.includes(label),
+      );
+    const rowElement = (id) => container.querySelector(`.grid-row-wrapper[data-id="${id}"]`);
+    const pressLoadButton = (label) => {
+      const button = loadButton(label);
+      button.focus();
+      act(() => button.click());
+    };
+    const loadStep = (store, content, pageData) => {
+      act(() => {
+        store.dispatch({ type: 'fetchNestedStepStartAction', payload: { id: 10 } });
+      });
+      act(() => {
+        store.dispatch({
+          type: 'fetchNestedStepSuccessAction',
+          payload: { id: 10, content, page: pageData },
+        });
+      });
+    };
+
+    test('the load rows have real buttons that keep the focus while loading', () => {
+      const { store, actions } = createTestStore();
+      mountAttached(store);
+      const button = loadButton('Load previous 300');
+
+      expect(button.tagName).toBe('BUTTON');
+      expect(button.type).toBe('button');
+      expect(button.tabIndex).toBe(0);
+
+      pressLoadButton('Load previous 300');
+      act(() => {
+        store.dispatch({ type: 'fetchNestedStepStartAction', payload: { id: 10 } });
+      });
+      const loads = () => actions.filter(({ type }) => type === loadMoreNestedStepAction({}).type);
+      expect(loads()).toHaveLength(1);
+
+      // a second press while the page is loading does nothing, the button is not disabled
+      act(() => loadButton('Load previous 300').click());
+      expect(loads()).toHaveLength(1);
+      expect(loadButton('Load previous 300').disabled).toBe(false);
+      expect(document.activeElement).toBe(loadButton('Load previous 300'));
+    });
+
+    test('moves the focus to the first newly loaded row when "load next" removes its button', () => {
+      const { store } = createTestStore({
+        10: loadedStep([log(11), log(12)], page(1, 1, 2)),
+      });
+      mountAttached(store);
+
+      pressLoadButton('Load next 300');
+      loadStep(store, [log(11), log(12), log(13), log(14)], page(1, 2, 2));
+
+      expect(loadButton('Load next 300')).toBeUndefined();
+      expect(document.activeElement).toBe(rowElement(13));
+    });
+
+    test('moves the focus to the new row above the first row of the step once the view gets there after "load previous"', () => {
+      const { store } = createTestStore();
+      mountAttached(store);
+
+      pressLoadButton('Load previous 300');
+      // the loaded rows are not rendered yet: the view is scrolled to the first row of the step
+      mockRange = [0, 1];
+      loadStep(store, [log(7), log(8), log(11), log(12)], page(1, 2, 2));
+      expect(document.activeElement).toBe(document.body);
+
+      // rows: log 1, step 10, log 7, log 8, log 11 ...
+      mockRange = [2, 5];
+      act(() => wrapper.setProps({}));
+
+      expect(document.activeElement).toBe(rowElement(8));
+    });
+
+    test('keeps the focus on a load button that stays mounted', () => {
+      const { store } = createTestStore({
+        10: loadedStep([log(11), log(12)], page(3, 3, 3)),
+      });
+      mountAttached(store);
+
+      pressLoadButton('Load previous 300');
+      loadStep(store, [log(7), log(8), log(11), log(12)], page(2, 3, 3));
+
+      expect(document.activeElement).toBe(loadButton('Load previous 300'));
+    });
+  });
+
   test('restores the expanded state of a message scrolled away and back', () => {
     const wrapper = mountGrid(createTestStore().store);
 

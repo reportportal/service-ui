@@ -97,6 +97,55 @@ const useLoadCurrentStepAnchor = (nestedSteps, keepRowInPlace) => {
   return keepFirstRowInPlace;
 };
 
+const getRowKey = (item) => `${isStep(item) ? ROW_KIND.STEP_HEADER : ROW_KIND.LOG}-${item.id}`;
+
+// Keeps the keyboard focus in the logs after "load previous/next": when the focused load button is
+// unmounted by the load (the virtualised grid renders only the rows around the view), the newly
+// loaded row next to the rows the step had gets the focus once it is mounted; a load button that
+// stays mounted keeps the focus.
+const useFocusAfterLoad = (nestedSteps) => {
+  const [load, setLoad] = useState(null);
+  const pendingRef = useRef(false);
+
+  const startLoad = useCallback(
+    (stepId, loadDirection) => {
+      const { content } = nestedSteps[stepId] || INITIAL_STATE;
+      const boundary = loadDirection === PREVIOUS ? content[0] : content[content.length - 1];
+      pendingRef.current = !!boundary;
+      setLoad(
+        boundary ? { stepId, boundaryId: boundary.id, previous: loadDirection === PREVIOUS } : null,
+      );
+    },
+    [nestedSteps],
+  );
+
+  const { loading, content } = load ? nestedSteps[load.stepId] || INITIAL_STATE : INITIAL_STATE;
+  if (load && loading && !load.sawLoading) {
+    setLoad({ ...load, sawLoading: true });
+  }
+  let focusRowKey = null;
+  if (load && load.sawLoading && !loading) {
+    const index = content.findIndex(({ id }) => id === load.boundaryId);
+    const item = index < 0 ? undefined : content[load.previous ? index - 1 : index + 1];
+    focusRowKey = item ? getRowKey(item) : null;
+  }
+
+  // called when the row is mounted, after the rows unmounted in the same update are removed
+  const focusRowRef = useCallback((element) => {
+    if (!element || !pendingRef.current) {
+      return;
+    }
+    pendingRef.current = false;
+    const { activeElement } = document;
+    if (!activeElement || activeElement === document.body) {
+      element.setAttribute('tabindex', '-1');
+      element.focus({ preventScroll: true });
+    }
+  }, []);
+
+  return { startLoad, focusRowKey, focusRowRef };
+};
+
 const LogsGridBodyComponent = ({
   tracking,
   data,
@@ -167,15 +216,17 @@ const LogsGridBodyComponent = ({
   }, [highlightTarget, rows, virtualizer]);
 
   const onToggleStep = useCallback((id) => dispatch(requestNestedStepAction({ id })), [dispatch]);
+  const { startLoad, focusRowKey, focusRowRef } = useFocusAfterLoad(nestedSteps);
   const onLoadMore = useCallback(
     (id, loadDirection) => {
       tracking.trackEvent(eventsInfo.getClickOnLoadMore(loadDirection));
       if (loadDirection === PREVIOUS) {
         setAnchor(id, (nestedSteps[id] || INITIAL_STATE).content);
       }
+      startLoad(id, loadDirection);
       dispatch(loadMoreNestedStepAction({ id, loadDirection }));
     },
-    [dispatch, tracking, eventsInfo, setAnchor, nestedSteps],
+    [dispatch, tracking, eventsInfo, setAnchor, nestedSteps, startLoad],
   );
   const keepFirstStepRowInPlace = useLoadCurrentStepAnchor(nestedSteps, keepRowInPlace);
   const onLoadCurrentStep = useCallback(
@@ -208,6 +259,12 @@ const LogsGridBodyComponent = ({
         onLoadMore={onLoadMore}
         onLoadCurrentStep={onLoadCurrentStep}
         {...(virtual && { measureRef: virtualizer.measureElement, dataIndex: index })}
+        {...(row.key === focusRowKey && {
+          measureRef: (element) => {
+            focusRowRef(element);
+            virtual && virtualizer.measureElement(element);
+          },
+        })}
         {...logRowProps}
       />
     );
