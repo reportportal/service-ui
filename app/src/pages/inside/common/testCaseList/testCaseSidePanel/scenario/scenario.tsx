@@ -19,7 +19,7 @@ import { isEmpty } from 'es-toolkit/compat';
 
 import { createClassnames } from 'common/utils';
 import { ExpandedTextSection } from 'components/fields/expandedTextSection';
-import { AttachmentList } from 'pages/inside/common/attachmentList';
+import { AttachmentsWithSlider } from 'pages/inside/common/attachmentsWithSlider';
 import { commonMessages } from 'pages/inside/common/common-messages';
 import { Scenario as TextScenario } from 'pages/inside/common/scenario';
 
@@ -64,9 +64,9 @@ export const Scenario = ({ scenario }: ScenarioProps) => {
               <>
                 {preconditionValue && <div className={cx('section-border')} />}
                 <FieldSection
-                  title={`${formatMessage(commonMessages.attachments)} ${scenario.preconditions?.attachments?.length}`}
+                  title={`${formatMessage(commonMessages.testCaseAttachments)} ${scenario.preconditions?.attachments?.length}`}
                 >
-                  <AttachmentList attachments={scenario.preconditions?.attachments} />
+                  <AttachmentsWithSlider attachments={scenario.preconditions?.attachments} />
                 </FieldSection>
               </>
             )}
