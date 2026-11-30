@@ -20,7 +20,11 @@ import { FETCH_DATA } from 'controllers/fetch/constants';
 import { fetchErrorAction, fetchSuccessAction } from 'controllers/fetch';
 import { SHOW_DEFAULT_ERROR_NOTIFICATION } from 'controllers/notification/constants';
 import { updateLoadingAction } from './actionCreators';
-import { SAUCE_LABS_JOB_INFO_COMMAND, SAUCE_LABS_LOGS_COMMAND } from './constants';
+import {
+  SAUCE_LABS_COMMANDS_NAMESPACES_MAP,
+  SAUCE_LABS_JOB_INFO_COMMAND,
+  SAUCE_LABS_LOGS_COMMAND,
+} from './constants';
 import { bulkExecuteSauceLabsCommands } from './sagas';
 
 jest.mock('controllers/pages', () => ({
@@ -80,14 +84,31 @@ describe('controllers/log/sauceLabs/sagas', () => {
     expect(dispatched[dispatched.length - 1]).toEqual(updateLoadingAction(false));
   });
 
-  test('other command errors are still reported', async () => {
+  test('failed commands of one batch are reported in a single error notification', async () => {
     userRolesSelector.mockReturnValue(EDITOR);
     const dispatched = await runBulk((namespace) =>
       fetchErrorAction(namespace, { errorCode: 5000, message: 'Sauce Labs is down' }, true),
     );
-
-    expect(dispatched.filter(({ type }) => type === SHOW_DEFAULT_ERROR_NOTIFICATION)).toHaveLength(
-      2,
+    const notifications = dispatched.filter(
+      ({ type }) => type === SHOW_DEFAULT_ERROR_NOTIFICATION,
     );
+
+    expect(notifications).toHaveLength(1);
+    expect(notifications[0].payload.error).toBe('Sauce Labs is down');
+  });
+
+  test('one failed command of a batch is reported', async () => {
+    userRolesSelector.mockReturnValue(EDITOR);
+    const dispatched = await runBulk((namespace) =>
+      namespace === SAUCE_LABS_COMMANDS_NAMESPACES_MAP[SAUCE_LABS_LOGS_COMMAND]
+        ? fetchErrorAction(namespace, { errorCode: 5000, message: 'Logs are unavailable' }, true)
+        : fetchSuccessAction(namespace, {}),
+    );
+    const notifications = dispatched.filter(
+      ({ type }) => type === SHOW_DEFAULT_ERROR_NOTIFICATION,
+    );
+
+    expect(notifications).toHaveLength(1);
+    expect(notifications[0].payload.error).toBe('Logs are unavailable');
   });
 });

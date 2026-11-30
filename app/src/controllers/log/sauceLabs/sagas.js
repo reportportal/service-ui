@@ -75,9 +75,9 @@ function* executeSauceLabsCommandAndWait(command, integrationId, data) {
     take(createFetchPredicate(namespace)),
   ]);
   // A 403 means the role is not allowed to run plugin commands: show no data, not an error.
-  if (result.type === FETCH_ERROR && !isPluginCommandForbidden(result.payload)) {
-    yield call(handleError, fetchErrorAction(namespace, result.payload));
-  }
+  return result.type === FETCH_ERROR && !isPluginCommandForbidden(result.payload)
+    ? fetchErrorAction(namespace, result.payload)
+    : null;
 }
 
 export function* bulkExecuteSauceLabsCommands({ payload: { commands, data } }) {
@@ -92,7 +92,14 @@ export function* bulkExecuteSauceLabsCommands({ payload: { commands, data } }) {
   const { id } = activeIntegration;
   yield put(updateLoadingAction(true));
 
-  yield all(commands.map((command) => call(executeSauceLabsCommandAndWait, command, id, data)));
+  const errors = yield all(
+    commands.map((command) => call(executeSauceLabsCommandAndWait, command, id, data)),
+  );
+  // The commands load one section together: report only the first failure, not one per command.
+  const firstError = errors.find(Boolean);
+  if (firstError) {
+    yield call(handleError, firstError);
+  }
   yield put(updateLoadingAction(false));
 }
 
