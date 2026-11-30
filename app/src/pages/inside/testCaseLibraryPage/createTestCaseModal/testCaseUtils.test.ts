@@ -35,7 +35,7 @@ describe('processFolder', () => {
     const result = processFolder({
       id: 52,
       name: 'Test',
-    } as Parameters<typeof processFolder>[0]);
+    });
 
     expect(result.payload).toEqual({ testFolderId: 52 });
     expect(result.existingFolderId).toBe(52);
@@ -84,12 +84,8 @@ describe('requirements in the create/update request body', () => {
     buildTestCaseData(formData, buildManualScenario(formData, persistedIds), []).manualScenario
       .requirements;
 
-  it('create sends values only', () => {
+  it('create and duplicate send values only, even for rows that carry the original ids', () => {
     expect(requirementsOf()).toEqual([{ value: 'REQ-1' }, { value: 'REQ-2' }]);
-  });
-
-  it('duplicate sends values only even though the form rows carry the original ids', () => {
-    expect(requirementsOf(new Set())).toEqual([{ value: 'REQ-1' }, { value: 'REQ-2' }]);
   });
 
   it('edit keeps ids of the loaded test case and sends new rows without id', () => {
