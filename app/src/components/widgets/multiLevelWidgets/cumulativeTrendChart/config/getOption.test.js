@@ -696,6 +696,33 @@ describe('cumulativeTrendChart getOption', () => {
     expect(html).toContain('<b>1</b>');
   });
 
+  test('clips the user tooltip content to its own box', () => {
+    const [first] = sampleContent;
+    const option = getOption({
+      content: [
+        {
+          ...first,
+          content: {
+            ...first.content,
+            tooltipContent: '<span style="margin-left: -500px; width: 9999px">Build</span>',
+          },
+        },
+      ],
+      contentFields: sampleContentFields,
+      isPreview: false,
+      formatMessage,
+      attributes: ['build'],
+      userSettings: {},
+    });
+
+    const html = option.tooltip.formatter({
+      seriesId: 'statistics$executions$passed',
+      dataIndex: 0,
+    });
+
+    expect(html).toMatch(/<div style="overflow:hidden;contain:paint;"><span[^>]*>Build<\/span><\/div>/);
+  });
+
   test('tooltip formatter shows the total count on its own when the total line itself is hovered', () => {
     const option = getOption({
       content: sampleContent,
