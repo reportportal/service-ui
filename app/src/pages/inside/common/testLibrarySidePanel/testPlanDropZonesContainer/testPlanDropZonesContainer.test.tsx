@@ -18,6 +18,7 @@ import { act, ComponentProps } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { IntlProvider } from 'react-intl';
 
+import { ADD_BY_FOLDER_MAX_FOLDERS } from 'common/constants/tms';
 import { TransformedFolder } from 'controllers/testCase';
 
 import { TestPlanDropZones } from '../testPlanDropZones';
@@ -151,6 +152,43 @@ describe('TestPlanDropZonesContainer: dropped folders', () => {
     });
     expect(mockDispatch).not.toHaveBeenCalled();
     expect(onAddTestCases).not.toHaveBeenCalled();
+  });
+
+  test.each([
+    ['the test plan', 'onAddFolderToTestPlan'],
+    ['the test plan and a new launch', 'onAddFolderAndCreateLaunch'],
+  ] as const)(
+    'more root folders than the API accepts show a message and add nothing to %s',
+    (_, handler) => {
+      const folders = Array.from({ length: ADD_BY_FOLDER_MAX_FOLDERS + 1 }, (__, index) =>
+        folder(index + 1, 1),
+      );
+
+      act(() => {
+        mockDropZonesProps[handler](folders);
+      });
+
+      expect(mockShowErrorNotification).toHaveBeenCalledWith({
+        messageId: 'addByFolderTooManyFolders',
+        values: { count: ADD_BY_FOLDER_MAX_FOLDERS + 1, limit: ADD_BY_FOLDER_MAX_FOLDERS },
+      });
+      expect(mockDispatch).not.toHaveBeenCalled();
+      expect(onAddTestCases).not.toHaveBeenCalled();
+    },
+  );
+
+  test('exactly as many root folders as the API accepts are added', async () => {
+    const folders = Array.from({ length: ADD_BY_FOLDER_MAX_FOLDERS }, (_, index) =>
+      folder(index + 1, 1),
+    );
+
+    await act(async () => {
+      mockDropZonesProps.onAddFolderToTestPlan(folders);
+      await Promise.resolve();
+    });
+
+    expect(mockShowErrorNotification).not.toHaveBeenCalled();
+    expect(onAddTestCases).toHaveBeenCalledWith({ folderIds: folders.map(({ id }) => id) });
   });
 
   test('large folders within the plan limit are added to the plan without confirmation', async () => {

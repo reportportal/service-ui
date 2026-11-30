@@ -16,7 +16,7 @@
 
 import { TransformedFolder } from 'controllers/testCase';
 
-import { countFolderTestCases } from './countFolderTestCases';
+import { countFolderTestCases, countSubtreeTestCases } from './transformFolders';
 
 const folder = (id: number, testsCount: number, folders: TransformedFolder[] = []) =>
   ({ id, name: `F${id}`, testsCount, parentFolderId: null, folders }) as TransformedFolder;
@@ -26,5 +26,27 @@ describe('countFolderTestCases', () => {
     expect(
       countFolderTestCases([folder(1, 10, [folder(2, 5, [folder(3, 1)])]), folder(4, 100)]),
     ).toBe(116);
+  });
+});
+
+describe('countSubtreeTestCases', () => {
+  const folders = [
+    { id: 1, name: 'A', countOfTestCases: 10, parentFolderId: null },
+    { id: 2, name: 'A/B', countOfTestCases: 5, parentFolderId: 1 },
+    { id: 3, name: 'A/B/C', countOfTestCases: 1, parentFolderId: 2 },
+    { id: 4, name: 'D', countOfTestCases: 100, parentFolderId: null },
+  ];
+
+  test('sums the test cases of the given folders and all their subfolders', () => {
+    expect(countSubtreeTestCases([2], folders)).toBe(6);
+    expect(countSubtreeTestCases([1, 4], folders)).toBe(116);
+  });
+
+  test('counts a folder once when its parent is given too', () => {
+    expect(countSubtreeTestCases([1, 2], folders)).toBe(16);
+  });
+
+  test('is 0 when the folder list is not loaded', () => {
+    expect(countSubtreeTestCases([1], [])).toBe(0);
   });
 });

@@ -126,45 +126,43 @@ export const useAddTestCasesToTestPlan = ({
 
     showSpinner();
 
-    await fetch(fetchPath, {
-      method: 'post',
-      data,
-    })
-      .then((response: unknown) => {
-        const batchResult = readBatchResult(response, data.testCaseIds?.length);
-
-        trackEvent(TEST_CASE_LIBRARY_EVENTS.submitAddToTestPlan(addToTestPlanCondition));
-
-        if (batchResult.failureCount > 0) {
-          // keep the modal open so the user sees what was not added
-          dispatch(batchPartialFailureNotification(batchResult));
-
-          return;
-        }
-
-        dispatch(hideModalAction());
-        showSuccessNotification({
-          messageId:
-            batchResult.successCount === 1
-              ? 'testCaseAddingToTestPlanSuccess'
-              : 'testCasesAddingToTestPlanSuccess',
-        });
-      })
-      .catch((error) => {
-        const message = getApiErrorMessage(error);
-        const fallbackMessageId = isSingleTestCaseMode
-          ? 'testCaseAddingToTestPlanFailed'
-          : 'testCasesAddingToTestPlanFailed';
-
-        showErrorNotification({
-          message,
-          messageId: message ? undefined : fallbackMessageId,
-        });
-        console.error(error);
-      })
-      .finally(() => {
-        hideSpinner();
+    try {
+      const response: unknown = await fetch(fetchPath, {
+        method: 'post',
+        data,
       });
+      const batchResult = readBatchResult(response, data.testCaseIds?.length);
+
+      trackEvent(TEST_CASE_LIBRARY_EVENTS.submitAddToTestPlan(addToTestPlanCondition));
+
+      if (batchResult.failureCount > 0) {
+        // keep the modal open so the user sees what was not added
+        dispatch(batchPartialFailureNotification(batchResult));
+
+        return;
+      }
+
+      dispatch(hideModalAction());
+      showSuccessNotification({
+        messageId:
+          batchResult.successCount === 1
+            ? 'testCaseAddingToTestPlanSuccess'
+            : 'testCasesAddingToTestPlanSuccess',
+      });
+    } catch (error) {
+      const message = getApiErrorMessage(error);
+      const fallbackMessageId = isSingleTestCaseMode
+        ? 'testCaseAddingToTestPlanFailed'
+        : 'testCasesAddingToTestPlanFailed';
+
+      showErrorNotification({
+        message,
+        messageId: message ? undefined : fallbackMessageId,
+      });
+      console.error(error);
+    } finally {
+      hideSpinner();
+    }
   };
 
   return {

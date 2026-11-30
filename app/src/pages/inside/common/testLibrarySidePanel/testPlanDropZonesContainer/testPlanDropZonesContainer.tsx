@@ -32,9 +32,11 @@ import { useModal, useNotification } from 'common/hooks';
 import { COMMON_LOCALE_KEYS } from 'common/constants/localization';
 import { showModalAction } from 'controllers/modal';
 import { addByFolderLaunchLimitSelector, addByFolderPlanLimitSelector } from 'controllers/appInfo';
+import { ADD_BY_FOLDER_MAX_FOLDERS } from 'common/constants/tms';
 import { BULK_ADD_TO_LAUNCH_MIN_SELECTION } from 'pages/inside/common/constants';
 import { TestCase } from 'types/testCase';
 import { TransformedFolder } from 'controllers/testCase';
+import { countFolderTestCases } from 'common/utils/folderUtils';
 import type { BatchAddTestCasesRQ } from 'controllers/testPlan/types';
 import {
   AddTestCasesToLaunchModal,
@@ -44,7 +46,7 @@ import {
 
 import { TestPlanDropZones } from '../testPlanDropZones';
 import { messages } from '../messages';
-import { countFolderTestCases, LARGE_FOLDER_ADD_THRESHOLD } from '../utils/countFolderTestCases';
+import { LARGE_FOLDER_ADD_THRESHOLD } from '../utils/countFolderTestCases';
 import { VoidFn } from '@reportportal/ui-kit/common';
 
 interface TestPlanDropZonesContainerProps {
@@ -240,9 +242,25 @@ export const TestPlanDropZonesContainer = ({
     return false;
   };
 
+  // The API takes at most ADD_BY_FOLDER_MAX_FOLDERS folder ids per request: say so before sending.
+  const isWithinFolderCountLimit = (folders: TransformedFolder[]) => {
+    if (folders.length <= ADD_BY_FOLDER_MAX_FOLDERS) {
+      return true;
+    }
+
+    showErrorNotification({
+      messageId: 'addByFolderTooManyFolders',
+      values: { count: folders.length, limit: ADD_BY_FOLDER_MAX_FOLDERS },
+    });
+
+    return false;
+  };
+
   // Adding folders to a plan is fast even near its limit, so it starts right away.
   const addFolderWithinLimit = (folders: TransformedFolder[]) => {
-    if (isWithinAddByFolderLimit(countFolderTestCases(folders), addToPlanLimit)) {
+    if (
+      isWithinFolderCountLimit(folders) &&
+      isWithinAddByFolderLimit(countFolderTestCases(folders), addToPlanLimit)) {
       addFolder(folders);
     }
   };
@@ -250,6 +268,10 @@ export const TestPlanDropZonesContainer = ({
   // Adding folders to a launch takes seconds for a large folder, so above the threshold the user
   // confirms first.
   const addFolderAndCreateLaunchWithinLimit = (folders: TransformedFolder[]) => {
+    if (!isWithinFolderCountLimit(folders)) {
+      return;
+    }
+
     const count = countFolderTestCases(folders);
     const proceed = () => {
       addFolderAndCreateLaunch(folders);

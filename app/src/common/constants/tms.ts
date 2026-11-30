@@ -18,3 +18,6 @@
 // /api/info (see addByFolderPlanLimitSelector and addByFolderLaunchLimitSelector). A server that does
 // not publish them applies this single limit to plans and launches alike.
 export const ADD_BY_FOLDER_FALLBACK_LIMIT = 5000;
+
+// The API accepts at most this many folder ids in one add-by-folder request (folderIds @Size(max = 100)).
+export const ADD_BY_FOLDER_MAX_FOLDERS = 100;
