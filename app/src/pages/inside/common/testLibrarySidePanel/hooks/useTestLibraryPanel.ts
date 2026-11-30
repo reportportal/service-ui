@@ -112,6 +112,7 @@ export const useTestLibraryPanel = ({
     appliedQuery: appliedSearchQuery,
     isLoading: isSearchLoading,
     tree: searchTree,
+    seenTestCases: searchSeenTestCases,
   } = useLibrarySearch({ query: searchQuery, folders, testPlanId, isOpen });
   const isSearchActive = Boolean(appliedSearchQuery);
 
@@ -299,18 +300,18 @@ export const useTestLibraryPanel = ({
   const selectedTestCases = useMemo(() => {
     const selectedById = new Map<number, TestCase>();
 
-    [testCasesMap, searchTree?.testCasesMap].forEach((map) =>
-      map?.forEach(({ testCases }) =>
-        testCases.forEach((testCase) => {
-          if (selectedTestCasesIds.has(testCase.id)) {
-            selectedById.set(testCase.id, testCase);
-          }
-        }),
-      ),
-    );
+    const addIfSelected = (testCase: TestCase) => {
+      if (selectedTestCasesIds.has(testCase.id)) {
+        selectedById.set(testCase.id, testCase);
+      }
+    };
+
+    testCasesMap.forEach(({ testCases }) => testCases.forEach(addIfSelected));
+    // Test cases selected during a search, also after the search is cleared or changed.
+    searchSeenTestCases.forEach(addIfSelected);
 
     return Array.from(selectedById.values());
-  }, [testCasesMap, searchTree, selectedTestCasesIds]);
+  }, [testCasesMap, searchSeenTestCases, selectedTestCasesIds]);
 
   const actionsValue: PanelActionsContextValue = useMemo(
     () => ({

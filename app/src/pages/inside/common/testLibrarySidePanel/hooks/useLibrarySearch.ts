@@ -48,6 +48,7 @@ export interface LibrarySearch {
   appliedQuery: string;
   isLoading: boolean;
   tree: SearchTree | null;
+  seenTestCases: Map<number, TestCase>;
 }
 
 /**
@@ -64,15 +65,25 @@ export const useLibrarySearch = ({
   const projectKey = useSelector(projectKeySelector);
   const { showErrorNotification } = useNotification();
   const trimmedQuery = isOpen ? query.trim() : '';
-  const [debouncedQuery, setDebouncedQuery] = useState(trimmedQuery);
+  const [debouncedQuery, setDebouncedQuery] = useState('');
   const [result, setResult] = useState<SearchResult | null>(null);
+  // Every test case a search returned while the panel is open: a test case selected during
+  // a search keeps its data after the search is cleared (used by "Add & Create Launch" and drag).
+  const [seenTestCases, setSeenTestCases] = useState<Map<number, TestCase>>(new Map());
 
   useEffect(() => {
-    if (!trimmedQuery) {
-      return undefined;
-    }
+    // An empty or closed search drops the cached result, so the same query typed again is
+    // requested again (the plan may have changed in between).
+    const timeoutId = setTimeout(
+      () => {
+        setDebouncedQuery(trimmedQuery);
 
-    const timeoutId = setTimeout(() => setDebouncedQuery(trimmedQuery), LIBRARY_SEARCH_DELAY_MS);
+        if (!trimmedQuery) {
+          setResult(null);
+        }
+      },
+      trimmedQuery ? LIBRARY_SEARCH_DELAY_MS : 0,
+    );
 
     return () => clearTimeout(timeoutId);
   }, [trimmedQuery]);
@@ -102,6 +113,13 @@ export const useLibrarySearch = ({
     ])
       .then(([testCases, testPlanTestCases]) => {
         if (!controller.signal.aborted) {
+          setSeenTestCases((previous) => {
+            const next = new Map(previous);
+
+            testCases.forEach((testCase) => next.set(testCase.id, testCase));
+
+            return next;
+          });
           setResult({
             query: debouncedQuery,
             testCases,
@@ -145,5 +163,6 @@ export const useLibrarySearch = ({
     appliedQuery: trimmedQuery,
     isLoading: Boolean(trimmedQuery) && !currentResult,
     tree,
+    seenTestCases,
   };
 };
