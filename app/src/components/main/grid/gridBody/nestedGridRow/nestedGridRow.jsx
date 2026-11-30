@@ -55,9 +55,9 @@ export const messages = defineMessages({
   },
 });
 
-export const RowMore = ({ level, children }) => (
+export const RowMore = ({ level, children, colSpan }) => (
   <td
-    colSpan="100"
+    colSpan={colSpan}
     className={cx('row-more', {
       [`level-${level + 1}`]: level + 1 !== 0,
     })}
@@ -68,6 +68,11 @@ export const RowMore = ({ level, children }) => (
 RowMore.propTypes = {
   level: PropTypes.number.isRequired,
   children: PropTypes.node.isRequired,
+  // a table with a fixed layout needs the real column count: extra spanned columns take width
+  colSpan: PropTypes.number,
+};
+RowMore.defaultProps = {
+  colSpan: 100,
 };
 
 export const LoadButton = ({

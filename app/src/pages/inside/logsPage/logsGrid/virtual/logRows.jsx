@@ -108,33 +108,36 @@ StepHeaderRow.defaultProps = {
   dataIndex: undefined,
 };
 
-const LoadMoreRow = memo(({ row, onLoadMore, onLoadCurrentStep, measureRef, dataIndex }) => {
-  const { formatMessage } = useIntl();
-  const isPrevious = row.kind === ROW_KIND.LOAD_PREVIOUS;
+const LoadMoreRow = memo(
+  ({ row, colSpan, onLoadMore, onLoadCurrentStep, measureRef, dataIndex }) => {
+    const { formatMessage } = useIntl();
+    const isPrevious = row.kind === ROW_KIND.LOAD_PREVIOUS;
 
-  // a real table row around the cell: two adjacent cells would otherwise share one anonymous row
-  return (
-    <div className={cx('load-more-row')} ref={measureRef} data-index={dataIndex}>
-      <RowMore level={row.level}>
-        <LoadButton
-          loading={row.loading}
-          clickHandler={() => onLoadMore(row.stepId, isPrevious ? PREVIOUS : NEXT)}
-          label={formatMessage(isPrevious ? messages.loadPreviousLabel : messages.loadLabel)}
-          icon={DoubleArrow}
-          iconClassName={isPrevious ? cxNested('rotate-icon') : ''}
-        />
-        <LoadCurrentStepButton row={row} onLoadCurrentStep={onLoadCurrentStep} />
-        {row.loading && (
-          <div className={cxNested('loading-icon')}>
-            <SpinningPreloader />
-          </div>
-        )}
-      </RowMore>
-    </div>
-  );
-});
+    // a real table row around the cell: two adjacent cells would otherwise share one anonymous row
+    return (
+      <div className={cx('load-more-row')} ref={measureRef} data-index={dataIndex}>
+        <RowMore level={row.level} colSpan={colSpan}>
+          <LoadButton
+            loading={row.loading}
+            clickHandler={() => onLoadMore(row.stepId, isPrevious ? PREVIOUS : NEXT)}
+            label={formatMessage(isPrevious ? messages.loadPreviousLabel : messages.loadLabel)}
+            icon={DoubleArrow}
+            iconClassName={isPrevious ? cxNested('rotate-icon') : ''}
+          />
+          <LoadCurrentStepButton row={row} onLoadCurrentStep={onLoadCurrentStep} />
+          {row.loading && (
+            <div className={cxNested('loading-icon')}>
+              <SpinningPreloader />
+            </div>
+          )}
+        </RowMore>
+      </div>
+    );
+  },
+);
 LoadMoreRow.propTypes = {
   row: rowPropTypes.isRequired,
+  colSpan: PropTypes.number.isRequired,
   onLoadMore: PropTypes.func.isRequired,
   onLoadCurrentStep: PropTypes.func.isRequired,
   measureRef: PropTypes.func,
@@ -184,6 +187,9 @@ export const LogRow = ({
       return (
         <LoadMoreRow
           row={row}
+          // the real column count: the fixed table layout of the virtualised grid gives every
+          // column of a larger colSpan a share of the width, squeezing the message column
+          colSpan={(rowProps.columns || []).length + (rowProps.selectable ? 1 : 0)}
           onLoadMore={onLoadMore}
           onLoadCurrentStep={onLoadCurrentStep}
           measureRef={measureRef}
