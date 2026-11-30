@@ -56,13 +56,13 @@ const mockedFetch = fetch as unknown as jest.Mock;
 
 type DeleteLaunches = ReturnType<typeof useDeleteManualLaunches>['deleteLaunches'];
 
-const renderHook = (data: DeleteManualLaunchModalData) => {
+const renderHook = () => {
   let deleteLaunches: DeleteLaunches | null = null;
   const capture = (result: ReturnType<typeof useDeleteManualLaunches>) => {
     deleteLaunches = result.deleteLaunches;
   };
   const Harness = () => {
-    capture(useDeleteManualLaunches({ data }));
+    capture(useDeleteManualLaunches({}));
     return null;
   };
   mount(createElement(Harness));
@@ -97,7 +97,7 @@ describe('useDeleteManualLaunches', () => {
       onClearSelection,
       onKeepSelection,
     };
-    const deleteLaunches = renderHook(data);
+    const deleteLaunches = renderHook();
 
     await act(async () => {
       await deleteLaunches(data);
@@ -129,7 +129,7 @@ describe('useDeleteManualLaunches', () => {
       launchIds: [1, 2, 3],
       onKeepSelection,
     };
-    const deleteLaunches = renderHook(data);
+    const deleteLaunches = renderHook();
 
     await act(async () => {
       await deleteLaunches(data);
@@ -141,7 +141,7 @@ describe('useDeleteManualLaunches', () => {
   test('a rejected delete shows the backend message', async () => {
     mockedFetch.mockRejectedValue({ errorCode: 4001, message: 'Launch not found' });
     const data: DeleteManualLaunchModalData = { type: 'single', id: 1, name: 'launch' };
-    const deleteLaunches = renderHook(data);
+    const deleteLaunches = renderHook();
 
     await act(async () => {
       await deleteLaunches(data);
@@ -164,7 +164,7 @@ describe('useDeleteManualLaunches', () => {
     );
     mockedFetch.mockResolvedValue(undefined);
     const data: DeleteManualLaunchModalData = { type: 'single', id: 1, name: 'launch' };
-    const deleteLaunches = renderHook(data);
+    const deleteLaunches = renderHook();
 
     await act(async () => {
       await deleteLaunches(data);
@@ -186,7 +186,7 @@ describe('useDeleteManualLaunches', () => {
     mockState = createState({ offset: '40', limit: '20' }, 1);
     mockedFetch.mockResolvedValue(undefined);
     const data: DeleteManualLaunchModalData = { type: 'single', id: 1, name: 'launch' };
-    const deleteLaunches = renderHook(data);
+    const deleteLaunches = renderHook();
 
     await act(async () => {
       await deleteLaunches(data);
