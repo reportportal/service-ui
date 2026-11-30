@@ -67,6 +67,36 @@ const useLoadPreviousAnchor = (nestedSteps, scrollToLog) => {
   return { anchorId: anchor ? anchor.logId : null, setAnchor };
 };
 
+// Keeps the place of the user when "load current step" adds the pages of the step around its
+// loaded rows: the first row the step had before the load stays where it was on the screen until
+// the step is loaded (the row at the top of the view can be the step header above the new rows).
+const useLoadCurrentStepAnchor = (nestedSteps, keepRowInPlace) => {
+  const [stepLoad, setStepLoad] = useState(null);
+
+  const keepFirstRowInPlace = useCallback(
+    (stepId) => {
+      const [first] = (nestedSteps[stepId] || INITIAL_STATE).content;
+      if (!first) {
+        return;
+      }
+      setStepLoad({ stepId, sawLoading: false });
+      keepRowInPlace(`${isStep(first) ? ROW_KIND.STEP_HEADER : ROW_KIND.LOG}-${first.id}`);
+    },
+    [nestedSteps, keepRowInPlace],
+  );
+
+  const loading = stepLoad ? (nestedSteps[stepLoad.stepId] || INITIAL_STATE).loading : false;
+  if (stepLoad && loading && !stepLoad.sawLoading) {
+    setStepLoad({ ...stepLoad, sawLoading: true });
+  } else if (stepLoad && stepLoad.sawLoading && !loading) {
+    // the rows of the step are in place: the row at the top of the view is kept from now on
+    setStepLoad(null);
+    keepRowInPlace(null);
+  }
+
+  return keepFirstRowInPlace;
+};
+
 const LogsGridBodyComponent = ({
   tracking,
   data,
@@ -84,7 +114,7 @@ const LogsGridBodyComponent = ({
   const nestedSteps = useSelector(nestedStepsSelector);
   const rows = useMemo(() => buildLogRows(data, nestedSteps), [data, nestedSteps]);
   const { eventsInfo = {}, expanded, rowHighlightingConfig = {} } = rowProps;
-  const { virtualizer, bodyStartRef, virtual } = useLogsVirtualizer({
+  const { virtualizer, bodyStartRef, virtual, keepRowInPlace } = useLogsVirtualizer({
     rows,
     layoutKey,
     logsSize,
@@ -147,12 +177,14 @@ const LogsGridBodyComponent = ({
     },
     [dispatch, tracking, eventsInfo, setAnchor, nestedSteps],
   );
+  const keepFirstStepRowInPlace = useLoadCurrentStepAnchor(nestedSteps, keepRowInPlace);
   const onLoadCurrentStep = useCallback(
     (id) => {
       tracking.trackEvent(eventsInfo.clickOnLoadCurrentStep);
+      keepFirstStepRowInPlace(id);
       dispatch(fetchCurrentStepAction({ id }));
     },
-    [dispatch, tracking, eventsInfo],
+    [dispatch, tracking, eventsInfo, keepFirstStepRowInPlace],
   );
 
   const renderRow = (row, index) => {

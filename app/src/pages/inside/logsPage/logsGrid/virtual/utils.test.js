@@ -21,6 +21,7 @@ import {
   getPadding,
   getScrollMargin,
   getScrollAnchor,
+  getPinnedScrollAnchor,
   getAnchoredScrollOffset,
   ESTIMATED_LOAD_ROW_SIZE,
 } from './utils';
@@ -122,6 +123,26 @@ describe('getScrollAnchor', () => {
   test('is none without a scroll offset or rows at the top of the view', () => {
     expect(getScrollAnchor(items, null, 0, rows)).toBeNull();
     expect(getScrollAnchor(items, 500, 0, rows)).toBeNull();
+  });
+});
+
+describe('getPinnedScrollAnchor', () => {
+  const rows = [];
+
+  test('is the row and its distance below the top of the view', () => {
+    expect(getPinnedScrollAnchor(item(4, 180, 10), 140, 100, rows)).toEqual({
+      key: 4,
+      start: 180,
+      offsetInRow: -40,
+      rows,
+      scrollMargin: 100,
+    });
+  });
+
+  test('is none for a row above the view, a row not in the rows or without a scroll offset', () => {
+    expect(getPinnedScrollAnchor(item(4, 120, 10), 140, 100, rows)).toBeNull();
+    expect(getPinnedScrollAnchor(undefined, 140, 100, rows)).toBeNull();
+    expect(getPinnedScrollAnchor(item(4, 180, 10), null, 100, rows)).toBeNull();
   });
 });
 

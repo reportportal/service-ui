@@ -21,6 +21,7 @@ import {
   estimateRowSize,
   getScrollMargin,
   getScrollAnchor,
+  getPinnedScrollAnchor,
   getAnchoredScrollOffset,
 } from './utils';
 
@@ -62,6 +63,8 @@ export const useLogsVirtualizer = ({ rows, layoutKey, logsSize, scrollContainer 
   // grid). The new offset is applied before the rows to render are computed, so the rows of the
   // new position are rendered in the same frame.
   const scrollAnchorRef = useRef(null);
+  // a row kept in place instead of the row at the top of the view while it is in or below the view
+  const [pinnedRowKey, keepRowInPlace] = useState(null);
   const pendingScrollOffsetRef = useRef(null);
   const anchor = scrollAnchorRef.current;
   if (
@@ -134,15 +137,20 @@ export const useLogsVirtualizer = ({ rows, layoutKey, logsSize, scrollContainer 
       scrollElement.scrollTop = pendingScrollOffsetRef.current;
       pendingScrollOffsetRef.current = null;
     }
+    if (scrollMargin === null) {
+      scrollAnchorRef.current = null;
+      return;
+    }
+    const virtualItems = virtualizer.getVirtualItems();
+    const pinnedIndex =
+      pinnedRowKey === null ? -1 : rows.findIndex(({ key }) => key === pinnedRowKey);
     scrollAnchorRef.current =
-      scrollMargin === null
-        ? null
-        : getScrollAnchor(
-            virtualizer.getVirtualItems(),
-            virtualizer.scrollOffset,
-            scrollMargin,
-            rows,
-          );
+      getPinnedScrollAnchor(
+        virtualizer.measurementsCache[pinnedIndex],
+        virtualizer.scrollOffset,
+        scrollMargin,
+        rows,
+      ) ?? getScrollAnchor(virtualItems, virtualizer.scrollOffset, scrollMargin, rows);
   });
 
   useLayoutEffect(() => {
@@ -164,5 +172,5 @@ export const useLogsVirtualizer = ({ rows, layoutKey, logsSize, scrollContainer 
     return () => observer.disconnect();
   }, [enabled, getScrollElement, scrollElementCheck]);
 
-  return { virtualizer, bodyStartRef, virtual: enabled };
+  return { virtualizer, bodyStartRef, virtual: enabled, keepRowInPlace };
 };

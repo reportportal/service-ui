@@ -31,6 +31,7 @@ import {
   nestedStepsReducer,
   requestNestedStepAction,
   loadMoreNestedStepAction,
+  fetchCurrentStepAction,
 } from 'controllers/log/nestedSteps';
 import { NestedStepHeader } from '../nestedStepHeader';
 import { LogsGridBody } from './logsGridBody';
@@ -383,6 +384,44 @@ describe('LogsGridBody in the page layout', () => {
     expect(mockVirtualizer.measure).toHaveBeenCalledTimes(1);
     expect(mockVirtualizer.scrollOffset).toBe(44 + 64 + 32 + 6);
     expect(scrollContainer.current.scrollTop).toBe(44 + 64 + 32 + 6);
+  });
+
+  test('keeps the first row of the step in place on the screen after "load current step"', () => {
+    const { store, actions } = createTestStore();
+    const wrapper = mountGrid(store);
+    // the step header is at the top of the view, log 11 (row 3) starts 84px below the top
+    mockVirtualizer.scrollOffset = 40;
+    wrapper.setProps({});
+
+    wrapper.find('.load-more-row .load-button').at(1).simulate('click');
+    expect(actions).toContainEqual(fetchCurrentStepAction({ id: 10 }));
+    act(() => {
+      store.dispatch({ type: 'fetchNestedStepStartAction', payload: { id: 10 } });
+    });
+    act(() => {
+      store.dispatch({
+        type: 'fetchNestedStepSuccessAction',
+        payload: { id: 10, content: [log(7), log(8), log(11), log(12)], page: page(1, 2, 2) },
+      });
+    });
+
+    // rows: log 1, step 10, log 7, log 8, log 11 (164px from the top of the rows) ...
+    expect(mockVirtualizer.scrollOffset).toBe(164 - 84);
+    expect(scrollContainer.current.scrollTop).toBe(164 - 84);
+
+    // the step is loaded: the row at the top of the view (the step header) is kept again, a row
+    // added below it moves log 11 down
+    act(() => {
+      store.dispatch({
+        type: 'fetchNestedStepSuccessAction',
+        payload: {
+          id: 10,
+          content: [log(6), log(7), log(8), log(11), log(12)],
+          page: page(1, 2, 2),
+        },
+      });
+    });
+    expect(mockVirtualizer.scrollOffset).toBe(164 - 84);
   });
 
   test('keeps the row at the top of the view in place when rows are added above it', () => {

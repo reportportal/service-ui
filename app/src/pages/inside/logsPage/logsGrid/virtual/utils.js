@@ -76,6 +76,19 @@ export const getScrollAnchor = (virtualItems, scrollOffset, scrollMargin, rows) 
     : null;
 };
 
+// A given row kept in place instead of the row at the top of the view, while the row is not above
+// the view (its offset is negative then); none for a row that is not in the rows.
+export const getPinnedScrollAnchor = (item, scrollOffset, scrollMargin, rows) =>
+  item && scrollOffset !== null && item.start >= scrollOffset
+    ? {
+        key: item.key,
+        start: item.start,
+        offsetInRow: scrollOffset - item.start,
+        rows,
+        scrollMargin,
+      }
+    : null;
+
 // The scroll offset that shows the anchor row as it was, from its new start; null when the row is
 // gone or did not move (the recorded offset into the row can lag behind a running scroll, it is
 // not written back then). While the top of the view is above the rows the view follows the first
