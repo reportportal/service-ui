@@ -96,6 +96,23 @@ describe('fetch', () => {
     await expect(pending).rejects.toThrow(ERROR_CANCELED);
   });
 
+  it('removes its abort listener from the signal it was given once the request settles', async () => {
+    const own = new AbortController();
+    const add = jest.spyOn(own.signal, 'addEventListener');
+    const remove = jest.spyOn(own.signal, 'removeEventListener');
+
+    await fetch('https://api.com/success', { signal: own.signal });
+    await expect(fetch('https://api.com/error-object', { signal: own.signal })).rejects.toEqual(
+      expect.objectContaining({ errorCode: 4001 }),
+    );
+
+    expect(add).toHaveBeenCalledTimes(2);
+    expect(remove).toHaveBeenCalledTimes(2);
+    add.mock.calls.forEach(([type, listener], index) => {
+      expect(remove.mock.calls[index]).toEqual([type, listener]);
+    });
+  });
+
   it('keeps requests marked to outlive the session', async () => {
     const pending = fetch('https://api.com/timeout', { keepOnLogout: true });
     abortPendingRequests();
