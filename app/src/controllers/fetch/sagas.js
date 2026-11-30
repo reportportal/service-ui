@@ -17,7 +17,6 @@
 import { takeEvery, call, all, put, cancelled } from 'redux-saga/effects';
 import { fetch, ERROR_CANCELED, ERROR_UNAUTHORIZED } from 'common/utils/fetch';
 import { showDefaultErrorNotification } from 'controllers/notification';
-import { LAUNCHES_FILTERS_UPDATE_NAMESPACE } from 'controllers/filter/constants';
 import {
   FETCH_DATA,
   FETCH_ERROR,
@@ -71,20 +70,19 @@ function* prependFetchData({ payload, meta }) {
   yield* commonFetchData({ payload, meta }, prependFetchSuccessAction);
 }
 
-// Namespaces whose FETCH_DATA requests are writes that must all complete (no latest-wins).
-const PARALLEL_FETCH_NAMESPACES = new Set([LAUNCHES_FILTERS_UPDATE_NAMESPACE]);
 const PARALLEL_FETCH_METHODS = ['put', 'patch', 'delete'];
 
 const latestFetchRequests = new Map();
 
-const isLatestWinsRequest = (namespace, options = {}) =>
-  !PARALLEL_FETCH_NAMESPACES.has(namespace) &&
+// meta.parallel: FETCH_DATA requests that are writes and must all complete (no latest-wins)
+const isLatestWinsRequest = (meta, options = {}) =>
+  !meta.parallel &&
   !PARALLEL_FETCH_METHODS.includes(String(options.method || 'get').toLowerCase());
 
 export function* fetchData({ payload, meta }) {
   const namespace = meta.namespace;
   const options = payload.options || {};
-  const latestWins = isLatestWinsRequest(namespace, options);
+  const latestWins = isLatestWinsRequest(meta, options);
   const request = { cancel: () => {} };
   if (latestWins) {
     // A newer request for the same namespace supersedes the previous one: abort it and drop its result.
