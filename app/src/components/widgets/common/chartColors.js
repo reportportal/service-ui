@@ -53,7 +53,10 @@ export const getChartColor = (itemName, defectTypes) => {
   }
   if (itemType === DEFECTS && DEFECT_GROUP_COLORS[defectType]) {
     const groupConfig = defectTypes?.[defectType.toUpperCase()];
-    const isGroupLevel = !locator || locator === TOTAL_KEY || locator === groupConfig?.[0]?.locator;
+    // without the project defect types (the cumulative trend chart has none) a subtype cannot be
+    // told apart, so it is drawn in its group color
+    const isGroupLevel =
+      !groupConfig || !locator || locator === TOTAL_KEY || locator === groupConfig[0]?.locator;
     if (isGroupLevel) {
       return DEFECT_GROUP_COLORS[defectType];
     }

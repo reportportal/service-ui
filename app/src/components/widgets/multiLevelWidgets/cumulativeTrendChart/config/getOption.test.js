@@ -33,6 +33,7 @@ import {
 } from './getOption';
 import { sampleContent, sampleContentFields } from './fixtures/sampleContent';
 
+const TOTAL = 'statistics$executions$total';
 const formatMessage = (msg) => msg.defaultMessage || msg.id;
 const attributes = ['build'];
 // bar points are plain numbers, or { value, itemStyle } for the rounded top segment of a stack
@@ -849,5 +850,29 @@ describe('cumulativeTrendChart getStackSeriesIds', () => {
     expect(stackOf('statistics$defects$product_bug$total')).not.toBe(
       stackOf('statistics$executions$passed'),
     );
+  });
+
+  // contentFields with defect subtypes can only come from the API (the widget wizard sends group
+  // totals), but the API accepts them, so the chart has to draw them instead of crashing
+  test('draws defect subtypes from contentFields in their group color', () => {
+    const subtype = 'statistics$defects$product_bug$pb001';
+    const option = getOption({
+      content: [
+        {
+          attributeValue: '1',
+          content: { statistics: { [TOTAL]: 3, [subtype]: 2 }, tooltipContent: [] },
+        },
+      ],
+      contentFields: [...sampleContentFields, subtype],
+      isPreview: false,
+      formatMessage,
+      attributes,
+      userSettings: { defectTypes: true },
+    });
+
+    const series = option.series.find(({ id }) => id === subtype);
+    expect(values(series.data)).toEqual([2]);
+    expect(series.itemStyle.color).toBe(COLOR_PRODUCT_BUG);
+    expect(option.customData.colors[subtype]).toBe(COLOR_PRODUCT_BUG);
   });
 });

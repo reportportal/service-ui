@@ -64,4 +64,13 @@ describe('getChartColor', () => {
       '#333333',
     );
   });
+
+  // A cumulative trend widget created through the API may list defect subtypes; the chart does
+  // not pass the project defect types and used to crash reading 'PRODUCT_BUG' of undefined.
+  test('a defect subtype without project defect types uses its group color', () => {
+    expect(getChartColor('statistics$defects$product_bug$pb001')).toBe(COLOR_PRODUCT_BUG);
+    expect(getChartColor('statistics$defects$automation_bug$ab_custom', {})).toBe(
+      COLOR_AUTOMATION_BUG,
+    );
+  });
 });
