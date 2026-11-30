@@ -37,7 +37,6 @@ export interface EditManualLaunchDto {
 export interface EditManualLaunchModalProps {
   data: ManualLaunchData;
   onSuccess?: VoidFn;
-  // Replaces the default "Launch ... updated successfully" alert.
   successMessage?: MessageDescriptor;
 }
 

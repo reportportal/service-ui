@@ -15,13 +15,11 @@
  */
 
 import { useIntl } from 'react-intl';
-import { compact } from 'es-toolkit';
-import { isEmpty } from 'es-toolkit/compat';
 import { Button, MeatballMenuIcon } from '@reportportal/ui-kit';
 
 import { createClassnames } from 'common/utils';
 import { useUserPermissions } from 'hooks/useUserPermissions';
-import { PopoverControl, PopoverItem } from 'pages/common/popoverControl';
+import { ActionMenu, ActionItem } from 'components/actionMenu';
 
 import { messages as launchSidePanelMessages } from '../../launchSidePanel/messages';
 import { useLaunchHeaderActions } from './useLaunchHeaderActions';
@@ -40,33 +38,35 @@ export const LaunchHeaderActions = ({ launchId, launchName }: LaunchHeaderAction
   const { canEditLaunch, canDeleteLaunch } = useUserPermissions();
   const { handleEdit, handleDelete } = useLaunchHeaderActions({ launchId, launchName });
 
-  const menuItems: PopoverItem[] = compact([
-    canEditLaunch && {
+  const actions: ActionItem[] = [
+    {
       label: formatMessage(launchSidePanelMessages.editLaunch),
       onClick: handleEdit,
+      hasPermission: canEditLaunch,
     },
-    canDeleteLaunch && {
+    {
       label: formatMessage(launchSidePanelMessages.deleteLaunch),
-      variant: 'danger',
       onClick: handleDelete,
+      danger: true,
+      hasPermission: canDeleteLaunch,
     },
-  ]);
+  ];
 
-  // A Viewer has no launch actions, so the menu is not shown at all.
-  if (isEmpty(menuItems)) {
-    return null;
-  }
-
-  // Portal: the sticky page header is a lower stacking context than the executions list below it.
+  // Portal: the sticky page header is a lower stacking context than the executions list.
   return (
-    <PopoverControl items={menuItems} placement="bottom-end" shouldUsePortal>
-      <Button
-        variant="ghost"
-        className={cx('launch-header-actions__trigger')}
-        data-automation-id="manualLaunchActionsButton"
-      >
-        <MeatballMenuIcon />
-      </Button>
-    </PopoverControl>
+    <ActionMenu
+      actions={actions}
+      placement="bottom-end"
+      shouldUsePortal
+      trigger={
+        <Button
+          variant="ghost"
+          className={cx('launch-header-actions__trigger')}
+          data-automation-id="manualLaunchActionsButton"
+        >
+          <MeatballMenuIcon />
+        </Button>
+      }
+    />
   );
 };

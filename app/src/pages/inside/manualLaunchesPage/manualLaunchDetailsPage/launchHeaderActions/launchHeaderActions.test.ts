@@ -20,7 +20,7 @@ import { IntlProvider } from 'react-intl';
 import { fetch } from 'common/utils';
 import { MANUAL_LAUNCHES_PAGE } from 'controllers/pages';
 import { getManualLaunchAction } from 'controllers/manualLaunch';
-import { PopoverControl, PopoverItem } from 'pages/common/popoverControl';
+import { ActionMenu, ActionItem } from 'components/actionMenu';
 import { messages as editManualLaunchMessages } from '../../editManualLaunchModal/messages';
 import { LaunchHeaderActions } from './launchHeaderActions';
 
@@ -79,7 +79,10 @@ const render = () =>
     ),
   ) as unknown as Wrapper;
 
-const getItems = (wrapper: Wrapper) => wrapper.find(PopoverControl).prop('items') as PopoverItem[];
+const getItems = (wrapper: Wrapper) =>
+  (wrapper.find(ActionMenu).prop('actions') as ActionItem[]).filter(
+    ({ hasPermission }) => hasPermission !== false,
+  );
 
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
@@ -98,16 +101,16 @@ describe('LaunchHeaderActions', () => {
   test('shows "Edit launch" and a danger "Delete launch" to an Editor', () => {
     const items = getItems(render());
 
-    expect(items.map(({ label, variant }) => [label, variant])).toEqual([
-      ['Edit launch', undefined],
-      ['Delete launch', 'danger'],
+    expect(items.map(({ label, danger }) => [label, Boolean(danger)])).toEqual([
+      ['Edit launch', false],
+      ['Delete launch', true],
     ]);
   });
 
   test('is not shown to a Viewer', () => {
     mockPermissions = { canEditLaunch: false, canDeleteLaunch: false };
 
-    expect(render().find(PopoverControl).exists()).toBe(false);
+    expect(render().find('[data-automation-id="manualLaunchActionsButton"]').exists()).toBe(false);
   });
 
   test('Edit launch loads the launch and opens the edit modal with its fields', async () => {
