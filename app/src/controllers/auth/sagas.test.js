@@ -38,8 +38,12 @@ jest.mock('common/utils/fetch', () => ({
   updateToken: jest.fn(),
 }));
 
+// the actions dispatched so far by the running saga, for checks made inside a mocked request
+const dispatchedRef = { current: [] };
+
 const run = async (authorized, uuid = 'uuid-1') => {
   const dispatched = [];
+  dispatchedRef.current = dispatched;
   const listeners = [];
   const io = {
     subscribe: (listener) => {
@@ -75,6 +79,7 @@ describe('handleConfirmEmail', () => {
     expect(fetch).toHaveBeenCalledWith(URLS.userEmailConfirm(), {
       method: 'POST',
       data: { uuid: 'uuid-1' },
+      headers: { Authorization: undefined },
     });
     expect(dispatched).toHaveLength(2);
     expect(dispatched[0]).toEqual(updatePagePropertiesAction({ confirmEmail: undefined }));
@@ -95,14 +100,36 @@ describe('handleConfirmEmail', () => {
     });
   });
 
-  test('signs an existing session out before confirming', async () => {
-    fetch.mockResolvedValue({});
+  test('confirms without the token first, then signs an existing session out', async () => {
+    let dispatchedBeforeConfirm;
+    fetch.mockImplementation(() => {
+      dispatchedBeforeConfirm = [...dispatchedRef.current];
+      return Promise.resolve({});
+    });
 
     const dispatched = await run(true);
 
-    expect(dispatched[0]).toEqual(logoutAction());
-    expect(dispatched[1]).toEqual(updatePagePropertiesAction({ confirmEmail: undefined }));
     expect(fetch).toHaveBeenCalledTimes(1);
+    expect(fetch.mock.calls[0][1].headers).toEqual({ Authorization: undefined });
+    expect(dispatchedBeforeConfirm).not.toContainEqual(logoutAction());
+    expect(dispatched[0]).toEqual(updatePagePropertiesAction({ confirmEmail: undefined }));
+    expect(dispatched[1]).toEqual(logoutAction());
+    expect(dispatched[2].payload).toMatchObject({
+      messageId: 'emailConfirmed',
+      type: NOTIFICATION_TYPES.SUCCESS,
+    });
+  });
+
+  test('keeps an existing session and shows the error when the link is not valid', async () => {
+    fetch.mockRejectedValue({ errorCode: 4001, message: 'Link is expired' });
+
+    const dispatched = await run(true);
+
+    expect(dispatched).not.toContainEqual(logoutAction());
+    expect(dispatched[dispatched.length - 1].payload).toMatchObject({
+      message: 'Link is expired',
+      type: NOTIFICATION_TYPES.ERROR,
+    });
   });
 
   test('does nothing without a uuid', async () => {

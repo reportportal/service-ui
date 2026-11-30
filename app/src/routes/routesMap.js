@@ -678,7 +678,7 @@ export const onBeforeRouteChange = (dispatch, getState, { action }) => {
     switch (access) {
       case ANONYMOUS_ACCESS:
         // An email confirmation link must reach the login page even when this browser still
-        // holds a session: the page signs that session out before confirming.
+        // holds a session: the page confirms the link, then signs that session out.
         if (authorized && !(nextPageType === LOGIN_PAGE && getConfirmEmailUuid(action))) {
           const redirectRoute = getLastPathRoute(userId) || getRedirectRoute(user);
           dispatch(redirect(redirectRoute));

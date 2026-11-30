@@ -354,20 +354,26 @@ export function* handleConfirmEmail({ payload: uuid }) {
     return;
   }
 
-  // The confirmation revokes the user's tokens on the server, so a session that this browser
-  // still holds must end here: sign out first (this also drops the token, so the confirm
-  // request itself goes out unauthenticated), then confirm.
-  const authorized = yield select(isAuthorizedSelector);
-  if (authorized) {
-    yield put(logoutAction());
-    yield take(LOGOUT_COMPLETE);
-  }
-
   // remove the parameter from the URL so that a page refresh does not repeat the request
   yield put(updatePagePropertiesAction({ confirmEmail: undefined }));
 
   try {
-    yield call(fetch, URLS.userEmailConfirm(), { method: 'POST', data: { uuid } });
+    // The confirm endpoint needs no session: send it without the token, so a link that is not
+    // valid cannot end the session this browser holds.
+    yield call(fetch, URLS.userEmailConfirm(), {
+      method: 'POST',
+      data: { uuid },
+      headers: { Authorization: undefined },
+    });
+
+    // The confirmation revokes the user's tokens on the server, so a session that this browser
+    // still holds must end now.
+    const authorized = yield select(isAuthorizedSelector);
+    if (authorized) {
+      yield put(logoutAction());
+      yield take(LOGOUT_COMPLETE);
+    }
+
     yield put(
       showNotification({
         messageId: 'emailConfirmed',
