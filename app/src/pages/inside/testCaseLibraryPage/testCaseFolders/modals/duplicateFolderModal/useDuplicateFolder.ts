@@ -27,6 +27,12 @@ import { foldersSelector } from 'controllers/testCase';
 import { fetchAllFolders } from 'controllers/testCase/utils/fetchAllFolders';
 import { batchPartialFailureNotification } from 'controllers/testPlan/batchResult';
 import { getApiErrorMessage } from 'common/utils/apiResponse';
+import {
+  showNotification,
+  NOTIFICATION_TYPES,
+  NOTIFICATION_TYPOGRAPHY_COLOR_TYPES,
+  WARNING_NOTIFICATION_DURATION,
+} from 'controllers/notification';
 
 import { useNavigateToFolder } from '../../../hooks/useNavigateToFolder';
 import { useFolderOperationUI } from '../../../hooks/useFolderOperationUI';
@@ -108,11 +114,18 @@ export const useDuplicateFolder = () => {
       } catch (error) {
         const message = getApiErrorMessage(error);
 
-        showErrorNotification({
-          messageId: message ? undefined : 'errorOccurredTryAgain',
-          message,
-        });
-        handleOperationError({ fromDragDrop: isDragDropOperation });
+        // The copy exists on the server: finish the operation (the modal closes, so a second
+        // "Create" cannot make a second copy) and report the failed refresh as a warning.
+        dispatch(
+          showNotification({
+            type: NOTIFICATION_TYPES.WARNING,
+            typographyColor: NOTIFICATION_TYPOGRAPHY_COLOR_TYPES.BLACK,
+            duration: WARNING_NOTIFICATION_DURATION,
+            messageId: message ? undefined : 'errorOccurredTryAgain',
+            message,
+          }),
+        );
+        handleOperationSuccess({ fromDragDrop: isDragDropOperation });
 
         return;
       }

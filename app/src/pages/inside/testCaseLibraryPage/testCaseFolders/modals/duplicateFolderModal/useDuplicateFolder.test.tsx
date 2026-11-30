@@ -97,12 +97,19 @@ describe('useDuplicateFolder', () => {
 
     await act(() => hook.duplicateFolder?.({ folderId: 3, folderName: 'Copy' }));
 
-    expect(mockHandleOperationError).toHaveBeenCalled();
-    expect(mockHandleOperationSuccess).not.toHaveBeenCalled();
-    expect(mockShowErrorNotification).toHaveBeenCalledWith({
-      messageId: 'errorOccurredTryAgain',
-      message: undefined,
-    });
+    // the copy is done: the operation finishes (the modal closes) and the refresh is a warning
+    expect(mockHandleOperationError).not.toHaveBeenCalled();
+    expect(mockHandleOperationSuccess).toHaveBeenCalledTimes(1);
+    expect(mockHandleOperationSuccess).toHaveBeenCalledWith({ fromDragDrop: false });
+    expect(mockShowErrorNotification).not.toHaveBeenCalled();
+    expect(mockDispatch).toHaveBeenCalledWith(
+      expect.objectContaining({
+        payload: expect.objectContaining({
+          messageId: 'errorOccurredTryAgain',
+          type: NOTIFICATION_TYPES.WARNING,
+        }) as unknown,
+      }),
+    );
     expect(mockDispatch).toHaveBeenCalledWith(
       expect.objectContaining({
         payload: expect.objectContaining({
@@ -117,13 +124,21 @@ describe('useDuplicateFolder', () => {
 
   test('shows the API message when the folder refresh after a duplicate fails', async () => {
     mockFetch.mockResolvedValueOnce({ id: 7, name: 'Copy', parentFolderId: null });
-    mockFetchAllFolders.mockRejectedValueOnce({ errorCode: 5000, message: 'Folders are unavailable' });
+    mockFetchAllFolders.mockRejectedValueOnce({
+      errorCode: 5000,
+      message: 'Folders are unavailable',
+    });
 
     await act(() => hook.duplicateFolder?.({ folderId: 3, folderName: 'Copy' }));
 
-    expect(mockShowErrorNotification).toHaveBeenCalledWith({
-      messageId: undefined,
-      message: 'Folders are unavailable',
-    });
+    expect(mockDispatch).toHaveBeenCalledWith(
+      expect.objectContaining({
+        payload: expect.objectContaining({
+          message: 'Folders are unavailable',
+          type: NOTIFICATION_TYPES.WARNING,
+        }) as unknown,
+      }),
+    );
+    expect(mockHandleOperationSuccess).toHaveBeenCalledTimes(1);
   });
 });
