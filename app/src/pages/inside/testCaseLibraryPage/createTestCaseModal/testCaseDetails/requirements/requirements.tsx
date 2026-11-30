@@ -50,7 +50,7 @@ const RequirementsList = ({ fields }: WrappedFieldArrayProps<RequirementFormRow>
         const fieldData = fields.get(index);
 
         return (
-          <div key={fieldData.key ?? fieldData.id} className={cx('requirement-row')}>
+          <div key={fieldData.key} className={cx('requirement-row')}>
             <div className={cx('input-container')}>
               <FieldProvider name={`${item}.value`} placeholder={formatMessage(messages.enterLink)}>
                 <FieldErrorHint provideHint={false}>
