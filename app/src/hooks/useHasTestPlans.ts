@@ -21,7 +21,7 @@ import { URLS } from 'common/urls';
 import { fetch } from 'common/utils';
 import { projectKeySelector } from 'controllers/project';
 import { MILESTONE_LINKED_PLANS_FILTER } from 'controllers/testPlan/constants';
-import type { PageInfo, TestPlanDto } from 'controllers/testPlan/types';
+import type { TestPlanPageDto } from 'controllers/testPlan/types';
 
 // The "Add to Test Plan" modal only lets a user pick from test plans that are
 // linked to a milestone (see AddTestCasesToTestPlanModal, `filter.ex.milestoneId=true`),
@@ -34,7 +34,7 @@ export const HAS_TEST_PLANS_CACHE_TTL = 10 * 1000;
 
 // Whether at least one test plan is linked to a milestone: a single request for one plan.
 export const hasMilestoneTestPlans = async (projectKey: string): Promise<boolean> => {
-  const response = await fetch<{ content: TestPlanDto[]; page: PageInfo }>(
+  const response = await fetch<TestPlanPageDto>(
     URLS.testPlan(projectKey, { ...MILESTONE_LINKED_PLANS_FILTER, limit: 1, offset: 0 }),
   );
 
