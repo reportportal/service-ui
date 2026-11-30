@@ -106,17 +106,19 @@ export const ExecutionSidePanel = ({ executionId, onClose }: ExecutionSidePanelP
     onClose();
   };
 
+  const getExecutionPageLink = () => ({
+    type: MANUAL_LAUNCH_EXECUTION_PAGE,
+    payload: {
+      organizationSlug,
+      projectSlug,
+      launchId,
+      testCaseId: executionDetails.testCaseId,
+      executionId: executionDetails.id,
+    },
+  });
+
   const navigateToExecutionPage = () => {
-    dispatch({
-      type: MANUAL_LAUNCH_EXECUTION_PAGE,
-      payload: {
-        organizationSlug,
-        projectSlug,
-        launchId,
-        testCaseId: executionDetails.testCaseId,
-        executionId: executionDetails.id,
-      },
-    });
+    dispatch(getExecutionPageLink());
   };
 
   const onRunTestClick = () => {
@@ -138,15 +140,12 @@ export const ExecutionSidePanel = ({ executionId, onClose }: ExecutionSidePanelP
   };
 
   const convertBTSTicketsToIssues = (tickets: BtsTicket[]): Issue[] => {
-    return tickets.map(
-      (ticket) =>
-        ({
-          ...ticket,
-          key: String(ticket.ticketId),
-          name: ticket.ticketId,
-          link: ticket.url,
-        }),
-    );
+    return tickets.map((ticket) => ({
+      ...ticket,
+      key: String(ticket.ticketId),
+      name: ticket.ticketId,
+      link: ticket.url,
+    }));
   };
 
   const headerComponent = (
@@ -347,14 +346,14 @@ export const ExecutionSidePanel = ({ executionId, onClose }: ExecutionSidePanelP
 
   const footerComponent = executionDetails ? (
     <div className={cx('footer')}>
-      <Button
-        variant="text"
-        adjustWidthOn="content"
-        onClick={navigateToExecutionPage}
+      {/* a link (not a ui-kit Button, which has no href), so it can also be opened in a new tab */}
+      <Link
+        to={getExecutionPageLink()}
+        className={cx('open-details-link')}
         data-automation-id="execution-open-details"
       >
         {formatMessage(messages.openDetails)}
-      </Button>
+      </Link>
       {manageActions}
     </div>
   ) : null;
