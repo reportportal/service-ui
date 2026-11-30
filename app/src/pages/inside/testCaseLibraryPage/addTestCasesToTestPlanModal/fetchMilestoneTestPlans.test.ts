@@ -20,6 +20,7 @@ import {
   fetchAllMilestoneTestPlans,
   filterTestPlansByNameOrMilestone,
   getTestPlanOptionLabel,
+  getTestPlanSearch,
 } from './fetchMilestoneTestPlans';
 import type { TestPlanWithMilestone } from './types';
 
@@ -76,6 +77,27 @@ describe('filterTestPlansByNameOrMilestone', () => {
     expect(filterTestPlansByNameOrMilestone(plans, getTestPlanOptionLabel(stageSmoke))).toEqual([
       stageSmoke,
     ]);
+  });
+});
+
+describe('getTestPlanSearch', () => {
+  const plans = [betaSmoke, stageSmoke, stageFull, noMilestone];
+  const listFor = (inputValue: string, selected: TestPlanWithMilestone | null) =>
+    filterTestPlansByNameOrMilestone(plans, getTestPlanSearch(inputValue, selected));
+
+  it('lists all plans when the field is reopened with the selected plan', () => {
+    expect(listFor(getTestPlanOptionLabel(stageSmoke), stageSmoke)).toEqual(plans);
+    expect(listFor(` ${getTestPlanOptionLabel(noMilestone)} `, noMilestone)).toEqual(plans);
+  });
+
+  it('filters by the typed text after a selection', () => {
+    expect(listFor('full', stageSmoke)).toEqual([stageFull]);
+    expect(listFor('Smoke regression, Release 24.2 St', stageSmoke)).toEqual([stageSmoke]);
+  });
+
+  it('filters by the typed text when nothing is selected', () => {
+    expect(listFor('payments', null)).toEqual([noMilestone]);
+    expect(listFor('', null)).toEqual(plans);
   });
 });
 

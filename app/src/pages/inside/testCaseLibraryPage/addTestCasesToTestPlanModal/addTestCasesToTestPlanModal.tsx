@@ -35,6 +35,7 @@ import { ADD_TO_TEST_PLAN_MODAL_FORM } from './constants';
 import {
   filterTestPlansByNameOrMilestone,
   getTestPlanOptionLabel,
+  getTestPlanSearch,
 } from './fetchMilestoneTestPlans';
 import { messages } from './messages';
 import {
@@ -108,8 +109,12 @@ export const AddTestCasesToTestPlanModal = ({
   });
 
   const filteredTestPlans = useMemo(
-    () => filterTestPlansByNameOrMilestone(launchTestPlans, testPlanSearchInput),
-    [launchTestPlans, testPlanSearchInput],
+    () =>
+      filterTestPlansByNameOrMilestone(
+        launchTestPlans,
+        getTestPlanSearch(testPlanSearchInput, selectedTestPlan),
+      ),
+    [launchTestPlans, testPlanSearchInput, selectedTestPlan],
   );
 
   const handleTestPlanAutocompleteStateChange: TestPlanAutocompleteStateChange = useCallback(
@@ -166,6 +171,8 @@ export const AddTestCasesToTestPlanModal = ({
               onChange={setSelectedTestPlan}
               refFunction={inputRefFunction}
               isDropdownMode
+              // the options are filtered above; the ui-kit filter would keep only the selected plan on reopen
+              async
               inputProps={{
                 clearable: !!selectedTestPlan,
                 onClear: () => setSelectedTestPlan(null),
