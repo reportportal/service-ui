@@ -22,8 +22,11 @@ describe('getDeleteLaunchesResult', () => {
   test('reports the launches missing from "successfullyDeleted" as failed', () => {
     const result = getDeleteLaunchesResult(items, {
       successfullyDeleted: [1],
-      notFound: [3],
-      errors: [{ errorCode: 4003, message: 'Launch is in progress' }],
+      notFound: [],
+      errors: [
+        { errorCode: 4003, message: 'Launch is in progress' },
+        { errorCode: 4003, message: 'Launch is in progress' },
+      ],
     });
 
     expect(result.failedItems).toEqual([{ id: 2 }, { id: 3 }]);
@@ -31,6 +34,31 @@ describe('getDeleteLaunchesResult', () => {
     expect(result.failureCount).toBe(2);
     expect(result.totalCount).toBe(3);
     expect(result.errorsText).toBe('Launch is in progress');
+  });
+
+  test('treats launches that are already gone ("notFound") as processed, not failed', () => {
+    const result = getDeleteLaunchesResult(items, {
+      successfullyDeleted: [1],
+      notFound: [3],
+      errors: [{ errorCode: 4003, message: 'Launch is in progress' }],
+    });
+
+    expect(result.failedItems).toEqual([{ id: 2 }]);
+    expect(result.successCount).toBe(2);
+    expect(result.failureCount).toBe(1);
+    expect(result.totalCount).toBe(3);
+  });
+
+  test('reports no failure when the only missing launches are already gone', () => {
+    const result = getDeleteLaunchesResult(items, {
+      successfullyDeleted: [1, 2],
+      notFound: [3],
+      errors: [],
+    });
+
+    expect(result.failedItems).toEqual([]);
+    expect(result.failureCount).toBe(0);
+    expect(result.successCount).toBe(3);
   });
 
   test('reports no failures when every launch was deleted', () => {
@@ -43,6 +71,16 @@ describe('getDeleteLaunchesResult', () => {
     expect(result.failedItems).toEqual([]);
     expect(result.successCount).toBe(3);
     expect(result.failureCount).toBe(0);
+  });
+
+  test('does not count launches that are already gone when there is no list of deleted launches', () => {
+    const result = getDeleteLaunchesResult(items, {
+      notFound: [3],
+      errors: [{ errorCode: 4003, message: 'Launch is in progress' }],
+    });
+
+    expect(result.failureCount).toBe(1);
+    expect(result.successCount).toBe(2);
   });
 
   test('counts the failures when the response has no list of deleted launches', () => {

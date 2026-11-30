@@ -18,18 +18,27 @@ import { readBatchResult } from 'common/utils/apiResponse';
 import { IN_PROGRESS } from 'common/constants/testStatuses';
 
 // DeleteBulkRS answers 200 even when some launches were not deleted: the launches that are not
-// listed in `successfullyDeleted` failed (their ErrorRS entries carry no id).
+// listed in `successfullyDeleted` failed (their ErrorRS entries carry no id), except those in
+// `notFound`, which are already gone (e.g. deleted by another user) and count as processed.
 export const getDeleteLaunchesResult = (items, response) => {
-  const deleted = response?.successfullyDeleted ?? response?.deleted;
-  const result = readBatchResult(response && { ...response, deleted }, items.length);
+  const result = readBatchResult(response, items.length);
+  const deleted = response?.successfullyDeleted;
+  const notFound = Array.isArray(response?.notFound) ? response.notFound : [];
   const messages = [...new Set(result.errors.map(({ message }) => message).filter(Boolean))];
   const errorsText = messages.join(' ');
   // without the list of deleted ids the failed launches are unknown, only their number is
   if (!Array.isArray(deleted)) {
-    return { ...result, failedItems: [], errorsText };
+    const failureCount = Math.max(result.failureCount - notFound.length, 0);
+    return {
+      ...result,
+      successCount: Math.max(result.totalCount - failureCount, 0),
+      failureCount,
+      failedItems: [],
+      errorsText,
+    };
   }
-  const deletedIds = new Set(result.successIds.map(String));
-  const failedItems = items.filter((item) => !deletedIds.has(String(item.id)));
+  const goneIds = new Set([...deleted, ...notFound].map(String));
+  const failedItems = items.filter((item) => !goneIds.has(String(item.id)));
   return {
     ...result,
     successCount: items.length - failedItems.length,
