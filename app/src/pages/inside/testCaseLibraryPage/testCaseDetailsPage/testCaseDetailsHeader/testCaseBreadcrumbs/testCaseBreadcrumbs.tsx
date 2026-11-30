@@ -15,7 +15,7 @@
  */
 
 import { useIntl } from 'react-intl';
-import { useDispatch, useSelector } from 'react-redux';
+import { useSelector } from 'react-redux';
 import { Breadcrumbs, BreadcrumbsTreeIcon, MeatballMenuIcon } from '@reportportal/ui-kit';
 
 import { createClassnames } from 'common/utils';
@@ -44,7 +44,6 @@ export const TestCaseBreadcrumbs = ({
   folderId,
 }: TestCaseBreadcrumbsProps) => {
   const { formatMessage } = useIntl();
-  const dispatch = useDispatch();
   const { organizationSlug, projectSlug } = useSelector(
     urlOrganizationAndProjectSelector,
   ) as ProjectDetails;
@@ -74,7 +73,7 @@ export const TestCaseBreadcrumbs = ({
       <PopoverControl
         items={hiddenFolders.map(({ id, name }) => ({
           label: name,
-          onClick: () => dispatch(getFolderLink(id)),
+          link: getFolderLink(id),
         }))}
         placement="bottom"
         shouldUsePortal
