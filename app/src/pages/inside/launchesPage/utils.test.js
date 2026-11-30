@@ -119,6 +119,32 @@ describe('getFinishedLaunchesUpdate', () => {
     expect(update.finishedLaunches[0]).toMatchObject({ id: 1, status: 'PASSED' });
   });
 
+  test('stops polling a deleted launch without counting it as finished', () => {
+    const update = getFinishedLaunchesUpdate({
+      requestedIds: [1, 2],
+      launchesWithStatus: { 1: 'PASSED' },
+      launchesInProgress: [1, 2],
+      launches,
+    });
+
+    expect(update.launchesInProgress).toEqual([]);
+    expect(update.finishedCount).toBe(1);
+    expect(update.finishedLaunches.map(({ id }) => id)).toEqual([1]);
+  });
+
+  test('counts nothing as finished when the only requested launch was deleted', () => {
+    const update = getFinishedLaunchesUpdate({
+      requestedIds: [2],
+      launchesWithStatus: {},
+      launchesInProgress: [1, 2],
+      launches,
+    });
+
+    expect(update.launchesInProgress).toEqual([1]);
+    expect(update.finishedCount).toBe(0);
+    expect(update.finishedLaunches).toEqual([]);
+  });
+
   test('returns nothing when the requested launches are still in progress', () => {
     expect(
       getFinishedLaunchesUpdate({

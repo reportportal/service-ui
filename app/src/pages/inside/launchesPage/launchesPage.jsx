@@ -479,9 +479,8 @@ export class LaunchesPage extends Component {
 
           this.setState({
             launchesInProgress: update.launchesInProgress,
-            finishedLaunchesCount: finishedLaunchesCount
-              ? finishedLaunchesCount + finishedCount
-              : finishedCount,
+            // null hides the counter, which a 0 would render as text
+            finishedLaunchesCount: (finishedLaunchesCount ?? 0) + finishedCount || null,
           });
         }
       })

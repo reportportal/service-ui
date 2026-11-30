@@ -57,6 +57,7 @@ export const getFinishedLaunchesUpdate = ({
   launchesInProgress = [],
   launches = [],
 }) => {
+  // a launch missing from the answer was deleted: it stops being polled but did not finish
   const finishedIds = requestedIds.filter(
     (id) => launchesInProgress.includes(id) && launchesWithStatus[id] !== IN_PROGRESS,
   );
@@ -66,7 +67,7 @@ export const getFinishedLaunchesUpdate = ({
   const endTime = Date.now();
   return {
     launchesInProgress: launchesInProgress.filter((id) => !finishedIds.includes(id)),
-    finishedCount: finishedIds.length,
+    finishedCount: finishedIds.filter((id) => launchesWithStatus[id]).length,
     finishedLaunches: launches
       .filter(
         (item) => finishedIds.includes(item.id) && !item.endTime && launchesWithStatus[item.id],
