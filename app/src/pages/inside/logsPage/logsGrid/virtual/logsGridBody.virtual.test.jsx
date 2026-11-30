@@ -605,6 +605,22 @@ describe('LogsGridBody in the page layout', () => {
     expect(scrollContainer.current.scrollTop).toBe(130 + 2 * 36);
   });
 
+  test('keeps the scroll made since the last render when rows are added above the view', () => {
+    const { store } = createTestStore();
+    const wrapper = mountGrid(store);
+    // the view starts 6px into log 11 (row 3 starts at 124px)
+    mockVirtualizer.scrollOffset = 130;
+    wrapper.setProps({});
+    // the view scrolls 10px further without a new render of the rows
+    mockVirtualizer.scrollOffset = 140;
+
+    wrapper.setProps({ data: [log(-2), log(-1), ...DATA] });
+
+    // log 11 now starts at 124 + 2 * 36 and the view is still 16px into it
+    expect(mockVirtualizer.scrollOffset).toBe(124 + 2 * 36 + 16);
+    expect(scrollContainer.current.scrollTop).toBe(124 + 2 * 36 + 16);
+  });
+
   test('does not move the view for rows added below the top of the view', () => {
     const wrapper = mountGrid(createTestStore().store);
     mockVirtualizer.scrollOffset = 40;

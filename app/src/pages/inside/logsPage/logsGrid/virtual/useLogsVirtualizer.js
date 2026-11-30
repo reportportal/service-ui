@@ -77,7 +77,12 @@ export const useLogsVirtualizer = ({ rows, layoutKey, logsSize, scrollContainer 
     // the measurements of the new rows are computed with the total size
     virtualizer.getTotalSize();
     const start = index < 0 ? undefined : virtualizer.measurementsCache[index]?.start;
-    const offset = getAnchoredScrollOffset(anchor, start, virtualizer.options.scrollMargin);
+    // the view can have scrolled since the anchor was recorded without a render of the rows
+    const liveAnchor =
+      virtualizer.scrollOffset === null
+        ? anchor
+        : { ...anchor, offsetInRow: virtualizer.scrollOffset - anchor.start };
+    const offset = getAnchoredScrollOffset(liveAnchor, start, virtualizer.options.scrollMargin);
     if (
       offset !== null &&
       virtualizer.scrollOffset !== null &&
@@ -92,7 +97,7 @@ export const useLogsVirtualizer = ({ rows, layoutKey, logsSize, scrollContainer 
       offsetInRow:
         offset === null && start !== undefined && virtualizer.scrollOffset !== null
           ? virtualizer.scrollOffset - start
-          : anchor.offsetInRow,
+          : liveAnchor.offsetInRow,
       rows,
       scrollMargin: virtualizer.options.scrollMargin,
     };
