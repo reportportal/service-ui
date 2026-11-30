@@ -14,14 +14,20 @@
  * limitations under the License.
  */
 
-import { useEffect, useMemo } from 'react';
-import { useSelector, useDispatch } from 'react-redux';
+import { useCallback, useEffect, useMemo } from 'react';
+import { useSelector, useDispatch, useStore } from 'react-redux';
+import { omit } from 'es-toolkit';
 
 import {
+  defaultTestPlanTestCasesQueryParams,
   expandTestPlanFoldersToLevelAction,
+  getTestPlanAction,
   testPlanTestCasesSelector,
+  TEST_PLAN_TEST_CASES_NAMESPACE,
 } from 'controllers/testPlan';
 import { PROJECT_TEST_PLAN_DETAILS_PAGE, locationSelector } from 'controllers/pages';
+import { getRouterParams } from 'common/utils';
+import type { AppState } from 'types/store';
 import { TMS_INSTANCE_KEY } from 'pages/inside/common/constants';
 import { useTestPlanActiveFolders } from 'pages/inside/common/hooks';
 import { useFolderTreeViewMode } from 'hooks/useFolderTreeViewMode';
@@ -30,15 +36,13 @@ import { FolderTreeViewMode } from 'common/utils/folderUtils';
 import { ExpandedOptions } from '../../../common/expandedOptions';
 import { AllTestCasesPage } from './allTestCasesPage';
 
-// "All test cases within subfolders" is designed for the Test Case Library and Manual Launch trees only.
-const TEST_PLAN_VIEW_MODES = [FolderTreeViewMode.TREE, FolderTreeViewMode.FLAT];
-
 interface TestPlanFoldersProps {
   isLoading?: boolean;
 }
 
 export const TestPlanFolders = ({ isLoading = false }: TestPlanFoldersProps) => {
   const dispatch = useDispatch();
+  const store = useStore<AppState>();
   const testCases = useSelector(testPlanTestCasesSelector);
   const location = useSelector(locationSelector);
   const testCasesSearchParams = location?.query?.testCasesSearchParams;
@@ -72,6 +76,59 @@ export const TestPlanFolders = ({ isLoading = false }: TestPlanFoldersProps) => 
     }
   };
 
+  const handleViewModeChange = useCallback(
+    (nextViewMode: FolderTreeViewMode) => {
+      const isSubfoldersModeChanged =
+        nextViewMode === FolderTreeViewMode.SUBFOLDERS ||
+        viewMode === FolderTreeViewMode.SUBFOLDERS;
+
+      setViewMode(nextViewMode);
+
+      // Only the list of a selected folder depends on the "All test cases within subfolders" mode.
+      if (!activeFolderId || !isSubfoldersModeChanged) {
+        return;
+      }
+
+      const { offset, limit } = getRouterParams({
+        namespace: TEST_PLAN_TEST_CASES_NAMESPACE,
+        defaultParams: defaultTestPlanTestCasesQueryParams,
+        state: store.getState(),
+      });
+
+      // The list changes, so start again from the first page.
+      if (Number(offset) > 0) {
+        dispatch({
+          type: PROJECT_TEST_PLAN_DETAILS_PAGE,
+          payload,
+          meta: { query: omit(location?.query ?? {}, ['offset']) },
+        });
+
+        return;
+      }
+
+      dispatch(
+        getTestPlanAction({
+          testPlanId: payload.testPlanId,
+          folderId: activeFolderId,
+          offset,
+          limit,
+          testCasesSearchParams,
+          testCasesOnly: true,
+        }),
+      );
+    },
+    [
+      viewMode,
+      setViewMode,
+      activeFolderId,
+      store,
+      dispatch,
+      payload,
+      location?.query,
+      testCasesSearchParams,
+    ],
+  );
+
   const handleFolderClick = (id: number) => {
     if (id !== activeFolderId) {
       dispatch({
@@ -91,8 +148,7 @@ export const TestPlanFolders = ({ isLoading = false }: TestPlanFoldersProps) => 
       folders={transformedFolders}
       instanceKey={TMS_INSTANCE_KEY.TEST_PLAN}
       viewMode={viewMode}
-      viewModes={TEST_PLAN_VIEW_MODES}
-      onViewModeChange={setViewMode}
+      onViewModeChange={handleViewModeChange}
       searchQuery={testCasesSearchParams}
       searchExtraFilters={searchExtraFilters}
       searchAllFolders={folders}

@@ -37,6 +37,8 @@ export interface GetTestPlanParams {
   offset?: string | number;
   limit?: string | number;
   testCasesSearchParams?: string;
+  // Reload only the test case list, e.g. after the tree view mode changes.
+  testCasesOnly?: boolean;
 }
 
 export const getTestPlansAction = (params?: GetTestPlansParams) => ({

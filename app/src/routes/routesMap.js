@@ -139,7 +139,6 @@ import {
 import {
   MANUAL_LAUNCHES_NAMESPACE,
   defaultManualLaunchesQueryParams,
-  MANUAL_LAUNCH_FOLDERS_LIMIT,
   getManualLaunchesAction,
   getManualLaunchAction,
   getManualLaunchFoldersAction,
@@ -459,7 +458,7 @@ const routesMap = {
           getManualLaunchFoldersAction({
             launchId,
             offset: 0,
-            limit: MANUAL_LAUNCH_FOLDERS_LIMIT,
+            limit: 100,
             ...(filterPriorities && { filterPriorities }),
             ...(filterTags && { filterTags }),
             ...(statusFilter && { statusFilter }),
