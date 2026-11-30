@@ -128,7 +128,7 @@ export function* withActiveProject(
 
       const previousProjectKey = yield select(activeProjectKeySelector);
       if (previousProjectKey !== resolvedKey) {
-        clearWidgetCache();
+        yield call(clearWidgetCache);
       }
       yield put(setActiveProjectKeyAction(resolvedKey));
       yield put(fetchProjectAction(resolvedKey));
