@@ -20,6 +20,7 @@ import { IntlProvider } from 'react-intl';
 import { URLS } from 'common/urls';
 import { fetch } from 'common/utils';
 import { NOTIFICATION_TYPES } from 'controllers/notification';
+import { hideModalAction } from 'controllers/modal';
 import { ExtendedTestCase } from 'types/testCase';
 import { useCreateManualLaunch } from './useCreateManualLaunch';
 import { LaunchFormData, LaunchMode } from './types';
@@ -133,5 +134,34 @@ describe('useCreateManualLaunch: add to existing launch', () => {
 
     expect(notificationTypes()).toEqual([NOTIFICATION_TYPES.SUCCESS, NOTIFICATION_TYPES.WARNING]);
     expect(onSubmitSuccess).toHaveBeenCalledWith(LaunchMode.EXISTING);
+  });
+
+  test('an add where every test case is rejected warns once and keeps the modal open', async () => {
+    mockFetchByUrl({
+      [URLS.batchAddTestCasesToLaunch('demo', LAUNCH_ID)]: () =>
+        Promise.resolve({
+          totalCount: 2,
+          successCount: 0,
+          failureCount: 2,
+          successTestCaseIds: [],
+          errors: [
+            { testCaseId: 1, errorMessage: 'Already in the launch' },
+            { testCaseId: 2, errorMessage: 'Already in the launch' },
+          ],
+        }),
+      [URLS.manualLaunchById('demo', LAUNCH_ID)]: () =>
+        Promise.resolve({ id: LAUNCH_ID, testPlan: { id: TEST_PLAN_ID } }),
+      [URLS.testPlanTestCasesBatch('demo', TEST_PLAN_ID)]: () => Promise.resolve({}),
+    });
+    const onSubmitSuccess = jest.fn();
+    const handleSubmit = renderHook(onSubmitSuccess);
+
+    await act(async () => {
+      await handleSubmit(formValues);
+    });
+
+    expect(notificationTypes()).toEqual([NOTIFICATION_TYPES.WARNING]);
+    expect(mockDispatch).not.toHaveBeenCalledWith(hideModalAction());
+    expect(onSubmitSuccess).not.toHaveBeenCalled();
   });
 });
