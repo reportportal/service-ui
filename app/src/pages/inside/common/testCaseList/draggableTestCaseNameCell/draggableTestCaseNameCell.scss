@@ -28,6 +28,7 @@
   transform: translateY(-50%);
   opacity: 0;
 
+  :global(.test-case-row-in-dragged-block) &,
   :global(.test-case-table-row-global):hover &,
   &:hover {
     opacity: 1;

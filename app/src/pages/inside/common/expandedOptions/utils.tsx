@@ -114,11 +114,21 @@ export const getHiddenActiveFolderIndicatorId = ({
   return [...ancestorIds].reverse().find((id) => !expandedSet.has(id)) ?? null;
 };
 
+// Test cases of a dropped block that are not in the target folder yet
+export const getTestCasesOutsideFolder = (
+  testCases: ExtendedTestCase[],
+  targetFolderId: number,
+): ExtendedTestCase[] => testCases.filter(({ testFolder }) => testFolder?.id !== targetFolderId);
+
 export const createTestCaseDropHandler = (action: TestCaseFolderActionCallback | undefined) => {
   return (draggedItem: TreeDragItem, targetId: string | number, _position: TreeDropPosition) => {
-    const item = draggedItem as TreeDragItem & { testCase?: ExtendedTestCase };
+    const item = draggedItem as TreeDragItem & {
+      testCase?: ExtendedTestCase;
+      testCases?: ExtendedTestCase[];
+      onMoved?: () => void;
+    };
     if (item.testCase && action) {
-      action(item.testCase, Number(targetId));
+      action(item.testCase, Number(targetId), { testCases: item.testCases, onMoved: item.onMoved });
     }
   };
 };
