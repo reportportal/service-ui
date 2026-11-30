@@ -73,6 +73,7 @@ export const readBatchResult = (response: unknown, requestedCount = 0): BatchRes
     rs.successLaunchIds ??
     rs.successExecutionIds ??
     rs.successIds ??
+    rs.successfullyDeleted ??
     rs.deleted ??
     []) as Array<number | string>;
   const errors = [
