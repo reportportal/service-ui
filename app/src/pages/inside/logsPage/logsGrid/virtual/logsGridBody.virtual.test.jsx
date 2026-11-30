@@ -263,6 +263,30 @@ describe('LogsGridBody in the page layout', () => {
     expect(Element.prototype.scrollIntoView).not.toHaveBeenCalled();
   });
 
+  test('scrolls to the highlighted row once the scroll element of the layout is attached', () => {
+    const element = scrollContainer.current;
+    // the layout fills its scroll element ref after the rows are mounted
+    scrollContainer.current = null;
+    jest.useFakeTimers();
+    try {
+      mountGrid(createTestStore().store, {
+        rowHighlightingConfig: { highlightedRowId: 12, isGridRowHighlighted: true },
+      });
+      expect(mockVirtualizer.scrollToIndex).not.toHaveBeenCalled();
+
+      scrollContainer.current = element;
+      act(() => {
+        jest.advanceTimersByTime(100);
+      });
+
+      expect(mockVirtualizer.scrollToIndex).toHaveBeenCalledTimes(1);
+      expect(mockVirtualizer.scrollToIndex).toHaveBeenCalledWith(4, { align: 'center' });
+    } finally {
+      scrollContainer.current = element;
+      jest.useRealTimers();
+    }
+  });
+
   test('scrolls to the same row again for the next highlight', () => {
     const wrapper = mountGrid(createTestStore().store);
     const highlight = { highlightedRowId: 1, isGridRowHighlighted: true };

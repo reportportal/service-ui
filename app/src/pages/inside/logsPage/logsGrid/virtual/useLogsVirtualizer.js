@@ -31,6 +31,7 @@ const SCROLL_ELEMENT_WAIT_FRAMES = 30;
 // Virtualises the rows of the logs grid inside of the scroll element of the page layout.
 // layoutKey changes when the size of all rows changes (size preset, console view, markdown...).
 // "virtual" is false when there is no scroll element to virtualise in: all rows are rendered then.
+// "scrollReady" is false until the virtualiser can scroll to a row (scrolling before is lost).
 export const useLogsVirtualizer = ({ rows, layoutKey, logsSize, scrollContainer }) => {
   const bodyStartRef = useRef(null);
   // null until the offset of the rows in the scroll element is measured
@@ -172,5 +173,9 @@ export const useLogsVirtualizer = ({ rows, layoutKey, logsSize, scrollContainer 
     return () => observer.disconnect();
   }, [enabled, getScrollElement, scrollElementCheck]);
 
-  return { virtualizer, bodyStartRef, virtual: enabled, keepRowInPlace };
+  // the scroll element is bound to the virtualiser and the offset of the rows in it is measured:
+  // the virtualiser can scroll to a row
+  const scrollReady = enabled && scrollMargin !== null;
+
+  return { virtualizer, bodyStartRef, virtual: enabled, scrollReady, keepRowInPlace };
 };

@@ -173,7 +173,7 @@ const LogsGridBodyComponent = ({
   const nestedSteps = useSelector(nestedStepsSelector);
   const rows = useMemo(() => buildLogRows(data, nestedSteps), [data, nestedSteps]);
   const { eventsInfo = {}, expanded, rowHighlightingConfig = {} } = rowProps;
-  const { virtualizer, bodyStartRef, virtual, keepRowInPlace } = useLogsVirtualizer({
+  const { virtualizer, bodyStartRef, virtual, scrollReady, keepRowInPlace } = useLogsVirtualizer({
     rows,
     layoutKey,
     logsSize,
@@ -209,7 +209,8 @@ const LogsGridBodyComponent = ({
   const { anchorId, setAnchor } = useLoadPreviousAnchor(nestedSteps, scrollToLog);
 
   // jump to error / jump to log: the highlighted row is scrolled to once per highlight, the row
-  // itself only runs the highlight when it is mounted or updated (its own scrolling is off)
+  // itself only runs the highlight when it is mounted or updated (its own scrolling is off); the
+  // highlight stays pending until the virtualiser has the scroll element of the layout
   const { highlightedRowId, isGridRowHighlighted } = rowHighlightingConfig;
   const highlightTarget = virtual && isGridRowHighlighted ? highlightedRowId : null;
   const scrolledHighlightRef = useRef(null);
@@ -218,12 +219,15 @@ const LogsGridBodyComponent = ({
       scrolledHighlightRef.current = null;
       return;
     }
+    if (!scrollReady) {
+      return;
+    }
     const index = findLogRowIndex(rows, highlightTarget);
     if (scrolledHighlightRef.current !== highlightTarget && index >= 0) {
       scrolledHighlightRef.current = highlightTarget;
       virtualizer.scrollToIndex(index, { align: 'center' });
     }
-  }, [highlightTarget, rows, virtualizer]);
+  }, [highlightTarget, rows, virtualizer, scrollReady]);
 
   const onToggleStep = useCallback((id) => dispatch(requestNestedStepAction({ id })), [dispatch]);
   const { startLoad, focusRowKey, focusRowRef } = useFocusAfterLoad(nestedSteps);
