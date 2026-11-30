@@ -74,6 +74,54 @@ describe('Image', () => {
     expect(wrapper.find('img').exists()).toBe(true);
   });
 
+  describe('lazy', () => {
+    const StubObserver = global.IntersectionObserver;
+    let observers;
+
+    beforeEach(() => {
+      observers = [];
+      global.IntersectionObserver = class {
+        constructor(callback) {
+          this.callback = callback;
+          observers.push(this);
+        }
+
+        observe() {}
+
+        disconnect() {}
+      };
+    });
+
+    afterEach(() => {
+      global.IntersectionObserver = StubObserver;
+    });
+
+    const setVisible = async (isIntersecting) => {
+      await act(async () => {
+        observers[observers.length - 1].callback([{ isIntersecting }]);
+      });
+    };
+
+    test('requests the image only once it becomes visible', async () => {
+      const wrapper = await mountImage({ lazy: true, cached: true });
+
+      expect(fetch).not.toHaveBeenCalled();
+
+      await setVisible(true);
+      wrapper.update();
+
+      expect(fetch).toHaveBeenCalledTimes(1);
+      expect(wrapper.find('img').prop('src')).toBe('blob:image');
+    });
+
+    test('does not request an image that has not become visible', async () => {
+      await mountImage({ lazy: true });
+      await setVisible(false);
+
+      expect(fetch).not.toHaveBeenCalled();
+    });
+  });
+
   test('renders the src once a pending URL request becomes static', () => {
     fetch.mockImplementation(() => new Promise(() => {}));
     const wrapper = mount(<Image src="https://cdn/icon.png" />);
