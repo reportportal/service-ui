@@ -171,6 +171,8 @@ export const useManualLaunchesTableData = (
                       content={formatMessage(retentionPolicyMessages.importantLaunchTooltip)}
                       placement="top"
                       wrapperClassName={cx('manual-launches-list-table-cell-star')}
+                      // the link is the only tab stop; its name includes the hidden label below
+                      wrapperTabIndex={-1}
                     >
                       <i className={cx('manual-launches-list-table-cell-star-icon')}>
                         <span aria-hidden="true">{Parser(StarIcon)}</span>

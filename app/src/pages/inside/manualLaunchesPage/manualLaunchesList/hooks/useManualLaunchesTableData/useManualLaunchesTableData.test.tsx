@@ -19,6 +19,8 @@ import { createRoot, type Root } from 'react-dom/client';
 
 import { MANUAL_LAUNCHES_PAGE_EVENTS } from 'components/main/analytics/events/ga4Events/manualLaunchesPageEvents';
 
+import { RETENTION_POLICY } from 'common/constants/retentionPolicy';
+
 import { useManualLaunchesTableData } from './useManualLaunchesTableData';
 import { ManualTestCase } from '../../../types';
 
@@ -30,7 +32,6 @@ interface MockLinkProps {
 }
 
 const mockTrackEvent = jest.fn();
-const mockFragment = (children: ReactNode) => createElement(Fragment, null, children);
 const mockDispatch = jest.fn();
 const mockLink = jest.fn(({ to, onClick, children, className }: MockLinkProps) =>
   createElement(
@@ -66,9 +67,7 @@ jest.mock('controllers/pages', () => ({
   MANUAL_LAUNCH_DETAILS_PAGE: 'MANUAL_LAUNCH_DETAILS_PAGE',
 }));
 
-jest.mock('@reportportal/ui-kit', () => ({
-  Tooltip: ({ children }: { children: ReactNode }) => mockFragment(children),
-}));
+// the real ui-kit Tooltip is kept: its wrapper is focusable by default (tabIndex 0)
 
 jest.mock('components/main/absRelTime', () => ({ AbsRelTime: () => null }));
 
@@ -96,8 +95,13 @@ const LAUNCH: ManualTestCase = {
 const setSelectedLaunchId = jest.fn();
 const onRowClick = jest.fn();
 
-const TableCells = () => {
-  const [row] = useManualLaunchesTableData([LAUNCH], null, setSelectedLaunchId);
+const IMPORTANT_LAUNCH: ManualTestCase = {
+  ...LAUNCH,
+  retentionPolicy: RETENTION_POLICY.IMPORTANT,
+};
+
+const TableCells = ({ launch = LAUNCH }: { launch?: ManualTestCase }) => {
+  const [row] = useManualLaunchesTableData([launch], null, setSelectedLaunchId);
   const { name, count } = row as unknown as Record<'name' | 'count', { component: ReactNode }>;
 
   return createElement(
@@ -113,11 +117,13 @@ const TableCells = () => {
 let container: HTMLDivElement;
 let root: Root;
 
-const renderCells = () => {
+const renderCells = (launch?: ManualTestCase) => {
   act(() => {
-    root.render(createElement(TableCells));
+    root.render(createElement(TableCells, { launch }));
   });
 };
+
+const TABBABLE_SELECTOR = 'a[href], button, [tabindex]:not([tabindex="-1"])';
 
 const click = (element: Element | null) => {
   act(() => {
@@ -177,5 +183,17 @@ describe('useManualLaunchesTableData', () => {
     expect(mockTrackEvent).toHaveBeenCalledWith(
       MANUAL_LAUNCHES_PAGE_EVENTS.CLICK_OPEN_LAUNCH_SIDEBAR,
     );
+  });
+
+  test('keeps one tab stop in the name cell of an IMPORTANT launch and its label in the link', () => {
+    renderCells(IMPORTANT_LAUNCH);
+    const nameCell = container.querySelector('#name');
+    const link = nameCell?.querySelector('a');
+
+    expect(Array.from(nameCell?.querySelectorAll(TABBABLE_SELECTOR) ?? [])).toEqual([link]);
+    const label = link?.querySelector('.manual-launches-list-table-cell-star-label');
+
+    expect(label?.textContent).toBe('ManualLaunchRetentionPolicyModal.importantLaunchLabel');
+    expect(label?.closest('[aria-hidden="true"]')).toBeNull();
   });
 });
