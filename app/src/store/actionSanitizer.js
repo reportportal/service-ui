@@ -39,7 +39,8 @@ const SECRET_KEYS = new Set(
   ].map((key) => key.toLowerCase()),
 );
 const TOKEN_ACTIONS = new Set([SET_TOKEN, LOGIN_SUCCESS]);
-const SANITIZED_STATE_SLICES = ['auth', 'form', 'modal', 'location'];
+// plugins: an integration saved through a form without SECRET_FIELDS_KEY keeps the typed values
+const SANITIZED_STATE_SLICES = ['auth', 'form', 'modal', 'location', 'plugins'];
 
 const isPlainObject = (value) => {
   if (value === null || typeof value !== 'object') {
