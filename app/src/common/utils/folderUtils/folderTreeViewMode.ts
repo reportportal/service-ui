@@ -15,7 +15,6 @@
  */
 
 import { getStorageItem, updateStorageItem } from '../storageUtils';
-import { getAllSubfolderIds, type BaseFolder } from './transformFolders';
 
 export enum FolderTreeViewMode {
   TREE = 'tree',
@@ -99,16 +98,22 @@ export const saveFolderTreeViewMode = (
   updateStorageItem(getSettingsStorageKey(userId), { [fieldKeys.viewModeKey]: viewMode });
 };
 
+const TEST_FOLDER_ID_FILTER_KEY = 'filter.eq.testFolderId' as const;
+export const TEST_FOLDER_ID_WITH_SUBFOLDERS_FILTER_KEY =
+  'filter.eq.testFolderIdWithSubfolders' as const;
+
 /**
- * Folder ids to request test cases (or executions) for: only the folder itself,
- * or the folder and all its subfolders in the "All test cases within subfolders" mode.
+ * Folder filter to request test cases (or executions) with: only the folder itself, or the folder
+ * and all its subfolders in the "All test cases within subfolders" mode. The server finds the
+ * subfolders, so the request has the same length for any tree.
  */
-export const getFolderIdsForViewMode = (
-  folderId: number,
-  folders: BaseFolder[],
+export const getFolderFilterForViewMode = (
+  folderId: string | number,
   viewMode: FolderTreeViewMode,
-): number[] =>
-  viewMode === FolderTreeViewMode.SUBFOLDERS ? getAllSubfolderIds(folderId, folders) : [folderId];
+): Record<string, string | number> =>
+  viewMode === FolderTreeViewMode.SUBFOLDERS
+    ? { [TEST_FOLDER_ID_WITH_SUBFOLDERS_FILTER_KEY]: folderId }
+    : { [TEST_FOLDER_ID_FILTER_KEY]: folderId };
 
 /**
  * Whether the list shows the test cases of one folder only. Custom order exists per folder, so it is
