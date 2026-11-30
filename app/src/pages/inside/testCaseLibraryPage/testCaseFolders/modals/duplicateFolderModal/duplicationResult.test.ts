@@ -40,6 +40,12 @@ describe('getDuplicationFailure', () => {
         },
         folderDuplicationStatistic: { totalCount: 2, successCount: 2, failureCount: 0 },
       }),
-    ).toEqual({ successCount: 490, totalCount: 502, failureCount: 12, errors: 'Name is too long' });
+    ).toEqual({
+      successIds: [],
+      successCount: 490,
+      totalCount: 502,
+      failureCount: 12,
+      errors: [{ id: 5, message: 'Name is too long' }],
+    });
   });
 });

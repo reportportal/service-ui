@@ -25,12 +25,7 @@ import { projectKeySelector } from 'controllers/project';
 import { NAMESPACE } from 'controllers/testCase/constants';
 import { foldersSelector } from 'controllers/testCase';
 import { fetchAllFolders } from 'controllers/testCase/utils/fetchAllFolders';
-import {
-  NOTIFICATION_TYPES,
-  NOTIFICATION_TYPOGRAPHY_COLOR_TYPES,
-  WARNING_NOTIFICATION_DURATION,
-  showNotification,
-} from 'controllers/notification';
+import { batchPartialFailureNotification } from 'controllers/testPlan/batchResult';
 import { getApiErrorMessage } from 'common/utils/apiResponse';
 
 import { useNavigateToFolder } from '../../../hooks/useNavigateToFolder';
@@ -103,15 +98,7 @@ export const useDuplicateFolder = () => {
       const duplicationFailure = getDuplicationFailure(duplicatedFolder);
 
       if (duplicationFailure) {
-        dispatch(
-          showNotification({
-            messageId: 'batchPartialFailure',
-            values: duplicationFailure,
-            type: NOTIFICATION_TYPES.WARNING,
-            typographyColor: NOTIFICATION_TYPOGRAPHY_COLOR_TYPES.BLACK,
-            duration: WARNING_NOTIFICATION_DURATION,
-          }),
-        );
+        dispatch(batchPartialFailureNotification(duplicationFailure));
       }
 
       try {

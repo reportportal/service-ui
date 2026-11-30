@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { readBatchResult } from 'common/utils/apiResponse';
+import { BatchResult, readBatchResult } from 'common/utils/apiResponse';
 import { Folder } from 'controllers/testCase/types';
 
 export interface DuplicateFolderResponse extends Folder {
@@ -22,20 +22,10 @@ export interface DuplicateFolderResponse extends Folder {
   folderDuplicationStatistic?: unknown;
 }
 
-export interface DuplicationFailure {
-  successCount: number;
-  totalCount: number;
-  failureCount: number;
-  errors: string;
-}
-
-const MAX_ERRORS_SHOWN = 3;
-
 // A folder duplicate answers 200 even when some test cases or subfolders were not copied; the
-// statistics tell how many failed. Returns null when everything was duplicated.
-export const getDuplicationFailure = (
-  response: DuplicateFolderResponse,
-): DuplicationFailure | null => {
+// statistics tell how many failed. Returns both statistics as one batch result, or null when
+// everything was duplicated.
+export const getDuplicationFailure = (response: DuplicateFolderResponse): BatchResult | null => {
   const results = [response.testCaseDuplicationStatistic, response.folderDuplicationStatistic]
     .filter(Boolean)
     .map((statistic) => readBatchResult(statistic));
@@ -46,13 +36,10 @@ export const getDuplicationFailure = (
   }
 
   return {
+    successIds: results.flatMap((result) => result.successIds),
     successCount: results.reduce((sum, result) => sum + result.successCount, 0),
     totalCount: results.reduce((sum, result) => sum + result.totalCount, 0),
     failureCount,
-    errors: results
-      .flatMap((result) => result.errors.map(({ message }) => message))
-      .filter(Boolean)
-      .slice(0, MAX_ERRORS_SHOWN)
-      .join('; '),
+    errors: results.flatMap((result) => result.errors),
   };
 };

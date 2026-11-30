@@ -52,7 +52,16 @@ jest.mock('../../../hooks/useNavigateToFolder', () => ({
   useNavigateToFolder: () => ({ navigateToFolderAfterAction: jest.fn() }),
 }));
 jest.mock('./duplicationResult', () => ({
-  getDuplicationFailure: () => ({ successCount: 1, totalCount: 2, failureCount: 1, errors: '' }),
+  getDuplicationFailure: () => ({
+    successIds: [],
+    successCount: 1,
+    totalCount: 2,
+    failureCount: 1,
+    errors: [
+      { id: 5, message: 'Name is too long' },
+      { id: 6, message: 'Name is too long' },
+    ],
+  }),
 }));
 
 describe('useDuplicateFolder', () => {
@@ -96,6 +105,8 @@ describe('useDuplicateFolder', () => {
         payload: expect.objectContaining({
           messageId: 'batchPartialFailure',
           type: NOTIFICATION_TYPES.WARNING,
+          // The shared partial-failure toast lists each backend message once.
+          values: expect.objectContaining({ errors: 'Name is too long' }) as unknown,
         }) as unknown,
       }),
     );
