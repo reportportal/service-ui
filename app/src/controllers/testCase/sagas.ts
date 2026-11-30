@@ -149,12 +149,12 @@ function* getTestCasesByFolderId(action: GetTestCasesByFolderIdAction): Generato
   }
 }
 
-// ErrorRS codes: 404xx = not found, 4003 = access denied.
-const isNotFoundOrForbidden = (error: unknown) => {
-  const errorCode = String((error as { errorCode?: number })?.errorCode ?? '');
+// ErrorRS codes: 40430 = NOT_FOUND (a missing test case), 4003 = access denied. Other 404xx
+// codes are unrelated errors, so match exact codes.
+const NOT_FOUND_OR_FORBIDDEN_CODES = new Set(['40430', '4003']);
 
-  return errorCode.startsWith('404') || errorCode === '4003';
-};
+const isNotFoundOrForbidden = (error: unknown) =>
+  NOT_FOUND_OR_FORBIDDEN_CODES.has(String((error as { errorCode?: number })?.errorCode ?? ''));
 
 function* getTestCaseDetails(action: TestCaseDetailsAction) {
   try {

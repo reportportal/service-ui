@@ -237,6 +237,15 @@ describe('controllers/testCase/sagas', () => {
       expect(notifications[0].payload.messageId).toBe('redirectWarningMessage');
     });
 
+    test('stays on the page for a 404xx code that does not mean a missing test case', async () => {
+      const { redirected } = await run(
+        { errorCode: 40412, message: 'Unable to create widget' },
+        { id: 7 },
+      );
+
+      expect(redirected).toBe(false);
+    });
+
     test('stays on the page on a transient error while the test case is displayed', async () => {
       const { redirected, notifications } = await run(
         { errorCode: 5000, message: 'boom' },
