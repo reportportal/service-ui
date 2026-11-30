@@ -47,7 +47,8 @@ export const Precondition = ({ preconditions }: PreconditionProps) => {
         {!isEmpty(preconditions.attachments) && (
           <div className={cx('precondition__attachments-wrapper')}>
             <h4>
-              {formatMessage(commonMessages.attachments)} {preconditions.attachments?.length}
+              {formatMessage(commonMessages.testCaseAttachments)}{' '}
+              {preconditions.attachments?.length}
             </h4>
             <AttachmentsWithSlider
               attachments={preconditions.attachments}

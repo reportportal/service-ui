@@ -25,6 +25,7 @@ import { EMPTY_FIELD_VALUE } from 'pages/inside/common/constants';
 import { type Attachment } from 'types/testCase';
 import { AttachmentsWithSlider } from 'pages/inside/common/attachmentsWithSlider';
 import { FieldSection } from 'pages/inside/common/fieldSection';
+import { commonMessages } from 'pages/inside/common/common-messages';
 import {
   INSTRUCTIONS_FIELD_MAX_LENGTH,
   EXPECTED_RESULT_FIELD_MAX_LENGTH,
@@ -51,10 +52,6 @@ const messages = defineMessages({
     id: 'CreateTestCaseModal.enterExpectedResult',
     defaultMessage: 'Enter expected result',
   },
-  attachments: {
-    id: 'CreateTestCaseModal.attachments',
-    defaultMessage: 'Attachments',
-  },
 });
 
 interface StepProps {
@@ -63,8 +60,6 @@ interface StepProps {
   instructions?: string;
   expectedResult?: string;
   attachments?: Attachment[];
-  /** Caption of the attachments block in read mode; "Attachments" by default. */
-  attachmentsTitle?: string;
 }
 
 const textAreaHeight = 53;
@@ -76,7 +71,6 @@ export const Step = ({
   instructions,
   expectedResult,
   attachments,
-  attachmentsTitle,
 }: StepProps) => {
   const { formatMessage } = useIntl();
 
@@ -105,7 +99,7 @@ export const Step = ({
           <>
             {isTextInformation && <div className={cx('section-border')} />}
             <FieldSection
-              title={`${attachmentsTitle ?? formatMessage(messages.attachments)} ${attachments.length}`}
+              title={`${formatMessage(commonMessages.testCaseAttachments)} ${attachments.length}`}
               className={cx(isTextInformation ? '' : 'header-no-margin')}
             >
               <AttachmentsWithSlider attachments={attachments} />

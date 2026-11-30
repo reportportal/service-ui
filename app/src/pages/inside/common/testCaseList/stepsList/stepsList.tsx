@@ -26,10 +26,9 @@ const cx = createClassnames(styles);
 
 interface StepsListProps {
   steps: StepType[];
-  attachmentsTitle?: string;
 }
 
-export const StepsList = ({ steps, attachmentsTitle }: StepsListProps) => {
+export const StepsList = ({ steps }: StepsListProps) => {
   return (
     <div className={cx('steps-list')}>
       {steps
@@ -54,7 +53,6 @@ export const StepsList = ({ steps, attachmentsTitle }: StepsListProps) => {
                   instructions={instructions}
                   expectedResult={expectedResult}
                   attachments={attachments}
-                  attachmentsTitle={attachmentsTitle}
                 />
               </AttachmentArea>
             </div>

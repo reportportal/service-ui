@@ -56,7 +56,7 @@ export const Step = ({ index, instructions = '', expectedResult = '', attachment
         {!isEmpty(attachments) && (
           <div className={cx('step__attachments-wrapper')}>
             <h4>
-              {formatMessage(commonMessages.attachments)} {attachments.length}
+              {formatMessage(commonMessages.testCaseAttachments)} {attachments.length}
             </h4>
             <AttachmentsWithSlider
               attachments={attachments}

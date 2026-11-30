@@ -36,13 +36,10 @@ const COLLAPSED_TEXT_LINES = 5;
 
 interface ScenarioProps {
   scenario: ManualScenario;
-  /** Caption of the precondition and step attachments; "Attachments" by default. */
-  attachmentsTitle?: string;
 }
 
-export const Scenario = ({ scenario, attachmentsTitle }: ScenarioProps) => {
+export const Scenario = ({ scenario }: ScenarioProps) => {
   const { formatMessage } = useIntl();
-  const attachmentsCaption = attachmentsTitle ?? formatMessage(commonMessages.attachments);
   const isStepsManualScenario = scenario.manualScenarioType === TestCaseManualScenario.STEPS;
 
   if (isStepsManualScenario) {
@@ -67,7 +64,7 @@ export const Scenario = ({ scenario, attachmentsTitle }: ScenarioProps) => {
               <>
                 {preconditionValue && <div className={cx('section-border')} />}
                 <FieldSection
-                  title={`${attachmentsCaption} ${scenario.preconditions?.attachments?.length}`}
+                  title={`${formatMessage(commonMessages.testCaseAttachments)} ${scenario.preconditions?.attachments?.length}`}
                 >
                   <AttachmentsWithSlider attachments={scenario.preconditions?.attachments} />
                 </FieldSection>
@@ -81,7 +78,7 @@ export const Scenario = ({ scenario, attachmentsTitle }: ScenarioProps) => {
         isEmpty(firstStep?.attachments) ? (
           <div className={cx('empty-section')}>{formatMessage(messages.noSteps)}</div>
         ) : (
-          <StepsList steps={scenario.steps} attachmentsTitle={attachmentsTitle} />
+          <StepsList steps={scenario.steps} />
         )}
       </div>
     );

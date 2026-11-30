@@ -302,12 +302,7 @@ export const ExecutionSidePanel = ({ executionId, onClose }: ExecutionSidePanelP
         title={formatMessage(commonMessages.scenario)}
         defaultMessage={formatMessage(testCaseMessages.noDetailsForScenario)}
       >
-        {isScenarioProvided && (
-          <Scenario
-            scenario={executionDetails.manualScenario}
-            attachmentsTitle={formatMessage(commonMessages.testCaseAttachments)}
-          />
-        )}
+        {isScenarioProvided && <Scenario scenario={executionDetails.manualScenario} />}
       </CollapsibleSection>
       {executionDetails?.manualScenario?.manualScenarioType === TestCaseManualScenario.TEXT && (
         <CollapsibleSection
