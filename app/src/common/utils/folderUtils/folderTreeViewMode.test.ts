@@ -19,6 +19,7 @@ import {
   FolderTreeViewModeScope,
   getFolderIdsForViewMode,
   getFolderTreeViewMode,
+  isSingleFolderList,
   saveFolderTreeViewMode,
 } from './folderTreeViewMode';
 
@@ -144,6 +145,23 @@ describe('folderTreeViewMode', () => {
     test('returns the folder and all its subfolders in the subfolders mode', () => {
       expect(getFolderIdsForViewMode(1, folders, FolderTreeViewMode.SUBFOLDERS)).toEqual([1, 2, 3]);
       expect(getFolderIdsForViewMode(3, folders, FolderTreeViewMode.SUBFOLDERS)).toEqual([3]);
+    });
+  });
+
+  describe('isSingleFolderList', () => {
+    test('is true for a folder in Tree and Flat view, where Custom order applies', () => {
+      expect(isSingleFolderList(5, FolderTreeViewMode.TREE)).toBe(true);
+      expect(isSingleFolderList('5', FolderTreeViewMode.FLAT)).toBe(true);
+    });
+
+    test('is false in "All test cases within subfolders", which is sorted as "All test cases"', () => {
+      expect(isSingleFolderList(5, FolderTreeViewMode.SUBFOLDERS)).toBe(false);
+    });
+
+    test('is false without a folder ("All test cases")', () => {
+      expect(isSingleFolderList(undefined, FolderTreeViewMode.TREE)).toBe(false);
+      expect(isSingleFolderList(null, FolderTreeViewMode.FLAT)).toBe(false);
+      expect(isSingleFolderList('', FolderTreeViewMode.TREE)).toBe(false);
     });
   });
 });
