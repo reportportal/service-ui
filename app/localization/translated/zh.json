@@ -2637,6 +2637,8 @@
   "TestItemsPage.errorMultiple": "删除测试项时出错",
   "TestItemsPage.success": "已删除测试项",
   "TestItemsPage.successMultiple": "已删除测试项",
+  "TestLibrarySidePanel.searchPlaceholder": "Type to filter folders or test cases by name",
+  "TestLibrarySidePanel.searchTestCases": "Search folders and test cases",
   "TestStatuses.cancelled": "取消",
   "TestStatuses.failed": "失败",
   "TestStatuses.inProgress": "进行中",

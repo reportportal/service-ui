@@ -2690,6 +2690,8 @@
   "TestItemsPage.errorMultiple": "Помилка при видаленні елементів",
   "TestItemsPage.success": "Елемент був видалений",
   "TestItemsPage.successMultiple": "Елементи були видалені",
+  "TestLibrarySidePanel.searchPlaceholder": "Type to filter folders or test cases by name",
+  "TestLibrarySidePanel.searchTestCases": "Search folders and test cases",
   "TestStatuses.cancelled": "Отмененен",
   "TestStatuses.failed": "Невдало",
   "TestStatuses.inProgress": "У процесі",
