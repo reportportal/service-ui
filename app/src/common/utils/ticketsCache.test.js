@@ -17,7 +17,7 @@
 import {
   MAX_CACHED_TICKETS,
   clearLegacyTicketsCache,
-  clearTicketsCache,
+  clearUserTicketsCache,
   getCachedTicket,
   getTicketsStorageKey,
   updateCachedTicket,
@@ -66,19 +66,6 @@ describe('ticketsCache', () => {
     expect(stored[`t${MAX_CACHED_TICKETS + 1}`]).toBeDefined();
   });
 
-  it('clears ticket caches of all users and keeps other keys', () => {
-    updateCachedTicket(getTicketsStorageKey(5, 'proj'), 'a', {});
-    updateCachedTicket('5_proj_tickets', 'a', {});
-    updateCachedTicket('proj_tickets', 'a', {});
-    localStorage.setItem('5_settings', '{}');
-    clearTicketsCache();
-
-    expect(localStorage.getItem(getTicketsStorageKey(5, 'proj'))).toBeNull();
-    expect(localStorage.getItem('5_proj_tickets')).toBeNull();
-    expect(localStorage.getItem('proj_tickets')).toBeNull();
-    expect(localStorage.getItem('5_settings')).toBe('{}');
-  });
-
   it('clears only the ticket caches with the old key format', () => {
     updateCachedTicket(getTicketsStorageKey(5, 'proj'), 'a', {});
     updateCachedTicket('5_proj_tickets', 'a', {});
@@ -90,5 +77,25 @@ describe('ticketsCache', () => {
     expect(localStorage.getItem('5_proj_tickets')).toBeNull();
     expect(localStorage.getItem('proj_tickets')).toBeNull();
     expect(localStorage.getItem('5_settings')).toBe('{}');
+  });
+
+  it('clears the ticket caches of one user only', () => {
+    updateCachedTicket(getTicketsStorageKey(1, 'proj'), 'a', {});
+    updateCachedTicket(getTicketsStorageKey(1, 'other'), 'a', {});
+    updateCachedTicket(getTicketsStorageKey(12, 'proj'), 'a', {});
+    updateCachedTicket(getTicketsStorageKey('1', 'proj'), 'a', {});
+    clearUserTicketsCache(1);
+
+    expect(localStorage.getItem(getTicketsStorageKey(1, 'proj'))).toBeNull();
+    expect(localStorage.getItem(getTicketsStorageKey(1, 'other'))).toBeNull();
+    expect(localStorage.getItem(getTicketsStorageKey(12, 'proj'))).not.toBeNull();
+    expect(localStorage.getItem(getTicketsStorageKey('1', 'proj'))).not.toBeNull();
+  });
+
+  it('clears nothing without a user', () => {
+    updateCachedTicket(getTicketsStorageKey(1, 'proj'), 'a', {});
+    clearUserTicketsCache(undefined);
+
+    expect(localStorage.getItem(getTicketsStorageKey(1, 'proj'))).not.toBeNull();
   });
 });

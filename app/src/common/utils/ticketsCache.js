@@ -54,8 +54,15 @@ const removeTicketCaches = (isRemoved) => {
     .forEach((key) => localStorage.removeItem(key));
 };
 
-// removes the ticket caches of every user and project (including the old, user-less keys)
-export const clearTicketsCache = () => removeTicketCaches(() => true);
+// removes the ticket caches of one user only, so a logout does not clear the cache of a session
+// another tab has opened for a different user; the trailing ',' keeps user 1 from matching user 12
+export const clearUserTicketsCache = (userId) => {
+  if (!userId) {
+    return;
+  }
+  const prefix = `[${JSON.stringify(userId)},`;
+  removeTicketCaches((key) => key.startsWith(prefix));
+};
 
 // removes the caches written before the JSON-array key format, which are never read again
 export const clearLegacyTicketsCache = () => removeTicketCaches((key) => !key.startsWith('['));

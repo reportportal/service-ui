@@ -32,7 +32,9 @@ jest.mock('routes/routesMap', () => ({
 import { fetch } from 'common/utils/fetch';
 import { getStorageItem, setStorageItem } from 'common/utils/storageUtils';
 import { URLS } from 'common/urls';
+import { getTicketsStorageKey } from 'common/utils/ticketsCache';
 import { ACTIVITY_TIMESTAMP } from 'controllers/user/constants';
+import { userIdSelector } from 'controllers/user/selectors';
 import {
   logoutAction,
   logoutCompleteAction,
@@ -47,12 +49,15 @@ const OLD_TOKEN = { type: 'Bearer', value: 'old' };
 const NEW_TOKEN = { type: 'Bearer', value: 'new' };
 const OLD_TOKEN_STRING = 'Bearer old';
 
+const USER_ID = 'alice';
+
 const runLogoutUntilReset = () => {
   const gen = handleLogout({ payload: undefined });
   expect(gen.next().value).toEqual(select(tokenSelector));
   gen.next(OLD_TOKEN_STRING); // grafana revoke + call(logoutOnServer)
   gen.next(); // call(abortPendingRequests)
-  return gen;
+  expect(gen.next().value).toEqual(select(userIdSelector));
+  return { next: () => gen.next(USER_ID) };
 };
 
 describe('auth sagas: multi-tab token handling', () => {
@@ -81,13 +86,17 @@ describe('auth sagas: multi-tab token handling', () => {
       expect(getStorageItem(ACTIVITY_TIMESTAMP)).toBeNull();
     });
 
-    it('clears the cached BTS tickets', () => {
+    it('clears the cached BTS tickets of the user who logs out only', () => {
       setStorageItem(TOKEN_KEY, OLD_TOKEN);
-      setStorageItem('5_proj_tickets', { a: {} });
+      setStorageItem(getTicketsStorageKey(USER_ID, 'proj'), { a: {} });
+      setStorageItem(getTicketsStorageKey('bob', 'proj'), { a: {} });
+      setStorageItem(getTicketsStorageKey(`${USER_ID}2`, 'proj'), { a: {} });
       const gen = runLogoutUntilReset();
       gen.next();
 
-      expect(getStorageItem('5_proj_tickets')).toBeNull();
+      expect(getStorageItem(getTicketsStorageKey(USER_ID, 'proj'))).toBeNull();
+      expect(getStorageItem(getTicketsStorageKey('bob', 'proj'))).toEqual({ a: {} });
+      expect(getStorageItem(getTicketsStorageKey(`${USER_ID}2`, 'proj'))).toEqual({ a: {} });
     });
 
     it('keeps the activity timestamp of a newer session stored by another tab', () => {

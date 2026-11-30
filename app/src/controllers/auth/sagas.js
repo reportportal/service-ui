@@ -24,7 +24,7 @@ import {
   setStorageItem,
   updateStorageItem,
 } from 'common/utils/storageUtils';
-import { clearTicketsCache } from 'common/utils/ticketsCache';
+import { clearUserTicketsCache } from 'common/utils/ticketsCache';
 import { URLS } from 'common/urls';
 import { APPLICATION_SETTINGS } from 'common/constants/localStorageKeys';
 import { showNotification, NOTIFICATION_TYPES } from 'controllers/notification';
@@ -132,8 +132,10 @@ export function* handleLogout({ payload, meta }) {
   yield call(logoutOnServer, payload);
   // late responses of the finished session must not repopulate the store
   yield call(abortPendingRequests);
-  // cached BTS ticket details belong to the finished session
-  clearTicketsCache();
+  // cached BTS ticket details belong to the finished session; other users' caches may belong to
+  // a session another tab has opened in the meantime
+  const userId = yield select(userIdSelector);
+  clearUserTicketsCache(userId);
   if (isStoredToken(token)) {
     removeStorageItem(ACTIVITY_TIMESTAMP);
   }
