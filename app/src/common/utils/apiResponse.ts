@@ -21,15 +21,17 @@ const readMessage = (message: unknown): string | undefined =>
   typeof message === 'string' && message.trim() ? message : undefined;
 
 // A message worth showing to the user: the ErrorRS body ({ errorCode, message }) that fetch
-// rethrows from error.response.data, or a string / Error a caller passes on purpose. Anything else
-// (axios errors such as "Network Error", fetch sentinels such as UNAUTHORIZED or REQUEST_CANCELED,
-// non-ErrorRS bodies) yields undefined, so the caller shows its generic message instead.
+// rethrows from error.response.data, or a string / plain Error a caller passes on purpose.
+// Anything else (axios errors such as "Network Error", fetch sentinels such as UNAUTHORIZED or
+// REQUEST_CANCELED, built-in errors such as a TypeError from a bug, non-ErrorRS bodies) yields
+// undefined, so the caller shows its generic message instead.
 export const getApiErrorMessage = (error: unknown): string | undefined => {
   if (typeof error === 'string') {
     return error.trim() || undefined;
   }
   if (error instanceof Error) {
     const isInternal =
+      error.name !== 'Error' ||
       axios.isAxiosError(error) ||
       error.message === ERROR_CANCELED ||
       error.message === ERROR_UNAUTHORIZED;
