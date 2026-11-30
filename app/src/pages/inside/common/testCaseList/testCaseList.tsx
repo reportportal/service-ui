@@ -146,12 +146,24 @@ export const TestCaseList = memo(
     };
 
     // Dragging a selected test case moves all selected test cases of this page as one block
+    const selectedTestCases = useMemo(
+      () => testCases.filter(({ id }) => selectedRowIds.includes(id)),
+      [selectedRowIds, testCases],
+    );
+
     const getMovedTestCaseIds = useCallback(
       (draggedTestCaseId: number): number[] =>
         selectedRowIds.includes(draggedTestCaseId)
-          ? testCases.filter(({ id }) => selectedRowIds.includes(id)).map(({ id }) => id)
+          ? selectedTestCases.map(({ id }) => id)
           : [draggedTestCaseId],
-      [selectedRowIds, testCases],
+      [selectedRowIds, selectedTestCases],
+    );
+
+    // After a drop on a tree folder the moved test cases leave the selection
+    const handleTestCasesMoved = useCallback(
+      (movedTestCaseIds: number[]) =>
+        handleSelectedRows(selectedRows.filter(({ id }) => !movedTestCaseIds.includes(id))),
+      [handleSelectedRows, selectedRows],
     );
 
     const reorder: TestCaseRowReorder | undefined = useMemo(() => {
@@ -191,6 +203,8 @@ export const TestCaseList = memo(
               tags={testCase?.attributes?.map(({ key }) => key)}
               searchQuery={searchQuery}
               reorder={reorder}
+              selectedTestCases={selectedTestCases}
+              onTestCasesMoved={handleTestCasesMoved}
             />
           </button>
         ),
@@ -266,10 +280,14 @@ export const TestCaseList = memo(
                 <DragLayer
                   type={EXTERNAL_TREE_DROP_TYPE}
                   previewClassName={cx('test-case-drag-preview')}
-                  renderPreview={(item: { id: number | string; testCase?: ExtendedTestCase }) => {
+                  renderPreview={(item: {
+                    id: number | string;
+                    testCase?: ExtendedTestCase;
+                    testCases?: ExtendedTestCase[];
+                  }) => {
                     const draggedTestCase =
                       item.testCase ?? testCases.find((testCase) => testCase.id === item.id);
-                    const movedCount = onReorder ? getMovedTestCaseIds(Number(item.id)).length : 1;
+                    const movedCount = item.testCases?.length ?? 1;
 
                     return (
                       <span className={cx('test-case-drag-preview__text')}>

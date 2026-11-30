@@ -25,6 +25,7 @@ import { useUserPermissions } from 'hooks/useUserPermissions';
 import { useDraggableRow } from 'components/main/draggableTableRow';
 
 import { TestCaseNameCell } from '../testCaseNameCell';
+import { getDraggedTestCases } from './utils';
 
 import styles from './draggableTestCaseNameCell.scss';
 
@@ -36,6 +37,11 @@ export interface ExternalTreeDropItem extends Record<string, unknown> {
   isExternal: true;
   testCase: ExtendedTestCase;
   folderId?: number;
+  // The dragged block: the selected test cases of the page if the dragged one is selected,
+  // otherwise only the dragged one
+  testCases: ExtendedTestCase[];
+  // Called after the block was moved to another folder (drop on a tree folder)
+  onMoved?: () => void;
 }
 
 export type RowDropPlacement = 'before' | 'after';
@@ -73,6 +79,9 @@ interface DraggableTestCaseNameCellProps {
   searchQuery?: string;
   // Reordering inside the list (Custom order); without it rows are not drop targets
   reorder?: TestCaseRowReorder;
+  // Selected test cases of the current page, in list order; dragging one of them drags them all
+  selectedTestCases?: ExtendedTestCase[];
+  onTestCasesMoved?: (testCaseIds: number[]) => void;
 }
 
 export const DraggableTestCaseNameCell = ({
@@ -82,21 +91,26 @@ export const DraggableTestCaseNameCell = ({
   tags,
   searchQuery,
   reorder,
+  selectedTestCases,
+  onTestCasesMoved,
 }: DraggableTestCaseNameCellProps) => {
   const { canManageTestCases } = useUserPermissions();
   const rowRef = useRef<HTMLElement | null>(null);
   const [placement, setPlacement] = useState<RowDropPlacement | null>(null);
 
-  const dragItem: ExternalTreeDropItem = useMemo(
-    () => ({
+  const dragItem: ExternalTreeDropItem = useMemo(() => {
+    const testCases = getDraggedTestCases(testCase, selectedTestCases);
+
+    return {
       id: testCase.id,
       type: EXTERNAL_TREE_DROP_TYPE,
       isExternal: true as const,
       testCase,
       folderId: testCase.testFolder?.id,
-    }),
-    [testCase],
-  );
+      testCases,
+      onMoved: onTestCasesMoved ? () => onTestCasesMoved(testCases.map(({ id }) => id)) : undefined,
+    };
+  }, [testCase, selectedTestCases, onTestCasesMoved]);
 
   const { dragSourceRef, handleDragHandleMouseDown } = useDraggableRow<ExternalTreeDropItem>({
     type: EXTERNAL_TREE_DROP_TYPE,
