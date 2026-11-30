@@ -43,6 +43,18 @@ describe('getApiErrorMessage', () => {
     expect(getApiErrorMessage(new Error(ERROR_CANCELED))).toBeUndefined();
   });
 
+  it('does not surface built-in JS error texts', () => {
+    expect(
+      getApiErrorMessage(new TypeError("Cannot read properties of undefined (reading 'id')")),
+    ).toBeUndefined();
+    expect(getApiErrorMessage(new ReferenceError('x is not defined'))).toBeUndefined();
+    expect(getApiErrorMessage(new SyntaxError('Unexpected token < in JSON'))).toBeUndefined();
+    expect(getApiErrorMessage(new RangeError('Invalid array length'))).toBeUndefined();
+    expect(
+      getApiErrorMessage(new DOMException('The user aborted a request.', 'AbortError')),
+    ).toBeUndefined();
+  });
+
   it('does not trust messages of bodies that are not ErrorRS', () => {
     // fetch wraps non-JSON error bodies as { message, status }
     expect(
