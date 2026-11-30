@@ -25,6 +25,7 @@ import {
   updateStorageItem,
 } from 'common/utils/storageUtils';
 import { clearTicketsCache } from 'common/utils/ticketsCache';
+import { clearImageCache } from 'components/main/image/imageBlobCache';
 import { URLS } from 'common/urls';
 import { APPLICATION_SETTINGS } from 'common/constants/localStorageKeys';
 import { showNotification, NOTIFICATION_TYPES } from 'controllers/notification';
@@ -133,6 +134,8 @@ export function* handleLogout({ payload, meta }) {
   yield call(abortPendingRequests);
   // cached BTS ticket details belong to the finished session
   clearTicketsCache();
+  // so do the attachment images cached for the logs grid
+  clearImageCache();
   if (isStoredToken(token)) {
     removeStorageItem(ACTIVITY_TIMESTAMP);
   }
