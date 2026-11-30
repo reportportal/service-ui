@@ -65,7 +65,7 @@ import {
   MANUAL_LAUNCH_COMPLETION_FILTER_KEY,
   MANUAL_LAUNCH_RETENTION_POLICY_FILTER_KEY,
   MANUAL_LAUNCH_START_TIME_GT_FILTER_KEY,
-  MANUAL_LAUNCH_END_TIME_LT_FILTER_KEY,
+  MANUAL_LAUNCH_START_TIME_LT_FILTER_KEY,
   MANUAL_LAUNCH_TEST_PLAN_ID_FILTER_KEY,
   MANUAL_LAUNCH_COMPOSITE_ATTRIBUTE_FILTER_KEY,
   defaultManualLaunchesQueryParams,
@@ -102,7 +102,7 @@ interface GetManualLaunchesAction extends Action<typeof GET_MANUAL_LAUNCHES> {
   payload?: GetManualLaunchesParams;
 }
 
-function* getManualLaunches(action: GetManualLaunchesAction): Generator {
+export function* getManualLaunches(action: GetManualLaunchesAction): Generator {
   try {
     const projectKey = (yield select(projectKeySelector)) as string;
 
@@ -154,7 +154,7 @@ function* getManualLaunches(action: GetManualLaunchesAction): Generator {
       }
 
       if (isNumber(filterEndTimeTo)) {
-        params[MANUAL_LAUNCH_END_TIME_LT_FILTER_KEY] = filterEndTimeTo;
+        params[MANUAL_LAUNCH_START_TIME_LT_FILTER_KEY] = filterEndTimeTo;
       }
 
       if (filterTestPlan) {
