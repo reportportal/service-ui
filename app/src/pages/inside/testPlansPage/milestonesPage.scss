@@ -30,11 +30,11 @@
     width: 320px;
   }
 
-  // Figma 27357:414475: the Zero Form starts 148 px below the page header.
+  // Same placement as the Manual Launches "No results found" state (132 px below the page header).
   &__no-results {
     display: flex;
     justify-content: center;
-    padding-top: 148px;
+    padding-top: 132px;
 
     [class*='empty-page-state'] {
       flex: 0 0 auto;
