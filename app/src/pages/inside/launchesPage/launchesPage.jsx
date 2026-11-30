@@ -29,7 +29,6 @@ import { fetch } from 'common/utils';
 import { URLS } from 'common/urls';
 import { LAUNCH_ITEM_TYPES } from 'common/constants/launchItemTypes';
 import { ANALYZER_TYPES } from 'common/constants/analyzerTypes';
-import { IN_PROGRESS } from 'common/constants/testStatuses';
 import { PaginationToolbar } from 'components/main/paginationToolbar';
 import { userIdSelector } from 'controllers/user';
 import { isDemoInstanceSelector } from 'controllers/appInfo';
@@ -74,7 +73,11 @@ import { DebugFiltersContainer } from './debugFiltersContainer';
 import { LaunchToolbar } from './LaunchToolbar';
 import { LaunchExportModal } from './modals/launchExportModal';
 import { NoItemsDemo } from './noItemsDemo';
-import { getDeleteLaunchesResult, getFinishedLaunchesUpdate } from './utils';
+import {
+  getDeleteLaunchesResult,
+  getFinishedLaunchesUpdate,
+  getLaunchesInProgressState,
+} from './utils';
 
 const messages = defineMessages({
   success: {
@@ -221,14 +224,7 @@ export class LaunchesPage extends Component {
   };
 
   static getDerivedStateFromProps(nextProps, prevState) {
-    return prevState.prevLaunches !== nextProps.launches
-      ? {
-          prevLaunches: nextProps.launches,
-          launchesInProgress: nextProps.launches
-            .filter((item) => item.status === IN_PROGRESS)
-            .map((item) => item.id),
-        }
-      : null;
+    return getLaunchesInProgressState(nextProps.launches, prevState);
   }
 
   state = {
@@ -236,6 +232,7 @@ export class LaunchesPage extends Component {
     isGridRowHighlighted: false,
     prevLaunches: [],
     launchesInProgress: [],
+    deletedLaunchIds: [],
     finishedLaunchesCount: null,
   };
 
@@ -479,6 +476,7 @@ export class LaunchesPage extends Component {
 
           this.setState({
             launchesInProgress: update.launchesInProgress,
+            deletedLaunchIds: [...this.state.deletedLaunchIds, ...update.deletedIds],
             // null hides the counter, which a 0 would render as text
             finishedLaunchesCount: (finishedLaunchesCount ?? 0) + finishedCount || null,
           });

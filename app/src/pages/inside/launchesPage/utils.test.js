@@ -14,7 +14,13 @@
  * limitations under the License.
  */
 
-import { getDeleteLaunchesResult, getFinishedLaunchesUpdate } from './utils';
+import { updateLaunchLocallyReducer } from 'controllers/launch/reducer';
+import { UPDATE_LAUNCHES_LOCALLY } from 'controllers/launch/constants';
+import {
+  getDeleteLaunchesResult,
+  getFinishedLaunchesUpdate,
+  getLaunchesInProgressState,
+} from './utils';
 
 describe('getDeleteLaunchesResult', () => {
   const items = [{ id: 1 }, { id: 2 }, { id: 3 }];
@@ -154,5 +160,53 @@ describe('getFinishedLaunchesUpdate', () => {
         launches,
       }),
     ).toBeNull();
+  });
+});
+
+describe('polling a launch deleted while in progress', () => {
+  const pollOnce = (launches, state, launchesWithStatus) => {
+    const update = getFinishedLaunchesUpdate({
+      requestedIds: state.launchesInProgress,
+      launchesWithStatus,
+      launchesInProgress: state.launchesInProgress,
+      launches,
+    });
+    // the page applies the update to the store and to its state; the store answers with a new
+    // list, so getDerivedStateFromProps runs on the list that still holds the deleted launch
+    const nextLaunches = updateLaunchLocallyReducer(launches, {
+      type: UPDATE_LAUNCHES_LOCALLY,
+      payload: update.finishedLaunches,
+    });
+    const nextState = {
+      ...state,
+      launchesInProgress: update.launchesInProgress,
+      deletedLaunchIds: [...state.deletedLaunchIds, ...update.deletedIds],
+    };
+    return { ...nextState, ...getLaunchesInProgressState(nextLaunches, nextState) };
+  };
+
+  const launches = [
+    { id: 1, status: 'IN_PROGRESS' },
+    { id: 2, status: 'IN_PROGRESS' },
+  ];
+  const initialState = {
+    ...getLaunchesInProgressState(launches, { prevLaunches: [], deletedLaunchIds: [] }),
+    deletedLaunchIds: [],
+  };
+
+  test('starts polling both launches', () => {
+    expect(initialState.launchesInProgress).toEqual([1, 2]);
+  });
+
+  test('stops polling a deleted launch when another launch finished in the same poll', () => {
+    const state = pollOnce(launches, initialState, { 1: 'PASSED' });
+
+    expect(state.launchesInProgress).toEqual([]);
+  });
+
+  test('stops polling a deleted launch when it was the only change of the poll', () => {
+    const state = pollOnce(launches, initialState, { 1: 'IN_PROGRESS' });
+
+    expect(state.launchesInProgress).toEqual([1]);
   });
 });

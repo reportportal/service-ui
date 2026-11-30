@@ -68,6 +68,7 @@ export const getFinishedLaunchesUpdate = ({
   return {
     launchesInProgress: launchesInProgress.filter((id) => !finishedIds.includes(id)),
     finishedCount: finishedIds.filter((id) => launchesWithStatus[id]).length,
+    deletedIds: finishedIds.filter((id) => !launchesWithStatus[id]),
     finishedLaunches: launches
       .filter(
         (item) => finishedIds.includes(item.id) && !item.endTime && launchesWithStatus[item.id],
@@ -75,3 +76,19 @@ export const getFinishedLaunchesUpdate = ({
       .map((item) => ({ ...item, endTime, status: launchesWithStatus[item.id] })),
   };
 };
+
+// Derives the polled launches from the list. The list is replaced on every local update while a
+// deleted launch stays in it as IN_PROGRESS until the next fetch, so the ids the poller found
+// deleted are kept out; otherwise the deleted launch would be polled again forever.
+export const getLaunchesInProgressState = (launches, prevState) =>
+  prevState.prevLaunches !== launches
+    ? {
+        prevLaunches: launches,
+        launchesInProgress: launches
+          .filter(
+            (item) =>
+              item.status === IN_PROGRESS && !prevState.deletedLaunchIds.includes(item.id),
+          )
+          .map((item) => item.id),
+      }
+    : null;
