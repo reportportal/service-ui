@@ -112,4 +112,25 @@ describe('getFileNameFromContentDisposition', () => {
       getFileNameFromContentDisposition("attachment; filename*=koi8-r''%D0%D2.txt", 'fb.txt'),
     ).toBe('fb.txt');
   });
+
+  test('replaces path separators in the name', () => {
+    expect(getFileNameFromContentDisposition('attachment; filename="../etc\\\\passwd"')).toBe(
+      '.._etc_passwd',
+    );
+    expect(getFileNameFromContentDisposition("attachment; filename*=UTF-8''..%2Freport.txt")).toBe(
+      '.._report.txt',
+    );
+  });
+
+  test('drops control and bidirectional formatting characters', () => {
+    expect(
+      getFileNameFromContentDisposition("attachment; filename*=UTF-8''invoice%E2%80%AEfdp.exe%0A"),
+    ).toBe('invoicefdp.exe');
+  });
+
+  test('uses the fallback when nothing is left of the name', () => {
+    expect(
+      getFileNameFromContentDisposition("attachment; filename*=UTF-8''%E2%80%AE", 'fb.txt'),
+    ).toBe('fb.txt');
+  });
 });

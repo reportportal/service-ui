@@ -77,6 +77,13 @@ const decodeExtValue = (value, charset) => {
   throw new Error(`unsupported charset: ${charset}`);
 };
 
+// The name comes from the server: path separators would name a folder, and control and
+// bidirectional formatting characters could hide the real extension (e.g. U+202E).
+// eslint-disable-next-line no-control-regex
+const UNSAFE_FILE_NAME_CHARS = /[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g;
+const sanitizeFileName = (name) =>
+  name.replace(UNSAFE_FILE_NAME_CHARS, '').replace(/[/\\]/g, '_').trim();
+
 // Reads the file name from a Content-Disposition header. Parameter names are matched as a whole
 // (so `x-filename` is not `filename`), case-insensitively. Prefers the RFC 5987 `filename*`
 // parameter (`charset'language'percent-encoded`) and falls back to the plain `filename`.
@@ -89,9 +96,11 @@ export const getFileNameFromContentDisposition = (header, fileNameFallback = '')
   if (encoded) {
     const match = /^([^']*)'[^']*'(.*)$/.exec(unquote(encoded));
     try {
-      const decoded = match
-        ? decodeExtValue(match[2].trim(), match[1].trim())
-        : decodeURIComponent(unquote(encoded).trim());
+      const decoded = sanitizeFileName(
+        match
+          ? decodeExtValue(match[2].trim(), match[1].trim())
+          : decodeURIComponent(unquote(encoded).trim()),
+      );
       if (decoded) {
         return decoded;
       }
@@ -99,7 +108,7 @@ export const getFileNameFromContentDisposition = (header, fileNameFallback = '')
       // malformed encoding or unsupported charset: fall through to the plain parameter
     }
   }
-  const fileName = params.filename ? unquote(params.filename).trim() : '';
+  const fileName = params.filename ? sanitizeFileName(unquote(params.filename)) : '';
   return fileName || fileNameFallback;
 };
 
