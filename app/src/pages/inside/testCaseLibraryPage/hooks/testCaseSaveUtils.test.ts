@@ -15,6 +15,7 @@
  */
 
 import { fetch } from 'common/utils';
+import { URLS } from 'common/urls';
 import { createNewTags, saveTestCaseWithRequirementRetry } from './testCaseSaveUtils';
 
 jest.mock('common/utils', () => ({
@@ -43,6 +44,31 @@ describe('testCaseSaveUtils', () => {
         { id: 1, key: 'regression', value: '' },
         { id: 42, key: 'smoke', value: '' },
       ]);
+    });
+
+    test('looks up a rejected tag by its key and value, so a key with many values still finds it', async () => {
+      fetchMock
+        .mockRejectedValueOnce({ errorCode: 4091, message: 'exists' })
+        .mockResolvedValueOnce({ content: [{ id: 42, key: 'env', value: 'staging' }] });
+
+      const result = await createNewTags('demo', [{ id: -5, key: 'env', value: 'staging' }]);
+
+      expect(result).toEqual([{ id: 42, key: 'env', value: 'staging' }]);
+      expect(fetchMock).toHaveBeenLastCalledWith(
+        URLS.tmsAttributes('demo', { 'filter.eq.key': 'env', 'filter.eq.value': 'staging' }),
+      );
+    });
+
+    test('looks up a rejected key-only tag in one big page of that key', async () => {
+      fetchMock
+        .mockRejectedValueOnce({ errorCode: 4091, message: 'exists' })
+        .mockResolvedValueOnce({ content: [{ id: 42, key: 'smoke', value: '' }] });
+
+      await createNewTags('demo', [{ id: -5, key: 'smoke', value: '' }]);
+
+      expect(fetchMock).toHaveBeenLastCalledWith(
+        URLS.tmsAttributes('demo', { 'filter.eq.key': 'smoke', limit: 1000 }),
+      );
     });
 
     test('skips a tag that can be neither created nor found', async () => {

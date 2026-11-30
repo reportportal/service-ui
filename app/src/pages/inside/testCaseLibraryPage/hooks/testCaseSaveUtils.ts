@@ -21,10 +21,19 @@ import { URLS } from 'common/urls';
 import { uniqueId } from 'common/utils/uniqueId';
 import { Attribute, Requirement, TestCase } from 'types/testCase';
 
+// A key can have more values than one page holds: look the tag up by its value too. A key-only
+// tag has no value to filter by, so it reads one large page of the key's values (up to 1000).
+const KEY_ONLY_TAG_LOOKUP_LIMIT = 1000;
+
+const getTagLookupQuery = (tag: Attribute) =>
+  tag.value
+    ? { 'filter.eq.key': tag.key, 'filter.eq.value': tag.value }
+    : { 'filter.eq.key': tag.key, limit: KEY_ONLY_TAG_LOOKUP_LIMIT };
+
 const findExistingTag = async (projectKey: string, tag: Attribute): Promise<Attribute | null> => {
   try {
     const { content = [] } = await fetch<{ content?: Attribute[] }>(
-      URLS.tmsAttributes(projectKey, { 'filter.eq.key': tag.key }),
+      URLS.tmsAttributes(projectKey, getTagLookupQuery(tag)),
     );
 
     return (
