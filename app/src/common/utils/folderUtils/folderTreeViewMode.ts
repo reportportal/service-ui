@@ -109,3 +109,18 @@ export const getFolderIdsForViewMode = (
   viewMode: FolderTreeViewMode,
 ): number[] =>
   viewMode === FolderTreeViewMode.SUBFOLDERS ? getAllSubfolderIds(folderId, folders) : [folderId];
+
+/**
+ * Whether the list shows the test cases of one folder only. Custom order exists per folder, so it is
+ * offered (and is the default) only then. "All test cases" and "All test cases within subfolders"
+ * are sorted alike: every option except Custom order; a saved Custom order falls back to
+ * Creation date there, without changing the saved option.
+ */
+export const isSingleFolderList = (
+  folderId: string | number | null | undefined,
+  viewMode: FolderTreeViewMode,
+): boolean =>
+  folderId !== null &&
+  folderId !== undefined &&
+  folderId !== '' &&
+  viewMode !== FolderTreeViewMode.SUBFOLDERS;

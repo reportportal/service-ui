@@ -31,4 +31,5 @@ export {
   getFolderTreeViewMode,
   saveFolderTreeViewMode,
   getFolderIdsForViewMode,
+  isSingleFolderList,
 } from './folderTreeViewMode';
