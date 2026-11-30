@@ -30,9 +30,10 @@ describe('getTestPlanChange', () => {
     expect(getTestPlanChange(planA, planB)).toBe(TestPlanChange.CHANGED);
   });
 
-  test('returns null when a Test Plan is selected for a launch without one', () => {
-    expect(getTestPlanChange(null, planB)).toBeNull();
-    expect(getTestPlanChange(undefined, planB)).toBeNull();
+  test('returns CHANGED when a Test Plan is selected for a launch without one', () => {
+    expect(getTestPlanChange(null, planB)).toBe(TestPlanChange.CHANGED);
+    expect(getTestPlanChange(undefined, planB)).toBe(TestPlanChange.CHANGED);
+    expect(getTestPlanChange('', planB)).toBe(TestPlanChange.CHANGED);
   });
 
   test('returns REMOVED when the Test Plan is cleared', () => {
