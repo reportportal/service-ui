@@ -32,6 +32,13 @@ import { projectKeySelector } from 'controllers/project';
 import { locationSelector, PROJECT_MILESTONES_PAGE } from 'controllers/pages';
 import { LocationInfo } from 'controllers/pages/typed-selectors';
 import { LOGOUT } from 'controllers/auth';
+import { userIdSelector } from 'controllers/user';
+import {
+  FolderTreeViewModeScope,
+  getFolderIdsForViewMode,
+  getFolderTreeViewMode,
+} from 'common/utils/folderUtils';
+import type { Folder } from 'controllers/testCase/types';
 
 import {
   GET_TEST_PLANS,
@@ -44,6 +51,7 @@ import {
   defaultTestPlanTestCasesQueryParams,
 } from './constants';
 import { GetTestPlansParams, GetTestPlanParams } from './actionCreators';
+import { testPlanFoldersTreeWithParents } from './selectors';
 import type { TestPlanDto, TestPlanFoldersDto, TestPlanTestCaseDto } from './types';
 import { Page } from '../../types/common';
 
@@ -94,6 +102,24 @@ function* getTestPlans(action: GetTestPlansAction): Generator {
   }
 }
 
+/**
+ * Folder filter of the test case list. In the "All test cases within subfolders" view mode the list
+ * shows the folder and all its subfolders, as the plan tree shows them.
+ */
+function* getTestPlanFolderFilter(
+  testPlanId: string | number,
+  folderId: string | number,
+): Generator<unknown, Record<string, string | number>, unknown> {
+  const userId = (yield select(userIdSelector)) as string | undefined;
+  const viewMode = getFolderTreeViewMode(userId, FolderTreeViewModeScope.TEST_PLAN, testPlanId);
+  const folders = (yield select(testPlanFoldersTreeWithParents)) as Folder[];
+  const folderIds = getFolderIdsForViewMode(Number(folderId), folders, viewMode);
+
+  return folderIds.length > 1
+    ? { 'filter.in.testFolderId': folderIds.join(',') }
+    : { 'filter.eq.testFolderId': folderId };
+}
+
 function* getTestPlan(action: GetTestPlanAction): Generator {
   const controller = new AbortController();
   abortController?.abort();
@@ -101,7 +127,7 @@ function* getTestPlan(action: GetTestPlanAction): Generator {
 
   const projectKey = (yield select(projectKeySelector)) as string;
   const location = (yield select(locationSelector)) as LocationInfo;
-  const { testPlanId, offset, limit, testCasesSearchParams } = action.payload;
+  const { testPlanId, offset, limit, testCasesSearchParams, testCasesOnly } = action.payload;
   const params: Record<string, string | number | undefined> = {
     limit: limit || defaultTestPlanTestCasesQueryParams.limit,
     offset: offset || defaultTestPlanTestCasesQueryParams.offset,
@@ -110,6 +136,7 @@ function* getTestPlan(action: GetTestPlanAction): Generator {
 
   try {
     if (
+      !testCasesOnly &&
       String(location?.prev?.payload?.testPlanId) !== String(location?.payload?.testPlanId)
     ) {
       yield put({
@@ -168,9 +195,15 @@ function* getTestPlan(action: GetTestPlanAction): Generator {
         { signal: controller.signal },
       )) as TestPlanTestCaseDto;
     } else {
+      const folderFilter = (yield call(
+        getTestPlanFolderFilter,
+        testPlanId,
+        action.payload.folderId,
+      )) as Record<string, string | number>;
+
       planTestCases = (yield call(
         fetch,
-        URLS.testPlanTestCases(projectKey, testPlanId, { 'filter.eq.testFolderId': action.payload.folderId, ...params }),
+        URLS.testPlanTestCases(projectKey, testPlanId, { ...folderFilter, ...params }),
         { signal: controller.signal },
       )) as TestPlanTestCaseDto;
     }
