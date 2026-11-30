@@ -55,7 +55,9 @@
     margin-top: 14px;
   }
 
-  &:global(.is-dragging-row) :global([class*='table-row-content']) {
+  // The dragged row and, when a selection is dragged, all selected rows of the block
+  &:global(.is-dragging-row) :global([class*='table-row-content']),
+  &:global(.test-case-row-in-dragged-block) :global([class*='table-row-content']) {
     opacity: 0.3;
   }
 

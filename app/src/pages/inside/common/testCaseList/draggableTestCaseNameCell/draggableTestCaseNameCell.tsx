@@ -58,6 +58,7 @@ export interface TestCaseRowReorder {
 const ROW_SELECTOR = '.test-case-table-row-global';
 const DROP_BEFORE_CLASS = 'test-case-row-drop-before';
 const DROP_AFTER_CLASS = 'test-case-row-drop-after';
+const DRAGGED_BLOCK_CLASS = 'test-case-row-in-dragged-block';
 
 const getPlacement = (row: HTMLElement | null, monitor: DropTargetMonitor): RowDropPlacement => {
   const offset = monitor.getClientOffset();
@@ -81,6 +82,8 @@ interface DraggableTestCaseNameCellProps {
   reorder?: TestCaseRowReorder;
   // Selected test cases of the current page, in list order; dragging one of them drags them all
   selectedTestCases?: ExtendedTestCase[];
+  // The row belongs to the block that is being dragged: it fades like the dragged row
+  isInDraggedBlock?: boolean;
   onTestCasesMoved?: (testCaseIds: number[]) => void;
 }
 
@@ -92,6 +95,7 @@ export const DraggableTestCaseNameCell = ({
   searchQuery,
   reorder,
   selectedTestCases,
+  isInDraggedBlock = false,
   onTestCasesMoved,
 }: DraggableTestCaseNameCellProps) => {
   const { canManageTestCases } = useUserPermissions();
@@ -155,6 +159,10 @@ export const DraggableTestCaseNameCell = ({
     row?.classList.toggle(DROP_BEFORE_CLASS, isOver && placement === 'before');
     row?.classList.toggle(DROP_AFTER_CLASS, isOver && placement === 'after');
   }, [isOver, placement]);
+
+  useEffect(() => {
+    rowRef.current?.classList.toggle(DRAGGED_BLOCK_CLASS, isInDraggedBlock);
+  }, [isInDraggedBlock]);
 
   return (
     <div ref={cellRef}>

@@ -16,6 +16,7 @@
 
 import { memo, ReactNode, useCallback, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useDragLayer } from 'react-dnd';
 import { useIntl } from 'react-intl';
 import { useSelector } from 'react-redux';
 import { useTracking } from 'react-tracking';
@@ -39,6 +40,7 @@ import NoResultsIcon from 'common/img/newIcons/no-results-icon-inline.svg';
 import { EXTERNAL_TREE_DROP_TYPE } from 'pages/inside/common/expandedOptions/constants';
 import {
   DraggableTestCaseNameCell,
+  ExternalTreeDropItem,
   RowDropPlacement,
   TestCaseRowReorder,
 } from './draggableTestCaseNameCell';
@@ -159,6 +161,17 @@ export const TestCaseList = memo(
       [selectedRowIds, selectedTestCases],
     );
 
+    // While a block is dragged, all its rows fade
+    const draggedItem = useDragLayer((monitor) =>
+      monitor.isDragging() && monitor.getItemType() === EXTERNAL_TREE_DROP_TYPE
+        ? monitor.getItem<ExternalTreeDropItem | null>()
+        : null,
+    );
+    const draggedTestCaseIds = useMemo(
+      () => new Set(draggedItem?.testCases?.map(({ id }) => id) ?? []),
+      [draggedItem],
+    );
+
     // After a drop on a tree folder the moved test cases leave the selection
     const handleTestCasesMoved = useCallback(
       (movedTestCaseIds: number[]) =>
@@ -204,6 +217,7 @@ export const TestCaseList = memo(
               searchQuery={searchQuery}
               reorder={reorder}
               selectedTestCases={selectedTestCases}
+              isInDraggedBlock={draggedTestCaseIds.has(testCase.id)}
               onTestCasesMoved={handleTestCasesMoved}
             />
           </button>
