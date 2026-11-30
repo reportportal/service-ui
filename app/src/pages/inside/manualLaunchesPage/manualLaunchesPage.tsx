@@ -53,14 +53,17 @@ import {
   defaultManualLaunchesQueryParams,
 } from 'controllers/manualLaunch';
 import { SearchField } from 'components/fields/searchField';
+import { useUserPermissions } from 'hooks/useUserPermissions';
 import { MANUAL_LAUNCHES_PAGE_EVENTS } from 'components/main/analytics/events/ga4Events/manualLaunchesPageEvents';
 import { PAGE_VIEW_CONTENT_TYPE } from 'components/main/analytics/events/common/ga4Utils';
 
 import { messages } from './messages';
 import { ManualLaunchesPageContent } from './manualLaunchesPageContent';
+import { useCreateManualLaunchModal, createManualLaunchMessages } from './createManualLaunchModal';
 import { commonMessages } from '../testPlansPage/commonMessages';
 import { ITEMS_PER_PAGE_OPTIONS } from './manualLaunchesList/contants';
 import { useURLBoundPagination } from '../common/testCaseList/useURLBoundPagination';
+import { DEFAULT_CURRENT_PAGE } from '../common/testCaseList/configUtils';
 import { BetaBadge } from '../common/betaBadge';
 import { PageHeaderWithBreadcrumbsAndActions } from '../common/pageHeaderWithBreadcrumbsAndActions';
 import {
@@ -91,6 +94,7 @@ export const ManualLaunchesPage = () => {
   ) as ProjectDetails;
   const location = useSelector(locationSelector);
   const isImportantLaunchesEnabled = useSelector(importantLaunchesEnabledSelector);
+  const { canCreateManualLaunch } = useUserPermissions();
 
   const appliedSearchQuery = location?.query?.searchQuery || '';
   const [searchValue, setSearchValue] = useState(appliedSearchQuery);
@@ -173,14 +177,22 @@ export const ManualLaunchesPage = () => {
     [debouncedUpdateSearch],
   );
 
-  const { activePage, pageSize, setPageNumber, setPageSize, totalPages, captions, offset } =
-    useURLBoundPagination({
-      pageData: pageInfo,
-      defaultQueryParams: defaultManualLaunchesQueryParams,
-      namespace: MANUAL_LAUNCHES_NAMESPACE,
-      shouldSaveUserPreferences: true,
-      baseUrl: `/organizations/${organizationSlug}/projects/${projectSlug}/manualLaunches`,
-    });
+  const {
+    activePage,
+    pageSize,
+    setPageNumber,
+    setPageSize,
+    resetToFirstPage,
+    totalPages,
+    captions,
+    offset,
+  } = useURLBoundPagination({
+    pageData: pageInfo,
+    defaultQueryParams: defaultManualLaunchesQueryParams,
+    namespace: MANUAL_LAUNCHES_NAMESPACE,
+    shouldSaveUserPreferences: true,
+    baseUrl: `/organizations/${organizationSlug}/projects/${projectSlug}/manualLaunches`,
+  });
 
   const handleFilterIconClick = useCallback(() => {
     setIsFilterSidePanelVisible(true);
@@ -237,6 +249,36 @@ export const ManualLaunchesPage = () => {
     );
   }, [dispatch, offset, pageSize, appliedSearchQuery, appliedFilters, location?.query]);
 
+  // The list is sorted newest first: after Create Launch show page 1, where the new launch is.
+  // On another page only the URL changes; the route reloads the list.
+  const handleLaunchCreated = useCallback(() => {
+    if (activePage === DEFAULT_CURRENT_PAGE) {
+      handleRefresh();
+    } else {
+      resetToFirstPage();
+    }
+  }, [activePage, handleRefresh, resetToFirstPage]);
+
+  const { openModal: openCreateLaunchModal } = useCreateManualLaunchModal(handleLaunchCreated);
+  const handleOpenCreateLaunchModal = useCallback(
+    () => openCreateLaunchModal(),
+    [openCreateLaunchModal],
+  );
+
+  const hasListToolbar = Boolean(
+    !isEmpty(content) || appliedSearchQuery || searchValue || isLoading || hasActiveFilters,
+  );
+
+  const createLaunchButton = canCreateManualLaunch ? (
+    <Button
+      variant="ghost"
+      data-automation-id="createManualLaunchButton"
+      onClick={handleOpenCreateLaunchModal}
+    >
+      {formatMessage(createManualLaunchMessages.createLaunch)}
+    </Button>
+  ) : null;
+
   const projectLink = { type: PROJECT_DASHBOARD_PAGE, payload: { organizationSlug, projectSlug } };
   const breadcrumbDescriptors = [
     { id: 'project', title: <PreservedText>{projectName}</PreservedText>, link: projectLink },
@@ -249,7 +291,7 @@ export const ManualLaunchesPage = () => {
           title={formatMessage(messages.manualLaunchesTitle)}
           titleAddon={<BetaBadge />}
           breadcrumbDescriptors={breadcrumbDescriptors}
-          {...((!isEmpty(content) || appliedSearchQuery || searchValue || isLoading || hasActiveFilters) && {
+          {...(hasListToolbar && {
             actions: (
               <div className={cx('header-actions')}>
                 <SearchField
@@ -298,9 +340,11 @@ export const ManualLaunchesPage = () => {
                 >
                   {formatMessage(commonMessages.refreshPage)}
                 </Button>
+                {createLaunchButton}
               </div>
             ),
           })}
+          {...(!hasListToolbar && { actions: createLaunchButton })}
         />
         <div className={cx('content-wrapper')}>
           <ManualLaunchesPageContent
@@ -308,6 +352,7 @@ export const ManualLaunchesPage = () => {
             isLoading={isLoading}
             onRefresh={handleRefresh}
             hasActiveSearchOrFilters={hasActiveFilters || Boolean(appliedSearchQuery)}
+            onCreateLaunch={canCreateManualLaunch ? handleOpenCreateLaunchModal : undefined}
           />
         </div>
         {Boolean(pageInfo?.totalElements) && (
