@@ -100,7 +100,6 @@ import {
   testCaseDetailsSelector,
 } from 'controllers/testCase/selectors';
 import {
-  TEST_CASE_DETAILS_PAGE,
   TEST_CASE_LIBRARY_PAGE,
   pageSelector,
   urlOrganizationSlugSelector,
@@ -183,12 +182,18 @@ function* getTestCaseDetails(action: TestCaseDetailsAction) {
     const hasCurrentDetails = String(currentDetails?.id) === String(action.payload.testCaseId);
 
     const page = (yield select(pageSelector)) as string;
+    const { payload } = (yield select(locationSelector)) as {
+      payload?: { testCasePageRoute?: string };
+    };
+    // The details page is the library route with a "test-cases/<id>" sub-route (routesMap)
+    const isDetailsPage =
+      page === TEST_CASE_LIBRARY_PAGE && /test-cases\/\d+/.test(payload?.testCasePageRoute ?? '');
 
     // Only the details page leaves for the library: it stays for transient errors when the
     // requested test case is already displayed, and leaves when the test case is gone or when only
     // another test case's data could be shown. Other pages (the library list reloads the details
     // after a save) just show the notification.
-    if (page === TEST_CASE_DETAILS_PAGE && (isMissing || !hasCurrentDetails)) {
+    if (isDetailsPage && (isMissing || !hasCurrentDetails)) {
       const organizationSlug = (yield select(urlOrganizationSlugSelector)) as string;
       const projectSlug = (yield select(urlProjectSlugSelector)) as string;
 
