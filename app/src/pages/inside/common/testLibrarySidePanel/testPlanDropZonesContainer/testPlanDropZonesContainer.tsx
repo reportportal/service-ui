@@ -35,6 +35,7 @@ import { ADD_BY_FOLDER_LIMIT } from 'common/constants/tms';
 import { BULK_ADD_TO_LAUNCH_MIN_SELECTION } from 'pages/inside/common/constants';
 import { TestCase } from 'types/testCase';
 import { TransformedFolder } from 'controllers/testCase';
+import { countFolderTestCases } from 'common/utils/folderUtils';
 import type { BatchAddTestCasesRQ } from 'controllers/testPlan/types';
 import {
   AddTestCasesToLaunchModal,
@@ -44,7 +45,7 @@ import {
 
 import { TestPlanDropZones } from '../testPlanDropZones';
 import { messages } from '../messages';
-import { countFolderTestCases, LARGE_FOLDER_ADD_THRESHOLD } from '../utils/countFolderTestCases';
+import { LARGE_FOLDER_ADD_THRESHOLD } from '../utils/countFolderTestCases';
 import { VoidFn } from '@reportportal/ui-kit/common';
 
 interface TestPlanDropZonesContainerProps {

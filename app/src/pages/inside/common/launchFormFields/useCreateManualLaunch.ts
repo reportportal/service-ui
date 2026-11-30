@@ -35,9 +35,8 @@ import {
   showWarningNotification,
 } from 'controllers/notification';
 import { foldersSelector } from 'controllers/testCase';
-import type { Folder } from 'controllers/testCase/types';
 import type { BatchAddTestCasesRQ } from 'controllers/testPlan/types';
-import { getAllSubfolderIds } from 'common/utils/folderUtils';
+import { countSubtreeTestCases } from 'common/utils/folderUtils';
 import { ADD_BY_FOLDER_LIMIT } from 'common/constants/tms';
 
 import { getIsManualCovered } from 'pages/inside/common/testCaseList/utils';
@@ -74,18 +73,6 @@ const resolveTestCaseIds = ({
     : submitTestCases;
 
   return addedTestCases.map((testCase) => testCase.id);
-};
-
-// Test cases of the given folders and their subfolders according to the library folder tree; 0 when
-// the tree is not loaded (the server enforces the same limit).
-const countSubtreeTestCases = (folderIds: number[], folders: Folder[]): number => {
-  const subtreeIds = new Set(
-    folderIds.flatMap((folderId) => getAllSubfolderIds(folderId, folders)),
-  );
-
-  return folders
-    .filter(({ id }) => subtreeIds.has(id))
-    .reduce((total, { countOfTestCases }) => total + (countOfTestCases || 0), 0);
 };
 
 const buildCreateManualLaunchDto = ({
