@@ -252,6 +252,16 @@ export const useCreateManualLaunch = (
 
         if (isFolderSubmit) {
           const folderTestCasesCount = countSubtreeTestCases(folderIds ?? [], folders);
+          const isFolderTreeLoaded = (folderIds ?? []).every((folderId) =>
+            folders.some(({ id }) => id === folderId),
+          );
+
+          // Empty folders (the tree is loaded, so 0 is a real count) have nothing to add: no request
+          // and no success toast. Without the tree the server decides.
+          if (isFolderTreeLoaded && folderTestCasesCount === 0) {
+            return;
+          }
+
           let folderLimit = addByFolderLaunchLimit;
 
           // Folders added to an existing launch also go to its test plan (see

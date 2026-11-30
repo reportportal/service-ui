@@ -248,6 +248,52 @@ describe('useCreateManualLaunch: add folders', () => {
     expect(onSubmitSuccess).toHaveBeenCalledWith(LaunchMode.NEW);
   });
 
+  test.each([LaunchMode.EXISTING, LaunchMode.NEW])(
+    'an empty folder sends nothing and shows no success (%s launch)',
+    async (mode) => {
+      setLibraryFolders(0, 0);
+      const onSubmitSuccess = jest.fn();
+      const handleSubmit = renderHook(onSubmitSuccess, {
+        mode,
+        folderIds: [FOLDER_ID],
+        selectedTestCaseIds: undefined,
+      });
+
+      await act(async () => {
+        await handleSubmit(
+          mode === LaunchMode.NEW ? { name: 'New launch', attributes: [] } : formValues,
+        );
+      });
+
+      expect(mockedFetch).not.toHaveBeenCalled();
+      expect(notificationTypes()).not.toContain(NOTIFICATION_TYPES.SUCCESS);
+      expect(onSubmitSuccess).not.toHaveBeenCalled();
+    },
+  );
+
+  test('a folder missing from the loaded tree is still sent: the server counts it', async () => {
+    mockFetchByUrl({
+      [URLS.manualLaunch('demo')]: () => Promise.resolve({ id: LAUNCH_ID }),
+    });
+    mockState.testCase.folders.data = [];
+    const onSubmitSuccess = jest.fn();
+    const handleSubmit = renderHook(onSubmitSuccess, {
+      mode: LaunchMode.NEW,
+      folderIds: [FOLDER_ID],
+      selectedTestCaseIds: undefined,
+    });
+
+    await act(async () => {
+      await handleSubmit({ name: 'New launch', attributes: [] });
+    });
+
+    expect(mockedFetch).toHaveBeenCalledWith(URLS.manualLaunch('demo'), {
+      method: 'POST',
+      data: expect.objectContaining({ folderIds: [FOLDER_ID] }) as unknown,
+    });
+    expect(onSubmitSuccess).toHaveBeenCalledWith(LaunchMode.NEW);
+  });
+
   test('a folder subtree above the launch limit shows the limit message and sends nothing', async () => {
     setLibraryFolders(LAUNCH_LIMIT, 1);
     const onSubmitSuccess = jest.fn();
