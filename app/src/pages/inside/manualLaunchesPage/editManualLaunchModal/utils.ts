@@ -25,12 +25,12 @@ export enum TestPlanChange {
 
 type TestPlanValue = Pick<TestPlanOption, 'id'> | null | undefined | '';
 
-const getTestPlanId = (testPlan: TestPlanValue) => (testPlan ? testPlan.id : null);
+const getTestPlanId = (testPlan: TestPlanValue) => (testPlan ? (testPlan.id ?? null) : null);
 
 /**
  * Compares the Test Plan the launch was opened with and the Test Plan selected in the form.
- * Returns null when the Test Plan is the same or when the launch had no Test Plan:
- * the warnings cover only changing or removing an existing Test Plan.
+ * Returns null when the Test Plan is the same. Selecting a Test Plan for a launch that had none
+ * counts as a change, because it changes the coverage of that Test Plan.
  */
 export const getTestPlanChange = (
   initialTestPlan: TestPlanValue,
@@ -39,7 +39,7 @@ export const getTestPlanChange = (
   const initialId = getTestPlanId(initialTestPlan);
   const currentId = getTestPlanId(currentTestPlan);
 
-  if (isNil(initialId) || initialId === currentId) {
+  if (initialId === currentId) {
     return null;
   }
 
