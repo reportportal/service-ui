@@ -122,7 +122,7 @@ describe('controllers/manualLaunch/sagas: launch folders', () => {
     expect(manualLaunchFoldersSelector(store.getState() as AppState)).toHaveLength(folders.length);
   });
 
-  test('"All test cases within subfolders" waits for all folder pages and requests every subfolder', async () => {
+  test('"All test cases within subfolders" requests the folder with its subfolders by one id, without waiting for the folders', async () => {
     localStorage.setItem(
       `${USER_ID}_settings`,
       JSON.stringify({
@@ -138,17 +138,39 @@ describe('controllers/manualLaunch/sagas: launch folders', () => {
     store.dispatch(getManualLaunchFoldersAction({ launchId: LAUNCH_ID }));
     store.dispatch(getManualLaunchTestCaseExecutionsAction({ launchId: LAUNCH_ID, folderId: 1 }));
     await flush();
+
+    const executionQueries = () =>
+      mockedFetch.mock.calls
+        .map(([url]: [string]) => url)
+        .filter((url) => url.includes('/test-case/execution'))
+        .map((url) => new URLSearchParams(url.split('?')[1]));
+
+    // Sent while the first folder page is still loading.
+    expect(folderResolvers).toHaveLength(1);
+    expect(executionQueries()).toHaveLength(1);
+    expect(executionQueries()[0].get('filter.eq.testFolderIdWithSubfolders')).toBe('1');
+    expect(executionQueries()[0].get('filter.in.testFolderId')).toBeNull();
+    expect(executionQueries()[0].get('filter.eq.testFolderId')).toBeNull();
+
     await resolvePendingFolderPages(folderResolvers);
 
-    const executionUrls = mockedFetch.mock.calls
-      .map(([url]: [string]) => decodeURIComponent(url))
-      .filter((url) => url.includes('/test-case/execution'));
+    expect(executionQueries()).toHaveLength(1);
+  });
 
-    expect(executionUrls).toHaveLength(1);
+  test('Tree view requests the executions of the selected folder only', async () => {
+    const folderResolvers: Array<() => void> = [];
+    mockFoldersAndExecutions(folderResolvers);
+    const store = setupStore();
 
-    const folderIds = /filter\.in\.testFolderId=([\d,]+)/.exec(executionUrls[0])?.[1].split(',');
+    store.dispatch(getManualLaunchTestCaseExecutionsAction({ launchId: LAUNCH_ID, folderId: 1 }));
+    await flush();
 
-    expect(folderIds).toHaveLength(folders.length);
-    expect(folderIds).toContain('250');
+    const executionUrl = mockedFetch.mock.calls
+      .map(([url]: [string]) => url)
+      .find((url) => url.includes('/test-case/execution'));
+    const query = new URLSearchParams(executionUrl?.split('?')[1]);
+
+    expect(query.get('filter.eq.testFolderId')).toBe('1');
+    expect(query.get('filter.eq.testFolderIdWithSubfolders')).toBeNull();
   });
 });

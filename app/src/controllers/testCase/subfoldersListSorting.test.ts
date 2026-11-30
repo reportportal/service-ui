@@ -86,7 +86,9 @@ describe('controllers/testCase/sagas: "All test cases within subfolders" list', 
     await flush();
     const subfoldersQuery = lastRequestQuery();
 
-    expect(subfoldersQuery.get('filter.in.testFolderId')).toBe('1,2,3');
+    expect(subfoldersQuery.get('filter.eq.testFolderIdWithSubfolders')).toBe('1');
+    expect(subfoldersQuery.get('filter.in.testFolderId')).toBeNull();
+    expect(subfoldersQuery.get('filter.eq.testFolderId')).toBeNull();
     expect(subfoldersQuery.get('sort')).toBe(allTestCasesQuery.get('sort'));
   });
 });

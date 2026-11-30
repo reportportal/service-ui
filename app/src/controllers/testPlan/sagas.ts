@@ -35,10 +35,9 @@ import { LOGOUT } from 'controllers/auth';
 import { userIdSelector } from 'controllers/user';
 import {
   FolderTreeViewModeScope,
-  getFolderIdsForViewMode,
+  getFolderFilterForViewMode,
   getFolderTreeViewMode,
 } from 'common/utils/folderUtils';
-import type { Folder } from 'controllers/testCase/types';
 
 import {
   GET_TEST_PLANS,
@@ -51,7 +50,6 @@ import {
   defaultTestPlanTestCasesQueryParams,
 } from './constants';
 import { GetTestPlansParams, GetTestPlanParams } from './actionCreators';
-import { testPlanFoldersTreeWithParents } from './selectors';
 import type { TestPlanDto, TestPlanFoldersDto, TestPlanTestCaseDto } from './types';
 import { Page } from '../../types/common';
 
@@ -112,12 +110,8 @@ function* getTestPlanFolderFilter(
 ): Generator<unknown, Record<string, string | number>, unknown> {
   const userId = (yield select(userIdSelector)) as string | undefined;
   const viewMode = getFolderTreeViewMode(userId, FolderTreeViewModeScope.TEST_PLAN, testPlanId);
-  const folders = (yield select(testPlanFoldersTreeWithParents)) as Folder[];
-  const folderIds = getFolderIdsForViewMode(Number(folderId), folders, viewMode);
 
-  return folderIds.length > 1
-    ? { 'filter.in.testFolderId': folderIds.join(',') }
-    : { 'filter.eq.testFolderId': folderId };
+  return getFolderFilterForViewMode(folderId, viewMode);
 }
 
 function* getTestPlan(action: GetTestPlanAction): Generator {

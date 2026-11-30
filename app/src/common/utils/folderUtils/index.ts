@@ -30,6 +30,7 @@ export {
   FolderTreeViewModeScope,
   getFolderTreeViewMode,
   saveFolderTreeViewMode,
-  getFolderIdsForViewMode,
+  getFolderFilterForViewMode,
+  TEST_FOLDER_ID_WITH_SUBFOLDERS_FILTER_KEY,
   isSingleFolderList,
 } from './folderTreeViewMode';

@@ -17,7 +17,7 @@
 import {
   FolderTreeViewMode,
   FolderTreeViewModeScope,
-  getFolderIdsForViewMode,
+  getFolderFilterForViewMode,
   getFolderTreeViewMode,
   isSingleFolderList,
   saveFolderTreeViewMode,
@@ -129,22 +129,20 @@ describe('folderTreeViewMode', () => {
     );
   });
 
-  describe('getFolderIdsForViewMode', () => {
-    const folders = [
-      { id: 1, name: 'Root', parentFolderId: null },
-      { id: 2, name: 'Child', parentFolderId: 1 },
-      { id: 3, name: 'Grandchild', parentFolderId: 2 },
-      { id: 4, name: 'Other root', parentFolderId: null },
-    ];
-
-    test('returns only the folder in Tree and Flat view', () => {
-      expect(getFolderIdsForViewMode(1, folders, FolderTreeViewMode.TREE)).toEqual([1]);
-      expect(getFolderIdsForViewMode(1, folders, FolderTreeViewMode.FLAT)).toEqual([1]);
+  describe('getFolderFilterForViewMode', () => {
+    test('filters by the folder only in Tree and Flat view', () => {
+      expect(getFolderFilterForViewMode(1, FolderTreeViewMode.TREE)).toEqual({
+        'filter.eq.testFolderId': 1,
+      });
+      expect(getFolderFilterForViewMode('1', FolderTreeViewMode.FLAT)).toEqual({
+        'filter.eq.testFolderId': '1',
+      });
     });
 
-    test('returns the folder and all its subfolders in the subfolders mode', () => {
-      expect(getFolderIdsForViewMode(1, folders, FolderTreeViewMode.SUBFOLDERS)).toEqual([1, 2, 3]);
-      expect(getFolderIdsForViewMode(3, folders, FolderTreeViewMode.SUBFOLDERS)).toEqual([3]);
+    test('filters by the folder and its subfolders with one id in the subfolders mode', () => {
+      expect(getFolderFilterForViewMode(1, FolderTreeViewMode.SUBFOLDERS)).toEqual({
+        'filter.eq.testFolderIdWithSubfolders': 1,
+      });
     });
   });
 
