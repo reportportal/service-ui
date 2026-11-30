@@ -108,6 +108,7 @@ import {
   activeManualLaunchSelector,
   activeManualLaunchExecutionSelector,
   manualLaunchTestCaseExecutionsSelector,
+  isLoadingManualLaunchFoldersSelector,
 } from './selectors';
 import {
   getManualLaunchAction,
@@ -349,7 +350,12 @@ function* getManualLaunchFolders(action: GetManualLaunchFoldersAction): Generato
     );
   } catch (error) {
     if (action.payload.silent) {
-      // A background refresh must not empty the tree the user is looking at.
+      // A background refresh must not empty the tree the user is looking at. If it cancelled a
+      // first load that never finished, stop that loader instead.
+      if (yield select(isLoadingManualLaunchFoldersSelector)) {
+        yield put(fetchErrorAction(MANUAL_LAUNCH_FOLDERS_NAMESPACE, error, true));
+      }
+
       return;
     }
 

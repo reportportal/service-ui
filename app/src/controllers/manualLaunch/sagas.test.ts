@@ -355,6 +355,25 @@ describe('controllers/manualLaunch/sagas', () => {
     expect(dispatched.map((action) => action.type as string)).not.toContain(SHOW_NOTIFICATION);
   });
 
+  test('a failed silent folder reload that cancelled the first load stops the folder loader', async () => {
+    mockedFetch.mockRejectedValue({ errorCode: 5000, message: 'bad gateway' });
+    const { store, dispatched, toasts } = setupStoreWithNotifications({
+      project: { info: { projectKey: 'demo' } },
+      manualLaunchFolders: { isLoading: true },
+    });
+
+    store.dispatch(getManualLaunchFoldersAction({ launchId: 10, silent: true }));
+    await flush();
+
+    expect(dispatched).toContainEqual(
+      expect.objectContaining({
+        type: FETCH_ERROR,
+        meta: expect.objectContaining({ namespace: MANUAL_LAUNCH_FOLDERS_NAMESPACE }) as unknown,
+      }),
+    );
+    expect(toasts()).toHaveLength(0);
+  });
+
   test('a failed regular folder load still shows the error', async () => {
     mockedFetch.mockRejectedValue({ errorCode: 5000, message: 'bad gateway' });
     const { store, dispatched } = setupStore({ project: { info: { projectKey: 'demo' } } });
