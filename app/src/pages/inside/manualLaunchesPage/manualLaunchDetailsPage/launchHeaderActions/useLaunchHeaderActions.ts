@@ -16,6 +16,7 @@
 
 import { useCallback, useEffect, useRef } from 'react';
 import { useDispatch, useSelector, useStore } from 'react-redux';
+import { noop } from 'es-toolkit';
 
 import { URLS } from 'common/urls';
 import { fetch } from 'common/utils';
@@ -110,7 +111,7 @@ export const useLaunchHeaderActions = ({ launchId, launchName }: UseLaunchHeader
       }
     };
 
-    fetchAndOpenModal();
+    fetchAndOpenModal().catch(noop);
   }, [dispatch, openEditModal, projectKey, launchId]);
 
   const handleDelete = useCallback(() => {

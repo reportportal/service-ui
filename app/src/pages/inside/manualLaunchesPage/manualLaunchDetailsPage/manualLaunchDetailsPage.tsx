@@ -272,7 +272,7 @@ export const ManualLaunchDetailsPage = () => {
       >
         {formatMessage(commonMessages.refreshPage)}
       </Button>
-      {launch?.id && <LaunchHeaderActions launchId={launch.id} launchName={launch.name} />}
+      {launch?.id ? <LaunchHeaderActions launchId={launch.id} launchName={launch.name} /> : null}
     </div>
   );
 
