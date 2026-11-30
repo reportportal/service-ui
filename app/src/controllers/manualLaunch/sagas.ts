@@ -109,6 +109,7 @@ import {
   activeManualLaunchExecutionSelector,
   manualLaunchTestCaseExecutionsSelector,
   isLoadingManualLaunchFoldersSelector,
+  isLoadingActiveSelector,
 } from './selectors';
 import {
   getManualLaunchAction,
@@ -256,7 +257,11 @@ function* getManualLaunch(action: GetManualLaunchAction): Generator {
   } catch (error) {
     const isNotFound = isNotFoundApiError(error);
 
-    if (force && !isNotFound) {
+    // A forced reload that cancelled a first load that never finished must stop that loader:
+    // it then fails like the first load would have (inline error with retry, no toast).
+    const isFirstLoadPending = (yield select(isLoadingActiveSelector)) as boolean;
+
+    if (force && !isNotFound && !isFirstLoadPending) {
       // Keep the launch on screen: only the in-place reload failed.
       yield put(apiErrorNotificationAction(error));
       return;

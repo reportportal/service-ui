@@ -37,6 +37,7 @@ import {
 import { manualLaunchesReducer } from './reducer';
 import {
   ACTIVE_MANUAL_LAUNCH_EXECUTION_NAMESPACE,
+  ACTIVE_MANUAL_LAUNCH_NAMESPACE,
   MANUAL_LAUNCHES_NAMESPACE,
   MANUAL_LAUNCH_FOLDERS_NAMESPACE,
   MANUAL_LAUNCH_TEST_CASE_EXECUTIONS_NAMESPACE,
@@ -483,6 +484,40 @@ describe('controllers/manualLaunch/sagas', () => {
 
       expect(dispatched.map((action) => action.type as string)).not.toContain(MANUAL_LAUNCHES_PAGE);
       expect(dispatched.map((action) => action.type as string)).toContain(FETCH_ERROR);
+    });
+
+    test('a failed forced reload of a shown launch keeps it and shows one toast', async () => {
+      mockedFetch.mockRejectedValue({ errorCode: 5000, message: 'bad gateway' });
+      const { store, dispatched, toasts } = setupStoreWithNotifications({
+        ...launchPageState,
+        manualLaunch: { data: { content: null, page: null }, activeManualLaunch: { id: 10 } },
+      });
+
+      store.dispatch(getManualLaunchAction({ launchId: '10', force: true }));
+      await flush();
+
+      expect(dispatched.map((action) => action.type as string)).not.toContain(FETCH_ERROR);
+      expect(toasts()).toHaveLength(1);
+    });
+
+    test('a failed forced reload that cancelled the first load stops the launch loader', async () => {
+      mockedFetch.mockRejectedValue({ errorCode: 5000, message: 'bad gateway' });
+      const { store, dispatched, toasts } = setupStoreWithNotifications({
+        ...launchPageState,
+        manualLaunch: { data: { content: null, page: null }, isLoadingActive: true },
+      });
+
+      store.dispatch(getManualLaunchAction({ launchId: '10', force: true }));
+      await flush();
+
+      expect(dispatched).toContainEqual(
+        expect.objectContaining({
+          type: FETCH_ERROR,
+          meta: expect.objectContaining({ namespace: ACTIVE_MANUAL_LAUNCH_NAMESPACE }) as unknown,
+        }),
+      );
+      expect(dispatched.map((action) => action.type as string)).not.toContain(MANUAL_LAUNCHES_PAGE);
+      expect(toasts()).toHaveLength(0);
     });
   });
   describe('toasts of the launch page loads', () => {
