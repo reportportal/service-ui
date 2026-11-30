@@ -556,15 +556,17 @@ const routesMap = {
     thunk: (dispatch, getState) => {
       const state = getState();
       const {
-        location: { payload },
+        location: { payload, prev },
       } = state;
       // Organization settings are shown on the General tab only.
       if (payload.settingsTab === GENERAL) {
         dispatch(prepareActiveOrganizationSettingsAction(payload));
       }
       const projectKey = activeProjectKeySelector(state);
-      // The project is already loaded when its pages were opened before (or by the project change).
-      if (projectKey && projectKey !== projectKeySelector(state)) {
+      // A tab switch inside Settings keeps the loaded project; entering Settings refreshes it,
+      // so values changed elsewhere (another tab, another user) are not shown stale.
+      const isTabSwitch = prev?.type === PROJECT_SETTINGS_TAB_PAGE;
+      if (projectKey && (projectKey !== projectKeySelector(state) || !isTabSwitch)) {
         dispatch(fetchProjectAction(projectKey, true));
       }
     },

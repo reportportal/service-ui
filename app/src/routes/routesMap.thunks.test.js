@@ -16,6 +16,7 @@
 
 import { redirect } from 'redux-first-router';
 import {
+  LAUNCHES_PAGE,
   ORGANIZATIONS_ACTIVITY_PAGE,
   ORGANIZATIONS_PAGE,
   ORGANIZATION_SETTINGS_TAB_PAGE,
@@ -42,8 +43,14 @@ const runThunk = (route, state) => {
   return dispatched;
 };
 
-const settingsState = (settingsTab, { activeProjectKey, loadedProjectKey }) => ({
-  location: { payload: { organizationSlug: 'org', projectSlug: 'demo', settingsTab } },
+const settingsState = (
+  settingsTab,
+  { activeProjectKey, loadedProjectKey, prevType = PROJECT_SETTINGS_TAB_PAGE },
+) => ({
+  location: {
+    payload: { organizationSlug: 'org', projectSlug: 'demo', settingsTab },
+    prev: { type: prevType },
+  },
   user: { activeProjectKey },
   project: { info: loadedProjectKey ? { projectKey: loadedProjectKey } : {} },
 });
@@ -64,6 +71,24 @@ describe('routesMap', () => {
         prepareActiveOrganizationSettingsAction(state.location.payload),
         fetchProjectAction('DEMO', true),
       ]);
+    });
+
+    test('refreshes the loaded project when Settings is entered from another page', () => {
+      const state = settingsState(INTEGRATIONS, {
+        activeProjectKey: 'DEMO',
+        loadedProjectKey: 'DEMO',
+        prevType: LAUNCHES_PAGE,
+      });
+      expect(runThunk(PROJECT_SETTINGS_TAB_PAGE, state)).toEqual([fetchProjectAction('DEMO', true)]);
+    });
+
+    test('loads the project when Settings is the first page opened', () => {
+      const state = settingsState(INTEGRATIONS, {
+        activeProjectKey: 'DEMO',
+        loadedProjectKey: 'DEMO',
+        prevType: '',
+      });
+      expect(runThunk(PROJECT_SETTINGS_TAB_PAGE, state)).toEqual([fetchProjectAction('DEMO', true)]);
     });
   });
 
