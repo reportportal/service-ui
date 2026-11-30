@@ -30,6 +30,7 @@ import { showSuccessNotification, showErrorNotification } from 'controllers/noti
 import { getManualLaunchesAction, defaultManualLaunchesQueryParams } from 'controllers/manualLaunch';
 
 import { DeleteManualLaunchModalData } from './types';
+import { escapeHtml } from 'common/utils/escapeHtml';
 
 interface UseDeleteManualLaunchesOptions {
   onSuccess?: VoidFn;
@@ -77,7 +78,7 @@ export const useDeleteManualLaunches = ({ onSuccess, data }: UseDeleteManualLaun
           dispatch(
             showSuccessNotification({
               messageId: 'manualLaunchDeletedSuccess',
-              values: { name: data.name },
+              values: { name: escapeHtml(data.name) },
             }),
           );
         } else {

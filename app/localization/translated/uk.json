@@ -345,6 +345,7 @@
   "Common.attachments": "Вкладення",
   "Common.august": "Серпень",
   "Common.back": "Тому",
+  "Common.batchPartialFailure": "Оброблено {successCount} з {totalCount} елементів, з помилкою: {failureCount}. {errors}",
   "Common.bulk.cancelButton": "Скасувати \"{actionLabel}\"",
   "Common.bulk.clearSelection": "Очистити вибір",
   "Common.bulk.eligibleTab": "Доступні елементи",

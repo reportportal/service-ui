@@ -22,11 +22,13 @@ import {
   MARKETPLACE_INSTALL_ERROR,
   MARKETPLACE_INSTALL_ERROR_MESSAGES,
 } from 'controllers/plugins/constants';
+import { ERROR_CODES } from 'controllers/dashboard/constants';
+import { getDashboardNotificationAction } from 'controllers/dashboard/utils';
 import { NotificationList, notificationMessages } from './notificationList';
 
 // the list reads the notifications out of the store, so one is put there rather than passed in
-const render = (messageId, message) => {
-  const notifications = [{ uid: 1, type: 'error', messageId, values: {}, message }];
+const render = (messageId, message, values = {}) => {
+  const notifications = [{ uid: 1, type: 'error', messageId, values, message }];
   const store = createStore(() => ({ notifications }));
 
   return mount(
@@ -92,5 +94,19 @@ describe('a notification with a plain message', () => {
     expect(wrapper.find('form')).toHaveLength(0);
     expect(link.prop('href')).toBe('https://example.com/docs');
     expect(link.prop('rel')).toBe('noopener noreferrer');
+  });
+});
+
+describe('a notification with a name in its values', () => {
+  test('shows the name as text, not as markup', () => {
+    const name = 'List<String> <a href="https://example.com">site</a>';
+    const { payload } = getDashboardNotificationAction(
+      { errorCode: ERROR_CODES.DASHBOARD_EXISTS },
+      name,
+    );
+    const wrapper = render(payload.messageId, undefined, payload.values);
+
+    expect(wrapper.text()).toContain(`'${name}'`);
+    expect(wrapper.find('a')).toHaveLength(0);
   });
 });
