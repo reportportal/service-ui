@@ -18,7 +18,14 @@ import { useEffect, useRef, useState } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { useIntl, defineMessages } from 'react-intl';
 import { change } from 'redux-form';
-import { Button, PlusIcon, FieldLabel, BaseIconButton, EditIcon } from '@reportportal/ui-kit';
+import {
+  Button,
+  PlusIcon,
+  FieldLabel,
+  BaseIconButton,
+  EditIcon,
+  useEllipsisTitle,
+} from '@reportportal/ui-kit';
 import { AutocompleteOption } from '@reportportal/ui-kit/autocompletes';
 import { projectKeySelector } from 'controllers/project';
 import { showSuccessNotification, showErrorNotification } from 'controllers/notification';
@@ -75,7 +82,7 @@ const messages = defineMessages({
   },
   createFilterButton: {
     id: 'FiltersControlV2.createFilterButton',
-    defaultMessage: 'Create filter',
+    defaultMessage: 'Create Filter',
   },
   filterPlaceholder: {
     id: 'FiltersControlV2.filterPlaceholder',
@@ -124,6 +131,16 @@ interface FiltersControlV2Props {
   eventsInfo?: Record<string, unknown>;
   required?: boolean;
 }
+
+const FilterName = ({ name }: { name: string }) => {
+  const { ref: titleRef, title: ellipsisTitle } = useEllipsisTitle<HTMLSpanElement>(name);
+
+  return (
+    <span ref={titleRef} title={ellipsisTitle} className={cx('filter-option-name')}>
+      {name}
+    </span>
+  );
+};
 
 export const FiltersControlV2 = ({
   value = {},
@@ -325,7 +342,7 @@ export const FiltersControlV2 = ({
               if (selected?.id != null) handleActiveFilterChange(selected.id, selected);
               else handleClearFilter();
             }}
-            parseValueToString={(v: { name?: string }) => v?.name || ''}
+            parseValueToString={(v: { name?: string }) => v?.name?.trim() || ''}
             getUniqKey={(v: { id?: number }) => v?.id}
             createWithoutConfirmation
             skipOptionCreation
@@ -367,7 +384,7 @@ export const FiltersControlV2 = ({
       {selectedFilter && (
         <div className={cx('filter-card')}>
           <div className={cx('filter-card-header')}>
-            <span className={cx('filter-option-name')}>{selectedFilter.name}</span>
+            <FilterName name={selectedFilter.name} />
             <BaseIconButton
               aria-label={formatMessage(COMMON_LOCALE_KEYS.EDIT)}
               onClick={(e) =>
