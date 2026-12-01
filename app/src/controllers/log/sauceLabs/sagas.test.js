@@ -21,7 +21,9 @@ import { FETCH_DATA } from 'controllers/fetch/constants';
 import { fetchErrorAction, fetchSuccessAction } from 'controllers/fetch';
 import { SHOW_DEFAULT_ERROR_NOTIFICATION } from 'controllers/notification/constants';
 import { updateLoadingAction } from './actionCreators';
+import { sauceLabsReducer } from './reducer';
 import {
+  SAUCE_LABS_ASSETS_COMMAND,
   SAUCE_LABS_COMMANDS_NAMESPACES_MAP,
   SAUCE_LABS_JOB_INFO_COMMAND,
   SAUCE_LABS_LOGS_COMMAND,
@@ -71,7 +73,31 @@ describe('controllers/log/sauceLabs/sagas', () => {
     userRolesSelector.mockReturnValue(VIEWER);
     const dispatched = await runBulk((namespace) => fetchSuccessAction(namespace, {}));
 
-    expect(dispatched).toEqual([updateLoadingAction(false)]);
+    expect(dispatched.some(({ type }) => type === FETCH_DATA)).toBe(false);
+    expect(dispatched[dispatched.length - 1]).toEqual(updateLoadingAction(false));
+  });
+
+  test('a project viewer does not see Sauce Labs data loaded for a previous job', async () => {
+    userRolesSelector.mockReturnValue(VIEWER);
+    const previousJob = [
+      SAUCE_LABS_JOB_INFO_COMMAND,
+      SAUCE_LABS_LOGS_COMMAND,
+      SAUCE_LABS_ASSETS_COMMAND,
+    ].reduce(
+      (state, command) =>
+        sauceLabsReducer(
+          state,
+          fetchSuccessAction(SAUCE_LABS_COMMANDS_NAMESPACES_MAP[command], { id: 'previous-job' }),
+        ),
+      undefined,
+    );
+    const dispatched = await runBulk((namespace) => fetchSuccessAction(namespace, {}));
+    const state = dispatched.reduce(sauceLabsReducer, previousJob);
+
+    expect(state.jobInfo).toEqual({});
+    expect(state.logs).toEqual([]);
+    expect(state.assets).toEqual({});
+    expect(state.loading).toBe(false);
   });
 
   test('a forbidden command shows no error notification', async () => {
@@ -90,9 +116,7 @@ describe('controllers/log/sauceLabs/sagas', () => {
     const dispatched = await runBulk((namespace) =>
       fetchErrorAction(namespace, { errorCode: 5000, message: 'Sauce Labs is down' }, true),
     );
-    const notifications = dispatched.filter(
-      ({ type }) => type === SHOW_DEFAULT_ERROR_NOTIFICATION,
-    );
+    const notifications = dispatched.filter(({ type }) => type === SHOW_DEFAULT_ERROR_NOTIFICATION);
 
     expect(notifications).toHaveLength(1);
     expect(notifications[0].payload.error).toBe('Sauce Labs is down');
@@ -105,9 +129,7 @@ describe('controllers/log/sauceLabs/sagas', () => {
         ? fetchErrorAction(namespace, { errorCode: 5000, message: 'Logs are unavailable' }, true)
         : fetchSuccessAction(namespace, {}),
     );
-    const notifications = dispatched.filter(
-      ({ type }) => type === SHOW_DEFAULT_ERROR_NOTIFICATION,
-    );
+    const notifications = dispatched.filter(({ type }) => type === SHOW_DEFAULT_ERROR_NOTIFICATION);
 
     expect(notifications).toHaveLength(1);
     expect(notifications[0].payload.error).toBe('Logs are unavailable');
@@ -120,9 +142,7 @@ describe('controllers/log/sauceLabs/sagas', () => {
         ? fetchErrorAction(namespace, new Error(ERROR_CANCELED), true)
         : fetchErrorAction(namespace, { errorCode: 5000, message: 'Logs are unavailable' }, true),
     );
-    const notifications = dispatched.filter(
-      ({ type }) => type === SHOW_DEFAULT_ERROR_NOTIFICATION,
-    );
+    const notifications = dispatched.filter(({ type }) => type === SHOW_DEFAULT_ERROR_NOTIFICATION);
 
     expect(notifications).toHaveLength(1);
     expect(notifications[0].payload.error).toBe('Logs are unavailable');

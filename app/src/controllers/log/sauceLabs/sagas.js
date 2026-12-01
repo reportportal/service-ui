@@ -36,7 +36,7 @@ import {
   BULK_EXECUTE_SAUCE_LABS_COMMAND_ACTION,
   SAUCE_LABS_COMMANDS_NAMESPACES_MAP,
 } from './constants';
-import { updateLoadingAction } from './actionCreators';
+import { updateLoadingAction, resetSauceLabsResultsAction } from './actionCreators';
 
 // Plugin commands need project EDITOR: viewers get no Sauce Labs data instead of 403 errors.
 function* canRunCommands() {
@@ -83,6 +83,8 @@ function* executeSauceLabsCommandAndWait(command, integrationId, data) {
 
 export function* bulkExecuteSauceLabsCommands({ payload: { commands, data } }) {
   if (!(yield call(canRunCommands))) {
+    // Without a request there is no FETCH_ERROR to clear the previous job's results.
+    yield put(resetSauceLabsResultsAction());
     yield put(updateLoadingAction(false));
     return;
   }
