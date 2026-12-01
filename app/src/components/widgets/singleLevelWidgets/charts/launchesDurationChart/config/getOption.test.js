@@ -14,7 +14,10 @@
  * limitations under the License.
  */
 
-import { COLOR_CHART_DURATION, COLOR_INTERRUPTED } from 'common/constants/colors';
+import { COLOR_CHART_DURATION } from 'common/constants/colors';
+
+const COLOR_INTERRUPTED = '#fdc63a';
+const COLOR_STOPPED = '#a2aab5';
 import { DURATION } from 'components/widgets/common/constants';
 import { getOption } from './getOption';
 import {
@@ -45,7 +48,7 @@ describe('launchesDurationChart getOption', () => {
       },
     });
     expect(option.series[0].data).toEqual([
-      { value: 4607, itemStyle: { color: COLOR_CHART_DURATION } },
+      { value: 4607, itemStyle: { color: COLOR_STOPPED } },
       { value: 1526, itemStyle: { color: COLOR_CHART_DURATION } },
       { value: 830, itemStyle: { color: COLOR_CHART_DURATION } },
     ]);
@@ -58,17 +61,24 @@ describe('launchesDurationChart getOption', () => {
     expect(option.xAxis).toMatchObject({
       type: 'value',
       show: true,
-      name: 'seconds',
       min: 0,
       max: 4607,
     });
-    // 4607 / 10 = 460.7 → nice step 500
-    expect(option.xAxis.interval).toBe(500);
+    // 4607 / 10 = 460.7 → nice step 500, doubled for DS 6 gridline spacing
+    expect(option.xAxis.interval).toBe(1000);
     expect(option.xAxis.axisLabel.formatter(4607)).toBe('4.61');
     expect(option.tooltip).toEqual(
       expect.objectContaining({ trigger: 'item', formatter: expect.any(Function), show: true }),
     );
     expect(option.customData.itemsData).toHaveLength(3);
+  });
+
+  test('keeps the tooltip inside the widget and draws the y axis above the bars', () => {
+    const option = getOption({ content: sampleContent, isPreview: false, formatMessage });
+
+    expect(option.tooltip.confine).toBe(true);
+    expect(option.tooltip.extraCssText).toContain('max-width: min(300px, 100%)');
+    expect(option.yAxis.z).toBeGreaterThan(option.series[0].z ?? 2);
   });
 
   test('uses average duration and interrupted color for interrupted launches', () => {
@@ -105,9 +115,9 @@ describe('launchesDurationChart getOption', () => {
       formatMessage,
     });
 
-    expect(option.xAxis.name).toBe('minutes');
+    expect(option.graphic[0].children[1].style.text).toBe('minutes');
     expect(option.xAxis.max).toBe(3300000);
-    expect(option.xAxis.interval).toBe(500000);
+    expect(option.xAxis.interval).toBe(1000000);
     // 3,300,000 is not a multiple of 500,000, so the extra line/label at max is hidden
     expect(option.xAxis.splitLine.showMaxLine).toBe(false);
     expect(option.xAxis.axisLabel.showMaxLabel).toBe(false);
