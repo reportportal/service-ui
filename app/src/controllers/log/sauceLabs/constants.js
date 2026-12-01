@@ -23,6 +23,7 @@ export const SAUCE_LABS_TOKEN_NAMESPACE = `${SAUCE_LABS_NAMESPACE}/token`;
 export const EXECUTE_SAUCE_LABS_COMMAND_ACTION = 'executeSauceLabsCommandAction';
 export const BULK_EXECUTE_SAUCE_LABS_COMMAND_ACTION = 'bulkExecuteSauceLabsCommandAction';
 export const UPDATE_LOADING_ACTION = 'updateLoadingAction';
+export const RESET_SAUCE_LABS_RESULTS_ACTION = 'resetSauceLabsResultsAction';
 
 export const SAUCE_LABS_JOB_INFO_COMMAND = 'jobInfo';
 export const SAUCE_LABS_LOGS_COMMAND = 'logs';
