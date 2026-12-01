@@ -16,7 +16,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useIntl } from 'react-intl';
-import { useSelector, useDispatch } from 'react-redux';
+import { useSelector, useDispatch, useStore } from 'react-redux';
 import { useTracking } from 'react-tracking';
 import { isEmpty } from 'es-toolkit/compat';
 import { isNil } from 'es-toolkit';
@@ -33,7 +33,6 @@ import { projectNameSelector } from 'controllers/project';
 import { importantLaunchesEnabledSelector } from 'controllers/appInfo';
 import { SettingsLayout } from 'layouts/settingsLayout';
 import { createClassnames, debounce } from 'common/utils';
-import { MANUAL_LAUNCHES_FILTER_URL_KEYS } from 'common/manualLaunches/manualLaunchesFilterUrl';
 import { SEARCH_DELAY } from 'common/constants/delayTime';
 import { ScrollWrapper } from 'components/main/scrollWrapper';
 import { PreservedText } from 'components/preservedText';
@@ -44,12 +43,14 @@ import {
   updatePagePropertiesAction,
 } from 'controllers/pages';
 import { ProjectDetails } from 'pages/organization/constants';
+import { AppState } from 'types/store';
 import {
   manualLaunchContentSelector,
   isLoadingSelector,
   manualLaunchPageSelector,
   manualLaunchesLoadFailedSelector,
   getManualLaunchesAction,
+  getManualLaunchesFetchParams,
   MANUAL_LAUNCHES_NAMESPACE,
   defaultManualLaunchesQueryParams,
 } from 'controllers/manualLaunch';
@@ -68,7 +69,6 @@ import {
   ManualLaunchesFilterSidePanel,
   EMPTY_FILTER,
   filterSidePanelMessages,
-  buildManualLaunchesBackendFilterParams,
   buildURLQueryFromFilters,
   parseFiltersFromURLQuery,
   type ManualLaunchesFilterPayload,
@@ -81,6 +81,7 @@ const cx = createClassnames(styles);
 export const ManualLaunchesPage = () => {
   const { formatMessage } = useIntl();
   const dispatch = useDispatch();
+  const store = useStore<AppState>();
   const { trackEvent } = useTracking();
 
   const projectName = useSelector(projectNameSelector);
@@ -172,7 +173,7 @@ export const ManualLaunchesPage = () => {
     [debouncedUpdateSearch],
   );
 
-  const { activePage, pageSize, setPageNumber, setPageSize, totalPages, captions, offset } =
+  const { activePage, pageSize, setPageNumber, setPageSize, totalPages, captions } =
     useURLBoundPagination({
       pageData: pageInfo,
       defaultQueryParams: defaultManualLaunchesQueryParams,
@@ -215,27 +216,10 @@ export const ManualLaunchesPage = () => {
     );
   }, [dispatch]);
 
+  // Same request as the route load, so Refresh shows exactly the list the URL describes.
   const handleRefresh = useCallback(() => {
-    const { filterCompositeAttribute, retentionPolicy } =
-      buildManualLaunchesBackendFilterParams(appliedFilters);
-    const { statuses, startTime, testPlan } = appliedFilters;
-
-    dispatch(
-      getManualLaunchesAction({
-        offset,
-        limit: pageSize,
-        searchQuery: appliedSearchQuery || undefined,
-        filterStatuses: statuses,
-        filterCompletion:
-          location?.query?.[MANUAL_LAUNCHES_FILTER_URL_KEYS.COMPLETION] || undefined,
-        filterRetentionPolicy: retentionPolicy,
-        filterStartTimeFrom: startTime?.startDate ? startTime.startDate.getTime() : undefined,
-        filterEndTimeTo: startTime?.endDate ? startTime.endDate.getTime() : undefined,
-        filterTestPlan: testPlan ? String(testPlan.id) : undefined,
-        filterCompositeAttribute,
-      }),
-    );
-  }, [dispatch, offset, pageSize, appliedSearchQuery, appliedFilters, location?.query]);
+    dispatch(getManualLaunchesAction(getManualLaunchesFetchParams(store.getState())));
+  }, [dispatch, store]);
 
   const projectLink = { type: PROJECT_DASHBOARD_PAGE, payload: { organizationSlug, projectSlug } };
   const breadcrumbDescriptors = [

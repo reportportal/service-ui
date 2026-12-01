@@ -42,7 +42,6 @@ import { DeleteManualLaunchModalData } from './types';
 
 interface UseDeleteManualLaunchesOptions {
   onSuccess?: VoidFn;
-  data: DeleteManualLaunchModalData;
 }
 
 export const useDeleteManualLaunches = ({ onSuccess }: UseDeleteManualLaunchesOptions) => {

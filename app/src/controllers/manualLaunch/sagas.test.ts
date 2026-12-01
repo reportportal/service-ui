@@ -37,6 +37,7 @@ import {
 import { manualLaunchesReducer } from './reducer';
 import {
   ACTIVE_MANUAL_LAUNCH_EXECUTION_NAMESPACE,
+  ACTIVE_MANUAL_LAUNCH_NAMESPACE,
   MANUAL_LAUNCHES_NAMESPACE,
   MANUAL_LAUNCH_FOLDERS_NAMESPACE,
   MANUAL_LAUNCH_TEST_CASE_EXECUTIONS_NAMESPACE,
@@ -282,6 +283,36 @@ describe('controllers/manualLaunch/sagas', () => {
     );
   });
 
+  test('a status change on the execution page reloads the launch statistics but not the folders', async () => {
+    mockedFetch.mockImplementation(() => Promise.resolve({ id: 1, status: 'PASSED' }));
+    const { store, dispatched } = setupStore({
+      project: { info: { projectKey: 'demo' } },
+      location: {
+        type: 'MANUAL_LAUNCH_EXECUTION_PAGE',
+        payload: { launchId: '10', executionId: '1' },
+        prev: { payload: { launchId: '10' } },
+      },
+      manualLaunch: { activeManualLaunch: { id: 10 } },
+    });
+
+    store.dispatch(
+      updateManualLaunchExecutionStatusAction({
+        projectKey: 'demo',
+        launchId: 10,
+        executionId: 1,
+        status: 'PASSED',
+      }),
+    );
+    await flush();
+
+    // Going back to the details page reuses the stored launch, so it must already be fresh.
+    expect(dispatched).toContainEqual(getManualLaunchAction({ launchId: 10, force: true }));
+    expect(mockedFetch).toHaveBeenCalledWith(URLS.manualLaunchById('demo', 10));
+    expect(dispatched.map((action) => action.type as string)).not.toContain(
+      getManualLaunchFoldersAction({ launchId: 10 }).type,
+    );
+  });
+
   test('a silent execution reload keeps the page shown instead of starting a load', async () => {
     mockedFetch.mockResolvedValue({ id: 2 });
     const { store, dispatched } = setupStore({ project: { info: { projectKey: 'demo' } } });
@@ -323,6 +354,25 @@ describe('controllers/manualLaunch/sagas', () => {
 
     expect(dispatched.map((action) => action.type as string)).not.toContain(FETCH_ERROR);
     expect(dispatched.map((action) => action.type as string)).not.toContain(SHOW_NOTIFICATION);
+  });
+
+  test('a failed silent folder reload that cancelled the first load stops the folder loader', async () => {
+    mockedFetch.mockRejectedValue({ errorCode: 5000, message: 'bad gateway' });
+    const { store, dispatched, toasts } = setupStoreWithNotifications({
+      project: { info: { projectKey: 'demo' } },
+      manualLaunchFolders: { isLoading: true },
+    });
+
+    store.dispatch(getManualLaunchFoldersAction({ launchId: 10, silent: true }));
+    await flush();
+
+    expect(dispatched).toContainEqual(
+      expect.objectContaining({
+        type: FETCH_ERROR,
+        meta: expect.objectContaining({ namespace: MANUAL_LAUNCH_FOLDERS_NAMESPACE }) as unknown,
+      }),
+    );
+    expect(toasts()).toHaveLength(0);
   });
 
   test('a failed regular folder load still shows the error', async () => {
@@ -434,6 +484,40 @@ describe('controllers/manualLaunch/sagas', () => {
 
       expect(dispatched.map((action) => action.type as string)).not.toContain(MANUAL_LAUNCHES_PAGE);
       expect(dispatched.map((action) => action.type as string)).toContain(FETCH_ERROR);
+    });
+
+    test('a failed forced reload of a shown launch keeps it and shows one toast', async () => {
+      mockedFetch.mockRejectedValue({ errorCode: 5000, message: 'bad gateway' });
+      const { store, dispatched, toasts } = setupStoreWithNotifications({
+        ...launchPageState,
+        manualLaunch: { data: { content: null, page: null }, activeManualLaunch: { id: 10 } },
+      });
+
+      store.dispatch(getManualLaunchAction({ launchId: '10', force: true }));
+      await flush();
+
+      expect(dispatched.map((action) => action.type as string)).not.toContain(FETCH_ERROR);
+      expect(toasts()).toHaveLength(1);
+    });
+
+    test('a failed forced reload that cancelled the first load stops the launch loader', async () => {
+      mockedFetch.mockRejectedValue({ errorCode: 5000, message: 'bad gateway' });
+      const { store, dispatched, toasts } = setupStoreWithNotifications({
+        ...launchPageState,
+        manualLaunch: { data: { content: null, page: null }, isLoadingActive: true },
+      });
+
+      store.dispatch(getManualLaunchAction({ launchId: '10', force: true }));
+      await flush();
+
+      expect(dispatched).toContainEqual(
+        expect.objectContaining({
+          type: FETCH_ERROR,
+          meta: expect.objectContaining({ namespace: ACTIVE_MANUAL_LAUNCH_NAMESPACE }) as unknown,
+        }),
+      );
+      expect(dispatched.map((action) => action.type as string)).not.toContain(MANUAL_LAUNCHES_PAGE);
+      expect(toasts()).toHaveLength(0);
     });
   });
   describe('toasts of the launch page loads', () => {

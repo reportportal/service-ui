@@ -108,6 +108,8 @@ import {
   activeManualLaunchSelector,
   activeManualLaunchExecutionSelector,
   manualLaunchTestCaseExecutionsSelector,
+  isLoadingManualLaunchFoldersSelector,
+  isLoadingActiveSelector,
 } from './selectors';
 import {
   getManualLaunchAction,
@@ -255,7 +257,11 @@ function* getManualLaunch(action: GetManualLaunchAction): Generator {
   } catch (error) {
     const isNotFound = isNotFoundApiError(error);
 
-    if (force && !isNotFound) {
+    // A forced reload that cancelled a first load that never finished must stop that loader:
+    // it then fails like the first load would have (inline error with retry, no toast).
+    const isFirstLoadPending = (yield select(isLoadingActiveSelector)) as boolean;
+
+    if (force && !isNotFound && !isFirstLoadPending) {
       // Keep the launch on screen: only the in-place reload failed.
       yield put(apiErrorNotificationAction(error));
       return;
@@ -349,7 +355,12 @@ function* getManualLaunchFolders(action: GetManualLaunchFoldersAction): Generato
     );
   } catch (error) {
     if (action.payload.silent) {
-      // A background refresh must not empty the tree the user is looking at.
+      // A background refresh must not empty the tree the user is looking at. If it cancelled a
+      // first load that never finished, stop that loader instead.
+      if (yield select(isLoadingManualLaunchFoldersSelector)) {
+        yield put(fetchErrorAction(MANUAL_LAUNCH_FOLDERS_NAMESPACE, error, true));
+      }
+
       return;
     }
 
@@ -787,9 +798,12 @@ function mergeNonToRunExecutionComment(
 }
 
 // A status change moves the launch statistics and the folder counters: reload both in place
-// while the details page of that launch is shown.
+// while the details page of that launch is shown. On the execution page only the launch is
+// reloaded, because going back to the details page reuses the stored launch.
 function* reloadManualLaunchStatistics(projectKey: string, launchId: string | number): Generator {
-  if ((yield select(pageSelector)) !== MANUAL_LAUNCH_DETAILS_PAGE) {
+  const page = (yield select(pageSelector)) as string;
+
+  if (page !== MANUAL_LAUNCH_DETAILS_PAGE && page !== MANUAL_LAUNCH_EXECUTION_PAGE) {
     return;
   }
 
@@ -803,9 +817,14 @@ function* reloadManualLaunchStatistics(projectKey: string, launchId: string | nu
     return;
   }
 
+  yield put(getManualLaunchAction({ launchId, force: true }));
+
+  if (page === MANUAL_LAUNCH_EXECUTION_PAGE) {
+    return;
+  }
+
   const state = (yield select()) as AppState;
 
-  yield put(getManualLaunchAction({ launchId, force: true }));
   yield put(
     getManualLaunchFoldersAction({
       ...buildGetManualLaunchFoldersParams(getManualLaunchDetailsFetchParams(state), launchId),
