@@ -1,5 +1,5 @@
 /*
- * Copyright 2019 EPAM Systems
+ * Copyright 2026 EPAM Systems
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
-export { LaunchExecutionChart } from './launchExecutionChart/launchExecutionChart';
-export { IssueStatisticsChart } from './issueStatisticsChart/issueStatisticsChart';
-export { LaunchExecutionAndIssueStatistics } from './launchExecutionAndIssueStatistics';
+export const LEGEND_MAX_HEIGHT = 78;
+export const LEGEND_DEFAULT_HEIGHT = 18;
+export const LEGEND_CHART_GAP = 14;
+export const LEGEND_SINGLE_ROW_EXTRA_GAP = 1;

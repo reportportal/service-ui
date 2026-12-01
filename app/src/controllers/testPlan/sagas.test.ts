@@ -17,11 +17,11 @@
 import { runSaga } from 'redux-saga';
 
 import { PROJECT_MILESTONES_PAGE } from 'controllers/pages';
-import { FETCH_ERROR, FETCH_START } from 'controllers/fetch/constants';
+import { FETCH_ERROR, FETCH_START, FETCH_SUCCESS } from 'controllers/fetch/constants';
 
 import { getTestPlanAction, type GetTestPlanParams } from './actionCreators';
-import { getTestPlan } from './sagas';
-import { ACTIVE_TEST_PLAN_NAMESPACE } from './constants';
+import { getTestPlan, testPlanSagas } from './sagas';
+import { ACTIVE_TEST_PLAN_NAMESPACE, TEST_PLAN_FOLDERS_NAMESPACE } from './constants';
 
 const mockFetch = jest.fn();
 
@@ -167,5 +167,101 @@ describe('getTestPlan saga', () => {
     await runGetTestPlan();
 
     expect(mockFetch).toHaveBeenCalledTimes(1);
+  });
+  describe('a forced reload replaced by a newer request', () => {
+    const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+    const startWatcher = () => {
+      type SagaAction = { type: string; meta?: { namespace?: string } };
+      let listeners: Array<(action: SagaAction) => void> = [];
+      const channel = {
+        put: (action: SagaAction) => listeners.forEach((listener) => listener(action)),
+      };
+      const dispatched: SagaAction[] = [];
+      const task = runSaga(
+        {
+          subscribe: (listener: (action: SagaAction) => void) => {
+            listeners.push(listener);
+
+            return () => {
+              listeners = listeners.filter((item) => item !== listener);
+            };
+          },
+          dispatch: (action: SagaAction) => {
+            dispatched.push(action);
+            channel.put(action);
+          },
+          getState: () => ({
+            project: { info: { projectKey: 'proj' } },
+            location: { payload: locationPayload, prev: { payload: prevPayload } },
+            testPlan: { data: { content: null, page: null }, activeTestPlan },
+          }),
+        },
+        testPlanSagas,
+      );
+
+      return { channel, dispatched, task };
+    };
+
+    const planUrls = () =>
+      mockFetch.mock.calls
+        .map(([url]) => String(url))
+        .filter((url) => url.includes('/tms/test-plan/5') && !url.includes('test-case'));
+
+    beforeEach(() => {
+      prevPayload = locationPayload;
+      activeTestPlan = { id: 5 };
+    });
+
+    test('still reloads the plan header and folders on the same plan', async () => {
+      const { channel, dispatched, task } = startWatcher();
+
+      mockFetch.mockReturnValueOnce(new Promise(() => {}));
+      channel.put(getTestPlanAction({ testPlanId: 5, forceReloadPlan: true }));
+      await flush();
+
+      mockFetch.mockResolvedValue({ id: 5, content: [] });
+      channel.put(getTestPlanAction({ testPlanId: 5, offset: 50 }));
+      await flush();
+
+      expect(planUrls()).toHaveLength(2);
+      expect(
+        dispatched.filter(
+          ({ type, meta }) =>
+            type === FETCH_SUCCESS &&
+            [ACTIVE_TEST_PLAN_NAMESPACE, TEST_PLAN_FOLDERS_NAMESPACE].some(
+              (namespace) => namespace === meta?.namespace,
+            ),
+        ),
+      ).toHaveLength(2);
+      expect(
+        dispatched.filter(
+          ({ type, meta }) =>
+            type === FETCH_START && meta?.namespace === ACTIVE_TEST_PLAN_NAMESPACE,
+        ),
+      ).toHaveLength(0);
+
+      task.cancel();
+    });
+
+    test('does not reload the plan again once the replacing request has stored it', async () => {
+      const { channel, task } = startWatcher();
+
+      mockFetch.mockReturnValueOnce(new Promise(() => {}));
+      channel.put(getTestPlanAction({ testPlanId: 5, forceReloadPlan: true }));
+      await flush();
+
+      mockFetch.mockResolvedValue({ id: 5, content: [] });
+      channel.put(getTestPlanAction({ testPlanId: 5, offset: 50 }));
+      await flush();
+      mockFetch.mockClear();
+
+      channel.put(getTestPlanAction({ testPlanId: 5, offset: 100 }));
+      await flush();
+
+      expect(mockFetch).toHaveBeenCalledTimes(1);
+
+      task.cancel();
+    });
   });
 });
