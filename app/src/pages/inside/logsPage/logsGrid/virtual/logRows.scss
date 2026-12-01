@@ -1,4 +1,4 @@
-/*
+/*!
  * Copyright 2026 EPAM Systems
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -14,17 +14,15 @@
  * limitations under the License.
  */
 
-import { TransformedFolder } from 'controllers/testCase';
+.load-more-row {
+  display: table-row;
+}
 
-import { countFolderTestCases } from './countFolderTestCases';
+// stands for the rows above or below the rendered ones of the virtualised grid
+.spacer {
+  display: table-row;
+}
 
-const folder = (id: number, testsCount: number, folders: TransformedFolder[] = []) =>
-  ({ id, name: `F${id}`, testsCount, parentFolderId: null, folders }) as TransformedFolder;
-
-describe('countFolderTestCases', () => {
-  test('sums the test cases of the folders and all their subfolders', () => {
-    expect(
-      countFolderTestCases([folder(1, 10, [folder(2, 5, [folder(3, 1)])]), folder(4, 100)]),
-    ).toBe(116);
-  });
-});
+.spacer-cell {
+  display: table-cell;
+}

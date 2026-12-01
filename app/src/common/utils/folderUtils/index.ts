@@ -21,6 +21,8 @@ export {
   collectAllTransformedFolderIds,
   getAllFolderIdsToDelete,
   getAllSubfolderIds,
+  countFolderTestCases,
+  countSubtreeTestCases,
   filterEmptyFolders,
   type BaseFolder,
   type TransformedFolder,
