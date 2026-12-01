@@ -19,6 +19,8 @@ import {
   shouldShowExploreCloudPromoSelector,
   tmsEnabledSelector,
   serverSidebarLinksSelector,
+  addByFolderPlanLimitSelector,
+  addByFolderLaunchLimitSelector,
 } from './selectors';
 import {
   EPAM,
@@ -27,6 +29,8 @@ import {
   SAAS,
   TMS_ENABLED_KEY,
   SERVER_SIDEBAR_LINKS_KEY,
+  TMS_ADD_BY_FOLDER_PLAN_LIMIT_KEY,
+  TMS_ADD_BY_FOLDER_LAUNCH_LIMIT_KEY,
 } from './constants';
 
 const getStateWithInstanceType = (instanceType) => ({
@@ -152,5 +156,49 @@ describe('appInfo/selectors', () => {
         { name: 'Docs', url: '/docs' },
       ]);
     });
+  });
+
+  describe('add-by-folder limits', () => {
+    const getStateWithLimits = (result) => ({ appInfo: { api: { extensions: { result } } } });
+
+    test('should read the plan and the launch limits published by the server', () => {
+      const state = getStateWithLimits({
+        [TMS_ADD_BY_FOLDER_PLAN_LIMIT_KEY]: 50000,
+        [TMS_ADD_BY_FOLDER_LAUNCH_LIMIT_KEY]: 5000,
+      });
+
+      expect(addByFolderPlanLimitSelector(state)).toBe(50000);
+      expect(addByFolderLaunchLimitSelector(state)).toBe(5000);
+    });
+
+    test('should accept numeric strings', () => {
+      const state = getStateWithLimits({
+        [TMS_ADD_BY_FOLDER_PLAN_LIMIT_KEY]: '20000',
+        [TMS_ADD_BY_FOLDER_LAUNCH_LIMIT_KEY]: ' 3000 ',
+      });
+
+      expect(addByFolderPlanLimitSelector(state)).toBe(20000);
+      expect(addByFolderLaunchLimitSelector(state)).toBe(3000);
+    });
+
+    test('should fall back to 5000 for both when the server does not publish them', () => {
+      expect(addByFolderPlanLimitSelector(getStateWithLimits({}))).toBe(5000);
+      expect(addByFolderLaunchLimitSelector(getStateWithLimits({}))).toBe(5000);
+      expect(addByFolderPlanLimitSelector({ appInfo: {} })).toBe(5000);
+      expect(addByFolderLaunchLimitSelector({})).toBe(5000);
+    });
+
+    test.each([['abc'], [''], ['  '], [0], [-10], [null], [true], [Number.NaN], [Infinity]])(
+      'should fall back to 5000 for an unusable value %p',
+      (value) => {
+        const state = getStateWithLimits({
+          [TMS_ADD_BY_FOLDER_PLAN_LIMIT_KEY]: value,
+          [TMS_ADD_BY_FOLDER_LAUNCH_LIMIT_KEY]: value,
+        });
+
+        expect(addByFolderPlanLimitSelector(state)).toBe(5000);
+        expect(addByFolderLaunchLimitSelector(state)).toBe(5000);
+      },
+    );
   });
 });
