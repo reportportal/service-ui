@@ -51,9 +51,11 @@ jest.mock('components/main/markdown', () => ({ MarkdownViewer: () => null }));
 let mockLogsPageContent = null;
 jest.mock('pages/inside/logsPage/logsPage', () => ({ LogsPage: () => mockLogsPageContent }));
 
-// jsdom has no layout: the fake virtualiser lays the rows out with their estimated sizes and
-// renders the rows of mockRange ([first, last] indexes, all rows when null)
+// jsdom has no layout: the fake virtualiser lays the rows out with their estimated sizes (or the
+// sizes in mockSizes by row key) and renders the rows of mockRange ([first, last] indexes, all rows
+// when null)
 let mockRange = null;
+const mockSizes = new Map();
 const mockVirtualizer = {
   scrollToIndex: jest.fn(),
   measure: jest.fn(),
@@ -62,18 +64,23 @@ const mockVirtualizer = {
 jest.mock('@tanstack/react-virtual', () => ({
   useVirtualizer: (options) => {
     const margin = options.scrollMargin || 0;
-    let end = margin;
-    const items = Array.from({ length: options.count }, (_, index) => {
-      const size = options.estimateSize(index);
-      const item = { index, key: options.getItemKey(index), start: end, end: end + size, size };
-      end += size;
-      return item;
-    });
+    const layout = () => {
+      let end = margin;
+      mockVirtualizer.measurementsCache = Array.from({ length: options.count }, (_, index) => {
+        const key = options.getItemKey(index);
+        const size = mockSizes.get(key) ?? options.estimateSize(index);
+        const item = { index, key, start: end, end: end + size, size };
+        end += size;
+        return item;
+      });
+      return end - margin;
+    };
+    layout();
+    const items = mockVirtualizer.measurementsCache;
     return Object.assign(mockVirtualizer, {
       options,
-      measurementsCache: items,
       getVirtualItems: () => (mockRange ? items.slice(mockRange[0], mockRange[1] + 1) : items),
-      getTotalSize: () => end - margin,
+      getTotalSize: layout,
     });
   },
 }));
@@ -190,11 +197,12 @@ describe('LogsGridBody in the page layout', () => {
 
   beforeEach(() => {
     mockRange = null;
+    mockSizes.clear();
     mockVirtualizer.scrollOffset = null;
     scrollContainer.current.scrollTop = 0;
     mockVirtualizer.scrollToIndex.mockClear();
     mockVirtualizer.measure.mockClear();
-    mockVirtualizer.measureElement.mockClear();
+    mockVirtualizer.measureElement.mockReset();
     mockVirtualizer.elementsCache = new Map();
     Element.prototype.scrollIntoView = jest.fn();
   });
@@ -619,6 +627,58 @@ describe('LogsGridBody in the page layout', () => {
     // log 11 now starts at 124 + 2 * 36 and the view is still 16px into it
     expect(mockVirtualizer.scrollOffset).toBe(124 + 2 * 36 + 16);
     expect(scrollContainer.current.scrollTop).toBe(124 + 2 * 36 + 16);
+  });
+
+  test('keeps the row at the top of the view in place with the measured sizes of new rows above it', () => {
+    const { store } = createTestStore();
+    const wrapper = mountGrid(store);
+    // the view starts 6px into log 11 (row 3 starts at 124px)
+    mockVirtualizer.scrollOffset = 130;
+    wrapper.setProps({});
+    // the new log -2 is 4px smaller than estimated: when it is measured on mount, the virtualiser
+    // moves the view up by 4px as the row is above the view (as virtual-core does)
+    mockVirtualizer.measureElement.mockImplementation((element) => {
+      if (element?.dataset.id === '-2') {
+        mockSizes.set('log--2', 32);
+        mockVirtualizer.scrollOffset -= 4;
+        scrollContainer.current.scrollTop = mockVirtualizer.scrollOffset;
+      }
+    });
+
+    wrapper.setProps({ data: [log(-2), log(-1), ...DATA] });
+
+    expect(mockVirtualizer.scrollOffset).toBe(124 + 32 + 36 + 6);
+    expect(scrollContainer.current.scrollTop).toBe(124 + 32 + 36 + 6);
+  });
+
+  test('keeps the first row of the step in place after "load current step" with the measured sizes of new rows in the view above it', () => {
+    const { store } = createTestStore();
+    const wrapper = mountGrid(store);
+    // the step header is at the top of the view, log 11 (row 3) starts 84px below the top
+    mockVirtualizer.scrollOffset = 40;
+    wrapper.setProps({});
+    // log 8, in the view above log 11, is 4px smaller than estimated: the virtualiser does not move
+    // the view for a row below the top of the view (as virtual-core does)
+    mockVirtualizer.measureElement.mockImplementation((element) => {
+      if (element?.dataset.id === '8') {
+        mockSizes.set('log-8', 32);
+      }
+    });
+
+    wrapper.find('.load-more-row .load-button').at(1).simulate('click');
+    act(() => {
+      store.dispatch({ type: 'fetchNestedStepStartAction', payload: { id: 10 } });
+    });
+    act(() => {
+      store.dispatch({
+        type: 'fetchNestedStepSuccessAction',
+        payload: { id: 10, content: [log(7), log(8), log(11), log(12)], page: page(1, 2, 2) },
+      });
+    });
+
+    // rows: log 1, step 10, log 7, log 8 (32px), log 11 (160px from the top of the rows) ...
+    expect(mockVirtualizer.scrollOffset).toBe(160 - 84);
+    expect(scrollContainer.current.scrollTop).toBe(160 - 84);
   });
 
   test('does not move the view for rows added below the top of the view', () => {

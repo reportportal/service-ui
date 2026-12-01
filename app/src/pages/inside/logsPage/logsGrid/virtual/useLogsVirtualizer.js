@@ -66,7 +66,8 @@ export const useLogsVirtualizer = ({ rows, layoutKey, logsSize, scrollContainer 
   const scrollAnchorRef = useRef(null);
   // a row kept in place instead of the row at the top of the view while it is in or below the view
   const [pinnedRowKey, keepRowInPlace] = useState(null);
-  const pendingScrollOffsetRef = useRef(null);
+  // the anchor row and the offset into it to show once the new rows are mounted and measured
+  const pendingScrollRef = useRef(null);
   const anchor = scrollAnchorRef.current;
   if (
     enabled &&
@@ -89,7 +90,7 @@ export const useLogsVirtualizer = ({ rows, layoutKey, logsSize, scrollContainer 
       offset !== virtualizer.scrollOffset
     ) {
       virtualizer.scrollOffset = offset;
-      pendingScrollOffsetRef.current = offset;
+      pendingScrollRef.current = { key: anchor.key, offsetInRow: liveAnchor.offsetInRow };
     }
     scrollAnchorRef.current = {
       ...anchor,
@@ -136,12 +137,21 @@ export const useLogsVirtualizer = ({ rows, layoutKey, logsSize, scrollContainer 
     const scrollElement = enabled ? getScrollElement() : null;
     if (!scrollElement) {
       scrollAnchorRef.current = null;
-      pendingScrollOffsetRef.current = null;
+      pendingScrollRef.current = null;
       return;
     }
-    if (pendingScrollOffsetRef.current !== null) {
-      scrollElement.scrollTop = pendingScrollOffsetRef.current;
-      pendingScrollOffsetRef.current = null;
+    const pending = pendingScrollRef.current;
+    if (pending !== null) {
+      // the new rows were laid out with estimated sizes and measured when they were mounted: the
+      // anchor row is placed from its start with the measured sizes
+      const index = rows.findIndex(({ key }) => key === pending.key);
+      virtualizer.getTotalSize();
+      const item = index < 0 ? undefined : virtualizer.measurementsCache[index];
+      if (item) {
+        virtualizer.scrollOffset = Math.max(item.start + pending.offsetInRow, 0);
+      }
+      scrollElement.scrollTop = virtualizer.scrollOffset;
+      pendingScrollRef.current = null;
     }
     if (scrollMargin === null) {
       scrollAnchorRef.current = null;
