@@ -52,7 +52,16 @@ jest.mock('../../../hooks/useNavigateToFolder', () => ({
   useNavigateToFolder: () => ({ navigateToFolderAfterAction: jest.fn() }),
 }));
 jest.mock('./duplicationResult', () => ({
-  getDuplicationFailure: () => ({ successCount: 1, totalCount: 2, failureCount: 1, errors: '' }),
+  getDuplicationFailure: () => ({
+    successIds: [],
+    successCount: 1,
+    totalCount: 2,
+    failureCount: 1,
+    errors: [
+      { id: 5, message: 'Name is too long' },
+      { id: 6, message: 'Name is too long' },
+    ],
+  }),
 }));
 
 describe('useDuplicateFolder', () => {
@@ -84,20 +93,52 @@ describe('useDuplicateFolder', () => {
 
   test('reports a partial duplication even when the folder refresh fails', async () => {
     mockFetch.mockResolvedValueOnce({ id: 7, name: 'Copy', parentFolderId: null });
-    mockFetchAllFolders.mockRejectedValueOnce(new Error('refresh failed'));
+    mockFetchAllFolders.mockRejectedValueOnce(new TypeError('refresh failed'));
 
     await act(() => hook.duplicateFolder?.({ folderId: 3, folderName: 'Copy' }));
 
-    expect(mockHandleOperationError).toHaveBeenCalled();
-    expect(mockHandleOperationSuccess).not.toHaveBeenCalled();
-    expect(mockShowErrorNotification).toHaveBeenCalledWith({ messageId: 'errorOccurredTryAgain' });
+    // the copy is done: the operation finishes (the modal closes) and the refresh is a warning
+    expect(mockHandleOperationError).not.toHaveBeenCalled();
+    expect(mockHandleOperationSuccess).toHaveBeenCalledTimes(1);
+    expect(mockHandleOperationSuccess).toHaveBeenCalledWith({ fromDragDrop: false });
+    expect(mockShowErrorNotification).not.toHaveBeenCalled();
+    expect(mockDispatch).toHaveBeenCalledWith(
+      expect.objectContaining({
+        payload: expect.objectContaining({
+          messageId: 'errorOccurredTryAgain',
+          type: NOTIFICATION_TYPES.WARNING,
+        }) as unknown,
+      }),
+    );
     expect(mockDispatch).toHaveBeenCalledWith(
       expect.objectContaining({
         payload: expect.objectContaining({
           messageId: 'batchPartialFailure',
           type: NOTIFICATION_TYPES.WARNING,
+          // The shared partial-failure toast lists each backend message once.
+          values: expect.objectContaining({ errors: 'Name is too long' }) as unknown,
         }) as unknown,
       }),
     );
+  });
+
+  test('shows the API message when the folder refresh after a duplicate fails', async () => {
+    mockFetch.mockResolvedValueOnce({ id: 7, name: 'Copy', parentFolderId: null });
+    mockFetchAllFolders.mockRejectedValueOnce({
+      errorCode: 5000,
+      message: 'Folders are unavailable',
+    });
+
+    await act(() => hook.duplicateFolder?.({ folderId: 3, folderName: 'Copy' }));
+
+    expect(mockDispatch).toHaveBeenCalledWith(
+      expect.objectContaining({
+        payload: expect.objectContaining({
+          message: 'Folders are unavailable',
+          type: NOTIFICATION_TYPES.WARNING,
+        }) as unknown,
+      }),
+    );
+    expect(mockHandleOperationSuccess).toHaveBeenCalledTimes(1);
   });
 });

@@ -1,0 +1,74 @@
+/*
+ * Copyright 2026 EPAM Systems
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+import { runSaga } from 'redux-saga';
+import { all } from 'redux-saga/effects';
+import { fetch } from 'common/utils';
+import { fetchSagas } from 'controllers/fetch/sagas';
+import { milestoneSagas } from './sagas';
+import { getMilestonesAction } from './actionCreators';
+
+jest.mock('common/utils', () => ({
+  ...jest.requireActual<Record<string, unknown>>('common/utils'),
+  fetch: jest.fn(),
+}));
+
+const fetchMock = fetch as unknown as jest.Mock;
+
+interface AnyAction {
+  type: string;
+  payload?: unknown;
+}
+
+type Listener = (action: AnyAction) => void;
+
+const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+describe('milestoneSagas', () => {
+  test('a failed milestones load shows only the milestones notification', async () => {
+    fetchMock.mockRejectedValue(new Error('Network Error'));
+    const dispatched: AnyAction[] = [];
+    let listeners: Listener[] = [];
+    const io = {
+      dispatch: (action: AnyAction) => {
+        dispatched.push(action);
+        listeners.forEach((listener) => listener(action));
+      },
+      getState: () => ({ project: { info: { projectKey: 'demo' } } }),
+      subscribe: (listener: Listener) => {
+        listeners.push(listener);
+        return () => {
+          listeners = listeners.filter((item) => item !== listener);
+        };
+      },
+    };
+    // the generic fetch error handler runs too: it is the one that would add a second toast
+    const task = runSaga(io, function* root() {
+      yield all([milestoneSagas(), fetchSagas()]);
+    });
+
+    io.dispatch(getMilestonesAction());
+    await flush();
+    task.cancel();
+
+    // showDefaultErrorNotification is the generic "...connecting to server" toast
+    const notifications = dispatched.filter(({ type }) =>
+      ['showNotification', 'showDefaultErrorNotification'].includes(type),
+    );
+    expect(notifications).toHaveLength(1);
+    expect(notifications[0].payload).toMatchObject({ messageId: 'milestoneLoadingFailed' });
+  });
+});
