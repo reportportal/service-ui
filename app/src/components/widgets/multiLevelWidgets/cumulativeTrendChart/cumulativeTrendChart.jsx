@@ -186,10 +186,10 @@ export const CumulativeTrendChart = ({
   const legendColors = useMemo(() => {
     const colors = {};
     legendItems.forEach((field) => {
-      colors[field] = getChartColor(field);
+      colors[field] = getChartColor(field, defectTypes);
     });
     return colors;
-  }, [legendItems]);
+  }, [legendItems, defectTypes]);
 
   const configData = useMemo(
     () => ({
@@ -200,8 +200,17 @@ export const CumulativeTrendChart = ({
       activeAttribute,
       userSettings,
       uncheckedLegendItems,
+      defectTypes,
     }),
-    [formatMessage, contentFields, attributes, activeAttribute, userSettings, uncheckedLegendItems],
+    [
+      formatMessage,
+      contentFields,
+      attributes,
+      activeAttribute,
+      userSettings,
+      uncheckedLegendItems,
+      defectTypes,
+    ],
   );
 
   const updateActiveAttributes = useCallback(

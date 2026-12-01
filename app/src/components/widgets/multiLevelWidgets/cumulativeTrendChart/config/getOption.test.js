@@ -854,9 +854,8 @@ describe('cumulativeTrendChart getStackSeriesIds', () => {
 
   // contentFields with defect subtypes can only come from the API (the widget wizard sends group
   // totals), but the API accepts them, so the chart has to draw them instead of crashing
-  test('draws defect subtypes from contentFields in their group color', () => {
-    const subtype = 'statistics$defects$product_bug$pb001';
-    const option = getOption({
+  const getSubtypeOption = (subtype, defectTypes) =>
+    getOption({
       content: [
         {
           attributeValue: '1',
@@ -868,7 +867,29 @@ describe('cumulativeTrendChart getStackSeriesIds', () => {
       formatMessage,
       attributes,
       userSettings: { defectTypes: true },
+      defectTypes,
     });
+
+  const PROJECT_DEFECT_TYPES = {
+    PRODUCT_BUG: [
+      { locator: 'pb001', color: '#ec3900' },
+      { locator: 'pb_custom', color: '#123456' },
+    ],
+  };
+
+  test('draws a defect subtype from contentFields in the color configured in the project', () => {
+    const subtype = 'statistics$defects$product_bug$pb_custom';
+    const option = getSubtypeOption(subtype, PROJECT_DEFECT_TYPES);
+
+    const series = option.series.find(({ id }) => id === subtype);
+    expect(values(series.data)).toEqual([2]);
+    expect(series.itemStyle.color).toBe('#123456');
+    expect(option.customData.colors[subtype]).toBe('#123456');
+  });
+
+  test('draws a defect subtype the project does not have in its group color', () => {
+    const subtype = 'statistics$defects$product_bug$pb_removed';
+    const option = getSubtypeOption(subtype, PROJECT_DEFECT_TYPES);
 
     const series = option.series.find(({ id }) => id === subtype);
     expect(values(series.data)).toEqual([2]);
