@@ -50,6 +50,9 @@ import type { TestPlanDto, TestPlanFoldersDto, TestPlanTestCaseDto } from './typ
 import { Page } from '../../types/common';
 
 let abortController: AbortController | undefined;
+// Id of the plan whose forced reload has not stored the plan header and folders yet. takeLatest can
+// cancel that reload for a newer request; the next request for the same plan then reloads them.
+let pendingForcedReloadPlanId: string | undefined;
 
 interface GetTestPlansAction extends Action<typeof GET_TEST_PLANS> {
   payload?: GetTestPlansParams;
@@ -122,20 +125,24 @@ export function* getTestPlan(action: GetTestPlanAction): Generator {
   };
 
   let keepShownPlan = false;
+  const forceReloadPlan =
+    Boolean(action.payload.forceReloadPlan) || pendingForcedReloadPlanId === String(testPlanId);
+
+  pendingForcedReloadPlanId = forceReloadPlan ? String(testPlanId) : undefined;
 
   try {
     const isPlanChanged =
       String(location?.prev?.payload?.testPlanId) !== String(location?.payload?.testPlanId);
 
-    if (isPlanChanged || action.payload.forceReloadPlan) {
+    if (isPlanChanged || forceReloadPlan) {
       // A forced reload refreshes the shown plan in place: the full-page loader would unmount the
       // page, including the open library side panel. It is shown only when the requested plan is not
       // the one already shown.
       const activePlan = (yield select(activeTestPlanSelector)) as TestPlanDto | null;
       const hasActivePlan = Boolean(activePlan) && String(activePlan.id) === String(testPlanId);
-      const showLoader = action.payload.forceReloadPlan ? !hasActivePlan : isPlanChanged;
+      const showLoader = forceReloadPlan ? !hasActivePlan : isPlanChanged;
 
-      keepShownPlan = Boolean(action.payload.forceReloadPlan) && hasActivePlan;
+      keepShownPlan = forceReloadPlan && hasActivePlan;
 
       if (showLoader) {
         yield put({
@@ -157,10 +164,14 @@ export function* getTestPlan(action: GetTestPlanAction): Generator {
       yield put(fetchSuccessAction(ACTIVE_TEST_PLAN_NAMESPACE, data));
       yield put(fetchSuccessAction(TEST_PLAN_FOLDERS_NAMESPACE, planFolders));
     }
+
+    pendingForcedReloadPlanId = undefined;
   } catch (error) {
     const isCancellation = error instanceof Error && error.message === 'REQUEST_CANCELED';
 
     if (!isCancellation) {
+      pendingForcedReloadPlanId = undefined;
+
       const isNotFound = isNotFoundError(error);
 
       // A failed forced reload keeps the plan that is already shown; the error reducer would clear it.
@@ -237,6 +248,7 @@ function* watchGetTestPlans() {
 function handleLogoutDuringTestPlanFetch(): void {
   const controller = abortController;
   abortController = undefined;
+  pendingForcedReloadPlanId = undefined;
   controller?.abort();
 }
 
