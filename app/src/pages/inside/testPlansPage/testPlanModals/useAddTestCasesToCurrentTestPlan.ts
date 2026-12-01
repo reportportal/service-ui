@@ -27,6 +27,7 @@ import {
   defaultTestPlanTestCasesQueryParams,
   TEST_PLAN_FOLDERS_NAMESPACE,
 } from 'controllers/testPlan';
+import { fetchAllTestPlanFolders } from 'controllers/testPlan/utils/fetchAllTestPlanFolders';
 import { useTestPlanId } from 'hooks/useTypedSelector';
 
 export const useAddTestCasesToCurrentTestPlan = () => {
@@ -54,9 +55,10 @@ export const useAddTestCasesToCurrentTestPlan = () => {
           },
         });
 
-        const updatedFolders = await fetch(
-          URLS.testFolders(projectKey, { 'filter.eq.testPlanId': numericTestPlanId }),
-        );
+        const updatedFolders = await fetchAllTestPlanFolders({
+          projectKey,
+          testPlanId: numericTestPlanId,
+        });
 
         dispatch(fetchSuccessAction(TEST_PLAN_FOLDERS_NAMESPACE, updatedFolders));
 

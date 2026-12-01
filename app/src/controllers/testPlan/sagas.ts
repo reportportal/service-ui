@@ -44,6 +44,7 @@ import {
   defaultTestPlanTestCasesQueryParams,
 } from './constants';
 import { GetTestPlansParams, GetTestPlanParams } from './actionCreators';
+import { fetchAllTestPlanFolders } from './utils/fetchAllTestPlanFolders';
 import type { TestPlanDto, TestPlanFoldersDto, TestPlanTestCaseDto } from './types';
 import { Page } from '../../types/common';
 
@@ -121,11 +122,11 @@ function* getTestPlan(action: GetTestPlanAction): Generator {
       const data = (yield call(fetch, URLS.testPlanById(projectKey, testPlanId), {
         signal: controller.signal,
       })) as TestPlanDto;
-      const planFolders = (yield call(
-        fetch,
-        URLS.testFolders(projectKey, { 'filter.eq.testPlanId': testPlanId }),
-        { signal: controller.signal },
-      )) as TestPlanFoldersDto;
+      const planFolders = (yield call(fetchAllTestPlanFolders, {
+        projectKey,
+        testPlanId,
+        signal: controller.signal,
+      })) as TestPlanFoldersDto;
 
       yield put(fetchSuccessAction(ACTIVE_TEST_PLAN_NAMESPACE, data));
       yield put(fetchSuccessAction(TEST_PLAN_FOLDERS_NAMESPACE, planFolders));
