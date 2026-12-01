@@ -72,17 +72,14 @@ export const getPasswordAttributeError = ({ value, isEdit, initialData, values }
 // blank is clearing the password attribute: the encoder was set when loaded and is now "NO".
 // redux-form drops an emptied field that had no initial value, so the blank has to be put back.
 // The other deliberate blank is the manager password when the user clears the stored manager DN
-// (anonymous bind) and changes the url in the same save: the server then requires a sensitive key
-// in the request, and an explicit blank tells it to drop the stored password.
+// (anonymous bind), with or without a url change: the blank tells the server to drop the stored
+// password. On a url change the server requires such a key; without one, a password kept on the
+// server would make a later url change fail, since the form no longer sees a stored password.
 export const prepareLdapFormData = (formData, initialData) => {
   const prepared = { ...formData };
   if (isBlank(prepared[MANAGER_PASSWORD_KEY])) {
     delete prepared[MANAGER_PASSWORD_KEY];
-    if (
-      hasStoredManagerPassword(initialData) &&
-      isBlank(prepared[MANAGER_DN_KEY]) &&
-      isUrlChanged(initialData, formData)
-    ) {
+    if (hasStoredManagerPassword(initialData) && isBlank(prepared[MANAGER_DN_KEY])) {
       prepared[MANAGER_PASSWORD_KEY] = '';
     }
   }

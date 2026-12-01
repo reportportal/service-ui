@@ -172,12 +172,13 @@ describe('ldapFormHelpers', () => {
       expect(prepareLdapFormData(stored, stored)).not.toHaveProperty('passwordAttribute');
     });
 
-    it('sends a blank managerPassword when the stored manager DN is cleared and the url changes', () => {
+    it('sends a blank managerPassword when the stored manager DN is cleared', () => {
       // the server requires a sensitive key on a url change while a secret is stored
       const values = { ...anonymous, url: 'ldap://new.example.com', managerPassword: '' };
       expect(prepareLdapFormData(values, stored)).toHaveProperty('managerPassword', '');
-      // the same anonymous bind without a url change keeps the request free of secret keys
-      expect(prepareLdapFormData({ ...anonymous }, stored)).not.toHaveProperty('managerPassword');
+      // without a url change too: the server drops the stored password now, so a later url change
+      // is not rejected for a password the form no longer knows about
+      expect(prepareLdapFormData({ ...anonymous }, stored)).toHaveProperty('managerPassword', '');
       // a url change with the manager DN kept never sends a blank password (the field asks for it)
       expect(
         prepareLdapFormData({ ...stored, url: 'ldap://new.example.com' }, stored),
