@@ -15,13 +15,18 @@
  */
 
 import { defineMessages } from 'react-intl';
-import { COLOR_FAILED } from 'common/constants/colors';
+import { COLOR_CHART_FAILED } from 'common/constants/colors';
 import {
   buildSingleLineTrendOption,
   buildTrendChartYAxis,
 } from '../../common/lineTrendChartOption';
+import {
+  applyTrendChartDesignStyles,
+  applyTrendChartPreviewStyles,
+  buildLabelledIndexCheck,
+} from '../../common/trendLineChart/trendChartDesignStyles';
 import { IssueTypeStatTooltip } from '../../common/issueTypeStatTooltip';
-import { calculateTooltipParams, getTicks } from './utils';
+import { calculateTooltipParams, getTicks, getMaxTickIntervals } from './utils';
 
 const localMessages = defineMessages({
   failedCasesLabel: {
@@ -33,30 +38,61 @@ const localMessages = defineMessages({
 const SERIES_ID = 'failed';
 const Y_AXIS_NAME_GAP = 24;
 
-const buildYAxis = ({ isPreview, values, formatMessage }) => {
-  const bottomExtremum = values.length ? Math.min(...values) : 0;
-  const topExtremum = values.length ? Math.max(...values) : 0;
-  const yAxisTicks = getTicks(bottomExtremum, topExtremum);
+const getExtremums = (values) => ({
+  bottomExtremum: values.length ? Math.min(...values) : 0,
+  topExtremum: values.length ? Math.max(...values) : 0,
+});
 
-  return buildTrendChartYAxis({
+const getValues = (content = []) => content.map((item) => Number(item.values.total));
+
+export const getAxesUpdate = (content, { width, height }) => {
+  const { bottomExtremum, topExtremum } = getExtremums(getValues(content));
+  const customValues = getTicks(bottomExtremum, topExtremum, getMaxTickIntervals(height));
+
+  return {
+    xAxis: { axisLabel: { interval: buildLabelledIndexCheck(content.length, width) } },
+    yAxis: { axisLabel: { customValues }, axisTick: { customValues } },
+  };
+};
+
+const buildYAxis = ({ isPreview, values, formatMessage, height }) => {
+  const { bottomExtremum, topExtremum } = getExtremums(values);
+  const yAxis = buildTrendChartYAxis({
     isPreview,
     name: formatMessage(localMessages.failedCasesLabel),
     nameGap: Y_AXIS_NAME_GAP,
     min: bottomExtremum,
     max: topExtremum,
-    customValues: yAxisTicks,
+    customValues: getTicks(bottomExtremum, topExtremum, getMaxTickIntervals(height)),
   });
+
+  if (isPreview) {
+    return yAxis;
+  }
+
+  return {
+    ...yAxis,
+    axisLabel: {
+      ...yAxis.axisLabel,
+      formatter: (value) => String(Math.round(value)),
+    },
+  };
 };
 
-export const getOption = ({ content, isPreview, formatMessage }) =>
-  buildSingleLineTrendOption({
+export const getOption = ({ content, isPreview, formatMessage, size }) => {
+  const option = buildSingleLineTrendOption({
     content,
     isPreview,
     formatMessage,
     seriesId: SERIES_ID,
-    color: COLOR_FAILED,
+    color: COLOR_CHART_FAILED,
     getValue: (item) => Number(item.values.total),
-    buildYAxis,
+    buildYAxis: (params) => buildYAxis({ ...params, height: size?.height }),
     TooltipComponent: IssueTypeStatTooltip,
     calculateTooltipParams,
   });
+
+  return isPreview
+    ? applyTrendChartPreviewStyles(option)
+    : applyTrendChartDesignStyles(option, size?.width);
+};

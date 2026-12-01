@@ -14,62 +14,25 @@
  * limitations under the License.
  */
 
-import { useMemo } from 'react';
 import PropTypes from 'prop-types';
-import { useIntl } from 'react-intl';
-import classNames from 'classnames/bind';
-import { EChart } from 'components/widgets/common/echarts';
-import { getChartDefaultProps } from 'components/widgets/common/utils';
-import { useTrendChartClickNavigation } from 'components/widgets/common/utils/useTrendChartClickNavigation';
 import { FAILED, INTERRUPTED } from 'common/constants/testStatuses';
+import { COLOR_CHART_FAILED } from 'common/constants/colors';
 import { STATS_FAILED } from 'common/constants/statistics';
-import { getOption } from './config/getOption';
-import styles from './failedCasesTrendChart.scss';
-
-const cx = classNames.bind(styles);
+import { TrendLineChart } from '../common/trendLineChart/trendLineChart';
+import { getOption, getAxesUpdate } from './config/getOption';
 
 const STATUSES_LINK_PARAMS = { statuses: [FAILED, INTERRUPTED] };
 
-export const FailedCasesTrendChart = ({
-  widget,
-  container,
-  isPreview = false,
-  observer = {},
-  heightOffset,
-}) => {
-  const { formatMessage } = useIntl();
-  const onChartClick = useTrendChartClickNavigation(widget, STATUSES_LINK_PARAMS);
-
-  const configData = useMemo(
-    () => ({
-      getOption,
-      onChartClick,
-      formatMessage,
-    }),
-    [formatMessage, onChartClick],
-  );
-
-  const legendConfig = useMemo(
-    () => ({
-      showLegend: true,
-      legendProps: {
-        items: [STATS_FAILED],
-        disabled: true,
-      },
-    }),
-    [],
-  );
-
-  return (
-    <div className={cx('failed-cases-trend-chart')}>
-      <EChart
-        {...getChartDefaultProps({ widget, container, isPreview, observer, heightOffset })}
-        configData={configData}
-        legendConfig={legendConfig}
-      />
-    </div>
-  );
-};
+export const FailedCasesTrendChart = (props) => (
+  <TrendLineChart
+    {...props}
+    getOption={getOption}
+    getAxesUpdate={getAxesUpdate}
+    statusesLinkParams={STATUSES_LINK_PARAMS}
+    legendItem={STATS_FAILED}
+    legendColor={COLOR_CHART_FAILED}
+  />
+);
 
 FailedCasesTrendChart.propTypes = {
   widget: PropTypes.object.isRequired,
