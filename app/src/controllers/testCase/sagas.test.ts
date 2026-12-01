@@ -31,7 +31,7 @@ import {
   GET_TEST_CASE_DETAILS,
   GET_FILTERED_FOLDERS,
 } from './constants';
-import { TEST_CASE_DETAILS_PAGE, TEST_CASE_LIBRARY_PAGE } from 'controllers/pages';
+import { TEST_CASE_LIBRARY_PAGE } from 'controllers/pages';
 import { FETCH_PROJECT_SUCCESS } from 'controllers/project';
 import { FETCH_SUCCESS } from 'controllers/fetch/constants';
 
@@ -245,14 +245,19 @@ describe('controllers/testCase/sagas', () => {
   });
 
   describe('test case details', () => {
+    // the details page is the library route with a test case sub-route (routesMap)
+    const DETAILS_ROUTE = 'test-cases/7';
     const run = async (
       error: unknown,
       details?: { id: number },
-      pageType: string = TEST_CASE_DETAILS_PAGE,
+      testCasePageRoute: string = DETAILS_ROUTE,
     ) => {
       fetchMock.mockRejectedValue(error);
       const state = createState({
-        location: { type: pageType, payload: { organizationSlug: 'org', projectSlug: 'prj' } },
+        location: {
+          type: TEST_CASE_LIBRARY_PAGE,
+          payload: { organizationSlug: 'org', projectSlug: 'prj', testCasePageRoute },
+        },
         testCase: { folders: { data: [] }, details: { data: details } },
       });
       const { dispatched, dispatch, task } = startSagas(() => state);
@@ -267,11 +272,27 @@ describe('controllers/testCase/sagas', () => {
       };
     };
 
+    test('redirects to the library when access to the test case is denied', async () => {
+      const { redirected, notifications } = await run({ errorCode: 4003, message: 'denied' });
+
+      expect(redirected).toBe(true);
+      expect(notifications[0].payload.messageId).toBe('redirectWarningMessage');
+    });
+
     test('redirects to the library when the test case is not found', async () => {
       const { redirected, notifications } = await run({ errorCode: 40430, message: 'not found' });
 
       expect(redirected).toBe(true);
       expect(notifications[0].payload.messageId).toBe('redirectWarningMessage');
+    });
+
+    test('stays on the page for a 404xx code that does not mean a missing test case', async () => {
+      const { redirected } = await run(
+        { errorCode: 40412, message: 'Unable to create widget' },
+        { id: 7 },
+      );
+
+      expect(redirected).toBe(false);
     });
 
     test('stays on the page on a transient error while the test case is displayed', async () => {
@@ -288,7 +309,7 @@ describe('controllers/testCase/sagas', () => {
       const { redirected, notifications } = await run(
         { errorCode: 5000, message: 'boom' },
         { id: 99 },
-        TEST_CASE_LIBRARY_PAGE,
+        '',
       );
 
       expect(redirected).toBe(false);

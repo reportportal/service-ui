@@ -100,7 +100,6 @@ import {
   testCaseDetailsSelector,
 } from 'controllers/testCase/selectors';
 import {
-  TEST_CASE_DETAILS_PAGE,
   TEST_CASE_LIBRARY_PAGE,
   pageSelector,
   urlOrganizationSlugSelector,
@@ -149,12 +148,12 @@ function* getTestCasesByFolderId(action: GetTestCasesByFolderIdAction): Generato
   }
 }
 
-// ErrorRS codes: 404xx = not found, 4003 = access denied.
-const isNotFoundOrForbidden = (error: unknown) => {
-  const errorCode = String((error as { errorCode?: number })?.errorCode ?? '');
+// ErrorRS codes: 40430 = NOT_FOUND (a missing test case), 4003 = access denied. Other 404xx
+// codes are unrelated errors, so match exact codes.
+const NOT_FOUND_OR_FORBIDDEN_CODES = new Set(['40430', '4003']);
 
-  return errorCode.startsWith('404') || errorCode === '4003';
-};
+const isNotFoundOrForbidden = (error: unknown) =>
+  NOT_FOUND_OR_FORBIDDEN_CODES.has(String((error as { errorCode?: number })?.errorCode ?? ''));
 
 function* getTestCaseDetails(action: TestCaseDetailsAction) {
   try {
@@ -183,12 +182,18 @@ function* getTestCaseDetails(action: TestCaseDetailsAction) {
     const hasCurrentDetails = String(currentDetails?.id) === String(action.payload.testCaseId);
 
     const page = (yield select(pageSelector)) as string;
+    const { payload } = (yield select(locationSelector)) as {
+      payload?: { testCasePageRoute?: string };
+    };
+    // The details page is the library route with a "test-cases/<id>" sub-route (routesMap)
+    const isDetailsPage =
+      page === TEST_CASE_LIBRARY_PAGE && /test-cases\/\d+/.test(payload?.testCasePageRoute ?? '');
 
     // Only the details page leaves for the library: it stays for transient errors when the
     // requested test case is already displayed, and leaves when the test case is gone or when only
     // another test case's data could be shown. Other pages (the library list reloads the details
     // after a save) just show the notification.
-    if (page === TEST_CASE_DETAILS_PAGE && (isMissing || !hasCurrentDetails)) {
+    if (isDetailsPage && (isMissing || !hasCurrentDetails)) {
       const organizationSlug = (yield select(urlOrganizationSlugSelector)) as string;
       const projectSlug = (yield select(urlProjectSlugSelector)) as string;
 
