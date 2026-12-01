@@ -83,16 +83,21 @@ export const LoadButton = ({
   iconClassName,
   customClassName,
 }) => (
-  <div
+  <button
+    type="button"
     className={cx('load-button', { loading }, customClassName)}
+    aria-busy={loading}
     onClick={(e) => {
       e.stopPropagation();
-      clickHandler();
+      // not disabled while loading: a disabled button loses the keyboard focus
+      if (!loading) {
+        clickHandler();
+      }
     }}
   >
     <i className={cx('icon', iconClassName)}>{Parser(icon)}</i>
     <span className={cx('button-label')}>{label}</span>
-  </div>
+  </button>
 );
 LoadButton.propTypes = {
   loading: PropTypes.bool.isRequired,

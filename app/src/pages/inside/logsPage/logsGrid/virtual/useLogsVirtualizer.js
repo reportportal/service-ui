@@ -14,13 +14,14 @@
  * limitations under the License.
  */
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import {
   LOGS_OVERSCAN,
   estimateRowSize,
   getScrollMargin,
   getScrollAnchor,
+  getPinnedScrollAnchor,
   getAnchoredScrollOffset,
 } from './utils';
 
@@ -30,6 +31,7 @@ const SCROLL_ELEMENT_WAIT_FRAMES = 30;
 // Virtualises the rows of the logs grid inside of the scroll element of the page layout.
 // layoutKey changes when the size of all rows changes (size preset, console view, markdown...).
 // "virtual" is false when there is no scroll element to virtualise in: all rows are rendered then.
+// "scrollReady" is false until the virtualiser can scroll to a row (scrolling before is lost).
 export const useLogsVirtualizer = ({ rows, layoutKey, logsSize, scrollContainer }) => {
   const bodyStartRef = useRef(null);
   // null until the offset of the rows in the scroll element is measured
@@ -62,7 +64,10 @@ export const useLogsVirtualizer = ({ rows, layoutKey, logsSize, scrollContainer 
   // grid). The new offset is applied before the rows to render are computed, so the rows of the
   // new position are rendered in the same frame.
   const scrollAnchorRef = useRef(null);
-  const pendingScrollOffsetRef = useRef(null);
+  // a row kept in place instead of the row at the top of the view while it is in or below the view
+  const [pinnedRowKey, keepRowInPlace] = useState(null);
+  // the anchor row and the offset into it to show once the new rows are mounted and measured
+  const pendingScrollRef = useRef(null);
   const anchor = scrollAnchorRef.current;
   if (
     enabled &&
@@ -73,14 +78,19 @@ export const useLogsVirtualizer = ({ rows, layoutKey, logsSize, scrollContainer 
     // the measurements of the new rows are computed with the total size
     virtualizer.getTotalSize();
     const start = index < 0 ? undefined : virtualizer.measurementsCache[index]?.start;
-    const offset = getAnchoredScrollOffset(anchor, start, virtualizer.options.scrollMargin);
+    // the view can have scrolled since the anchor was recorded without a render of the rows
+    const liveAnchor =
+      virtualizer.scrollOffset === null
+        ? anchor
+        : { ...anchor, offsetInRow: virtualizer.scrollOffset - anchor.start };
+    const offset = getAnchoredScrollOffset(liveAnchor, start, virtualizer.options.scrollMargin);
     if (
       offset !== null &&
       virtualizer.scrollOffset !== null &&
       offset !== virtualizer.scrollOffset
     ) {
       virtualizer.scrollOffset = offset;
-      pendingScrollOffsetRef.current = offset;
+      pendingScrollRef.current = { key: anchor.key, offsetInRow: liveAnchor.offsetInRow };
     }
     scrollAnchorRef.current = {
       ...anchor,
@@ -88,32 +98,75 @@ export const useLogsVirtualizer = ({ rows, layoutKey, logsSize, scrollContainer 
       offsetInRow:
         offset === null && start !== undefined && virtualizer.scrollOffset !== null
           ? virtualizer.scrollOffset - start
-          : anchor.offsetInRow,
+          : liveAnchor.offsetInRow,
       rows,
       scrollMargin: virtualizer.options.scrollMargin,
     };
   }
 
+  // runs before the anchor of the view is recorded again: the anchor is still the row at the top
+  // of the view with the sizes before the change
+  const layoutKeyRef = useRef(layoutKey);
+  useLayoutEffect(() => {
+    if (layoutKeyRef.current === layoutKey) {
+      return;
+    }
+    layoutKeyRef.current = layoutKey;
+    // the sizes of the rows that are not rendered are not valid anymore; the rendered ones are
+    // measured again as a row that kept its height is not reported by the resize observer
+    virtualizer.measure();
+    virtualizer.elementsCache.forEach((element) => virtualizer.measureElement(element));
+
+    // the rows above the view got new sizes: the row that was at the top of the view is shown there
+    const anchor = scrollAnchorRef.current;
+    const scrollElement = enabled ? getScrollElement() : null;
+    if (!anchor || anchor.aboveRows || !scrollElement) {
+      return;
+    }
+    const index = rows.findIndex(({ key }) => key === anchor.key);
+    virtualizer.getTotalSize();
+    const item = index < 0 ? undefined : virtualizer.measurementsCache[index];
+    if (item) {
+      const offset = Math.max(item.start + Math.min(anchor.offsetInRow, item.size), 0);
+      virtualizer.scrollOffset = offset;
+      scrollElement.scrollTop = offset;
+    }
+  }, [layoutKey, virtualizer, enabled, getScrollElement, rows]);
+
   useLayoutEffect(() => {
     const scrollElement = enabled ? getScrollElement() : null;
     if (!scrollElement) {
       scrollAnchorRef.current = null;
-      pendingScrollOffsetRef.current = null;
+      pendingScrollRef.current = null;
       return;
     }
-    if (pendingScrollOffsetRef.current !== null) {
-      scrollElement.scrollTop = pendingScrollOffsetRef.current;
-      pendingScrollOffsetRef.current = null;
+    const pending = pendingScrollRef.current;
+    if (pending !== null) {
+      // the new rows were laid out with estimated sizes and measured when they were mounted: the
+      // anchor row is placed from its start with the measured sizes
+      const index = rows.findIndex(({ key }) => key === pending.key);
+      virtualizer.getTotalSize();
+      const item = index < 0 ? undefined : virtualizer.measurementsCache[index];
+      if (item) {
+        virtualizer.scrollOffset = Math.max(item.start + pending.offsetInRow, 0);
+      }
+      scrollElement.scrollTop = virtualizer.scrollOffset;
+      pendingScrollRef.current = null;
     }
+    if (scrollMargin === null) {
+      scrollAnchorRef.current = null;
+      return;
+    }
+    const virtualItems = virtualizer.getVirtualItems();
+    const pinnedIndex =
+      pinnedRowKey === null ? -1 : rows.findIndex(({ key }) => key === pinnedRowKey);
     scrollAnchorRef.current =
-      scrollMargin === null
-        ? null
-        : getScrollAnchor(
-            virtualizer.getVirtualItems(),
-            virtualizer.scrollOffset,
-            scrollMargin,
-            rows,
-          );
+      getPinnedScrollAnchor(
+        virtualizer.measurementsCache[pinnedIndex],
+        virtualizer.scrollOffset,
+        scrollMargin,
+        rows,
+      ) ?? getScrollAnchor(virtualItems, virtualizer.scrollOffset, scrollMargin, rows);
   });
 
   useLayoutEffect(() => {
@@ -135,16 +188,9 @@ export const useLogsVirtualizer = ({ rows, layoutKey, logsSize, scrollContainer 
     return () => observer.disconnect();
   }, [enabled, getScrollElement, scrollElementCheck]);
 
-  const layoutKeyRef = useRef(layoutKey);
-  useEffect(() => {
-    if (layoutKeyRef.current !== layoutKey) {
-      layoutKeyRef.current = layoutKey;
-      // the sizes of the rows that are not rendered are not valid anymore; the rendered ones are
-      // measured again as a row that kept its height is not reported by the resize observer
-      virtualizer.measure();
-      virtualizer.elementsCache.forEach((element) => virtualizer.measureElement(element));
-    }
-  }, [layoutKey, virtualizer]);
+  // the scroll element is bound to the virtualiser and the offset of the rows in it is measured:
+  // the virtualiser can scroll to a row
+  const scrollReady = enabled && scrollMargin !== null;
 
-  return { virtualizer, bodyStartRef, virtual: enabled };
+  return { virtualizer, bodyStartRef, virtual: enabled, scrollReady, keepRowInPlace };
 };

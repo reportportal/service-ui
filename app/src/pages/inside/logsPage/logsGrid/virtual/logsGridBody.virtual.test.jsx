@@ -31,6 +31,7 @@ import {
   nestedStepsReducer,
   requestNestedStepAction,
   loadMoreNestedStepAction,
+  fetchCurrentStepAction,
 } from 'controllers/log/nestedSteps';
 import { NestedStepHeader } from '../nestedStepHeader';
 import { LogsGridBody } from './logsGridBody';
@@ -50,9 +51,11 @@ jest.mock('components/main/markdown', () => ({ MarkdownViewer: () => null }));
 let mockLogsPageContent = null;
 jest.mock('pages/inside/logsPage/logsPage', () => ({ LogsPage: () => mockLogsPageContent }));
 
-// jsdom has no layout: the fake virtualiser lays the rows out with their estimated sizes and
-// renders the rows of mockRange ([first, last] indexes, all rows when null)
+// jsdom has no layout: the fake virtualiser lays the rows out with their estimated sizes (or the
+// sizes in mockSizes by row key) and renders the rows of mockRange ([first, last] indexes, all rows
+// when null)
 let mockRange = null;
+const mockSizes = new Map();
 const mockVirtualizer = {
   scrollToIndex: jest.fn(),
   measure: jest.fn(),
@@ -61,18 +64,23 @@ const mockVirtualizer = {
 jest.mock('@tanstack/react-virtual', () => ({
   useVirtualizer: (options) => {
     const margin = options.scrollMargin || 0;
-    let end = margin;
-    const items = Array.from({ length: options.count }, (_, index) => {
-      const size = options.estimateSize(index);
-      const item = { index, key: options.getItemKey(index), start: end, end: end + size, size };
-      end += size;
-      return item;
-    });
+    const layout = () => {
+      let end = margin;
+      mockVirtualizer.measurementsCache = Array.from({ length: options.count }, (_, index) => {
+        const key = options.getItemKey(index);
+        const size = mockSizes.get(key) ?? options.estimateSize(index);
+        const item = { index, key, start: end, end: end + size, size };
+        end += size;
+        return item;
+      });
+      return end - margin;
+    };
+    layout();
+    const items = mockVirtualizer.measurementsCache;
     return Object.assign(mockVirtualizer, {
       options,
-      measurementsCache: items,
       getVirtualItems: () => (mockRange ? items.slice(mockRange[0], mockRange[1] + 1) : items),
-      getTotalSize: () => end - margin,
+      getTotalSize: layout,
     });
   },
 }));
@@ -189,11 +197,12 @@ describe('LogsGridBody in the page layout', () => {
 
   beforeEach(() => {
     mockRange = null;
+    mockSizes.clear();
     mockVirtualizer.scrollOffset = null;
     scrollContainer.current.scrollTop = 0;
     mockVirtualizer.scrollToIndex.mockClear();
     mockVirtualizer.measure.mockClear();
-    mockVirtualizer.measureElement.mockClear();
+    mockVirtualizer.measureElement.mockReset();
     mockVirtualizer.elementsCache = new Map();
     Element.prototype.scrollIntoView = jest.fn();
   });
@@ -262,6 +271,30 @@ describe('LogsGridBody in the page layout', () => {
     expect(Element.prototype.scrollIntoView).not.toHaveBeenCalled();
   });
 
+  test('scrolls to the highlighted row once the scroll element of the layout is attached', () => {
+    const element = scrollContainer.current;
+    // the layout fills its scroll element ref after the rows are mounted
+    scrollContainer.current = null;
+    jest.useFakeTimers();
+    try {
+      mountGrid(createTestStore().store, {
+        rowHighlightingConfig: { highlightedRowId: 12, isGridRowHighlighted: true },
+      });
+      expect(mockVirtualizer.scrollToIndex).not.toHaveBeenCalled();
+
+      scrollContainer.current = element;
+      act(() => {
+        jest.advanceTimersByTime(100);
+      });
+
+      expect(mockVirtualizer.scrollToIndex).toHaveBeenCalledTimes(1);
+      expect(mockVirtualizer.scrollToIndex).toHaveBeenCalledWith(4, { align: 'center' });
+    } finally {
+      scrollContainer.current = element;
+      jest.useRealTimers();
+    }
+  });
+
   test('scrolls to the same row again for the next highlight', () => {
     const wrapper = mountGrid(createTestStore().store);
     const highlight = { highlightedRowId: 1, isGridRowHighlighted: true };
@@ -318,6 +351,149 @@ describe('LogsGridBody in the page layout', () => {
     expect(Element.prototype.scrollIntoView).not.toHaveBeenCalled();
   });
 
+  test('does not move the view when "load previous" fails, and scrolls after a successful retry', () => {
+    const { store } = createTestStore();
+    const wrapper = mountGrid(store);
+    const loadPrevious = () =>
+      wrapper.find('.load-more-row .load-button').first().simulate('click');
+
+    loadPrevious();
+    act(() => {
+      store.dispatch({ type: 'fetchNestedStepStartAction', payload: { id: 10 } });
+    });
+    act(() => {
+      store.dispatch({
+        type: 'fetchNestedStepErrorAction',
+        payload: new Error('failed'),
+        meta: { id: 10 },
+      });
+    });
+    wrapper.update();
+
+    // no row was added: the view stays where it is
+    expect(mockVirtualizer.scrollToIndex).not.toHaveBeenCalled();
+
+    loadPrevious();
+    act(() => {
+      store.dispatch({ type: 'fetchNestedStepStartAction', payload: { id: 10 } });
+    });
+    act(() => {
+      store.dispatch({
+        type: 'fetchNestedStepSuccessAction',
+        payload: { id: 10, content: [log(7), log(8), log(11), log(12)], page: page(1, 2, 2) },
+      });
+    });
+
+    expect(mockVirtualizer.scrollToIndex).toHaveBeenCalledTimes(1);
+    expect(mockVirtualizer.scrollToIndex).toHaveBeenCalledWith(4, { align: 'center' });
+  });
+
+  describe('keyboard focus after a load', () => {
+    let container;
+    let wrapper;
+
+    beforeEach(() => {
+      container = document.createElement('div');
+      document.body.appendChild(container);
+    });
+
+    afterEach(() => {
+      wrapper?.unmount();
+      container.remove();
+    });
+
+    const mountAttached = (store) => {
+      wrapper = mount(<GridUnderTest store={store} />, { attachTo: container });
+      return wrapper;
+    };
+    const loadButton = (label) =>
+      Array.from(container.querySelectorAll('.load-more-row button')).find((button) =>
+        button.textContent.includes(label),
+      );
+    const rowElement = (id) => container.querySelector(`.grid-row-wrapper[data-id="${id}"]`);
+    const pressLoadButton = (label) => {
+      const button = loadButton(label);
+      button.focus();
+      act(() => button.click());
+    };
+    const loadStep = (store, content, pageData) => {
+      act(() => {
+        store.dispatch({ type: 'fetchNestedStepStartAction', payload: { id: 10 } });
+      });
+      act(() => {
+        store.dispatch({
+          type: 'fetchNestedStepSuccessAction',
+          payload: { id: 10, content, page: pageData },
+        });
+      });
+    };
+
+    test('the load rows have real buttons that keep the focus while loading', () => {
+      const { store, actions } = createTestStore();
+      mountAttached(store);
+      const button = loadButton('Load previous 300');
+
+      expect(button.tagName).toBe('BUTTON');
+      expect(button.type).toBe('button');
+      expect(button.tabIndex).toBe(0);
+
+      pressLoadButton('Load previous 300');
+      act(() => {
+        store.dispatch({ type: 'fetchNestedStepStartAction', payload: { id: 10 } });
+      });
+      const loads = () => actions.filter(({ type }) => type === loadMoreNestedStepAction({}).type);
+      expect(loads()).toHaveLength(1);
+
+      // a second press while the page is loading does nothing, the button is not disabled
+      act(() => loadButton('Load previous 300').click());
+      expect(loads()).toHaveLength(1);
+      expect(loadButton('Load previous 300').disabled).toBe(false);
+      expect(document.activeElement).toBe(loadButton('Load previous 300'));
+    });
+
+    test('moves the focus to the first newly loaded row when "load next" removes its button', () => {
+      const { store } = createTestStore({
+        10: loadedStep([log(11), log(12)], page(1, 1, 2)),
+      });
+      mountAttached(store);
+
+      pressLoadButton('Load next 300');
+      loadStep(store, [log(11), log(12), log(13), log(14)], page(1, 2, 2));
+
+      expect(loadButton('Load next 300')).toBeUndefined();
+      expect(document.activeElement).toBe(rowElement(13));
+    });
+
+    test('moves the focus to the new row above the first row of the step once the view gets there after "load previous"', () => {
+      const { store } = createTestStore();
+      mountAttached(store);
+
+      pressLoadButton('Load previous 300');
+      // the loaded rows are not rendered yet: the view is scrolled to the first row of the step
+      mockRange = [0, 1];
+      loadStep(store, [log(7), log(8), log(11), log(12)], page(1, 2, 2));
+      expect(document.activeElement).toBe(document.body);
+
+      // rows: log 1, step 10, log 7, log 8, log 11 ...
+      mockRange = [2, 5];
+      act(() => wrapper.setProps({}));
+
+      expect(document.activeElement).toBe(rowElement(8));
+    });
+
+    test('keeps the focus on a load button that stays mounted', () => {
+      const { store } = createTestStore({
+        10: loadedStep([log(11), log(12)], page(3, 3, 3)),
+      });
+      mountAttached(store);
+
+      pressLoadButton('Load previous 300');
+      loadStep(store, [log(7), log(8), log(11), log(12)], page(2, 3, 3));
+
+      expect(document.activeElement).toBe(loadButton('Load previous 300'));
+    });
+  });
+
   test('restores the expanded state of a message scrolled away and back', () => {
     const wrapper = mountGrid(createTestStore().store);
 
@@ -371,6 +547,58 @@ describe('LogsGridBody in the page layout', () => {
     expect(mockVirtualizer.measureElement).toHaveBeenCalledWith(mounted);
   });
 
+  test('keeps the row at the top of the view in place when the layout of the rows changes', () => {
+    const wrapper = mountGrid(createTestStore().store, { logsSize: 'medium', layoutKey: 'medium' });
+    // the view starts 6px into log 11 (row 3: 36 + 56 + 32 px from the top of the rows)
+    mockVirtualizer.scrollOffset = 130;
+    wrapper.setProps({});
+
+    // the large preset: 44px log rows and 64px step headers
+    wrapper.setProps({ logsSize: 'large', layoutKey: 'large' });
+
+    expect(mockVirtualizer.measure).toHaveBeenCalledTimes(1);
+    expect(mockVirtualizer.scrollOffset).toBe(44 + 64 + 32 + 6);
+    expect(scrollContainer.current.scrollTop).toBe(44 + 64 + 32 + 6);
+  });
+
+  test('keeps the first row of the step in place on the screen after "load current step"', () => {
+    const { store, actions } = createTestStore();
+    const wrapper = mountGrid(store);
+    // the step header is at the top of the view, log 11 (row 3) starts 84px below the top
+    mockVirtualizer.scrollOffset = 40;
+    wrapper.setProps({});
+
+    wrapper.find('.load-more-row .load-button').at(1).simulate('click');
+    expect(actions).toContainEqual(fetchCurrentStepAction({ id: 10 }));
+    act(() => {
+      store.dispatch({ type: 'fetchNestedStepStartAction', payload: { id: 10 } });
+    });
+    act(() => {
+      store.dispatch({
+        type: 'fetchNestedStepSuccessAction',
+        payload: { id: 10, content: [log(7), log(8), log(11), log(12)], page: page(1, 2, 2) },
+      });
+    });
+
+    // rows: log 1, step 10, log 7, log 8, log 11 (164px from the top of the rows) ...
+    expect(mockVirtualizer.scrollOffset).toBe(164 - 84);
+    expect(scrollContainer.current.scrollTop).toBe(164 - 84);
+
+    // the step is loaded: the row at the top of the view (the step header) is kept again, a row
+    // added below it moves log 11 down
+    act(() => {
+      store.dispatch({
+        type: 'fetchNestedStepSuccessAction',
+        payload: {
+          id: 10,
+          content: [log(6), log(7), log(8), log(11), log(12)],
+          page: page(1, 2, 2),
+        },
+      });
+    });
+    expect(mockVirtualizer.scrollOffset).toBe(164 - 84);
+  });
+
   test('keeps the row at the top of the view in place when rows are added above it', () => {
     const { store } = createTestStore();
     const wrapper = mountGrid(store);
@@ -383,6 +611,74 @@ describe('LogsGridBody in the page layout', () => {
 
     expect(mockVirtualizer.scrollOffset).toBe(130 + 2 * 36);
     expect(scrollContainer.current.scrollTop).toBe(130 + 2 * 36);
+  });
+
+  test('keeps the scroll made since the last render when rows are added above the view', () => {
+    const { store } = createTestStore();
+    const wrapper = mountGrid(store);
+    // the view starts 6px into log 11 (row 3 starts at 124px)
+    mockVirtualizer.scrollOffset = 130;
+    wrapper.setProps({});
+    // the view scrolls 10px further without a new render of the rows
+    mockVirtualizer.scrollOffset = 140;
+
+    wrapper.setProps({ data: [log(-2), log(-1), ...DATA] });
+
+    // log 11 now starts at 124 + 2 * 36 and the view is still 16px into it
+    expect(mockVirtualizer.scrollOffset).toBe(124 + 2 * 36 + 16);
+    expect(scrollContainer.current.scrollTop).toBe(124 + 2 * 36 + 16);
+  });
+
+  test('keeps the row at the top of the view in place with the measured sizes of new rows above it', () => {
+    const { store } = createTestStore();
+    const wrapper = mountGrid(store);
+    // the view starts 6px into log 11 (row 3 starts at 124px)
+    mockVirtualizer.scrollOffset = 130;
+    wrapper.setProps({});
+    // the new log -2 is 4px smaller than estimated: when it is measured on mount, the virtualiser
+    // moves the view up by 4px as the row is above the view (as virtual-core does)
+    mockVirtualizer.measureElement.mockImplementation((element) => {
+      if (element?.dataset.id === '-2') {
+        mockSizes.set('log--2', 32);
+        mockVirtualizer.scrollOffset -= 4;
+        scrollContainer.current.scrollTop = mockVirtualizer.scrollOffset;
+      }
+    });
+
+    wrapper.setProps({ data: [log(-2), log(-1), ...DATA] });
+
+    expect(mockVirtualizer.scrollOffset).toBe(124 + 32 + 36 + 6);
+    expect(scrollContainer.current.scrollTop).toBe(124 + 32 + 36 + 6);
+  });
+
+  test('keeps the first row of the step in place after "load current step" with the measured sizes of new rows in the view above it', () => {
+    const { store } = createTestStore();
+    const wrapper = mountGrid(store);
+    // the step header is at the top of the view, log 11 (row 3) starts 84px below the top
+    mockVirtualizer.scrollOffset = 40;
+    wrapper.setProps({});
+    // log 8, in the view above log 11, is 4px smaller than estimated: the virtualiser does not move
+    // the view for a row below the top of the view (as virtual-core does)
+    mockVirtualizer.measureElement.mockImplementation((element) => {
+      if (element?.dataset.id === '8') {
+        mockSizes.set('log-8', 32);
+      }
+    });
+
+    wrapper.find('.load-more-row .load-button').at(1).simulate('click');
+    act(() => {
+      store.dispatch({ type: 'fetchNestedStepStartAction', payload: { id: 10 } });
+    });
+    act(() => {
+      store.dispatch({
+        type: 'fetchNestedStepSuccessAction',
+        payload: { id: 10, content: [log(7), log(8), log(11), log(12)], page: page(1, 2, 2) },
+      });
+    });
+
+    // rows: log 1, step 10, log 7, log 8 (32px), log 11 (160px from the top of the rows) ...
+    expect(mockVirtualizer.scrollOffset).toBe(160 - 84);
+    expect(scrollContainer.current.scrollTop).toBe(160 - 84);
   });
 
   test('does not move the view for rows added below the top of the view', () => {
@@ -463,6 +759,22 @@ describe('LogsGridBody in the page layout', () => {
 
       expect(mockVirtualizer.scrollOffset).toBe(100);
       expect(scrollContainer.current.scrollTop).toBe(0);
+    });
+
+    test('keeps the first row in place when a previous page is added while the top of the view is above the rows', () => {
+      // the rows start 300px down the page, the view starts 200px above them
+      rowsTop = 300;
+      const wrapper = mountGrid(createTestStore().store);
+      mockVirtualizer.scrollOffset = 100;
+      wrapper.setProps({});
+
+      // the infinite scroll adds a previous page of two logs above the rows
+      wrapper.setProps({ data: [log(-2), log(-1), ...DATA] });
+
+      // the first row stays where it was on the screen: the top sentinel leaves the view and does
+      // not load one more previous page
+      expect(mockVirtualizer.scrollOffset).toBe(100 + 2 * 36);
+      expect(scrollContainer.current.scrollTop).toBe(100 + 2 * 36);
     });
   });
 });

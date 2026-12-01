@@ -40,22 +40,32 @@ const cx = classNames.bind(styles);
 const isStep = (item) => 'hasContent' in item;
 
 // Keeps the place of the user when "load previous" adds rows above: the first log row the step had
-// before the load is brought back to the centre of the view once the step is loaded.
+// before the load is brought back to the centre of the view once the step is loaded. A failed load
+// adds no rows and does not move the view.
 const useLoadPreviousAnchor = (nestedSteps, scrollToLog) => {
   const [anchor, setAnchorState] = useState(null);
   const scrolledAnchorRef = useRef(null);
 
   const setAnchor = useCallback((stepId, content) => {
     const logId = content.find((item) => !isStep(item))?.id;
-    setAnchorState(logId === undefined ? null : { stepId, logId, sawLoading: false });
+    setAnchorState(
+      logId === undefined
+        ? null
+        : { stepId, logId, contentLength: content.length, sawLoading: false },
+    );
   }, []);
 
-  const loading = anchor ? (nestedSteps[anchor.stepId] || INITIAL_STATE).loading : false;
+  const { loading, content } = anchor ? nestedSteps[anchor.stepId] || INITIAL_STATE : INITIAL_STATE;
   if (anchor && loading && !anchor.sawLoading) {
     // the request has started: the step is loaded when it stops loading
     setAnchorState({ ...anchor, sawLoading: true });
   }
-  const loaded = !!anchor && anchor.sawLoading && !loading;
+  const stopped = !!anchor && anchor.sawLoading && !loading;
+  const loaded = stopped && content.length > anchor.contentLength;
+  if (stopped && !loaded) {
+    // the request failed: nothing was added above
+    setAnchorState(null);
+  }
 
   useEffect(() => {
     if (loaded && scrolledAnchorRef.current !== anchor) {
@@ -65,6 +75,85 @@ const useLoadPreviousAnchor = (nestedSteps, scrollToLog) => {
   }, [loaded, anchor, scrollToLog]);
 
   return { anchorId: anchor ? anchor.logId : null, setAnchor };
+};
+
+// Keeps the place of the user when "load current step" adds the pages of the step around its
+// loaded rows: the first row the step had before the load stays where it was on the screen until
+// the step is loaded (the row at the top of the view can be the step header above the new rows).
+const useLoadCurrentStepAnchor = (nestedSteps, keepRowInPlace) => {
+  const [stepLoad, setStepLoad] = useState(null);
+
+  const keepFirstRowInPlace = useCallback(
+    (stepId) => {
+      const [first] = (nestedSteps[stepId] || INITIAL_STATE).content;
+      if (!first) {
+        return;
+      }
+      setStepLoad({ stepId, sawLoading: false });
+      keepRowInPlace(`${isStep(first) ? ROW_KIND.STEP_HEADER : ROW_KIND.LOG}-${first.id}`);
+    },
+    [nestedSteps, keepRowInPlace],
+  );
+
+  const loading = stepLoad ? (nestedSteps[stepLoad.stepId] || INITIAL_STATE).loading : false;
+  if (stepLoad && loading && !stepLoad.sawLoading) {
+    setStepLoad({ ...stepLoad, sawLoading: true });
+  } else if (stepLoad && stepLoad.sawLoading && !loading) {
+    // the rows of the step are in place: the row at the top of the view is kept from now on
+    setStepLoad(null);
+    keepRowInPlace(null);
+  }
+
+  return keepFirstRowInPlace;
+};
+
+const getRowKey = (item) => `${isStep(item) ? ROW_KIND.STEP_HEADER : ROW_KIND.LOG}-${item.id}`;
+
+// Keeps the keyboard focus in the logs after "load previous/next": when the focused load button is
+// unmounted by the load (the virtualised grid renders only the rows around the view), the newly
+// loaded row next to the rows the step had gets the focus once it is mounted; a load button that
+// stays mounted keeps the focus.
+const useFocusAfterLoad = (nestedSteps) => {
+  const [load, setLoad] = useState(null);
+  const pendingRef = useRef(false);
+
+  const startLoad = useCallback(
+    (stepId, loadDirection) => {
+      const { content } = nestedSteps[stepId] || INITIAL_STATE;
+      const boundary = loadDirection === PREVIOUS ? content[0] : content[content.length - 1];
+      pendingRef.current = !!boundary;
+      setLoad(
+        boundary ? { stepId, boundaryId: boundary.id, previous: loadDirection === PREVIOUS } : null,
+      );
+    },
+    [nestedSteps],
+  );
+
+  const { loading, content } = load ? nestedSteps[load.stepId] || INITIAL_STATE : INITIAL_STATE;
+  if (load && loading && !load.sawLoading) {
+    setLoad({ ...load, sawLoading: true });
+  }
+  let focusRowKey = null;
+  if (load && load.sawLoading && !loading) {
+    const index = content.findIndex(({ id }) => id === load.boundaryId);
+    const item = index < 0 ? undefined : content[load.previous ? index - 1 : index + 1];
+    focusRowKey = item ? getRowKey(item) : null;
+  }
+
+  // called when the row is mounted, after the rows unmounted in the same update are removed
+  const focusRowRef = useCallback((element) => {
+    if (!element || !pendingRef.current) {
+      return;
+    }
+    pendingRef.current = false;
+    const { activeElement } = document;
+    if (!activeElement || activeElement === document.body) {
+      element.setAttribute('tabindex', '-1');
+      element.focus({ preventScroll: true });
+    }
+  }, []);
+
+  return { startLoad, focusRowKey, focusRowRef };
 };
 
 const LogsGridBodyComponent = ({
@@ -84,7 +173,7 @@ const LogsGridBodyComponent = ({
   const nestedSteps = useSelector(nestedStepsSelector);
   const rows = useMemo(() => buildLogRows(data, nestedSteps), [data, nestedSteps]);
   const { eventsInfo = {}, expanded, rowHighlightingConfig = {} } = rowProps;
-  const { virtualizer, bodyStartRef, virtual } = useLogsVirtualizer({
+  const { virtualizer, bodyStartRef, virtual, scrollReady, keepRowInPlace } = useLogsVirtualizer({
     rows,
     layoutKey,
     logsSize,
@@ -120,7 +209,8 @@ const LogsGridBodyComponent = ({
   const { anchorId, setAnchor } = useLoadPreviousAnchor(nestedSteps, scrollToLog);
 
   // jump to error / jump to log: the highlighted row is scrolled to once per highlight, the row
-  // itself only runs the highlight when it is mounted or updated (its own scrolling is off)
+  // itself only runs the highlight when it is mounted or updated (its own scrolling is off); the
+  // highlight stays pending until the virtualiser has the scroll element of the layout
   const { highlightedRowId, isGridRowHighlighted } = rowHighlightingConfig;
   const highlightTarget = virtual && isGridRowHighlighted ? highlightedRowId : null;
   const scrolledHighlightRef = useRef(null);
@@ -129,30 +219,37 @@ const LogsGridBodyComponent = ({
       scrolledHighlightRef.current = null;
       return;
     }
+    if (!scrollReady) {
+      return;
+    }
     const index = findLogRowIndex(rows, highlightTarget);
     if (scrolledHighlightRef.current !== highlightTarget && index >= 0) {
       scrolledHighlightRef.current = highlightTarget;
       virtualizer.scrollToIndex(index, { align: 'center' });
     }
-  }, [highlightTarget, rows, virtualizer]);
+  }, [highlightTarget, rows, virtualizer, scrollReady]);
 
   const onToggleStep = useCallback((id) => dispatch(requestNestedStepAction({ id })), [dispatch]);
+  const { startLoad, focusRowKey, focusRowRef } = useFocusAfterLoad(nestedSteps);
   const onLoadMore = useCallback(
     (id, loadDirection) => {
       tracking.trackEvent(eventsInfo.getClickOnLoadMore(loadDirection));
       if (loadDirection === PREVIOUS) {
         setAnchor(id, (nestedSteps[id] || INITIAL_STATE).content);
       }
+      startLoad(id, loadDirection);
       dispatch(loadMoreNestedStepAction({ id, loadDirection }));
     },
-    [dispatch, tracking, eventsInfo, setAnchor, nestedSteps],
+    [dispatch, tracking, eventsInfo, setAnchor, nestedSteps, startLoad],
   );
+  const keepFirstStepRowInPlace = useLoadCurrentStepAnchor(nestedSteps, keepRowInPlace);
   const onLoadCurrentStep = useCallback(
     (id) => {
       tracking.trackEvent(eventsInfo.clickOnLoadCurrentStep);
+      keepFirstStepRowInPlace(id);
       dispatch(fetchCurrentStepAction({ id }));
     },
-    [dispatch, tracking, eventsInfo],
+    [dispatch, tracking, eventsInfo, keepFirstStepRowInPlace],
   );
 
   const renderRow = (row, index) => {
@@ -176,6 +273,12 @@ const LogsGridBodyComponent = ({
         onLoadMore={onLoadMore}
         onLoadCurrentStep={onLoadCurrentStep}
         {...(virtual && { measureRef: virtualizer.measureElement, dataIndex: index })}
+        {...(row.key === focusRowKey && {
+          measureRef: (element) => {
+            focusRowRef(element);
+            virtual && virtualizer.measureElement(element);
+          },
+        })}
         {...logRowProps}
       />
     );

@@ -273,7 +273,7 @@ function* fetchLogItemsForPage({ payload: targetPage }) {
   }
 }
 
-function* fetchLog({ payload: { logInfo, callback, shouldClearSearchFilter = false } }) {
+export function* fetchLog({ payload: { logInfo, callback, shouldClearSearchFilter = false } }) {
   const { id: logId, pagesLocation } = logInfo;
 
   if (shouldClearSearchFilter) {
@@ -347,13 +347,14 @@ function* fetchLog({ payload: { logInfo, callback, shouldClearSearchFilter = fal
 
   yield call(waitLoadAllNestedSteps);
 
-  const idsToCheckIsCollapsed = formattedPageLocation
-    .map(([id]) => +id)
-    .filter((id) => !skipIds.includes(id));
-  for (let i = 0; i < idsToCheckIsCollapsed.length; i += 1) {
-    const id = idsToCheckIsCollapsed[i];
-    const { collapsed } = yield select(nestedStepSelector, id);
-    if (collapsed) {
+  // A FAILED step is opened by its header once the header is mounted. The virtualised grid mounts
+  // only the headers near the view, so a FAILED step its header has not opened yet is opened here;
+  // the toggle marks it as opened, its header does not open it again.
+  const stepIds = formattedPageLocation.map(([id]) => +id);
+  for (let i = 0; i < stepIds.length; i += 1) {
+    const id = stepIds[i];
+    const { collapsed, autoExpandDone } = yield select(nestedStepSelector, id);
+    if (collapsed && (!skipIds.includes(id) || !autoExpandDone)) {
       yield put(toggleNestedStepAction({ id }));
     }
   }
