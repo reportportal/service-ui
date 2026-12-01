@@ -73,6 +73,14 @@ describe('getTestPlan saga', () => {
     expect(dispatched.map(({ type }) => type)).toContain(PROJECT_MILESTONES_PAGE);
   });
 
+  test('stays on the page for a 404xx code that does not mean a missing plan', async () => {
+    mockFetch.mockRejectedValueOnce({ errorCode: 40412, message: 'Unable to create widget' });
+
+    const dispatched = await runGetTestPlan();
+
+    expect(dispatched.map(({ type }) => type)).not.toContain(PROJECT_MILESTONES_PAGE);
+  });
+
   test('shows the error and stays on the page when loading fails for another reason', async () => {
     mockFetch.mockRejectedValueOnce({ errorCode: 5000, message: 'Statistics failed' });
 

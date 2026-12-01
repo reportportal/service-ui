@@ -15,16 +15,27 @@
  */
 
 import { runSaga } from 'redux-saga';
-
+import { all } from 'redux-saga/effects';
+import { fetch } from 'common/utils';
+import { fetchSagas } from 'controllers/fetch/sagas';
+import { getMilestones, milestoneSagas } from './sagas';
 import { getMilestonesAction } from './actionCreators';
-import { getMilestones } from './sagas';
-
-const mockFetch = jest.fn();
 
 jest.mock('common/utils', () => ({
   ...jest.requireActual<Record<string, unknown>>('common/utils'),
-  fetch: (...args: unknown[]) => mockFetch(...args) as unknown,
+  fetch: jest.fn(),
 }));
+
+const fetchMock = fetch as unknown as jest.Mock;
+
+interface AnyAction {
+  type: string;
+  payload?: unknown;
+}
+
+type Listener = (action: AnyAction) => void;
+
+const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 const runGetMilestones = async (payload?: { offset: number; limit: number }) => {
   await runSaga(
@@ -36,15 +47,15 @@ const runGetMilestones = async (payload?: { offset: number; limit: number }) => 
     getMilestonesAction(payload),
   ).done;
 
-  const [[url]] = mockFetch.mock.calls as [[string]];
+  const [[url]] = fetchMock.mock.calls as [[string]];
 
   return url;
 };
 
 describe('getMilestones', () => {
   beforeEach(() => {
-    mockFetch.mockReset();
-    mockFetch.mockResolvedValue({ content: [], page: { totalElements: 0 } });
+    fetchMock.mockReset();
+    fetchMock.mockResolvedValue({ content: [], page: { totalElements: 0 } });
   });
 
   it('requests unfinished Milestones first, then by start date, as repeated sort params', async () => {
@@ -58,5 +69,45 @@ describe('getMilestones', () => {
     const url = await runGetMilestones();
 
     expect(url).toContain('limit=20&offset=0&sort=completed%2Casc&sort=startDate%2Cdesc');
+  });
+});
+
+describe('milestoneSagas', () => {
+  beforeEach(() => {
+    fetchMock.mockReset();
+  });
+
+  test('a failed milestones load shows only the milestones notification', async () => {
+    fetchMock.mockRejectedValue(new Error('Network Error'));
+    const dispatched: AnyAction[] = [];
+    let listeners: Listener[] = [];
+    const io = {
+      dispatch: (action: AnyAction) => {
+        dispatched.push(action);
+        listeners.forEach((listener) => listener(action));
+      },
+      getState: () => ({ project: { info: { projectKey: 'demo' } } }),
+      subscribe: (listener: Listener) => {
+        listeners.push(listener);
+        return () => {
+          listeners = listeners.filter((item) => item !== listener);
+        };
+      },
+    };
+    // the generic fetch error handler runs too: it is the one that would add a second toast
+    const task = runSaga(io, function* root() {
+      yield all([milestoneSagas(), fetchSagas()]);
+    });
+
+    io.dispatch(getMilestonesAction());
+    await flush();
+    task.cancel();
+
+    // showDefaultErrorNotification is the generic "...connecting to server" toast
+    const notifications = dispatched.filter(({ type }) =>
+      ['showNotification', 'showDefaultErrorNotification'].includes(type),
+    );
+    expect(notifications).toHaveLength(1);
+    expect(notifications[0].payload).toMatchObject({ messageId: 'milestoneLoadingFailed' });
   });
 });

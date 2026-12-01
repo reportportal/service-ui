@@ -96,13 +96,14 @@ function* getTestPlans(action: GetTestPlansAction): Generator {
   }
 }
 
-// All "not found" error codes of the API start with 404 (4040-4050, 40429, 40430).
+// The API answers a missing test plan with the generic NOT_FOUND (40430). Other 404xx codes
+// (e.g. 40412 "unable to create widget") are unrelated, so match the exact code.
 const isNotFoundError = (error: unknown): boolean => {
   const errorCode = (error as { errorCode?: unknown } | null)?.errorCode;
 
   return (
     (typeof errorCode === 'number' || typeof errorCode === 'string') &&
-    String(errorCode).startsWith('404')
+    String(errorCode) === '40430'
   );
 };
 
