@@ -14,13 +14,28 @@
  * limitations under the License.
  */
 
+import { runSaga } from 'redux-saga';
+import { FAILED } from 'common/constants/testStatuses';
 import {
   fetchNestedStepErrorAction,
+  fetchNestedStepStartAction,
   fetchNestedStepSuccessAction,
   loadMoreNestedStepAction,
+  toggleNestedStepAction,
 } from './nestedSteps/actionCreators';
-import { setPageLoadingAction } from './actionCreators';
-import { loadStep, fetchHistoryItems, fetchWholePage } from './sagas';
+import { LOAD_MORE_NESTED_STEP } from './nestedSteps/constants';
+import { nestedStepsReducer } from './nestedSteps/reducer';
+import { fetchLog as fetchLogAction, setPageLoadingAction } from './actionCreators';
+import { loadStep, fetchHistoryItems, fetchWholePage, fetchLog } from './sagas';
+
+jest.mock('./sagaUtils', () => ({
+  // the logs page shows page 1
+  collectLogPayload: () => ({ query: { 'page.page': 1 } }),
+}));
+jest.mock('controllers/user', () => ({
+  ...jest.requireActual('controllers/user'),
+  logsPaginationEnabledSelector: () => true,
+}));
 
 describe('controllers/log/sagas loadStep', () => {
   test('finishes as soon as the requested step fails to load', () => {
@@ -58,5 +73,79 @@ describe('controllers/log/sagas history errors', () => {
     expect(gen.next().value.PUT.action).toEqual(setPageLoadingAction(true));
     gen.next();
     expect(gen.throw(new Error('boom')).value.PUT.action).toEqual(setPageLoadingAction(false));
+  });
+});
+
+describe('controllers/log/sagas fetchLog', () => {
+  const PARENT_ID = 20;
+  const CHILD_ID = 21;
+  const LOG_ID = 107;
+  // the error log is in a FAILED step inside of a PASSED step, both on page 1
+  const logInfo = {
+    id: LOG_ID,
+    pagesLocation: [{ [PARENT_ID]: 1 }, { [CHILD_ID]: 1 }, { [LOG_ID]: 1 }],
+  };
+  const LOADED_CONTENT = {
+    [PARENT_ID]: [{ id: 201 }, { id: CHILD_ID, hasContent: true, status: FAILED }],
+    [CHILD_ID]: [{ id: LOG_ID }],
+  };
+
+  // the nested steps saga is replaced by a load of the step content
+  const runFetchLog = (nestedSteps = {}) => {
+    let state = { log: { nestedSteps } };
+    const listeners = [];
+    const dispatched = [];
+    const callback = jest.fn();
+    const dispatch = (action) => {
+      dispatched.push(action);
+      state = { log: { nestedSteps: nestedStepsReducer(state.log.nestedSteps, action) } };
+      listeners.forEach((listener) => listener(action));
+      if (action.type === LOAD_MORE_NESTED_STEP) {
+        const { id } = action.payload;
+        dispatch(fetchNestedStepStartAction({ id }));
+        Promise.resolve().then(() =>
+          dispatch(
+            fetchNestedStepSuccessAction({ id, content: LOADED_CONTENT[id], page: { number: 1 } }),
+          ),
+        );
+      }
+    };
+    const subscribe = (listener) => {
+      listeners.push(listener);
+      return () => listeners.splice(listeners.indexOf(listener), 1);
+    };
+    const task = runSaga(
+      { subscribe, dispatch, getState: () => state },
+      fetchLog,
+      fetchLogAction(logInfo, callback),
+    );
+    return task.done.then(() => ({ dispatched, callback, getState: () => state }));
+  };
+
+  test('opens a FAILED step its header has not opened, the virtualised grid may not mount it', async () => {
+    const { dispatched, callback, getState } = await runFetchLog();
+
+    expect(dispatched).toContainEqual(toggleNestedStepAction({ id: PARENT_ID }));
+    expect(dispatched).toContainEqual(toggleNestedStepAction({ id: CHILD_ID }));
+    expect(getState().log.nestedSteps[CHILD_ID].collapsed).toBe(false);
+    expect(callback).toHaveBeenCalledTimes(1);
+  });
+
+  test('leaves a FAILED step to its header when the header is opening it', async () => {
+    const { dispatched, callback } = await runFetchLog({
+      // the header has already requested the step to open it
+      [CHILD_ID]: {
+        collapsed: true,
+        loading: true,
+        initial: true,
+        autoExpandDone: true,
+        content: [],
+        page: {},
+      },
+    });
+
+    expect(dispatched).toContainEqual(toggleNestedStepAction({ id: PARENT_ID }));
+    expect(dispatched).not.toContainEqual(toggleNestedStepAction({ id: CHILD_ID }));
+    expect(callback).toHaveBeenCalledTimes(1);
   });
 });

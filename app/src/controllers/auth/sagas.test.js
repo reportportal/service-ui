@@ -31,6 +31,7 @@ jest.mock('routes/routesMap', () => ({
 
 import { getStorageItem, setStorageItem } from 'common/utils/storageUtils';
 import { ACTIVITY_TIMESTAMP } from 'controllers/user/constants';
+import { cacheImage, getCachedImage } from 'components/main/image/imageBlobCache';
 import {
   logoutAction,
   logoutCompleteAction,
@@ -75,6 +76,15 @@ describe('auth sagas: multi-tab token handling', () => {
       gen.next();
 
       expect(getStorageItem('5_proj_tickets')).toBeNull();
+    });
+
+    it('clears the cached attachment images', () => {
+      setStorageItem(TOKEN_KEY, OLD_TOKEN);
+      cacheImage('/api/v1/data/proj/1?loadThumbnail=true', new Blob(['x']));
+      const gen = runLogoutUntilReset();
+      gen.next();
+
+      expect(getCachedImage('/api/v1/data/proj/1?loadThumbnail=true')).toBeUndefined();
     });
 
     it('keeps the activity timestamp of a newer session stored by another tab', () => {
