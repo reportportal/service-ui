@@ -22,47 +22,68 @@ describe('buildCenterLabelGraphic', () => {
 
     expect(graphics).toHaveLength(1);
     expect(graphics[0]).toMatchObject({
-      type: 'text',
+      type: 'rect',
       left: 'center',
       top: '50%',
-      style: {
-        text: '42',
-        fontSize: 24,
-        fontWeight: 400,
-        fontFamily: 'Roboto',
-        fill: '#3f3f3f',
+      shape: { width: 0, height: 0 },
+      textContent: {
+        style: { text: '42', fontSize: 24, fontWeight: 400, fontFamily: 'Roboto', fill: '#3f3f3f' },
       },
+      textConfig: { offset: [0, 0] },
     });
   });
 
-  test('adds a second line below the value when a subtitle is given', () => {
+  test('places the subtitle below the value, both anchored at the donut center', () => {
     const graphics = buildCenterLabelGraphic({ value: 10, subtitle: 'Sum' });
 
     expect(graphics).toHaveLength(2);
-    expect(graphics[0].style).toMatchObject({ text: '10', fontSize: 24 });
-    expect(graphics[0].top).toBe('46%');
-    expect(graphics[1].style).toMatchObject({
+    expect(graphics[0].top).toBe('50%');
+    expect(graphics[1].top).toBe('50%');
+    expect(graphics[0].textContent.style).toMatchObject({ text: '10', fontSize: 24 });
+    expect(graphics[0].textConfig.offset).toEqual([0, -11]);
+    expect(graphics[1].textContent.style).toMatchObject({
       text: 'Sum',
       fontSize: 13,
       fontWeight: 400,
       fill: '#8d95a1',
       fontFamily: 'Roboto',
     });
+    expect(graphics[1].textConfig.offset).toEqual([0, 16]);
+  });
+
+  test('keeps the gap in px', () => {
+    const [value, subtitle] = buildCenterLabelGraphic({ value: 10, subtitle: 'Sum', gap: 8 });
+
+    expect(value.textConfig.offset).toEqual([0, -13]);
+    expect(subtitle.textConfig.offset).toEqual([0, 18]);
+  });
+
+  test('shrinks the value line in small-container mode', () => {
+    const graphics = buildCenterLabelGraphic({ value: 10, subtitle: 'Issues', small: true });
+
+    expect(graphics[0].textContent.style.fontSize).toBe(15);
+    expect(graphics[1].textContent.style.fontSize).toBe(13);
+    expect(graphics[0].textConfig.offset).toEqual([0, -11]);
+    expect(graphics[1].textConfig.offset).toEqual([0, 14]);
+  });
+
+  test('tracks a custom vertical center', () => {
+    const graphics = buildCenterLabelGraphic({ value: 10, subtitle: 'Sum', centerY: 54 });
+
+    expect(graphics[0].top).toBe('54%');
     expect(graphics[1].top).toBe('54%');
   });
 
-  test('shrinks both lines in small-container mode', () => {
-    const graphics = buildCenterLabelGraphic({ value: 10, subtitle: 'Issues', small: true });
+  test('takes line heights from options, defaulting to the design values', () => {
+    const custom = buildCenterLabelGraphic({
+      value: 10,
+      subtitle: 'Sum',
+      valueLineHeight: 20,
+      subtitleLineHeight: 14,
+    });
 
-    expect(graphics[0].style.fontSize).toBe(15);
-    expect(graphics[1].style.fontSize).toBe(13);
-  });
-
-  test('shifts both lines to track a custom vertical center', () => {
-    const graphics = buildCenterLabelGraphic({ value: 10, subtitle: 'Sum', centerY: 54 });
-
-    expect(graphics[0].top).toBe('50%');
-    expect(graphics[1].top).toBe('58%');
+    expect(custom[0].textConfig.offset).toEqual([0, -9]);
+    expect(custom[1].textConfig.offset).toEqual([0, 12]);
   });
 
   test('every graphic element is silent so it never intercepts clicks/hover meant for the chart', () => {
