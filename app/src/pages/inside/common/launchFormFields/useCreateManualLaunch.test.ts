@@ -395,6 +395,86 @@ describe('useCreateManualLaunch: add folders', () => {
       expect(onSubmitSuccess).toHaveBeenCalledWith(LaunchMode.EXISTING);
     });
 
+    describe('when the folder is missing from the loaded tree', () => {
+      const foldersUrl = URLS.testFolders('demo', { offset: 0, limit: 1000, sort: 'id,ASC' });
+      const fetchedTree = () =>
+        Promise.resolve({
+          content: [
+            {
+              id: FOLDER_ID,
+              name: 'Root',
+              countOfTestCases: FOLDER_COUNT - 1,
+              parentFolderId: null,
+            },
+            { id: SUBFOLDER_ID, name: 'Child', countOfTestCases: 1, parentFolderId: FOLDER_ID },
+          ],
+          page: { number: 1, size: 1000, totalElements: 2, totalPages: 1 },
+        });
+
+      beforeEach(() => {
+        mockState.testCase.folders.data = [];
+      });
+
+      test('counts the folder from the whole tree for a launch linked to a test plan and rejects it above the plan limit before adding anything', async () => {
+        mockFetchByUrl({
+          [URLS.manualLaunchById('demo', LAUNCH_ID)]: () =>
+            Promise.resolve({ id: LAUNCH_ID, testPlan: { id: TEST_PLAN_ID } }),
+          [foldersUrl]: fetchedTree,
+        });
+        const onSubmitSuccess = jest.fn();
+        const handleSubmit = renderHook(onSubmitSuccess, {
+          folderIds: [FOLDER_ID],
+          selectedTestCaseIds: undefined,
+        });
+
+        await act(async () => {
+          await handleSubmit(formValues);
+        });
+
+        expect(requestedUrls()).toEqual([URLS.manualLaunchById('demo', LAUNCH_ID), foldersUrl]);
+        expect(mockDispatch).toHaveBeenCalledWith(
+          expect.objectContaining({
+            payload: expect.objectContaining({
+              type: NOTIFICATION_TYPES.ERROR,
+              messageId: 'addByFolderLimitExceeded',
+              values: { count: FOLDER_COUNT, limit: LOWER_PLAN_LIMIT },
+            }) as unknown,
+          }),
+        );
+        expect(notificationTypes()).toEqual([NOTIFICATION_TYPES.ERROR]);
+        expect(onSubmitSuccess).not.toHaveBeenCalled();
+      });
+
+      test('adds the folder to a launch without a test plan without loading the folders: the server checks the launch limit', async () => {
+        mockFetchByUrl({
+          [URLS.manualLaunchById('demo', LAUNCH_ID)]: () => Promise.resolve({ id: LAUNCH_ID }),
+          [URLS.batchAddTestCasesToLaunch('demo', LAUNCH_ID)]: () =>
+            Promise.resolve({
+              totalCount: FOLDER_COUNT,
+              successCount: FOLDER_COUNT,
+              failureCount: 0,
+              errors: [],
+            }),
+        });
+        const onSubmitSuccess = jest.fn();
+        const handleSubmit = renderHook(onSubmitSuccess, {
+          folderIds: [FOLDER_ID],
+          selectedTestCaseIds: undefined,
+        });
+
+        await act(async () => {
+          await handleSubmit(formValues);
+        });
+
+        expect(requestedUrls()).toEqual([
+          URLS.manualLaunchById('demo', LAUNCH_ID),
+          URLS.batchAddTestCasesToLaunch('demo', LAUNCH_ID),
+        ]);
+        expect(notificationTypes()).toEqual([NOTIFICATION_TYPES.SUCCESS]);
+        expect(onSubmitSuccess).toHaveBeenCalledWith(LaunchMode.EXISTING);
+      });
+    });
+
     test('rejects a folder above the launch limit without loading the launch', async () => {
       setLibraryFolders(HIGHER_LAUNCH_LIMIT, 1);
       const onSubmitSuccess = jest.fn();

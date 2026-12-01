@@ -35,6 +35,7 @@ import {
   showWarningNotification,
 } from 'controllers/notification';
 import { foldersSelector } from 'controllers/testCase';
+import { fetchAllFolders } from 'controllers/testCase/utils/fetchAllFolders';
 import type { BatchAddTestCasesRQ } from 'controllers/testPlan/types';
 import { countSubtreeTestCases } from 'common/utils/folderUtils';
 import { addByFolderLaunchLimitSelector, addByFolderPlanLimitSelector } from 'controllers/appInfo';
@@ -238,7 +239,7 @@ export const useCreateManualLaunch = (
         let loadedLaunchDetail: ManualLaunchItem | undefined;
 
         if (isFolderSubmit) {
-          const folderTestCasesCount = countSubtreeTestCases(folderIds ?? [], folders);
+          let folderTestCasesCount = countSubtreeTestCases(folderIds ?? [], folders);
           const isFolderTreeLoaded = (folderIds ?? []).every((folderId) =>
             folders.some(({ id }) => id === folderId),
           );
@@ -253,17 +254,27 @@ export const useCreateManualLaunch = (
 
           // Folders added to an existing launch also go to its test plan (see
           // addTestCasesToExistingLaunch), so a linked launch is bound by the lower of both limits.
-          // The launch is loaded only when the plan limit decides.
-          if (
-            activeMode === LaunchMode.EXISTING &&
-            existingLaunchId &&
-            folderTestCasesCount > addByFolderPlanLimit &&
-            folderTestCasesCount <= addByFolderLaunchLimit
-          ) {
+          // The launch is loaded only when the plan limit can decide: a count between both limits,
+          // or no count as a folder is missing from the loaded tree.
+          const canPlanLimitDecide = isFolderTreeLoaded
+            ? folderTestCasesCount > addByFolderPlanLimit &&
+              folderTestCasesCount <= addByFolderLaunchLimit
+            : addByFolderPlanLimit < addByFolderLaunchLimit;
+
+          if (activeMode === LaunchMode.EXISTING && existingLaunchId && canPlanLimitDecide) {
             loadedLaunchDetail = await fetchLaunchDetail(projectKey, existingLaunchId);
 
             if (isNumber(loadedLaunchDetail?.testPlan?.id)) {
               folderLimit = addByFolderPlanLimit;
+
+              // The server checks only the launch limit when it adds to the launch, so the count is
+              // read from the whole tree before the launch is changed.
+              if (!isFolderTreeLoaded) {
+                folderTestCasesCount = countSubtreeTestCases(
+                  folderIds ?? [],
+                  await fetchAllFolders({ projectKey }),
+                );
+              }
             }
           }
 
