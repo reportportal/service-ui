@@ -16,7 +16,7 @@
 
 import { useCallback, useState } from 'react';
 import { useIntl } from 'react-intl';
-import { useDispatch } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
 import { useTracking } from 'react-tracking';
 import { isEmpty } from 'es-toolkit/compat';
 
@@ -31,7 +31,8 @@ import {
 import { useModal, useNotification } from 'common/hooks';
 import { COMMON_LOCALE_KEYS } from 'common/constants/localization';
 import { showModalAction } from 'controllers/modal';
-import { ADD_BY_FOLDER_LIMIT, ADD_BY_FOLDER_MAX_FOLDERS } from 'common/constants/tms';
+import { addByFolderLaunchLimitSelector, addByFolderPlanLimitSelector } from 'controllers/appInfo';
+import { ADD_BY_FOLDER_MAX_FOLDERS } from 'common/constants/tms';
 import { BULK_ADD_TO_LAUNCH_MIN_SELECTION } from 'pages/inside/common/constants';
 import { TestCase } from 'types/testCase';
 import { TransformedFolder } from 'controllers/testCase';
@@ -63,6 +64,10 @@ export const TestPlanDropZonesContainer = ({
   const { formatMessage } = useIntl();
   const dispatch = useDispatch();
   const { showErrorNotification } = useNotification();
+  const addToPlanLimit = useSelector(addByFolderPlanLimitSelector);
+  const launchLimit = useSelector(addByFolderLaunchLimitSelector);
+  // "Add and create launch" adds the folders to the plan first, so both limits apply.
+  const addToPlanAndLaunchLimit = Math.min(addToPlanLimit, launchLimit);
   const [isAddToTestPlanLoading, setIsAddToTestPlanLoading] = useState(false);
   const [isAddToLaunchLoading, setIsAddToLaunchLoading] = useState(false);
   const [isAddInFlight, setIsAddInFlight] = useState(false);
@@ -223,6 +228,20 @@ export const TestPlanDropZonesContainer = ({
     [isAddInFlight, onAddTestCases, onClose, openAddToLaunchModal, testPlanId, trackDropSuccess],
   );
 
+  // Above the API limit nothing is sent and the limit message is shown.
+  const isWithinAddByFolderLimit = (count: number, limit: number) => {
+    if (count <= limit) {
+      return true;
+    }
+
+    showErrorNotification({
+      messageId: 'addByFolderLimitExceeded',
+      values: { count, limit },
+    });
+
+    return false;
+  };
+
   // The API takes at most ADD_BY_FOLDER_MAX_FOLDERS folder ids per request: say so before sending.
   const isWithinFolderCountLimit = (folders: TransformedFolder[]) => {
     if (folders.length <= ADD_BY_FOLDER_MAX_FOLDERS) {
@@ -237,20 +256,28 @@ export const TestPlanDropZonesContainer = ({
     return false;
   };
 
-  // Above the API limit nothing is sent; above the threshold the user confirms the large add first.
-  const confirmLargeFolderAdd = (folders: TransformedFolder[], proceed: () => void) => {
+  // Adding folders to a plan is fast even near its limit, so it starts right away.
+  const addFolderWithinLimit = (folders: TransformedFolder[]) => {
+    if (
+      isWithinFolderCountLimit(folders) &&
+      isWithinAddByFolderLimit(countFolderTestCases(folders), addToPlanLimit)) {
+      addFolder(folders);
+    }
+  };
+
+  // Adding folders to a launch takes seconds for a large folder, so above the threshold the user
+  // confirms first.
+  const addFolderAndCreateLaunchWithinLimit = (folders: TransformedFolder[]) => {
     if (!isWithinFolderCountLimit(folders)) {
       return;
     }
 
     const count = countFolderTestCases(folders);
+    const proceed = () => {
+      addFolderAndCreateLaunch(folders);
+    };
 
-    if (count > ADD_BY_FOLDER_LIMIT) {
-      showErrorNotification({
-        messageId: 'addByFolderLimitExceeded',
-        values: { count, limit: ADD_BY_FOLDER_LIMIT },
-      });
-
+    if (!isWithinAddByFolderLimit(count, addToPlanAndLaunchLimit)) {
       return;
     }
 
@@ -284,16 +311,8 @@ export const TestPlanDropZonesContainer = ({
       onAddTestCasesAndCreateLaunch={(testCases) => {
         addTestCasesAndCreateLaunch(testCases);
       }}
-      onAddFolderToTestPlan={(folder) => {
-        confirmLargeFolderAdd(folder, () => {
-          addFolder(folder);
-        });
-      }}
-      onAddFolderAndCreateLaunch={(folder) => {
-        confirmLargeFolderAdd(folder, () => {
-          addFolderAndCreateLaunch(folder);
-        });
-      }}
+      onAddFolderToTestPlan={addFolderWithinLimit}
+      onAddFolderAndCreateLaunch={addFolderAndCreateLaunchWithinLimit}
     />
   );
 };

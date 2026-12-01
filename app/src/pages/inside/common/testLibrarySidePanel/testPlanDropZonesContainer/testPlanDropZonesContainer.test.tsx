@@ -18,7 +18,7 @@ import { act, ComponentProps } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { IntlProvider } from 'react-intl';
 
-import { ADD_BY_FOLDER_LIMIT, ADD_BY_FOLDER_MAX_FOLDERS } from 'common/constants/tms';
+import { ADD_BY_FOLDER_MAX_FOLDERS } from 'common/constants/tms';
 import { TransformedFolder } from 'controllers/testCase';
 
 import { TestPlanDropZones } from '../testPlanDropZones';
@@ -31,10 +31,15 @@ const mockFetch = jest.fn();
 const mockOpenModal = jest.fn();
 const mockShowErrorNotification = jest.fn();
 let mockDropZonesProps: DropZonesProps;
+const PLAN_LIMIT = 50000;
+const LAUNCH_LIMIT = 5000;
+const mockLimits: Record<string, number> = {};
 
 jest.mock('react-redux', () => ({
   ...jest.requireActual<Record<string, unknown>>('react-redux'),
   useDispatch: () => mockDispatch,
+  useSelector: (selector: (state: unknown) => unknown) =>
+    selector({ appInfo: { api: { extensions: { result: mockLimits } } } }),
 }));
 
 jest.mock('react-tracking', () => ({
@@ -78,11 +83,7 @@ describe('TestPlanDropZonesContainer: dropped folders', () => {
   let onAddTestCases: jest.Mock;
   let onClose: jest.Mock;
 
-  beforeEach(() => {
-    jest.clearAllMocks();
-    onAddTestCases = jest.fn().mockResolvedValue(true);
-    onClose = jest.fn();
-    root = createRoot(document.createElement('div'));
+  const renderContainer = () => {
     act(() => {
       root.render(
         <IntlProvider locale="en">
@@ -94,6 +95,16 @@ describe('TestPlanDropZonesContainer: dropped folders', () => {
         </IntlProvider>,
       );
     });
+  };
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockLimits['tms.add-by-folder.max-test-cases.plan'] = PLAN_LIMIT;
+    mockLimits['tms.add-by-folder.max-test-cases.launch'] = LAUNCH_LIMIT;
+    onAddTestCases = jest.fn().mockResolvedValue(true);
+    onClose = jest.fn();
+    root = createRoot(document.createElement('div'));
+    renderContainer();
   });
 
   afterEach(() => {
@@ -130,14 +141,14 @@ describe('TestPlanDropZonesContainer: dropped folders', () => {
     );
   });
 
-  test('folders above the limit show the limit message and add nothing', () => {
+  test('folders above the plan limit show the limit message and add nothing to the plan', () => {
     act(() => {
-      mockDropZonesProps.onAddFolderToTestPlan([folder(1, ADD_BY_FOLDER_LIMIT, [folder(2, 1)])]);
+      mockDropZonesProps.onAddFolderToTestPlan([folder(1, PLAN_LIMIT, [folder(2, 1)])]);
     });
 
     expect(mockShowErrorNotification).toHaveBeenCalledWith({
       messageId: 'addByFolderLimitExceeded',
-      values: { count: ADD_BY_FOLDER_LIMIT + 1, limit: ADD_BY_FOLDER_LIMIT },
+      values: { count: PLAN_LIMIT + 1, limit: PLAN_LIMIT },
     });
     expect(mockDispatch).not.toHaveBeenCalled();
     expect(onAddTestCases).not.toHaveBeenCalled();
@@ -180,9 +191,48 @@ describe('TestPlanDropZonesContainer: dropped folders', () => {
     expect(onAddTestCases).toHaveBeenCalledWith({ folderIds: folders.map(({ id }) => id) });
   });
 
-  test('large folders below the limit still ask for confirmation first', () => {
+  test('large folders within the plan limit are added to the plan without confirmation', async () => {
+    await act(async () => {
+      mockDropZonesProps.onAddFolderToTestPlan([folder(1, LAUNCH_LIMIT + 1)]);
+      await Promise.resolve();
+    });
+
+    expect(mockShowErrorNotification).not.toHaveBeenCalled();
+    expect(mockDispatch).not.toHaveBeenCalled();
+    expect(onAddTestCases).toHaveBeenCalledWith({ folderIds: [1] });
+  });
+
+  test('folders above the launch limit show the launch limit and create no launch', () => {
     act(() => {
-      mockDropZonesProps.onAddFolderToTestPlan([folder(1, 1001)]);
+      mockDropZonesProps.onAddFolderAndCreateLaunch([folder(1, LAUNCH_LIMIT, [folder(2, 1)])]);
+    });
+
+    expect(mockShowErrorNotification).toHaveBeenCalledWith({
+      messageId: 'addByFolderLimitExceeded',
+      values: { count: LAUNCH_LIMIT + 1, limit: LAUNCH_LIMIT },
+    });
+    expect(mockDispatch).not.toHaveBeenCalled();
+    expect(onAddTestCases).not.toHaveBeenCalled();
+    expect(mockOpenModal).not.toHaveBeenCalled();
+  });
+
+  test('creating a launch also respects a plan limit set below the launch limit', () => {
+    mockLimits['tms.add-by-folder.max-test-cases.plan'] = 2000;
+    renderContainer();
+    act(() => {
+      mockDropZonesProps.onAddFolderAndCreateLaunch([folder(1, 2001)]);
+    });
+
+    expect(mockShowErrorNotification).toHaveBeenCalledWith({
+      messageId: 'addByFolderLimitExceeded',
+      values: { count: 2001, limit: 2000 },
+    });
+    expect(onAddTestCases).not.toHaveBeenCalled();
+  });
+
+  test('large folders within the launch limit ask for confirmation before creating a launch', () => {
+    act(() => {
+      mockDropZonesProps.onAddFolderAndCreateLaunch([folder(1, 1001)]);
     });
 
     expect(mockDispatch).toHaveBeenCalledWith(
@@ -190,6 +240,22 @@ describe('TestPlanDropZonesContainer: dropped folders', () => {
         payload: { activeModal: expect.objectContaining({ id: 'confirmationModal' }) as unknown },
       }),
     );
+    expect(onAddTestCases).not.toHaveBeenCalled();
+  });
+
+  test('falls back to 5000 for both flows when the server publishes no limits', async () => {
+    delete mockLimits['tms.add-by-folder.max-test-cases.plan'];
+    delete mockLimits['tms.add-by-folder.max-test-cases.launch'];
+    renderContainer();
+    await act(async () => {
+      mockDropZonesProps.onAddFolderToTestPlan([folder(1, 5001)]);
+      await Promise.resolve();
+    });
+
+    expect(mockShowErrorNotification).toHaveBeenCalledWith({
+      messageId: 'addByFolderLimitExceeded',
+      values: { count: 5001, limit: 5000 },
+    });
     expect(onAddTestCases).not.toHaveBeenCalled();
   });
 });

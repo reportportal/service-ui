@@ -14,9 +14,10 @@
  * limitations under the License.
  */
 
-// Mirror of the server property rp.tms.add-by-folder.max-test-cases: the API rejects adding folders
-// whose subtrees hold more test cases than this, so the UI says so before sending the request.
-export const ADD_BY_FOLDER_LIMIT = 5000;
+// The API rejects adding folders whose subtrees hold more test cases than its limits, published in
+// /api/info (see addByFolderPlanLimitSelector and addByFolderLaunchLimitSelector). A server that does
+// not publish them applies this single limit to plans and launches alike.
+export const ADD_BY_FOLDER_FALLBACK_LIMIT = 5000;
 
 // The API accepts at most this many folder ids in one add-by-folder request (folderIds @Size(max = 100)).
 export const ADD_BY_FOLDER_MAX_FOLDERS = 100;

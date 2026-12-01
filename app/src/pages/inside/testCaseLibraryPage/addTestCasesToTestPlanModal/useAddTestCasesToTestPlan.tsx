@@ -32,7 +32,7 @@ import { URLS } from 'common/urls';
 import { hideModalAction } from 'controllers/modal';
 import type { BatchAddTestCasesRQ, TestPlanDto } from 'controllers/testPlan/types';
 import { batchPartialFailureNotification } from 'controllers/testPlan/batchResult';
-import { ADD_BY_FOLDER_LIMIT } from 'common/constants/tms';
+import { addByFolderPlanLimitSelector } from 'controllers/appInfo';
 
 import {
   AddTestCasesToTestPlanFormData,
@@ -59,6 +59,7 @@ export const useAddTestCasesToTestPlan = ({
   const dispatch = useDispatch();
   const { trackEvent } = useTracking();
   const projectKey = useSelector(projectKeySelector);
+  const addByFolderLimit = useSelector(addByFolderPlanLimitSelector);
   const { showSuccessNotification, showErrorNotification } = useNotification();
 
   const autompleteInputRef = useRef<HTMLInputElement>(null);
@@ -104,10 +105,10 @@ export const useAddTestCasesToTestPlan = ({
       return;
     }
 
-    if (isFromFolder && count > ADD_BY_FOLDER_LIMIT) {
+    if (isFromFolder && count > addByFolderLimit) {
       showErrorNotification({
         messageId: 'addByFolderLimitExceeded',
-        values: { count, limit: ADD_BY_FOLDER_LIMIT },
+        values: { count, limit: addByFolderLimit },
       });
 
       return;
