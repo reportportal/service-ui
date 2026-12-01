@@ -42,6 +42,9 @@ interface MilestonesTableProps {
   onDuplicateMilestone?: (milestone: TmsMilestoneRS) => void;
   onDeleteMilestone?: (milestone: TmsMilestoneRS) => void;
   onChangeMilestoneStatus?: (milestone: TmsMilestoneRS, targetStatus: TmsMilestoneStatus) => void;
+  searchQuery?: string;
+  expandedMilestoneIds?: ReadonlySet<number>;
+  onMilestoneExpandedChange?: (milestoneId: number, isExpanded: boolean) => void;
 }
 
 export const MilestonesTable = ({
@@ -51,6 +54,9 @@ export const MilestonesTable = ({
   onDuplicateMilestone,
   onDeleteMilestone,
   onChangeMilestoneStatus,
+  searchQuery,
+  expandedMilestoneIds,
+  onMilestoneExpandedChange,
 }: MilestonesTableProps) => {
   const milestonesPageData = useSelector(milestonesPageSelector);
   const { organizationSlug, projectSlug } = useProjectDetails();
@@ -85,6 +91,9 @@ export const MilestonesTable = ({
               onDuplicateMilestone={onDuplicateMilestone}
               onDeleteMilestone={onDeleteMilestone}
               onChangeMilestoneStatus={onChangeMilestoneStatus}
+              searchQuery={searchQuery}
+              isExpandedWithoutSearch={expandedMilestoneIds?.has(milestone.id)}
+              onExpandedWithoutSearchChange={onMilestoneExpandedChange}
             />
           ))
         )}

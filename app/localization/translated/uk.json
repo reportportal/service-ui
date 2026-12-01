@@ -1898,6 +1898,7 @@
   "MethodTypes.beforeTest": "Перед-тест",
   "MethodTypes.step": "Тест",
   "MethodTypes.test": "Тестовий клас",
+  "MilestonesPage.searchPlaceholder": "Search by Milestone or Test Plan name",
   "MostConsuming.table.header.duration": "Тривалість",
   "MostConsuming.table.header.startTime": "Час Запуску",
   "MostConsuming.table.header.status": "Статус",

@@ -1875,6 +1875,7 @@
   "MethodTypes.beforeTest": "Antes de prueba",
   "MethodTypes.step": "Paso",
   "MethodTypes.test": "Clase de prueba",
+  "MilestonesPage.searchPlaceholder": "Search by Milestone or Test Plan name",
   "MostConsuming.table.header.duration": "Duración",
   "MostConsuming.table.header.startTime": "Hora de inicio",
   "MostConsuming.table.header.status": "Estado",
