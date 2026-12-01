@@ -134,9 +134,11 @@ function* watchFetchData() {
 
 const SILENT_ERROR_MESSAGES = [ERROR_UNAUTHORIZED, ERROR_CANCELED];
 
+// Session expiry is reported by the logout flow; cancelled requests are intentional.
+export const isSilentError = (payload) => SILENT_ERROR_MESSAGES.includes(payload?.message);
+
 export function* handleError({ payload, meta: { silent } = {} }) {
-  // Session expiry is reported by the logout flow; cancelled requests are intentional.
-  if (silent || SILENT_ERROR_MESSAGES.includes(payload?.message)) {
+  if (silent || isSilentError(payload)) {
     return;
   }
   yield put(showDefaultErrorNotification(payload));

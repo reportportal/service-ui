@@ -15,6 +15,7 @@
  */
 
 import { runSaga } from 'redux-saga';
+import { ERROR_CANCELED } from 'common/utils/fetch';
 import { userRolesSelector } from 'controllers/pages';
 import { FETCH_DATA } from 'controllers/fetch/constants';
 import { fetchErrorAction, fetchSuccessAction } from 'controllers/fetch';
@@ -110,5 +111,30 @@ describe('controllers/log/sauceLabs/sagas', () => {
 
     expect(notifications).toHaveLength(1);
     expect(notifications[0].payload.error).toBe('Logs are unavailable');
+  });
+
+  test('a canceled command does not hide a failed command of the same batch', async () => {
+    userRolesSelector.mockReturnValue(EDITOR);
+    const dispatched = await runBulk((namespace) =>
+      namespace === SAUCE_LABS_COMMANDS_NAMESPACES_MAP[SAUCE_LABS_JOB_INFO_COMMAND]
+        ? fetchErrorAction(namespace, new Error(ERROR_CANCELED), true)
+        : fetchErrorAction(namespace, { errorCode: 5000, message: 'Logs are unavailable' }, true),
+    );
+    const notifications = dispatched.filter(
+      ({ type }) => type === SHOW_DEFAULT_ERROR_NOTIFICATION,
+    );
+
+    expect(notifications).toHaveLength(1);
+    expect(notifications[0].payload.error).toBe('Logs are unavailable');
+  });
+
+  test('a batch of canceled commands shows no error notification', async () => {
+    userRolesSelector.mockReturnValue(EDITOR);
+    const dispatched = await runBulk((namespace) =>
+      fetchErrorAction(namespace, new Error(ERROR_CANCELED), true),
+    );
+
+    expect(dispatched.some(({ type }) => type === SHOW_DEFAULT_ERROR_NOTIFICATION)).toBe(false);
+    expect(dispatched[dispatched.length - 1]).toEqual(updateLoadingAction(false));
   });
 });

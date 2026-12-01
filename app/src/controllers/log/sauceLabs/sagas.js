@@ -24,6 +24,7 @@ import {
   createFetchPredicate,
   fetchErrorAction,
   handleError,
+  isSilentError,
 } from 'controllers/fetch';
 import { FETCH_ERROR } from 'controllers/fetch/constants';
 import { userRolesSelector } from 'controllers/pages';
@@ -96,7 +97,8 @@ export function* bulkExecuteSauceLabsCommands({ payload: { commands, data } }) {
     commands.map((command) => call(executeSauceLabsCommandAndWait, command, id, data)),
   );
   // The commands load one section together: report only the first failure, not one per command.
-  const firstError = errors.find(Boolean);
+  // A canceled or unauthorized command is not reported, so it must not hide a real failure.
+  const firstError = errors.find((error) => error && !isSilentError(error.payload));
   if (firstError) {
     yield call(handleError, firstError);
   }
