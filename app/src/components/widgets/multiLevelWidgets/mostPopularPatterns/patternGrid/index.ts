@@ -1,4 +1,4 @@
-/*!
+/*
  * Copyright 2026 EPAM Systems
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -14,8 +14,4 @@
  * limitations under the License.
  */
 
-.failed-cases-trend-chart {
-  position: relative;
-  width: 100%;
-  height: 100%;
-}
+export { PatternGrid } from './patternGrid';
