@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { useIntl, defineMessages } from 'react-intl';
 import { change } from 'redux-form';
@@ -189,6 +189,20 @@ export const FiltersControlV2 = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Stable reference: Downshift resets the input when the controlled selectedItem identity changes
+  const selectedFilter = useMemo<Filter | null>(
+    () =>
+      value?.value
+        ? {
+            ...value,
+            id: value.id ?? value.value,
+            name: value.name ?? '',
+            type: value.type || LAUNCH_FILTER_TYPE,
+          }
+        : null,
+    [value],
+  );
+
   const handleClearFilter = () => {
     dispatch(change(WIDGET_WIZARD_FORM, 'filters', [], null));
   };
@@ -288,15 +302,6 @@ export const FiltersControlV2 = ({
 
     return <div className={cx('filters-control-form')}>{getComponent()}</div>;
   }
-
-  const selectedFilter: Filter | null = value?.value
-    ? {
-        ...value,
-        id: value.id ?? value.value,
-        name: value.name ?? '',
-        type: value.type || LAUNCH_FILTER_TYPE,
-      }
-    : null;
 
   const getURI = (searchValue: string) => {
     const search = (searchValue || '').trim();
