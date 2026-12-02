@@ -110,17 +110,6 @@ const buildBarDataItem = (value, isPositive) => {
   };
 };
 
-/**
- * A 1px stroke centered on the stack top is expected for delta=0.
- * barMinHeight grows upward from that point and sits above the grid — use a
- * custom 1px line on the exact y instead.
- *
- * x is computed directly from params.coordSys to avoid api.coord() failures
- * on category axes. y uses api.coord() with a coordSys fallback.
- *
- * Data has one entry per category (so dataIndex is the category index for the tooltip);
- * only zero-delta entries render. A transparent strip around the line is the hover area.
- */
 const buildZeroDeltaSeries = (bars, offsets, categories, yAxisMax, isPreview) => ({
   id: ZERO_DELTA_SERIES_ID,
   type: 'custom',
@@ -184,13 +173,11 @@ const toCount = (value) => (hasCount(value) ? Number.parseFloat(value) : 0);
 
 const getTotal = (values = {}) => values.statistics$executions$total;
 
-// In Launch mode the API omits the total of a launch without statistics, and the delta of that
-// launch and of the next one comes back as 0 (it is computed against the missing total).
-// Those deltas are taken from the totals instead, counting a missing total as 0.
 const parseItems = (data, isTimeline) =>
   data.map(({ values = {} }, index) => {
     const total = toCount(getTotal(values));
     const previousTotal = index > 0 ? getTotal(data[index - 1].values) : undefined;
+    // In Launch mode: a missing total and next launch's delta of 0 means a gap; use the totals instead
     const isAfterGap = index > 0 && (!hasCount(getTotal(values)) || !hasCount(previousTotal));
 
     return {
