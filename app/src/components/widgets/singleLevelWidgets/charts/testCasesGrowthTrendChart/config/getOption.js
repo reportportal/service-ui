@@ -82,14 +82,6 @@ const computeYInterval = (max, intervalsCount) => {
 
 const getGridBottom = (isTimeline) => (isTimeline ? 50 : 40);
 
-const getLabelStep = (itemsCount, isTimeline) => {
-  if (isTimeline && itemsCount >= 20) {
-    return 6;
-  }
-
-  return itemsCount < 20 ? 1 : 2;
-};
-
 const buildCategories = (itemsData, isTimeline) =>
   itemsData.map((item) => {
     if (isTimeline) {
@@ -116,15 +108,6 @@ const buildBarDataItem = (value, isPositive) => {
       borderRadius: isPositive ? POSITIVE_BAR_RADIUS : NEGATIVE_BAR_RADIUS,
     },
   };
-};
-
-const formatBarLabel = (value, dataIndex, positiveTrend, labelStep) => {
-  if (dataIndex % labelStep !== 0) {
-    return '';
-  }
-
-  const signed = positiveTrend[dataIndex] ? value : -value;
-  return String(signed);
 };
 
 /**
@@ -195,22 +178,32 @@ const buildZeroDeltaSeries = (bars, offsets, categories, yAxisMax, isPreview) =>
   },
 });
 
-const toCount = (value) => {
-  const count = Number.parseFloat(value);
-  return Number.isFinite(count) ? count : 0;
-};
+const hasCount = (value) => Number.isFinite(Number.parseFloat(value));
 
-const parseValues = (values = {}) => ({
-  delta: toCount(values.delta),
-  total: toCount(values.statistics$executions$total),
-});
+const toCount = (value) => (hasCount(value) ? Number.parseFloat(value) : 0);
 
-const getDataMax = (data) =>
-  data.reduce((max, { values }) => {
-    const { delta, total } = parseValues(values);
+const getTotal = (values = {}) => values.statistics$executions$total;
 
-    return Math.max(max, delta >= 0 ? total : total + Math.abs(delta));
-  }, 0);
+// In Launch mode the API omits the total of a launch without statistics, and the delta of that
+// launch and of the next one comes back as 0 (it is computed against the missing total).
+// Those deltas are taken from the totals instead, counting a missing total as 0.
+const parseItems = (data, isTimeline) =>
+  data.map(({ values = {} }, index) => {
+    const total = toCount(getTotal(values));
+    const previousTotal = index > 0 ? getTotal(data[index - 1].values) : undefined;
+    const isAfterGap = index > 0 && (!hasCount(getTotal(values)) || !hasCount(previousTotal));
+
+    return {
+      total,
+      delta: !isTimeline && isAfterGap ? total - toCount(previousTotal) : toCount(values.delta),
+    };
+  });
+
+const getDataMax = (items) =>
+  items.reduce(
+    (max, { delta, total }) => Math.max(max, delta >= 0 ? total : total + Math.abs(delta)),
+    0,
+  );
 
 const getYScale = (dataMax, height) => {
   const interval = computeYInterval(dataMax, getYIntervalsCount(height));
@@ -224,7 +217,7 @@ export const getAxesUpdate = (content, { width, height, isTimeline = false }) =>
 
   return {
     xAxis: { axisLabel: { interval: (index) => index % xLabelStep === 0 } },
-    yAxis: getYScale(getDataMax(data), height),
+    yAxis: getYScale(getDataMax(parseItems(data, isTimeline)), height),
   };
 };
 
@@ -237,9 +230,10 @@ export const getOption = ({ content, isPreview, formatMessage, isTimeline = fals
   const deltas = [];
   const totals = [];
 
-  data.forEach((item) => {
-    const { values, ...itemInfo } = item;
-    const { delta, total } = parseValues(values);
+  const items = parseItems(data, isTimeline);
+
+  data.forEach(({ values, ...itemInfo }, index) => {
+    const { delta, total } = items[index];
     const isPositive = delta >= 0;
 
     positiveTrend.push(isPositive);
@@ -253,9 +247,8 @@ export const getOption = ({ content, isPreview, formatMessage, isTimeline = fals
   const gridBottom = isPreview ? 0 : getGridBottom(isTimeline);
   const categories = buildCategories(itemsData, isTimeline);
   const xLabelStep = getXLabelStep(itemsData.length, size?.width, isTimeline);
-  const labelStep = getLabelStep(itemsData.length, isTimeline);
   const barData = bars.map((value, index) => buildBarDataItem(value, positiveTrend[index]));
-  const { interval: yInterval, max: yAxisMax } = getYScale(getDataMax(data), size?.height);
+  const { interval: yInterval, max: yAxisMax } = getYScale(getDataMax(items), size?.height);
   return {
     textStyle: TICK_LABEL_STYLE,
     grid: {
@@ -357,12 +350,9 @@ export const getOption = ({ content, isPreview, formatMessage, isTimeline = fals
           position: 'top',
           distance: 2,
           ...TICK_LABEL_STYLE,
-          formatter: (params) => {
-            const raw = params.value;
-            const value = raw && typeof raw === 'object' && 'value' in raw ? raw.value : raw;
-            return formatBarLabel(value, params.dataIndex, positiveTrend, labelStep);
-          },
+          formatter: ({ dataIndex }) => String(deltas[dataIndex]),
         },
+        labelLayout: { hideOverlap: true },
       },
       ...(bars.includes(0)
         ? [buildZeroDeltaSeries(bars, offsets, categories, yAxisMax, isPreview)]
