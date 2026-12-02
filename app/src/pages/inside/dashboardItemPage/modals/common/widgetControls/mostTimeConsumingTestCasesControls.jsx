@@ -20,8 +20,10 @@ import { injectIntl, defineMessages } from 'react-intl';
 import { messages as widgetControlsMessages } from './messages';
 import { connect } from 'react-redux';
 import { FieldProvider } from 'components/fields/fieldProvider';
+import { FieldErrorHint } from 'components/fields';
 import { CHART_MODES, MODES_VALUES } from 'common/constants/chartModes';
 import { URLS } from 'common/urls';
+import { commonValidators } from 'common/utils/validation';
 import { projectKeySelector } from 'controllers/project';
 import { Checkbox } from '@reportportal/ui-kit';
 import { getWidgetCriteriaOptions } from './utils/getWidgetCriteriaOptions';
@@ -46,18 +48,12 @@ const messages = defineMessages({
     id: 'MostTimeConsumingTestCasesControls.IncludeMethodsControlText',
     defaultMessage: 'Include Before and After methods',
   },
-  LaunchNamesValidationError: {
-    id: 'MostTimeConsumingTestCasesControls.LaunchNamesValidationError',
-    defaultMessage: 'You must select at least one item',
-  },
   ContentFieldsValidationError: {
     id: 'MostTimeConsumingTestCasesControls.ContentFieldsValidationError',
     defaultMessage: 'Field is required',
   },
 });
 const validators = {
-  launchNames: (formatMessage) => (value) =>
-    !value?.length && formatMessage(messages.LaunchNamesValidationError),
   contentFields: (formatMessage) => (value) =>
     !value?.length && formatMessage(messages.ContentFieldsValidationError),
 };
@@ -90,7 +86,7 @@ export class MostTimeConsumingTestCasesControls extends Component {
         widgetOptions: {
           viewMode: MODES_VALUES[CHART_MODES.BAR_VIEW],
           includeMethods: false,
-          launchNameFilter: false,
+          launchNameFilter: null,
         },
       },
       filters: [],
@@ -116,13 +112,16 @@ export class MostTimeConsumingTestCasesControls extends Component {
         />
         <FieldProvider
           name="contentParameters.widgetOptions.launchNameFilter"
-          validate={validators.launchNames(formatMessage)}
+          validate={commonValidators.requiredField}
         >
-          <LaunchNameControl
-            label={formatMessage(messages.LaunchNameFieldLabel)}
-            getURI={URLS.launchNameSearch(projectKey)}
-            disabled={isMainControlsDisabled}
-          />
+          <FieldErrorHint provideHint={false}>
+            <LaunchNameControl
+              label={formatMessage(messages.LaunchNameFieldLabel)}
+              getURI={URLS.launchNameSearch(projectKey)}
+              disabled={isMainControlsDisabled}
+              required
+            />
+          </FieldErrorHint>
         </FieldProvider>
         <FieldProvider name="contentParameters.widgetOptions.viewMode">
           <RadioGroupControl
