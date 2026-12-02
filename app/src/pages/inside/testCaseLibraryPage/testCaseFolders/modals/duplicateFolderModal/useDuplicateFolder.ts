@@ -24,13 +24,22 @@ import { fetchSuccessAction } from 'controllers/fetch';
 import { projectKeySelector } from 'controllers/project';
 import { NAMESPACE } from 'controllers/testCase/constants';
 import { foldersSelector } from 'controllers/testCase';
-import { Folder } from 'controllers/testCase/types';
 import { fetchAllFolders } from 'controllers/testCase/utils/fetchAllFolders';
+import { batchPartialFailureNotification } from 'controllers/testPlan/batchResult';
+import { getApiErrorMessage } from 'common/utils/apiResponse';
+import {
+  showNotification,
+  NOTIFICATION_TYPES,
+  NOTIFICATION_TYPOGRAPHY_COLOR_TYPES,
+  WARNING_NOTIFICATION_DURATION,
+} from 'controllers/notification';
 
 import { useNavigateToFolder } from '../../../hooks/useNavigateToFolder';
 import { useFolderOperationUI } from '../../../hooks/useFolderOperationUI';
 import { getFolderNames } from '../../../utils/getFolderNames';
 import { escapeHtml } from 'common/utils/escapeHtml';
+
+import { DuplicateFolderResponse, getDuplicationFailure } from './duplicationResult';
 
 export const useDuplicateFolder = () => {
   const {
@@ -62,7 +71,7 @@ export const useDuplicateFolder = () => {
       const isDragDropOperation = Boolean(fromDragDrop);
       handleOperationStart({ fromDragDrop: isDragDropOperation });
 
-      let duplicatedFolder: Folder;
+      let duplicatedFolder: DuplicateFolderResponse;
 
       try {
         const data: { name: string; parentTestFolderId?: number; index?: number } = {
@@ -74,25 +83,51 @@ export const useDuplicateFolder = () => {
           data.parentTestFolderId = parentFolderId;
         }
 
-        duplicatedFolder = await fetch<Folder>(URLS.testFolderDuplicate(projectKey, folderId), {
-          method: 'POST',
-          data,
-        });
-      } catch {
+        duplicatedFolder = await fetch<DuplicateFolderResponse>(
+          URLS.testFolderDuplicate(projectKey, folderId),
+          {
+            method: 'POST',
+            data,
+          },
+        );
+      } catch (error) {
+        const message = getApiErrorMessage(error);
+
         showErrorNotification({
-          messageId: 'errorOccurredTryAgain',
+          messageId: message ? undefined : 'errorOccurredTryAgain',
+          message,
         });
         handleOperationError({ fromDragDrop: isDragDropOperation });
 
         return;
       }
 
+      // The copy is already done: report a partial result even if the folder refresh fails.
+      const duplicationFailure = getDuplicationFailure(duplicatedFolder);
+
+      if (duplicationFailure) {
+        dispatch(batchPartialFailureNotification(duplicationFailure));
+      }
+
       try {
         const updatedFolders = await fetchAllFolders({ projectKey });
 
         dispatch(fetchSuccessAction(NAMESPACE, { content: updatedFolders }));
-      } catch {
-        handleOperationError({ fromDragDrop: isDragDropOperation });
+      } catch (error) {
+        const message = getApiErrorMessage(error);
+
+        // The copy exists on the server: finish the operation (the modal closes, so a second
+        // "Create" cannot make a second copy) and report the failed refresh as a warning.
+        dispatch(
+          showNotification({
+            type: NOTIFICATION_TYPES.WARNING,
+            typographyColor: NOTIFICATION_TYPOGRAPHY_COLOR_TYPES.BLACK,
+            duration: WARNING_NOTIFICATION_DURATION,
+            messageId: message ? undefined : 'errorOccurredTryAgain',
+            message,
+          }),
+        );
+        handleOperationSuccess({ fromDragDrop: isDragDropOperation });
 
         return;
       }
@@ -106,7 +141,7 @@ export const useDuplicateFolder = () => {
       handleOperationSuccess({
         fromDragDrop: isDragDropOperation,
         skipFolderRefresh: true,
-        successMessageId: 'testCaseFolderDuplicatedSuccess',
+        successMessageId: duplicationFailure ? undefined : 'testCaseFolderDuplicatedSuccess',
         messageValues: {
           folderName: escapeHtml(originalFolderName),
           // null selects the "root folder" text of the message, so it is kept as is

@@ -109,10 +109,13 @@ export function* updateLaunchesFilter({ payload: filter }) {
   filterUpdateRequestId += 1;
   const namespace = `${LAUNCHES_FILTERS_UPDATE_NAMESPACE}/${shallowFilter.id}/${filterUpdateRequestId}`;
   yield put(
-    fetchDataAction(namespace)(URLS.filter(projectKey, shallowFilter.id), {
-      method: 'put',
-      data: omit(shallowFilter, ['id']),
-    }),
+    fetchDataAction(namespace, undefined, { parallel: true })(
+      URLS.filter(projectKey, shallowFilter.id),
+      {
+        method: 'put',
+        data: omit(shallowFilter, ['id']),
+      },
+    ),
   );
   const response = yield take(createFetchPredicate(namespace));
   if (response.type === FETCH_ERROR) {
@@ -185,10 +188,13 @@ function* saveNewFilter({ payload: filter }) {
     conditions: filter.conditions.filter((item) => item.value.trim()),
   };
   yield put(
-    fetchDataAction(LAUNCHES_FILTERS_UPDATE_NAMESPACE)(URLS.filter(projectKey), {
-      method: 'post',
-      data: omit(shallowFilter, ['id']),
-    }),
+    fetchDataAction(LAUNCHES_FILTERS_UPDATE_NAMESPACE, undefined, { parallel: true })(
+      URLS.filter(projectKey),
+      {
+        method: 'post',
+        data: omit(shallowFilter, ['id']),
+      },
+    ),
   );
   const response = yield take(
     ({ type, meta }) =>
