@@ -38,18 +38,11 @@ const localMessages = defineMessages({
 });
 
 export const calculateTooltipParams = (data, color, customProps) => {
-  const { itemsData, positiveTrend, isTimeline, formatMessage } = customProps;
-  const { name, number, startTime, date } = itemsData[data[0].index];
-
-  let total;
-  let growth;
-  if (positiveTrend[data[0].index]) {
-    growth = data[1].value;
-    total = data[0].value + data[1].value;
-  } else {
-    growth = -data[1].value;
-    total = data[0].value;
-  }
+  const { itemsData, deltas, totals, isTimeline, formatMessage } = customProps;
+  const { index } = data[0];
+  const { name, number, startTime, date } = itemsData[index];
+  const growth = deltas[index];
+  const total = totals[index];
 
   const growthClass = classNames({
     increase: growth > 0,

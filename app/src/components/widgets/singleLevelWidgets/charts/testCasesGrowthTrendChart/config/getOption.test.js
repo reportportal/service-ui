@@ -72,7 +72,11 @@ describe('testCasesGrowthTrendChart getOption', () => {
     expect(option.series[2]).toMatchObject({
       id: 'zeroDelta',
       type: 'custom',
-      data: [[2, 17]],
+      data: [
+        [0, 15, 5],
+        [1, 17, 3],
+        [2, 17, 0],
+      ],
       clip: false,
     });
     expect(option.xAxis).toMatchObject({
@@ -96,8 +100,9 @@ describe('testCasesGrowthTrendChart getOption', () => {
       },
     });
     expect(option.tooltip).toEqual(
-      expect.objectContaining({ trigger: 'axis', formatter: expect.any(Function), show: true }),
+      expect.objectContaining({ trigger: 'item', formatter: expect.any(Function), show: true }),
     );
+    expect(option.series[0]).toMatchObject({ silent: true });
     expect(option.customData.positiveTrend).toEqual([true, false, true]);
   });
 
@@ -170,7 +175,7 @@ describe('testCasesGrowthTrendChart getOption', () => {
     const zeroSeries = option.series.find((series) => series.id === 'zeroDelta');
     expect(zeroSeries).toMatchObject({
       type: 'custom',
-      data: [[0, 30]],
+      data: [[0, 30, 0]],
       clip: false,
     });
     expect(typeof zeroSeries.renderItem).toBe('function');
@@ -194,6 +199,21 @@ describe('testCasesGrowthTrendChart getOption', () => {
     expect(option.yAxis.max).toBeGreaterThanOrEqual(60);
     expect(option.series[0].data.every(Number.isFinite)).toBe(true);
     expect(option.series[1].data.every(({ value }) => Number.isFinite(value))).toBe(true);
+  });
+
+  test('tooltip is built from the hovered launch, whichever series is hovered', () => {
+    const option = getOption({ content: sampleLaunchContent, formatMessage });
+    const tooltipFor = (seriesId, dataIndex) =>
+      option.tooltip.formatter({ seriesId, dataIndex, value: 0 });
+
+    const declineHtml = tooltipFor('bar', 1);
+    expect(declineHtml).toContain('Demo Tests #2');
+    expect(declineHtml).toContain('-3');
+    expect(declineHtml).toContain('17');
+
+    const zeroHtml = tooltipFor('zeroDelta', 2);
+    expect(zeroHtml).toContain('Demo Tests #3');
+    expect(zeroHtml).toContain('17');
   });
 
   describe('label density by chart size', () => {
