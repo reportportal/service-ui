@@ -176,10 +176,19 @@ const buildZeroDeltaSeries = (bars, offsets, categories, yAxisMax) => ({
   },
 });
 
+const toCount = (value) => {
+  const count = Number.parseFloat(value);
+  return Number.isFinite(count) ? count : 0;
+};
+
+const parseValues = (values = {}) => ({
+  delta: toCount(values.delta),
+  total: toCount(values.statistics$executions$total),
+});
+
 const getDataMax = (data) =>
   data.reduce((max, { values }) => {
-    const delta = Number.parseFloat(values.delta);
-    const total = Number.parseFloat(values.statistics$executions$total);
+    const { delta, total } = parseValues(values);
 
     return Math.max(max, delta >= 0 ? total : total + Math.abs(delta));
   }, 0);
@@ -209,8 +218,7 @@ export const getOption = ({ content, isPreview, formatMessage, isTimeline = fals
 
   data.forEach((item) => {
     const { values, ...itemInfo } = item;
-    const delta = Number.parseFloat(values.delta);
-    const total = Number.parseFloat(values.statistics$executions$total);
+    const { delta, total } = parseValues(values);
     const isPositive = delta >= 0;
 
     positiveTrend.push(isPositive);

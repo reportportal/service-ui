@@ -177,6 +177,25 @@ describe('testCasesGrowthTrendChart getOption', () => {
     expect(option.series[1].barMinHeight).toBeUndefined();
   });
 
+  test('launches without statistics keep a valid Y scale and bars', () => {
+    const content = Array.from({ length: 60 }, (_, index) => ({
+      id: `launch-${index}`,
+      name: 'Regression',
+      number: String(index + 1),
+      startTime: String(1609459200000 + index * 1000),
+      values:
+        index === 10
+          ? { delta: '0' }
+          : { delta: '1', statistics$executions$total: String(index + 1) },
+    }));
+    const option = getOption({ content, formatMessage, size: { width: 668, height: 496 } });
+
+    expect(Number.isFinite(option.yAxis.interval)).toBe(true);
+    expect(option.yAxis.max).toBeGreaterThanOrEqual(60);
+    expect(option.series[0].data.every(Number.isFinite)).toBe(true);
+    expect(option.series[1].data.every(({ value }) => Number.isFinite(value))).toBe(true);
+  });
+
   describe('label density by chart size', () => {
     const buildLaunches = (count) =>
       Array.from({ length: count }, (_, index) => ({

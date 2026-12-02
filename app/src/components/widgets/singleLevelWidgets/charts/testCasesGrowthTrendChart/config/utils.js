@@ -18,13 +18,13 @@ import { defineMessages } from 'react-intl';
 import classNames from 'classnames/bind';
 import moment from 'moment';
 import { TIMELINE_TOOLTIP_DATE_FORMAT } from '../../launchStatisticsChart/constants';
-import { TOOLTIP_DATE_FORMAT } from '../../common/trendLineChart/trendChartDesignStyles';
+import {
+  TOOLTIP_DATE_FORMAT,
+  toTimestamp,
+} from '../../common/trendLineChart/trendChartDesignStyles';
 import styles from '../testCasesGrowthTrendChart.scss';
 
 const cx = classNames.bind(styles);
-
-const toTimestamp = (value) =>
-  /^\d+$/.test(String(value)) ? Number(value) : new Date(value).getTime();
 
 const localMessages = defineMessages({
   growTestCases: {
