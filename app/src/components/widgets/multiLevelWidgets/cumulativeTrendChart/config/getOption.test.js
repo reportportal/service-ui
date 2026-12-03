@@ -746,7 +746,7 @@ describe('cumulativeTrendChart getOption', () => {
     expect(html).toContain('<b>1</b>');
   });
 
-  test('clips the user tooltip content to its own box', () => {
+  test('clips the user tooltip content to its own bounded box', () => {
     const [first] = sampleContent;
     const option = getOption({
       content: [
@@ -754,7 +754,7 @@ describe('cumulativeTrendChart getOption', () => {
           ...first,
           content: {
             ...first.content,
-            tooltipContent: '<span style="margin-left: -500px; width: 9999px">Build</span>',
+            tooltipContent: '<span style="margin-left: -500px; width: 9999px; height: 9999px">Build</span>',
           },
         },
       ],
@@ -770,7 +770,9 @@ describe('cumulativeTrendChart getOption', () => {
       dataIndex: 0,
     });
 
-    expect(html).toMatch(/<div style="overflow:hidden;contain:paint;"><span[^>]*>Build<\/span><\/div>/);
+    expect(html).toMatch(
+      /<div style="overflow:hidden;contain:paint;max-width:400px;max-height:160px;"><span[^>]*>Build<\/span><\/div>/,
+    );
   });
 
   test('tooltip formatter shows the total count on its own when the total line itself is hovered', () => {

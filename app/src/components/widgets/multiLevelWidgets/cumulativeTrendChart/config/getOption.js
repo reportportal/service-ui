@@ -83,7 +83,11 @@ const BAR_HOVER_OPACITY = 0.75;
 const MUTED_DEFECTS_OPACITY = 0.3;
 const TOOLTIP_MARKER_SIZE = 8;
 const TOOLTIP_ROW_GAP = 4;
-const EXTRA_CONTENT_STYLE = 'overflow:hidden;contain:paint;';
+// the box is also bounded: clipping alone lets a huge inline size stretch it and push the
+// statistic rows out of view, while a few lines of ordinary content fit well within the limits
+const EXTRA_CONTENT_MAX_WIDTH = 400;
+const EXTRA_CONTENT_MAX_HEIGHT = 160;
+const EXTRA_CONTENT_STYLE = `overflow:hidden;contain:paint;max-width:${EXTRA_CONTENT_MAX_WIDTH}px;max-height:${EXTRA_CONTENT_MAX_HEIGHT}px;`;
 // ECharts' own default gap between bar groups in a category, as a fraction
 // of the bar width (`defaultBarGap` on bar series).
 const DEFAULT_BAR_GAP_RATIO = 0.1;
