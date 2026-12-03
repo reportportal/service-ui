@@ -74,31 +74,6 @@ export class Legend extends Component {
     alwaysShowScroll: false,
   };
 
-  componentDidMount() {
-    // the custom scrollbar only re-measures on update; re-measure when the legend is resized
-    // (e.g. widget resize) so the scrollbar doesn't stay visible when it is no longer needed
-    if (typeof ResizeObserver !== 'undefined' && this.containerRef) {
-      this.resizeObserver = new ResizeObserver(this.updateScrollbars);
-      this.resizeObserver.observe(this.containerRef);
-    }
-  }
-
-  componentWillUnmount() {
-    this.resizeObserver?.disconnect();
-  }
-
-  setContainerRef = (node) => {
-    this.containerRef = node;
-  };
-
-  setScrollRef = (node) => {
-    this.scrollRef = node;
-  };
-
-  updateScrollbars = () => {
-    this.scrollRef?.scrollbars?.update();
-  };
-
   onClick = (e) => {
     const target = this.getTarget(e);
     target.classList.toggle(cx('unchecked'));
@@ -169,13 +144,13 @@ export class Legend extends Component {
     const { customBlock, className, maxHeight, alwaysShowScroll } = this.props;
 
     return (
-      <div ref={this.setContainerRef} className={className || cx('legend')}>
+      <div className={className || cx('legend')}>
         <ScrollWrapper
-          ref={this.setScrollRef}
           autoHide={!alwaysShowScroll}
           autoHeight
           autoHeightMax={maxHeight}
           hideTracksWhenNotNeeded
+          updateOnResize
         >
           <div className={cx('content-wrapper')}>
             {customBlock ? (
