@@ -15,7 +15,16 @@
  */
 
 import { fetch } from 'common/utils/fetch';
-import { fetchFileData, openAttachmentInBrowser, openImageModalsWorker } from './sagas';
+import { runSaga } from 'redux-saga';
+import { showModalAction, hideModalAction } from 'controllers/modal';
+import {
+  attachmentSagas,
+  fetchFileData,
+  openAttachmentInBrowser,
+  openImageModalsWorker,
+  releaseReplacedImageURL,
+} from './sagas';
+import { ATTACHMENT_IMAGE_MODAL_ID, ATTACHMENT_CODE_MODAL_ID } from './constants';
 
 jest.mock('common/utils/fetch', () => ({
   fetch: jest.fn(),
@@ -48,13 +57,68 @@ describe('openImageModalsWorker', () => {
     URL.revokeObjectURL = originalRevoke;
   });
 
-  test('revokes the image URL when another attachment cancels the worker', () => {
+  const showImage = (image) =>
+    releaseReplacedImageURL(
+      showModalAction({ id: ATTACHMENT_IMAGE_MODAL_ID, data: { image, fileName: 'a.png' } }),
+    );
+
+  beforeEach(() => {
+    // start without an image left displayed by an earlier test
+    releaseReplacedImageURL(hideModalAction());
+    URL.revokeObjectURL.mockClear();
+  });
+
+  test('keeps the image URL while its modal stays open, even when another attachment cancels the worker', () => {
     const gen = openImageModalsWorker({ ...mockParams, fileName: 'a.png' });
     gen.next(); // fetch
-    gen.next(new Blob(['x'])); // show modal
+    const showStep = gen.next(new Blob(['x']));
+    expect(showStep.value.PUT.action.payload.activeModal.data.image).toBe('blob:image');
+    showImage('blob:image');
     gen.next(); // reset loading id
-    gen.next(); // wait for HIDE_MODAL
     gen.return(); // takeLatest cancels the worker
+
+    expect(URL.revokeObjectURL).not.toHaveBeenCalled();
+  });
+
+  test('revokes the image URL when its modal is hidden', () => {
+    showImage('blob:image');
+    releaseReplacedImageURL(hideModalAction());
+
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:image');
+  });
+
+  test('revokes the image URL when another image replaces its modal', () => {
+    showImage('blob:first');
+    showImage('blob:second');
+
+    expect(URL.revokeObjectURL).toHaveBeenCalledTimes(1);
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:first');
+  });
+
+  test('the attachment sagas revoke the image URL when its modal is hidden', () => {
+    const subscribers = [];
+    const emit = (action) => subscribers.slice().forEach((callback) => callback(action));
+    const task = runSaga(
+      {
+        subscribe: (callback) => {
+          subscribers.push(callback);
+          return () => subscribers.splice(subscribers.indexOf(callback), 1);
+        },
+        dispatch: () => {},
+        getState: () => ({}),
+      },
+      attachmentSagas,
+    );
+    emit(showModalAction({ id: ATTACHMENT_IMAGE_MODAL_ID, data: { image: 'blob:image' } }));
+    expect(URL.revokeObjectURL).not.toHaveBeenCalled();
+    emit(hideModalAction());
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:image');
+    task.cancel();
+  });
+
+  test('revokes the image URL when another attachment modal replaces its modal', () => {
+    showImage('blob:image');
+    releaseReplacedImageURL(showModalAction({ id: ATTACHMENT_CODE_MODAL_ID, data: {} }));
 
     expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:image');
   });

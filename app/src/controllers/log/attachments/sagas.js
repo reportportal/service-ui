@@ -17,7 +17,7 @@
 import { takeLatest, takeEvery, call, put, all, select, take } from 'redux-saga/effects';
 import { URLS, resolveApiPath } from 'common/urls';
 import { fetch } from 'common/utils/fetch';
-import { showModalAction, HIDE_MODAL } from 'controllers/modal';
+import { showModalAction, SHOW_MODAL, HIDE_MODAL } from 'controllers/modal';
 import { showDefaultErrorNotification } from 'controllers/notification';
 import { concatFetchDataAction, createFetchPredicate } from 'controllers/fetch';
 import {
@@ -112,22 +112,31 @@ function* openHarModalWorker(data) {
 }
 
 /* IMAGE */
+// The image URL lives as long as the modal that shows it: it is revoked when that modal is hidden
+// or replaced, not when its worker is cancelled because another attachment is being opened, since
+// the modal and its "open in new tab" link keep using it until then.
+let displayedImageURL = null;
+
+export function releaseReplacedImageURL({ type, payload }) {
+  const activeModal = type === SHOW_MODAL ? payload?.activeModal : null;
+  const nextImageURL =
+    activeModal?.id === ATTACHMENT_IMAGE_MODAL_ID ? activeModal.data?.image ?? null : null;
+  if (displayedImageURL && displayedImageURL !== nextImageURL) {
+    URL.revokeObjectURL(displayedImageURL);
+  }
+  displayedImageURL = nextImageURL;
+}
+
 export function* openImageModalsWorker(data) {
   const imageData = yield call(fetchFileData, data, { responseType: 'blob' });
   const imageURL = URL.createObjectURL(imageData);
-  try {
-    yield put(
-      showModalAction({
-        id: ATTACHMENT_IMAGE_MODAL_ID,
-        data: { image: imageURL, fileName: data.fileName },
-      }),
-    );
-    yield put(setAttachmentModalLoadingIdAction(null));
-    yield take(HIDE_MODAL);
-  } finally {
-    // also when opening another attachment cancels this worker
-    URL.revokeObjectURL(imageURL);
-  }
+  yield put(
+    showModalAction({
+      id: ATTACHMENT_IMAGE_MODAL_ID,
+      data: { image: imageURL, fileName: data.fileName },
+    }),
+  );
+  yield put(setAttachmentModalLoadingIdAction(null));
 }
 
 /* BINARY */
@@ -226,6 +235,10 @@ function* watchOpenAttachmentInModal() {
   yield takeLatest(OPEN_ATTACHMENT_IN_MODAL_ACTION, openAttachmentInModal);
 }
 
+function* watchModalChanges() {
+  yield takeEvery([SHOW_MODAL, HIDE_MODAL], releaseReplacedImageURL);
+}
+
 function* watchDownloadAttachment() {
   yield takeEvery(DOWNLOAD_ATTACHMENT_ACTION, downloadAttachment);
 }
@@ -241,5 +254,6 @@ export function* attachmentSagas() {
     watchDownloadAttachment(),
     watchFetchAttachments(),
     watchFetchFirstAttachments(),
+    watchModalChanges(),
   ]);
 }
