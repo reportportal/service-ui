@@ -76,6 +76,7 @@ import { NoItemsDemo } from './noItemsDemo';
 import {
   getDeleteLaunchesResult,
   getFinishedLaunchesUpdate,
+  applyFinishedLaunchesUpdate,
   getLaunchesInProgressState,
 } from './utils';
 
@@ -470,16 +471,8 @@ export class LaunchesPage extends Component {
         });
 
         if (update) {
-          const { finishedLaunchesCount } = this.state;
-          const { finishedCount } = update;
           this.props.updateLaunchesLocallyAction(update.finishedLaunches);
-
-          this.setState({
-            launchesInProgress: update.launchesInProgress,
-            deletedLaunchIds: [...this.state.deletedLaunchIds, ...update.deletedIds],
-            // null hides the counter, which a 0 would render as text
-            finishedLaunchesCount: (finishedLaunchesCount ?? 0) + finishedCount || null,
-          });
+          this.setState((state) => applyFinishedLaunchesUpdate(state, update));
         }
       })
       // a failed poll is retried on the next tick

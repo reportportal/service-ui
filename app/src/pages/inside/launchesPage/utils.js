@@ -66,6 +66,7 @@ export const getFinishedLaunchesUpdate = ({
   }
   const endTime = Date.now();
   return {
+    finishedIds,
     launchesInProgress: launchesInProgress.filter((id) => !finishedIds.includes(id)),
     finishedCount: finishedIds.filter((id) => launchesWithStatus[id]).length,
     deletedIds: finishedIds.filter((id) => !launchesWithStatus[id]),
@@ -74,6 +75,28 @@ export const getFinishedLaunchesUpdate = ({
         (item) => finishedIds.includes(item.id) && !item.endTime && launchesWithStatus[item.id],
       )
       .map((item) => ({ ...item, endTime, status: launchesWithStatus[item.id] })),
+  };
+};
+
+// Applies a poll update to the latest page state, as a setState updater does: two poll answers that
+// arrive before a render both build on the state the other one left, so neither loses the launches
+// the other one found finished or deleted.
+export const applyFinishedLaunchesUpdate = (state, update) => {
+  const deletedLaunchIds = [...state.deletedLaunchIds];
+  update.deletedIds.forEach((id) => {
+    if (!deletedLaunchIds.includes(id)) {
+      deletedLaunchIds.push(id);
+    }
+  });
+  // a launch that an earlier answer already finished is not counted twice
+  const finishedCount = update.finishedIds.filter(
+    (id) => state.launchesInProgress.includes(id) && !update.deletedIds.includes(id),
+  ).length;
+  return {
+    launchesInProgress: state.launchesInProgress.filter((id) => !update.finishedIds.includes(id)),
+    deletedLaunchIds,
+    // null hides the counter, which a 0 would render as text
+    finishedLaunchesCount: (state.finishedLaunchesCount ?? 0) + finishedCount || null,
   };
 };
 
@@ -86,8 +109,7 @@ export const getLaunchesInProgressState = (launches, prevState) =>
         prevLaunches: launches,
         launchesInProgress: launches
           .filter(
-            (item) =>
-              item.status === IN_PROGRESS && !prevState.deletedLaunchIds.includes(item.id),
+            (item) => item.status === IN_PROGRESS && !prevState.deletedLaunchIds.includes(item.id),
           )
           .map((item) => item.id),
       }

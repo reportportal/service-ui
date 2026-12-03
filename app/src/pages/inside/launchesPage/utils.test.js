@@ -19,6 +19,7 @@ import { UPDATE_LAUNCHES_LOCALLY } from 'controllers/launch/constants';
 import {
   getDeleteLaunchesResult,
   getFinishedLaunchesUpdate,
+  applyFinishedLaunchesUpdate,
   getLaunchesInProgressState,
 } from './utils';
 
@@ -177,11 +178,7 @@ describe('polling a launch deleted while in progress', () => {
       type: UPDATE_LAUNCHES_LOCALLY,
       payload: update.finishedLaunches,
     });
-    const nextState = {
-      ...state,
-      launchesInProgress: update.launchesInProgress,
-      deletedLaunchIds: [...state.deletedLaunchIds, ...update.deletedIds],
-    };
+    const nextState = { ...state, ...applyFinishedLaunchesUpdate(state, update) };
     return { ...nextState, ...getLaunchesInProgressState(nextLaunches, nextState) };
   };
 
@@ -208,5 +205,72 @@ describe('polling a launch deleted while in progress', () => {
     const state = pollOnce(launches, initialState, { 1: 'IN_PROGRESS' });
 
     expect(state.launchesInProgress).toEqual([1]);
+  });
+});
+
+describe('applyFinishedLaunchesUpdate', () => {
+  const launches = [
+    { id: 1, status: 'IN_PROGRESS' },
+    { id: 2, status: 'IN_PROGRESS' },
+    { id: 3, status: 'IN_PROGRESS' },
+  ];
+  const state = {
+    launchesInProgress: [1, 2, 3],
+    deletedLaunchIds: [],
+    finishedLaunchesCount: null,
+  };
+  // both answers are read against the same rendered state, as when two polls end before a render
+  const getUpdate = (launchesWithStatus) =>
+    getFinishedLaunchesUpdate({
+      requestedIds: [1, 2, 3],
+      launchesWithStatus,
+      launchesInProgress: state.launchesInProgress,
+      launches,
+    });
+
+  test('keeps the deleted launches of both overlapping poll answers', () => {
+    const newerUpdate = getUpdate({ 3: 'IN_PROGRESS' });
+    const olderUpdate = getUpdate({ 1: 'IN_PROGRESS', 3: 'IN_PROGRESS' });
+
+    const nextState = applyFinishedLaunchesUpdate(
+      applyFinishedLaunchesUpdate(state, newerUpdate),
+      olderUpdate,
+    );
+
+    expect(nextState.deletedLaunchIds).toEqual([1, 2]);
+    expect(nextState.launchesInProgress).toEqual([3]);
+  });
+
+  test('adds up the finished launches of both overlapping poll answers', () => {
+    const firstUpdate = getUpdate({ 1: 'PASSED', 2: 'IN_PROGRESS', 3: 'IN_PROGRESS' });
+    const secondUpdate = getUpdate({ 1: 'IN_PROGRESS', 2: 'FAILED', 3: 'IN_PROGRESS' });
+
+    const nextState = applyFinishedLaunchesUpdate(
+      applyFinishedLaunchesUpdate(state, firstUpdate),
+      secondUpdate,
+    );
+
+    expect(nextState.finishedLaunchesCount).toBe(2);
+    expect(nextState.launchesInProgress).toEqual([3]);
+  });
+
+  test('counts a launch that both overlapping poll answers report as finished once', () => {
+    const firstUpdate = getUpdate({ 1: 'PASSED', 2: 'IN_PROGRESS', 3: 'IN_PROGRESS' });
+    const secondUpdate = getUpdate({ 1: 'PASSED', 2: 'IN_PROGRESS', 3: 'IN_PROGRESS' });
+
+    const nextState = applyFinishedLaunchesUpdate(
+      applyFinishedLaunchesUpdate(state, firstUpdate),
+      secondUpdate,
+    );
+
+    expect(nextState.finishedLaunchesCount).toBe(1);
+    expect(nextState.launchesInProgress).toEqual([2, 3]);
+  });
+
+  test('keeps the counter hidden when nothing finished', () => {
+    expect(applyFinishedLaunchesUpdate(state, getUpdate({ 3: 'IN_PROGRESS' }))).toMatchObject({
+      finishedLaunchesCount: null,
+      deletedLaunchIds: [1, 2],
+    });
   });
 });
