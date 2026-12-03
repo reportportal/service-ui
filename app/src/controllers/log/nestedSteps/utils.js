@@ -112,3 +112,18 @@ export const mergeNestedStepPage = (current, response, loadDirection, nextPage) 
   const firstNumber = loadDirection === ALL ? 1 : page.number;
   return { content, page: { ...page, firstNumber, loaded: content.length } };
 };
+
+// A load that waited for another load of the step reads the step as that load left it: when there
+// is nothing left in its direction (the buttons would be hidden now) it does not request anything.
+export const isNothingLeftToLoad = (pageData, loadDirection = NEXT, nextPage) => {
+  if (!pageData || isEmptyObject(pageData)) {
+    return false;
+  }
+  if (loadDirection === PREVIOUS) {
+    return !isLoadPreviousButtonVisible(pageData);
+  }
+  if (loadDirection === NEXT && !nextPage) {
+    return !isLoadMoreButtonVisible(pageData);
+  }
+  return false;
+};
