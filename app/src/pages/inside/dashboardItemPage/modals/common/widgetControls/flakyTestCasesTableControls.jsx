@@ -48,10 +48,6 @@ const messages = defineMessages({
     id: 'FlakyTestCasesTableControls.ItemsValidationError',
     defaultMessage: 'Items count should have value from 2 to 100',
   },
-  LaunchNamesValidationError: {
-    id: 'FlakyTestCasesTableControls.LaunchNamesValidationError',
-    defaultMessage: 'You must select at least one item',
-  },
 });
 
 const itemsValidator = (message) =>
@@ -118,15 +114,16 @@ export class FlakyTestCasesTableControls extends Component {
         </FieldProvider>
         <FieldProvider
           name="contentParameters.widgetOptions.launchNameFilter"
-          validate={commonValidators.createWidgetContentFieldsValidator(
-            formatMessage(messages.LaunchNamesValidationError),
-          )}
+          validate={commonValidators.requiredField}
         >
-          <LaunchNameControl
-            label={formatMessage(messages.LaunchNameFieldLabel)}
-            getURI={URLS.launchNameSearch(projectKey)}
-            disabled={isMainControlsDisabled}
-          />
+          <FieldErrorHint provideHint={false}>
+            <LaunchNameControl
+              label={formatMessage(messages.LaunchNameFieldLabel)}
+              getURI={URLS.launchNameSearch(projectKey)}
+              disabled={isMainControlsDisabled}
+              required
+            />
+          </FieldErrorHint>
         </FieldProvider>
         <FieldProvider name="contentParameters.widgetOptions.includeMethods">
           <Checkbox disabled={isMainControlsDisabled}>

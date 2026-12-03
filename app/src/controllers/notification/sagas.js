@@ -21,9 +21,18 @@ import {
   SHOW_DEFAULT_ERROR_NOTIFICATION,
   NOTIFICATION_TYPES,
 } from './constants';
+import { ERROR_CANCELED, ERROR_UNAUTHORIZED } from 'common/utils/fetch';
 import { hideNotification, showNotification } from './actionCreators';
 
-function* showDefaultErrorNotification({ payload: { error } }) {
+// Requests canceled on purpose (logout, newer navigation) and 401s (handled by the logout flow)
+// are not errors for the user. Logout cancels requests whose catch runs after the notifications
+// are cleared, so without this check their toast would stay on the login page.
+const SILENT_ERRORS = [ERROR_CANCELED, ERROR_UNAUTHORIZED];
+
+export function* showDefaultErrorNotification({ payload: { error } }) {
+  if (SILENT_ERRORS.includes(error)) {
+    return;
+  }
   yield put(
     showNotification({
       messageId: 'failureDefault',
