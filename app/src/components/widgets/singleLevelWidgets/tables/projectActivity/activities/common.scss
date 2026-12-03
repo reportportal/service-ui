@@ -24,21 +24,27 @@
 
 .link {
   margin: 0 4px;
-  text-decoration: none;
   font-size: 13px;
   line-height: 20px;
-  color: var(--rp-ui-color-primary);
+  font-family: var(--rp-ui-base-font-family);
+  font-weight: var(--rp-ui-base-fw-regular);
+  color: var(--rp-ui-color-primary-text);
+  text-decoration: none;
+  outline: none;
 
   &:hover {
     color: var(--rp-ui-color-primary-hover);
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    color: var(--rp-ui-color-primary-focused);
+    text-decoration: underline;
   }
 
   &:active {
     color: var(--rp-ui-color-primary-pressed);
-  }
-
-  &:focus {
-    color: var(--rp-ui-color-primary-focused);
+    text-decoration: underline;
   }
 }
 
