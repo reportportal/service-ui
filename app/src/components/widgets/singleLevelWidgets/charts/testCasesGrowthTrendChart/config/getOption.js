@@ -28,7 +28,7 @@ import {
 import { messages } from 'components/widgets/common/messages';
 import { normalizeChartData } from 'components/widgets/common/utils';
 import { STACKED_BAR_EMPHASIS } from '../../common/stackedBarSeries';
-import { buildAxisTooltip, buildCategoryXAxis } from '../../common/echartsAxisBuilders';
+import { buildCategoryXAxis, buildItemTooltip } from '../../common/echartsAxisBuilders';
 import {
   AXIS_TITLE_STYLE,
   TICK_LABEL_STYLE,
@@ -43,6 +43,8 @@ const ZERO_DELTA_SERIES_ID = 'zeroDelta';
 const POSITIVE_BAR_RADIUS = [2, 2, 0, 0];
 const NEGATIVE_BAR_RADIUS = [0, 0, 2, 2];
 const BAR_WIDTH_RATIO = 0.6;
+const ZERO_DELTA_HIT_HEIGHT = 8;
+const TRANSPARENT = 'rgba(0,0,0,0)';
 const X_LABEL_MARGIN = 4;
 
 const REFERENCE_WIDTH = 668;
@@ -80,14 +82,6 @@ const computeYInterval = (max, intervalsCount) => {
 
 const getGridBottom = (isTimeline) => (isTimeline ? 50 : 40);
 
-const getLabelStep = (itemsCount, isTimeline) => {
-  if (isTimeline && itemsCount >= 20) {
-    return 6;
-  }
-
-  return itemsCount < 20 ? 1 : 2;
-};
-
 const buildCategories = (itemsData, isTimeline) =>
   itemsData.map((item) => {
     if (isTimeline) {
@@ -102,7 +96,7 @@ const buildBarDataItem = (value, isPositive) => {
     return {
       value,
       itemStyle: {
-        color: 'rgba(0,0,0,0)',
+        color: TRANSPARENT,
       },
     };
   }
@@ -116,36 +110,18 @@ const buildBarDataItem = (value, isPositive) => {
   };
 };
 
-const formatBarLabel = (value, dataIndex, positiveTrend, labelStep) => {
-  if (dataIndex % labelStep !== 0) {
-    return '';
-  }
-
-  const signed = positiveTrend[dataIndex] ? value : -value;
-  return String(signed);
-};
-
-/**
- * A 1px stroke centered on the stack top is expected for delta=0.
- * barMinHeight grows upward from that point and sits above the grid — use a
- * custom 1px line on the exact y instead.
- *
- * x is computed directly from params.coordSys to avoid api.coord() failures
- * on category axes. y uses api.coord() with a coordSys fallback.
- */
-const buildZeroDeltaSeries = (bars, offsets, categories, yAxisMax) => ({
+const buildZeroDeltaSeries = (bars, offsets, categories, yAxisMax, isPreview) => ({
   id: ZERO_DELTA_SERIES_ID,
   type: 'custom',
   clip: false,
-  silent: true,
-  tooltip: {
-    show: false,
-  },
+  silent: isPreview,
   z: 10,
-  data: bars
-    .map((value, index) => (value === 0 ? [index, offsets[index]] : null))
-    .filter((item) => item !== null),
+  emphasis: { disabled: true },
+  data: bars.map((value, index) => [index, offsets[index], value]),
   renderItem: (params, api) => {
+    if (api.value(2) !== 0) {
+      return null;
+    }
     const categoryOrdinal = api.value(0);
     const yValue = api.value(1);
     const { x: gridX, y: gridY, width: gridWidth, height: gridHeight } = params.coordSys;
@@ -159,7 +135,7 @@ const buildZeroDeltaSeries = (bars, offsets, categories, yAxisMax) => ({
         : gridY + gridHeight * (1 - yValue / (yAxisMax || 1));
     const y = Math.round(yPixel) + 0.5;
 
-    return {
+    const line = {
       type: 'line',
       shape: {
         x1: xCenter - lineWidth / 2,
@@ -173,16 +149,48 @@ const buildZeroDeltaSeries = (bars, offsets, categories, yAxisMax) => ({
         fill: 'none',
       },
     };
+    if (isPreview) {
+      return { type: 'group', children: [line] };
+    }
+    const hitArea = {
+      type: 'rect',
+      shape: {
+        x: xCenter - lineWidth / 2,
+        y: y - ZERO_DELTA_HIT_HEIGHT / 2,
+        width: lineWidth,
+        height: ZERO_DELTA_HIT_HEIGHT,
+      },
+      style: { fill: TRANSPARENT },
+    };
+
+    return { type: 'group', children: [hitArea, line] };
   },
 });
 
-const getDataMax = (data) =>
-  data.reduce((max, { values }) => {
-    const delta = Number.parseFloat(values.delta);
-    const total = Number.parseFloat(values.statistics$executions$total);
+const hasCount = (value) => Number.isFinite(Number.parseFloat(value));
 
-    return Math.max(max, delta >= 0 ? total : total + Math.abs(delta));
-  }, 0);
+const toCount = (value) => (hasCount(value) ? Number.parseFloat(value) : 0);
+
+const getTotal = (values = {}) => values.statistics$executions$total;
+
+const parseItems = (data, isTimeline) =>
+  data.map(({ values = {} }, index) => {
+    const total = toCount(getTotal(values));
+    const previousTotal = index > 0 ? getTotal(data[index - 1].values) : undefined;
+    // In Launch mode: a missing total and next launch's delta of 0 means a gap; use the totals instead
+    const isAfterGap = index > 0 && (!hasCount(getTotal(values)) || !hasCount(previousTotal));
+
+    return {
+      total,
+      delta: !isTimeline && isAfterGap ? total - toCount(previousTotal) : toCount(values.delta),
+    };
+  });
+
+const getDataMax = (items) =>
+  items.reduce(
+    (max, { delta, total }) => Math.max(max, delta >= 0 ? total : total + Math.abs(delta)),
+    0,
+  );
 
 const getYScale = (dataMax, height) => {
   const interval = computeYInterval(dataMax, getYIntervalsCount(height));
@@ -196,7 +204,7 @@ export const getAxesUpdate = (content, { width, height, isTimeline = false }) =>
 
   return {
     xAxis: { axisLabel: { interval: (index) => index % xLabelStep === 0 } },
-    yAxis: getYScale(getDataMax(data), height),
+    yAxis: getYScale(getDataMax(parseItems(data, isTimeline)), height),
   };
 };
 
@@ -206,14 +214,18 @@ export const getOption = ({ content, isPreview, formatMessage, isTimeline = fals
   const offsets = [];
   const bars = [];
   const positiveTrend = [];
+  const deltas = [];
+  const totals = [];
 
-  data.forEach((item) => {
-    const { values, ...itemInfo } = item;
-    const delta = Number.parseFloat(values.delta);
-    const total = Number.parseFloat(values.statistics$executions$total);
+  const items = parseItems(data, isTimeline);
+
+  data.forEach(({ values, ...itemInfo }, index) => {
+    const { delta, total } = items[index];
     const isPositive = delta >= 0;
 
     positiveTrend.push(isPositive);
+    deltas.push(delta);
+    totals.push(total);
     offsets.push(isPositive ? total - delta : total);
     bars.push(Math.abs(delta));
     itemsData.push(itemInfo);
@@ -222,11 +234,8 @@ export const getOption = ({ content, isPreview, formatMessage, isTimeline = fals
   const gridBottom = isPreview ? 0 : getGridBottom(isTimeline);
   const categories = buildCategories(itemsData, isTimeline);
   const xLabelStep = getXLabelStep(itemsData.length, size?.width, isTimeline);
-  const labelStep = getLabelStep(itemsData.length, isTimeline);
   const barData = bars.map((value, index) => buildBarDataItem(value, positiveTrend[index]));
-  const { interval: yInterval, max: yAxisMax } = getYScale(getDataMax(data), size?.height);
-  const zeroDeltaSeries = buildZeroDeltaSeries(bars, offsets, categories, yAxisMax);
-
+  const { interval: yInterval, max: yAxisMax } = getYScale(getDataMax(items), size?.height);
   return {
     textStyle: TICK_LABEL_STYLE,
     grid: {
@@ -279,12 +288,12 @@ export const getOption = ({ content, isPreview, formatMessage, isTimeline = fals
       },
     },
     tooltip: {
-      ...buildAxisTooltip({
+      ...buildItemTooltip({
         show: !isPreview,
-        axisPointer: { type: 'none' },
         formatter: buildTooltipFormatter(TestCasesGrowthTrendChartTooltip, calculateTooltipParams, {
           itemsData,
-          positiveTrend,
+          deltas,
+          totals,
           isTimeline,
           formatMessage,
         }),
@@ -304,8 +313,9 @@ export const getOption = ({ content, isPreview, formatMessage, isTimeline = fals
         barWidth: '60%',
         barCategoryGap: '40%',
         clip: false,
+        silent: true,
         itemStyle: {
-          color: 'rgba(0,0,0,0)',
+          color: TRANSPARENT,
         },
         emphasis: {
           disabled: true,
@@ -320,20 +330,20 @@ export const getOption = ({ content, isPreview, formatMessage, isTimeline = fals
         barWidth: '60%',
         barCategoryGap: '40%',
         clip: false,
-        emphasis: STACKED_BAR_EMPHASIS,
+        silent: isPreview,
+        emphasis: isPreview ? { disabled: true } : STACKED_BAR_EMPHASIS,
         label: {
           show: !isPreview,
           position: 'top',
           distance: 2,
           ...TICK_LABEL_STYLE,
-          formatter: (params) => {
-            const raw = params.value;
-            const value = raw && typeof raw === 'object' && 'value' in raw ? raw.value : raw;
-            return formatBarLabel(value, params.dataIndex, positiveTrend, labelStep);
-          },
+          formatter: ({ dataIndex }) => String(deltas[dataIndex]),
         },
+        labelLayout: { hideOverlap: true },
       },
-      ...(zeroDeltaSeries.data.length > 0 ? [zeroDeltaSeries] : []),
+      ...(bars.includes(0)
+        ? [buildZeroDeltaSeries(bars, offsets, categories, yAxisMax, isPreview)]
+        : []),
     ],
     customData: {
       itemsData,

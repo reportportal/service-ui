@@ -121,7 +121,7 @@ describe('Test Plan folders', () => {
     expect(testPlanFoldersSelector(store.getState())).toHaveLength(2500);
   });
 
-  it('shows the warning and leaves the plan when a page of folders fails', async () => {
+  it('shows the error and stays on the plan when a page of folders fails', async () => {
     mockApi(1000);
     const { store, actions } = setupStore();
 
@@ -131,6 +131,6 @@ describe('Test Plan folders', () => {
 
     expect(testPlanFoldersSelector(store.getState())).toHaveLength(0);
     expect(actions.some(({ type }) => type === SHOW_NOTIFICATION)).toBe(true);
-    expect(actions.some(({ type }) => type === PROJECT_MILESTONES_PAGE)).toBe(true);
+    expect(actions.some(({ type }) => type === PROJECT_MILESTONES_PAGE)).toBe(false);
   });
 });
