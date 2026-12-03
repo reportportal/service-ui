@@ -887,13 +887,13 @@ describe('cumulativeTrendChart getStackSeriesIds', () => {
     expect(option.customData.colors[subtype]).toBe('#123456');
   });
 
-  test('draws a defect subtype the project does not have in its group color', () => {
+  test('draws a defect subtype the project does not have in the color of its group default type', () => {
     const subtype = 'statistics$defects$product_bug$pb_removed';
     const option = getSubtypeOption(subtype, PROJECT_DEFECT_TYPES);
 
     const series = option.series.find(({ id }) => id === subtype);
     expect(values(series.data)).toEqual([2]);
-    expect(series.itemStyle.color).toBe(COLOR_PRODUCT_BUG);
-    expect(option.customData.colors[subtype]).toBe(COLOR_PRODUCT_BUG);
+    expect(series.itemStyle.color).toBe('#ec3900');
+    expect(option.customData.colors[subtype]).toBe('#ec3900');
   });
 });

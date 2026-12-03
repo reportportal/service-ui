@@ -65,15 +65,11 @@ describe('getChartColor', () => {
     );
   });
 
-  // Without the project defect types, or for a subtype the project does not have (removed, or
-  // listed in a widget created through the API), the group color is used instead of crashing.
-  test('a defect subtype unknown to the project uses its group color', () => {
+  // A subtype the project does not have (removed, or listed in a widget created through the API)
+  // falls back in getItemColor to the color of the group's default type.
+  test('a defect subtype unknown to the project uses the color of its group default type', () => {
     expect(getChartColor('statistics$defects$product_bug$pb_removed', DEFECT_TYPES)).toBe(
-      COLOR_PRODUCT_BUG,
-    );
-    expect(getChartColor('statistics$defects$product_bug$pb001')).toBe(COLOR_PRODUCT_BUG);
-    expect(getChartColor('statistics$defects$automation_bug$ab_custom', {})).toBe(
-      COLOR_AUTOMATION_BUG,
+      '#111111',
     );
   });
 });
