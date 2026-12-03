@@ -194,6 +194,10 @@ const FilterSidePanelComponent = ({
   };
 
   const handleRemoveRequirement = (index: number) => {
+    if (localRequirements.length > 1) {
+      // The removed row may hold the focused button: move the focus to a remaining field.
+      focusRequirementIndexRef.current = Math.min(index, localRequirements.length - 2);
+    }
     setLocalRequirements((prev) => (prev.length > 1 ? prev.filter((_, i) => i !== index) : ['']));
   };
 
