@@ -96,7 +96,7 @@ function* updateLaunchesFilter({ payload: filter }) {
     conditions: filter.conditions.filter((item) => item.value.trim()),
   };
   yield put(
-    fetchDataAction(LAUNCHES_FILTERS_UPDATE_NAMESPACE)(URLS.filter(projectKey, shallowFilter.id), {
+    fetchDataAction(LAUNCHES_FILTERS_UPDATE_NAMESPACE, undefined, { parallel: true })(URLS.filter(projectKey, shallowFilter.id), {
       method: 'put',
       data: omit(shallowFilter, ['id']),
     }),
@@ -166,7 +166,7 @@ function* saveNewFilter({ payload: filter }) {
     conditions: filter.conditions.filter((item) => item.value.trim()),
   };
   yield put(
-    fetchDataAction(LAUNCHES_FILTERS_UPDATE_NAMESPACE)(URLS.filter(projectKey), {
+    fetchDataAction(LAUNCHES_FILTERS_UPDATE_NAMESPACE, undefined, { parallel: true })(URLS.filter(projectKey), {
       method: 'post',
       data: omit(shallowFilter, ['id']),
     }),
