@@ -14,22 +14,21 @@
  * limitations under the License.
  */
 
-import { fetch } from 'common/utils';
-
 import {
   fetchAllMilestoneTestPlans,
   filterTestPlansByNameOrMilestone,
   getTestPlanOptionLabel,
   getTestPlanSearch,
+  hasMilestoneTestPlans,
 } from './fetchMilestoneTestPlans';
 import type { TestPlanWithMilestone } from './types';
 
+const mockFetch = jest.fn<Promise<unknown>, [string, ...unknown[]]>();
+
 jest.mock('common/utils', () => ({
   ...jest.requireActual<Record<string, unknown>>('common/utils'),
-  fetch: jest.fn(),
+  fetch: (url: string, ...rest: unknown[]) => mockFetch(url, ...rest),
 }));
-
-const fetchMock = fetch as jest.Mock;
 
 const makePlan = (id: number, name: string, milestoneName?: string): TestPlanWithMilestone => ({
   id,
@@ -103,11 +102,11 @@ describe('getTestPlanSearch', () => {
 
 describe('fetchAllMilestoneTestPlans', () => {
   afterEach(() => {
-    fetchMock.mockReset();
+    mockFetch.mockReset();
   });
 
   it('adds the milestone name to every test plan of every page', async () => {
-    fetchMock
+    mockFetch
       .mockResolvedValueOnce({
         content: [
           {
@@ -137,6 +136,50 @@ describe('fetchAllMilestoneTestPlans', () => {
       [1, 10, 'Release 24.2 Beta'],
       [2, 20, 'Release 24.2 Stage'],
     ]);
-    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(mockFetch).toHaveBeenCalledTimes(2);
+  });
+});
+
+const milestonePage = (number: number, totalPages: number, planIds: number[]) => ({
+  content: [
+    {
+      id: number,
+      testPlans: planIds.map((id) => ({ id, name: `Plan ${id}`, executionStatistic: {} })),
+    },
+  ],
+  page: { number, totalPages },
+});
+
+describe('fetchMilestoneTestPlans', () => {
+  beforeEach(() => {
+    mockFetch.mockReset();
+  });
+
+  test('loads every milestone page and collects their test plans', async () => {
+    mockFetch
+      .mockResolvedValueOnce(milestonePage(1, 3, [1]))
+      .mockResolvedValueOnce(milestonePage(2, 3, [2]))
+      .mockResolvedValueOnce(milestonePage(3, 3, [3]));
+
+    const plans = await fetchAllMilestoneTestPlans('proj');
+
+    expect(plans.map(({ id }) => id)).toEqual([1, 2, 3]);
+    expect(mockFetch).toHaveBeenCalledTimes(3);
+    expect(mockFetch.mock.calls[2][0]).toContain('offset=200');
+  });
+
+  test('stops at the first page that has a linked test plan', async () => {
+    mockFetch.mockResolvedValueOnce(milestonePage(1, 50, [1]));
+
+    await expect(hasMilestoneTestPlans('proj')).resolves.toBe(true);
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+  });
+
+  test('reports no test plans when no milestone has one', async () => {
+    mockFetch
+      .mockResolvedValueOnce(milestonePage(1, 2, []))
+      .mockResolvedValueOnce(milestonePage(2, 2, []));
+
+    await expect(hasMilestoneTestPlans('proj')).resolves.toBe(false);
   });
 });
