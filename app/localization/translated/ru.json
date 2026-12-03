@@ -2715,7 +2715,7 @@
   "UniqueBugsTable.submitDateHint": "Дата создания:",
   "UniqueBugsTable.submitterColumn": "Отправитель",
   "UniqueBugsTableControls.ItemsFieldLabel": "Максимум запусков в выборке",
-  "UniqueBugsTableControls.ItemsValidationError": "Количество элементов принимает значения от '1' до '600'",
+  "UniqueBugsTableControls.ItemsValidationError": "Максимум запусков в выборке принимает значения от '1' до '600'",
   "UniqueErrors.analyzedErrorLogs": "Проанализированные логи ошибок",
   "UniqueErrors.analyzedErrorLogsDescription": "Журналы можно анализировать с цифрами или без них",
   "UniqueErrors.tabDescription": "Анализ уникальных ошибок обнаруживает все уникальные логи с ошибками при запуске и объединяет их в кластеры с соответствующими неудавшимися тестовыми элементами. Кластеры уникальных ошибок можно найти на вкладке \"Уникальные ошибки\" на уровнях элементов теста. Дополнительную информацию об Уникальных Ошибках вы можете прочитать в <a>Документации</a>.",

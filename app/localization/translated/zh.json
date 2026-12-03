@@ -2662,7 +2662,7 @@
   "UniqueBugsTable.submitDateHint": "提交日期：",
   "UniqueBugsTable.submitterColumn": "提交人",
   "UniqueBugsTableControls.ItemsFieldLabel": "最多可选测试任务数",
-  "UniqueBugsTableControls.ItemsValidationError": "测试项的数量应为1到600个",
+  "UniqueBugsTableControls.ItemsValidationError": "最多可选测试任务数应为1到600个",
   "UniqueErrors.analyzedErrorLogs": "分析错误日志",
   "UniqueErrors.analyzedErrorLogsDescription": "可以选择使用或不使用数字来分析日志",
   "UniqueErrors.tabDescription": "独特错误分析将检测测试任务中所有独特的错误日志，并将它们与相关的失败测试项组成集群。可以在测试项级别的“独特错误”选项卡上找到独特错误集群. 有關獨特錯誤的更多信息，您可以在<a>文檔</a>中閱讀",

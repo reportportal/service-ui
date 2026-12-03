@@ -2664,7 +2664,7 @@
   "UniqueBugsTable.submitDateHint": "Fecha de creación:",
   "UniqueBugsTable.submitterColumn": "Remitente",
   "UniqueBugsTableControls.ItemsFieldLabel": "Máximo de ejecuciones en la muestra",
-  "UniqueBugsTableControls.ItemsValidationError": "La cantidad de elementos acepta valores de '1' a '600'",
+  "UniqueBugsTableControls.ItemsValidationError": "Máximo de ejecuciones en la muestra acepta valores de '1' a '600'",
   "UniqueErrors.analyzedErrorLogs": "Registros de errores analizados",
   "UniqueErrors.analyzedErrorLogsDescription": "Los registros se pueden analizar con o sin cifras",
   "UniqueErrors.tabDescription": "El análisis de errores únicos detecta todos los registros de errores únicos durante la ejecución y los agrupa en clústeres con los elementos de prueba fallidos correspondientes. Los clústeres de errores únicos se pueden encontrar en la pestaña «Errores únicos» en los niveles de elementos de prueba. Puede leer más información sobre los Errores Únicos en la <a>Documentación</a>.",

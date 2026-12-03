@@ -2714,7 +2714,7 @@
   "UniqueBugsTable.submitDateHint": "Дата стварэння:",
   "UniqueBugsTable.submitterColumn": "Адпраўнік",
   "UniqueBugsTableControls.ItemsFieldLabel": "Максімум запускаў у выбарцы",
-  "UniqueBugsTableControls.ItemsValidationError": "Колькасць элементаў павінна быць памерам ад '1' да '600'",
+  "UniqueBugsTableControls.ItemsValidationError": "Максімум запускаў у выбарцы прымае значэнні ад '1' да '600'",
   "UniqueErrors.analyzedErrorLogs": "Прааналізаваныя логі памылак",
   "UniqueErrors.analyzedErrorLogsDescription": "Часопісы можна аналізаваць з лічбамі ці без іх",
   "UniqueErrors.tabDescription": "Аналіз унікальных памылак выяўляе ўсе ўнікальныя логі з памылкамі пры запуску і аб'ядноўвае іх у кластары з адпаведнымі няўдалымі тэставымі элементамі. Кластары ўнікальных памылак можна знайсці на ўкладцы \"Унікальныя памылкі\" на ўзроўнях элементаў тэсту. Дадатковую інфармацыю аб Унікальных Памылках можна прачытаць у <a>Дакументацыі</a>",
