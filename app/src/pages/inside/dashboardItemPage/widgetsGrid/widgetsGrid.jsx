@@ -83,12 +83,20 @@ export class WidgetsGrid extends Component {
 
     this.state = {
       isMobile: window.innerWidth <= breakpoints.sm,
+      // a new key mounts a new grid: the grid lays out its children's data-grid only on mount
+      // and keeps its own layout while the widget ids stay the same
+      gridKey: 0,
     };
   }
 
   componentDidMount() {
     this.isFirefox = typeof InstallTrigger !== 'undefined';
   }
+
+  // a rejected layout save reloads the stored layout, which the grid would not show by itself
+  onLayoutSaveFailure = () => {
+    this.setState(({ gridKey }) => ({ gridKey: gridKey + 1 }));
+  };
 
   onBreakpointChange = (newBreakpoint) => {
     this.setState({
@@ -121,10 +129,13 @@ export class WidgetsGrid extends Component {
         }));
       }
 
-      this.props.updateDashboardWidgetsAction({
-        ...this.props.dashboard,
-        widgets: newWidgets,
-      });
+      this.props.updateDashboardWidgetsAction(
+        {
+          ...this.props.dashboard,
+          widgets: newWidgets,
+        },
+        { onFailure: this.onLayoutSaveFailure },
+      );
     }
   };
 
@@ -248,6 +259,7 @@ export class WidgetsGrid extends Component {
 
   renderWidgetsGridLayout = () => (
     <ResponsiveGridLayout
+      key={this.state.gridKey}
       observer={this.observer}
       isFullscreen={this.props.isFullscreen}
       rowHeight={rowHeight}

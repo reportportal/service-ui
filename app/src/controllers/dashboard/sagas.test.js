@@ -18,8 +18,8 @@ import { SHOW_DEFAULT_ERROR_NOTIFICATION } from 'controllers/notification/consta
 import { runSaga } from 'redux-saga';
 import { LOGOUT, LOGOUT_COMPLETE } from 'controllers/auth/constants';
 import { clearWidgetCache } from 'pages/inside/dashboardItemPage/widgetsGrid/widget/widgetCache';
-import { updateDashboardWidgets, dashboardSagas } from './sagas';
-import { fetchDashboardAction, updateDashboardItemSuccessAction } from './actionCreators';
+import { updateDashboardWidgets, fetchDashboard, dashboardSagas } from './sagas';
+import { updateDashboardItemSuccessAction, updateDashboardWidgetsAction } from './actionCreators';
 
 jest.mock('pages/inside/dashboardItemPage/widgetsGrid/widget/widgetCache', () => ({
   clearWidgetCache: jest.fn(),
@@ -43,8 +43,30 @@ describe('controllers/dashboard/sagas updateDashboardWidgets', () => {
     expect(errorStep.value.PUT.action.type).toBe(SHOW_DEFAULT_ERROR_NOTIFICATION);
     expect(errorStep.value.PUT.action.payload.error).toBe('Dashboard is locked');
     gen.next(); // select active dashboard id
-    expect(gen.next('1').value.PUT.action).toEqual(fetchDashboardAction());
+    expect(gen.next('1').value.CALL.fn).toBe(fetchDashboard);
     expect(gen.next().done).toBe(true);
+  });
+
+  test('lets the grid lay out the reloaded layout once the dashboard is reloaded', () => {
+    const onFailure = jest.fn();
+    const gen = updateDashboardWidgets(updateDashboardWidgetsAction(dashboard, { onFailure }));
+    gen.next();
+    gen.next('project');
+    gen.throw({ message: 'Dashboard is locked' });
+    gen.next(); // select active dashboard id
+    expect(gen.next('1').value.CALL.fn).toBe(fetchDashboard);
+    expect(gen.next().value.CALL.fn).toBe(onFailure);
+    expect(gen.next().done).toBe(true);
+  });
+
+  test('does not touch the grid when the layout is saved', () => {
+    const onFailure = jest.fn();
+    const gen = updateDashboardWidgets(updateDashboardWidgetsAction(dashboard, { onFailure }));
+    gen.next();
+    gen.next('project');
+    gen.next(); // store the layout
+    expect(gen.next().done).toBe(true);
+    expect(onFailure).not.toHaveBeenCalled();
   });
 
   test('does not reload the dashboard when saving fails after the user left it', () => {

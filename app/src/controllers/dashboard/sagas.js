@@ -67,7 +67,6 @@ import {
   addDashboardSuccessAction,
   deleteDashboardSuccessAction,
   updateDashboardItemSuccessAction,
-  fetchDashboardAction,
 } from './actionCreators';
 import { getDashboardNotificationAction, tryParseConfig } from './utils';
 
@@ -87,7 +86,7 @@ function* fetchDashboards({ payload: params }) {
   yield put(fetchDataAction(NAMESPACE)(URLS.dashboards(projectKey, mergedParams, queryOptions)));
 }
 
-function* fetchDashboard() {
+export function* fetchDashboard() {
   const projectKey = yield select(projectKeySelector);
   const { organizationSlug, projectSlug } = yield select(urlOrganizationAndProjectSelector);
   const activeDashboardId = yield select(activeDashboardIdSelector);
@@ -244,7 +243,7 @@ function* updateDashboard({ payload: dashboard }) {
   }
 }
 
-export function* updateDashboardWidgets({ payload: dashboard }) {
+export function* updateDashboardWidgets({ payload: dashboard, meta = {} }) {
   try {
     const projectKey = yield select(projectKeySelector);
 
@@ -259,10 +258,14 @@ export function* updateDashboardWidgets({ payload: dashboard }) {
   } catch (error) {
     yield put(showDefaultErrorNotification(error));
     // the grid already shows the unsaved layout: reload the one stored on the server,
-    // unless the user has already left this dashboard (fetchDashboard loads the one in the route)
+    // unless the user has already left this dashboard (fetchDashboard loads the one in the route),
+    // then let the grid drop the layout it keeps and lay out the stored one again
     const activeDashboardId = yield select(activeDashboardIdSelector);
     if (String(activeDashboardId) === String(dashboard.id)) {
-      yield put(fetchDashboardAction());
+      yield call(fetchDashboard);
+      if (meta.onFailure) {
+        yield call(meta.onFailure);
+      }
     }
   }
 }
