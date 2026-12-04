@@ -28,6 +28,7 @@ import {
   MeatballMenuIcon,
   DragNDropIcon,
   FolderIcon,
+  SpinLoader,
 } from '@reportportal/ui-kit';
 import { VoidFn } from '@reportportal/ui-kit/common';
 
@@ -83,6 +84,7 @@ interface FolderRowProps {
   totalTestsCount?: number;
   showTotalTestsCountOnly?: boolean;
   isDragging?: boolean;
+  isPending?: boolean;
   enableDragAndDrop?: boolean;
   dragRef?: (element: HTMLElement | null) => void;
   style?: CSSProperties;
@@ -102,6 +104,7 @@ export const Folder = ({
   totalTestsCount,
   showTotalTestsCountOnly = false,
   isDragging: isDraggingFolder = false,
+  isPending = false,
   dragRef,
   style,
   onFolderClick,
@@ -163,7 +166,9 @@ export const Folder = ({
     <div
       className={cx('folders-tree__item', {
         'folders-tree__item--open': isOpen,
+        'folders-tree__item--pending': isPending,
       })}
+      aria-busy={isPending || undefined}
       role="treeitem"
       tabIndex={0}
       aria-level={depth + 1}
@@ -233,7 +238,12 @@ export const Folder = ({
               </PopoverControl>
             </button>
           )}
-          {enableDragAndDrop && (showDragIcon || isDraggingFolder) ? (
+          {isPending && (
+            <span className={cx('folders-tree__item-title--pending')}>
+              <SpinLoader />
+            </span>
+          )}
+          {!isPending && enableDragAndDrop && (showDragIcon || isDraggingFolder) ? (
             <button
               ref={dragRef}
               type="button"
@@ -249,14 +259,16 @@ export const Folder = ({
               <DragNDropIcon />
             </button>
           ) : (
-            <span className={cx('folders-tree__item-title--counter')}>
-              {getFolderCounter({
-                testsCount: folder.testsCount || 0,
-                totalTestsCount,
-                hasSubfolders: !isEmpty(folder.folders),
-                showTotalOnly: showTotalTestsCountOnly,
-              })}
-            </span>
+            !isPending && (
+              <span className={cx('folders-tree__item-title--counter')}>
+                {getFolderCounter({
+                  testsCount: folder.testsCount || 0,
+                  totalTestsCount,
+                  hasSubfolders: !isEmpty(folder.folders),
+                  showTotalOnly: showTotalTestsCountOnly,
+                })}
+              </span>
+            )
           )}
         </div>
       </div>

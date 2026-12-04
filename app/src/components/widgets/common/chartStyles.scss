@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 
+$scrollbar-width: 12px;
+
 // Dark chart tooltip shell (pair with CHART_TOOLTIP_SHELL in getOption).
 @mixin chart-tooltip-dark {
   max-width: 100%;
@@ -42,6 +44,31 @@
   }
 }
 
+// Include on a wrapper of ScrollWrapper: the :hover selector must outrank `.scroll-component:hover .thumb-vertical`.
+@mixin chart-scrollbar {
+  [class*='thumb-vertical'],
+  [class*='scroll-component']:hover [class*='thumb-vertical'] {
+    opacity: 1;
+    background-color: var(--rp-ui-base-e-200);
+  }
+}
+
+@mixin chart-scrollbar-with-bg {
+  @include chart-scrollbar;
+
+  [class*='track-vertical'] {
+    background-color: var(--rp-ui-base-bg-200);
+  }
+}
+
+@mixin scroll-gutter-when-scrollable($target) {
+  [class*='scroll-component']:has(> [class*='track-vertical'][style*='visibility: visible'])
+    > [class*='scrolling-content']
+    > #{$target} {
+    padding-right: $scrollbar-width;
+  }
+}
+
 // Compact legend over the chart (donuts / pies with Align=Center).
 @mixin chart-legend-compact {
   position: absolute;
@@ -60,8 +87,12 @@
     text-align: center;
   }
 
+  @include scroll-gutter-when-scrollable('[class*="content-wrapper"]');
+
   span[data-id] {
     margin: 0;
+    min-width: 0;
+    max-width: 100%;
 
     > span:first-child {
       top: 0;
@@ -86,16 +117,9 @@
       line-height: 18px;
       color: var(--rp-ui-base-almost-black);
       vertical-align: middle;
+      overflow-wrap: anywhere;
     }
   }
 
-  [class*='thumb-vertical'],
-  [class*='scroll-component']:hover [class*='thumb-vertical'] {
-    opacity: 1;
-    background-color: var(--rp-ui-base-e-200);
-  }
-
-  [class*='track-vertical'] {
-    background-color: var(--rp-ui-base-bg-200);
-  }
+  @include chart-scrollbar-with-bg;
 }

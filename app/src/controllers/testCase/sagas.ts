@@ -24,11 +24,15 @@ import {
   cancel,
   takeLatest,
   cancelled,
+  race,
+  take,
 } from 'redux-saga/effects';
 import { Task } from 'redux-saga';
 import { isEmpty } from 'es-toolkit/compat';
 import { URLS } from 'common/urls';
 import { fetch, delayedPut } from 'common/utils';
+import { getApiErrorMessage } from 'common/utils/apiResponse';
+import { ERROR_CANCELED } from 'common/utils/fetch';
 import { fetchSuccessAction, fetchErrorAction } from 'controllers/fetch';
 import { FETCH_START } from 'controllers/fetch/constants';
 import {
@@ -40,8 +44,9 @@ import {
   showNotification,
   showSuccessNotification,
 } from 'controllers/notification';
-import { projectKeySelector } from 'controllers/project';
+import { FETCH_PROJECT_SUCCESS, projectKeySelector } from 'controllers/project';
 import { SPINNER_DEBOUNCE } from 'pages/inside/common/constants';
+import { TestCasePageDefaultValues } from 'pages/inside/common/testCaseList/constants';
 import { buildTestCaseFilterParams } from 'pages/inside/common/testCaseList/filterSidePanel/utils';
 import { hideModalAction } from 'controllers/modal';
 import {
@@ -81,24 +86,33 @@ import {
   setTestCasesAction,
   deleteFolderSuccessAction,
   renameFolderSuccessAction,
+  getTestCaseByFolderIdAction,
   expandFoldersToLevelAction,
   setFilteredFoldersAction,
   startLoadingFilteredFoldersAction,
   stopLoadingFilteredFoldersAction,
 } from './actionCreators';
 import {
+  FolderTreeViewMode,
   FolderTreeViewModeScope,
   getAllFolderIdsToDelete,
   getFolderFilterForViewMode,
   getFolderTreeViewMode,
+  getParentFoldersIds,
 } from 'common/utils/folderUtils';
 import { userIdSelector } from 'controllers/user';
 import { fetchAllFolders } from './utils/fetchAllFolders';
 import { TestCase } from 'types/testCase';
 import { Page } from 'types/common';
-import { areFoldersFetchedSelector, foldersSelector } from 'controllers/testCase/selectors';
+import {
+  areFoldersFetchedSelector,
+  foldersSelector,
+  testCaseDetailsSelector,
+  testCasesPageSelector,
+} from 'controllers/testCase/selectors';
 import {
   TEST_CASE_LIBRARY_PAGE,
+  pageSelector,
   urlOrganizationSlugSelector,
   urlProjectSlugSelector,
   urlFolderIdSelector,
@@ -107,6 +121,7 @@ import {
 import { MANUAL_LAUNCH_FOLDER_SEARCH_FILTER_KEY } from 'controllers/manualLaunch/constants';
 
 function* getTestCasesByFolderId(action: GetTestCasesByFolderIdAction): Generator {
+  const controller = new AbortController();
   yield put(startLoadingTestCasesAction());
 
   try {
@@ -125,6 +140,7 @@ function* getTestCasesByFolderId(action: GetTestCasesByFolderIdAction): Generato
         offset,
         limit,
       }),
+      { signal: controller.signal },
     )) as {
       content: TestCase[];
       page: Page;
@@ -138,9 +154,20 @@ function* getTestCasesByFolderId(action: GetTestCasesByFolderIdAction): Generato
       }),
     );
   } finally {
-    yield put(stopLoadingTestCasesAction());
+    if (yield cancelled()) {
+      controller.abort();
+    } else {
+      yield put(stopLoadingTestCasesAction());
+    }
   }
 }
+
+// ErrorRS codes: 40430 = NOT_FOUND (a missing test case), 4003 = access denied. Other 404xx
+// codes are unrelated errors, so match exact codes.
+const NOT_FOUND_OR_FORBIDDEN_CODES = new Set(['40430', '4003']);
+
+const isNotFoundOrForbidden = (error: unknown) =>
+  NOT_FOUND_OR_FORBIDDEN_CODES.has(String((error as { errorCode?: number })?.errorCode ?? ''));
 
 function* getTestCaseDetails(action: TestCaseDetailsAction) {
   try {
@@ -154,35 +181,67 @@ function* getTestCaseDetails(action: TestCaseDetailsAction) {
       type: GET_TEST_CASE_DETAILS_SUCCESS,
       payload: testCaseDetails,
     });
-  } catch {
-    const organizationSlug = (yield select(urlOrganizationSlugSelector)) as string;
-    const projectSlug = (yield select(urlProjectSlugSelector)) as string;
-
-    yield put({
-      type: TEST_CASE_LIBRARY_PAGE,
-      payload: {
-        organizationSlug,
-        projectSlug,
-      },
-    });
-
+  } catch (error: unknown) {
     yield put({
       type: GET_TEST_CASE_DETAILS_FAILURE,
       error: 'errorOccurredTryAgain',
     });
 
-    yield put(
-      showNotification({
-        messageId: 'redirectWarningMessage',
-        type: NOTIFICATION_TYPES.WARNING,
-        typographyColor: NOTIFICATION_TYPOGRAPHY_COLOR_TYPES.BLACK,
-        duration: WARNING_NOTIFICATION_DURATION,
-      }),
-    );
+    if ((error as Error)?.message === ERROR_CANCELED) {
+      return;
+    }
+
+    const isMissing = isNotFoundOrForbidden(error);
+    const currentDetails = (yield select(testCaseDetailsSelector)) as TestCase | undefined;
+    const hasCurrentDetails = String(currentDetails?.id) === String(action.payload.testCaseId);
+
+    const page = (yield select(pageSelector)) as string;
+    const { payload } = (yield select(locationSelector)) as {
+      payload?: { testCasePageRoute?: string };
+    };
+    // The details page is the library route with a "test-cases/<id>" sub-route (routesMap)
+    const isDetailsPage =
+      page === TEST_CASE_LIBRARY_PAGE && /test-cases\/\d+/.test(payload?.testCasePageRoute ?? '');
+
+    // Only the details page leaves for the library: it stays for transient errors when the
+    // requested test case is already displayed, and leaves when the test case is gone or when only
+    // another test case's data could be shown. Other pages (the library list reloads the details
+    // after a save) just show the notification.
+    if (isDetailsPage && (isMissing || !hasCurrentDetails)) {
+      const organizationSlug = (yield select(urlOrganizationSlugSelector)) as string;
+      const projectSlug = (yield select(urlProjectSlugSelector)) as string;
+
+      yield put({
+        type: TEST_CASE_LIBRARY_PAGE,
+        payload: {
+          organizationSlug,
+          projectSlug,
+        },
+      });
+    }
+
+    if (isMissing) {
+      yield put(
+        showNotification({
+          messageId: 'redirectWarningMessage',
+          type: NOTIFICATION_TYPES.WARNING,
+          typographyColor: NOTIFICATION_TYPOGRAPHY_COLOR_TYPES.BLACK,
+          duration: WARNING_NOTIFICATION_DURATION,
+        }),
+      );
+    } else {
+      yield put(
+        showErrorNotification({
+          message: getApiErrorMessage(error),
+          messageId: getApiErrorMessage(error) ? '' : 'errorOccurredTryAgain',
+        }),
+      );
+    }
   }
 }
 
 function* getAllTestCases(action: GetAllTestCasesAction): Generator {
+  const controller = new AbortController();
   yield put(startLoadingTestCasesAction());
 
   try {
@@ -196,6 +255,7 @@ function* getAllTestCases(action: GetAllTestCasesAction): Generator {
         'filter.cnt.name': testCasesSearchParams,
         ...buildTestCaseFilterParams(filterPriorities, filterTags),
       }),
+      { signal: controller.signal },
     )) as {
       content: TestCase[];
       page: Page;
@@ -208,7 +268,11 @@ function* getAllTestCases(action: GetAllTestCasesAction): Generator {
       }),
     );
   } finally {
-    yield put(stopLoadingTestCasesAction());
+    if (yield cancelled()) {
+      controller.abort();
+    } else {
+      yield put(stopLoadingTestCasesAction());
+    }
   }
 }
 
@@ -231,7 +295,23 @@ function* getFolders(action: GetFoldersAction) {
       });
     }
 
-    const allFolders = (yield call(fetchAllFolders, { projectKey })) as Folder[];
+    // The folders slice is reset when another project is loaded: drop (and abort) a fetch that is
+    // still running for the previous project so it cannot replace the new project's tree.
+    // A refresh of the same project keeps the fetch, so its response restores the reset tree.
+    const controller = new AbortController();
+    const { allFolders } = (yield race({
+      allFolders: call(fetchAllFolders, { projectKey, signal: controller.signal }),
+      projectChanged: take(
+        (projectAction: { type: string; payload?: { projectKey?: string } }) =>
+          projectAction.type === FETCH_PROJECT_SUCCESS &&
+          projectAction.payload?.projectKey !== projectKey,
+      ),
+    })) as { allFolders?: Folder[] };
+
+    if (!allFolders) {
+      controller.abort();
+      return;
+    }
 
     yield put(
       fetchSuccessAction(NAMESPACE, {
@@ -309,8 +389,8 @@ function* handleFolderCreation(
   } catch (error: unknown) {
     yield put(
       showErrorNotification({
-        message: (error as { error?: string })?.error,
-        messageId: null,
+        message: getApiErrorMessage(error),
+        messageId: getApiErrorMessage(error) ? '' : 'errorOccurredTryAgain',
         values: {},
       }),
     );
@@ -321,6 +401,38 @@ function* handleFolderCreation(
 
 function* createFolder(action: CreateFolderAction) {
   yield call(handleFolderCreation, action.payload, 'testCaseFolderCreatedSuccess');
+}
+
+/**
+ * In the "All test cases within subfolders" mode the list of the selected folder also shows the test
+ * cases of its subfolders, so deleting one of them changes the list. Request it again with the
+ * parameters of the current page, the same way the page requests it for a folder.
+ */
+function* reloadSubfoldersList(folderId: number): Generator {
+  const userId = (yield select(userIdSelector)) as string | undefined;
+
+  if (
+    getFolderTreeViewMode(userId, FolderTreeViewModeScope.TEST_CASE_LIBRARY) !==
+    FolderTreeViewMode.SUBFOLDERS
+  ) {
+    return;
+  }
+
+  const { query = {} } = (yield select(locationSelector)) as {
+    query?: Record<string, string | undefined>;
+  };
+  const page = (yield select(testCasesPageSelector)) as Page | null;
+
+  yield put(
+    getTestCaseByFolderIdAction({
+      folderId,
+      limit: Number(query.limit) || page?.size || TestCasePageDefaultValues.limit,
+      offset: Number(query.offset) || TestCasePageDefaultValues.offset,
+      testCasesSearchParams: query.testCasesSearchParams,
+      filterPriorities: query.filterPriorities,
+      filterTags: query.filterTags,
+    }),
+  );
 }
 
 function* deleteFolder(action: DeleteFolderAction) {
@@ -340,11 +452,21 @@ function* deleteFolder(action: DeleteFolderAction) {
       method: 'DELETE',
     });
 
-    if (isActiveFolder || deletedFolderIds.includes(activeFolderId)) {
+    const isActiveFolderDeleted = isActiveFolder || deletedFolderIds.includes(activeFolderId);
+    const isActiveFolderAncestor =
+      !isActiveFolderDeleted &&
+      Boolean(activeFolderId) &&
+      getParentFoldersIds(id, folders).includes(activeFolderId);
+
+    if (isActiveFolderDeleted) {
       yield call(setAllTestCases);
     }
 
     yield put(deleteFolderSuccessAction({ deletedFolderIds }));
+
+    if (isActiveFolderAncestor) {
+      yield call(reloadSubfoldersList, activeFolderId);
+    }
     yield put(hideModalAction());
     yield put(
       showSuccessNotification({
@@ -356,8 +478,8 @@ function* deleteFolder(action: DeleteFolderAction) {
   } catch (error: unknown) {
     yield put(
       showErrorNotification({
-        message: (error as { error?: string })?.error,
-        messageId: null,
+        message: getApiErrorMessage(error),
+        messageId: getApiErrorMessage(error) ? '' : 'errorOccurredTryAgain',
         values: {},
       }),
     );
@@ -391,8 +513,8 @@ function* renameFolder(action: RenameFolderAction) {
   } catch (error: unknown) {
     yield put(
       showErrorNotification({
-        message: (error as { error?: string })?.error,
-        messageId: null,
+        message: getApiErrorMessage(error),
+        messageId: getApiErrorMessage(error) ? '' : 'errorOccurredTryAgain',
         values: {},
       }),
     );
@@ -461,12 +583,18 @@ function* watchCreateFolder() {
   yield takeEvery(CREATE_FOLDER, createFolder);
 }
 
-function* watchGetTestCasesByFolderId() {
-  yield takeLatest(GET_TEST_CASES_BY_FOLDER_ID, getTestCasesByFolderId);
+function* getTestCases(action: GetTestCasesByFolderIdAction | GetAllTestCasesAction) {
+  if (action.type === GET_TEST_CASES_BY_FOLDER_ID) {
+    yield call(getTestCasesByFolderId, action);
+  } else {
+    yield call(getAllTestCases, action);
+  }
 }
 
-function* watchGetAllTestCases() {
-  yield takeLatest(GET_ALL_TEST_CASES, getAllTestCases);
+// Both lists write the same testCases slice, so they share one takeLatest channel: switching between
+// a folder and "All test cases" cancels the request that is no longer on screen.
+function* watchGetTestCases() {
+  yield takeLatest([GET_TEST_CASES_BY_FOLDER_ID, GET_ALL_TEST_CASES], getTestCases);
 }
 
 function* watchGetTestCaseDetails() {
@@ -482,8 +610,7 @@ export function* testCaseSagas() {
     watchGetTestCaseDetails(),
     watchGetFolders(),
     watchCreateFolder(),
-    watchGetTestCasesByFolderId(),
-    watchGetAllTestCases(),
+    watchGetTestCases(),
     watchGetFilteredFolders(),
     takeEvery(DELETE_FOLDER, deleteFolder),
     takeEvery(RENAME_FOLDER, renameFolder),
