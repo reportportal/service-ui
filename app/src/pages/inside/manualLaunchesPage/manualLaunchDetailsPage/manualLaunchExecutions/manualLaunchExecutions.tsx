@@ -335,7 +335,7 @@ export const ManualLaunchExecutions = ({
     return (
       <div className={cx('manual-launch-executions__empty')}>
         <EmptyPageState
-          emptyIcon={NoResultsIcon as unknown as string}
+          emptyIcon={NoResultsIcon}
           label={formatMessage(messages.noExecutions)}
         />
       </div>
@@ -353,15 +353,13 @@ export const ManualLaunchExecutions = ({
           isAnyRowSelected ? 'manual-launch-executions--with-panel' : '',
         )}
       >
-        {!hasNoMatchingResults && (
-          <div className={cx('controls')}>
-            <div className={cx('controls-title')}>{formatMessage(messages.allTestExecutions)}</div>
-          </div>
-        )}
+        <div className={cx('controls')}>
+          <div className={cx('controls-title')}>{formatMessage(messages.allTestExecutions)}</div>
+        </div>
         {hasNoMatchingResults ? (
           <div className={cx('executions-table-wrapper', 'executions-table-wrapper--empty')}>
             <EmptyPageState
-              emptyIcon={NoResultsIcon as unknown as string}
+              emptyIcon={NoResultsIcon}
               label={formatMessage(COMMON_LOCALE_KEYS.NO_RESULTS)}
               description={formatMessage(messages.noResultsDescription)}
             />
