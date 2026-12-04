@@ -1876,6 +1876,8 @@
   "MethodTypes.beforeTest": "Antes de prueba",
   "MethodTypes.step": "Paso",
   "MethodTypes.test": "Clase de prueba",
+  "MilestonesTable.showAllTestPlans": "Show All {count}",
+  "MilestonesTable.showLessTestPlans": "Show Less",
   "MostConsuming.table.header.duration": "Duración",
   "MostConsuming.table.header.startTime": "Hora de inicio",
   "MostConsuming.table.header.status": "Estado",

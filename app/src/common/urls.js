@@ -419,8 +419,8 @@ export const URLS = {
         limit: 20,
         ...(search ? { search } : {}),
       })}`,
-  tmsMilestone: (projectKey, query = {}) =>
-    `${urlBase}project/${projectKey}/tms/milestone${getQueryParams(query)}`,
+  tmsMilestone: (projectKey, query = {}, queryOptions = {}) =>
+    `${urlBase}project/${projectKey}/tms/milestone${getQueryParams(query, queryOptions)}`,
   tmsMilestoneById: (projectKey, milestoneId) =>
     `${urlBase}project/${projectKey}/tms/milestone/${milestoneId}`,
   tmsMilestoneDuplicate: (projectKey, milestoneId) =>
