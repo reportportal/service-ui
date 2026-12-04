@@ -145,7 +145,7 @@ export const ExecutionSidePanel = ({ executionId, onClose }: ExecutionSidePanelP
           key: String(ticket.ticketId),
           name: ticket.ticketId,
           link: ticket.url,
-        }) as Issue,
+        }),
     );
   };
 
@@ -247,6 +247,16 @@ export const ExecutionSidePanel = ({ executionId, onClose }: ExecutionSidePanelP
           )}
         </div>
       )}
+      <CollapsibleSection title={formatMessage(commonMessages.tags)}>
+        {isEmpty(executionDetails?.attributes) ? (
+          <InfoBlock label={formatMessage(commonMessages.noTagsAdded)} />
+        ) : (
+          <AdaptiveTagList
+            tags={executionDetails.attributes.map((attr) => attr.key)}
+            isShowAllView
+          />
+        )}
+      </CollapsibleSection>
       <CollapsibleSection
         title={formatMessage(commonMessages.description)}
         defaultMessage={formatMessage(commonMessages.descriptionNotSpecified)}
@@ -264,16 +274,6 @@ export const ExecutionSidePanel = ({ executionId, onClose }: ExecutionSidePanelP
       >
         {!isEmpty(executionDetails?.requirements) && (
           <RequirementsList items={executionDetails.requirements} />
-        )}
-      </CollapsibleSection>
-      <CollapsibleSection title={formatMessage(commonMessages.tags)}>
-        {isEmpty(executionDetails?.attributes) ? (
-          <InfoBlock label={formatMessage(commonMessages.noTagsAdded)} />
-        ) : (
-          <AdaptiveTagList
-            tags={executionDetails.attributes.map((attr) => attr.key)}
-            isShowAllView
-          />
         )}
       </CollapsibleSection>
       <CollapsibleSection
