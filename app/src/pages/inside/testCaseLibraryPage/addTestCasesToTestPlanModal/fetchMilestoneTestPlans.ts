@@ -20,7 +20,8 @@ import { isEmpty } from 'es-toolkit/compat';
 
 import { milestoneTestPlansAsTestPlanDtos } from 'controllers/milestone';
 import type { TmsMilestonePageRS } from 'controllers/milestone';
-import type { TestPlanDto } from 'controllers/testPlan/types';
+
+import type { TestPlanWithMilestone } from './types';
 
 const MILESTONES_PAGE_SIZE = 100;
 
@@ -32,14 +33,19 @@ const fetchMilestonesPage = (projectKey: string, offset: number) =>
     }),
   );
 
-const pageTestPlans = (response: TmsMilestonePageRS): TestPlanDto[] =>
+const pageTestPlans = (response: TmsMilestonePageRS): TestPlanWithMilestone[] =>
   (response.content ?? []).flatMap((milestone) =>
-    milestoneTestPlansAsTestPlanDtos(milestone.testPlans, milestone.id),
+    milestoneTestPlansAsTestPlanDtos(milestone.testPlans, milestone.id).map((plan) => ({
+      ...plan,
+      milestoneName: milestone.name,
+    })),
   );
 
 // Test plans linked to milestones: the first page tells how many pages there are, the rest are
 // requested in parallel instead of one after another.
-export const fetchAllMilestoneTestPlans = async (projectKey: string): Promise<TestPlanDto[]> => {
+export const fetchAllMilestoneTestPlans = async (
+  projectKey: string,
+): Promise<TestPlanWithMilestone[]> => {
   const firstPage = await fetchMilestonesPage(projectKey, 0);
 
   if (isEmpty(firstPage.content)) {
@@ -73,12 +79,39 @@ export const hasMilestoneTestPlans = async (projectKey: string, offset = 0): Pro
     : false;
 };
 
-export const filterTestPlansByName = (testPlans: TestPlanDto[], search: string): TestPlanDto[] => {
+export const getTestPlanOptionLabel = (plan: TestPlanWithMilestone | null): string => {
+  if (!plan) {
+    return '';
+  }
+
+  return plan.milestoneName ? `${plan.name}, ${plan.milestoneName}` : plan.name;
+};
+
+/**
+ * The text in the field is the search, except when it is the label of the selected plan:
+ * then the field was only reopened, and every plan is listed.
+ */
+export const getTestPlanSearch = (
+  inputValue: string,
+  selectedTestPlan: TestPlanWithMilestone | null | undefined,
+): string =>
+  selectedTestPlan && inputValue.trim() === getTestPlanOptionLabel(selectedTestPlan).trim()
+    ? ''
+    : inputValue;
+
+export const filterTestPlansByNameOrMilestone = (
+  testPlans: TestPlanWithMilestone[],
+  search: string,
+): TestPlanWithMilestone[] => {
   const query = search.trim().toLowerCase();
 
   if (!query) {
     return testPlans;
   }
 
-  return testPlans.filter((plan) => plan.name.toLowerCase().includes(query));
+  return testPlans.filter((plan) =>
+    [plan.name, plan.milestoneName, getTestPlanOptionLabel(plan)].some((value) =>
+      value?.toLowerCase().includes(query),
+    ),
+  );
 };

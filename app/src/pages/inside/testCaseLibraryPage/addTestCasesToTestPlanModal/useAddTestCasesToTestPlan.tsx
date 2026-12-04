@@ -30,7 +30,6 @@ import { getApiErrorMessage, readBatchResult } from 'common/utils/apiResponse';
 import { useDebouncedSpinner, useNotification } from 'common/hooks';
 import { URLS } from 'common/urls';
 import { hideModalAction } from 'controllers/modal';
-import type { TestPlanDto } from 'controllers/testPlan/types';
 import { batchPartialFailureNotification } from 'controllers/testPlan/batchResult';
 import { foldersSelector } from 'controllers/testCase';
 import { getAllSubfolderIds } from 'common/utils/folderUtils';
@@ -40,6 +39,7 @@ import {
   AddTestCasesToTestPlanFormData,
   AddTestCasesToTestPlanModalData,
   AddTestCasesToTestPlanModalProps,
+  TestPlanWithMilestone,
 } from './types';
 import { ADD_TO_TEST_PLAN_MODAL_FORM, SELECTED_TEST_PLAN_FIELD_NAME } from './constants';
 
@@ -78,7 +78,7 @@ export const useAddTestCasesToTestPlan = ({
     autompleteInputRef.current = node;
   };
 
-  const setSelectedTestPlan = (value: TestPlanDto | null) => {
+  const setSelectedTestPlan = (value: TestPlanWithMilestone | null) => {
     change(SELECTED_TEST_PLAN_FIELD_NAME, value || null);
     autompleteInputRef.current?.blur();
   };

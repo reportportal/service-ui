@@ -20,12 +20,11 @@ import { useDispatch } from 'react-redux';
 import { getApiErrorMessage } from 'common/utils/apiResponse';
 import { showErrorNotification } from 'controllers/notification';
 
-import type { TestPlanDto } from 'controllers/testPlan/types';
-
 import { fetchAllMilestoneTestPlans } from './fetchMilestoneTestPlans';
+import type { TestPlanWithMilestone } from './types';
 
 export const useLaunchTestPlansForAddModal = (projectKey: string) => {
-  const [launchTestPlans, setLaunchTestPlans] = useState<TestPlanDto[]>([]);
+  const [launchTestPlans, setLaunchTestPlans] = useState<TestPlanWithMilestone[]>([]);
   const [isLaunchTestPlansLoading, setIsLaunchTestPlansLoading] = useState(true);
   const dispatch = useDispatch();
 
