@@ -22,7 +22,7 @@ import {
 } from '../utils';
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { connect, useDispatch, useSelector } from 'react-redux';
-import { MessageDescriptor, useIntl } from 'react-intl';
+import { useIntl } from 'react-intl';
 import { formValueSelector, reduxForm } from 'redux-form';
 import { Button, Modal, Tooltip } from '@reportportal/ui-kit';
 import { useTracking } from 'react-tracking';
@@ -283,9 +283,7 @@ const ManageAssignmentsOrganizationModalView = ({
       <div className={cx('modal-content')}>
         <ModalLoadingOverlay isVisible={assignmentsLoading || assignmentsUpdateLoading} />
         <div className={cx('assigned-to-header')}>
-          <span className={cx('assigned-to-label')}>
-            {formatMessage(messages.assignedTo as MessageDescriptor)}
-          </span>
+          <span className={cx('assigned-to-label')}>{formatMessage(messages.assignedTo)}</span>
         </div>
         {currentOrganization && (
           <OrganizationAssignment
@@ -307,7 +305,7 @@ const formSelector = formValueSelector(MANAGE_ASSIGNMENTS_FORM);
 
 const mapStateToProps = (state: unknown) => {
   const assignmentsData = userAssignmentsDataSelector(
-    state as never,
+    state,
   ) as UserOrganizationProjectsResponse | null;
   const assignmentsLoading = Boolean(userAssignmentsLoadingSelector(state as never));
   const assignmentsUpdateLoading = Boolean(userAssignmentsUpdateLoadingSelector(state as never));
