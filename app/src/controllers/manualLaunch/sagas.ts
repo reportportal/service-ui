@@ -28,6 +28,12 @@ import {
 } from 'pages/inside/common/testCaseList/constants';
 import { fetchSuccessAction, fetchErrorAction } from 'controllers/fetch';
 import { FETCH_START } from 'controllers/fetch/constants';
+import {
+  FolderTreeViewModeScope,
+  getFolderFilterForViewMode,
+  getFolderTreeViewMode,
+} from 'common/utils/folderUtils';
+import { userIdSelector } from 'controllers/user';
 import { AppState } from 'types/store';
 import {
   showNotification,
@@ -56,7 +62,6 @@ import {
   MANUAL_LAUNCH_FOLDERS_NAMESPACE,
   MANUAL_LAUNCH_TEST_CASE_EXECUTIONS_NAMESPACE,
   ACTIVE_MANUAL_LAUNCH_EXECUTION_NAMESPACE,
-  TEST_FOLDER_ID_FILTER_KEY,
   MANUAL_LAUNCH_NAME_FILTER_KEY,
   MANUAL_LAUNCH_STATUS_FILTER_KEY,
   MANUAL_LAUNCH_FOLDER_SEARCH_FILTER_KEY,
@@ -254,10 +259,12 @@ interface GetManualLaunchFoldersAction extends Action<typeof GET_MANUAL_LAUNCH_F
   payload: GetManualLaunchFoldersParams;
 }
 
+const MANUAL_LAUNCH_FOLDERS_PAGE_SIZE = 100;
+
 function* getManualLaunchFolders(action: GetManualLaunchFoldersAction): Generator {
   try {
     const projectKey = (yield select(projectKeySelector)) as string;
-    const { launchId, offset, limit, filterPriorities, filterTags, statusFilter } = action.payload;
+    const { launchId, filterPriorities, filterTags, statusFilter } = action.payload;
 
     yield put({
       type: FETCH_START,
@@ -266,10 +273,7 @@ function* getManualLaunchFolders(action: GetManualLaunchFoldersAction): Generato
     });
 
     const typedURLS = URLS as UrlsHelper;
-    const params: Record<string, string | number> = {
-      offset,
-      limit,
-    };
+    const params: Record<string, string | number> = {};
 
     const normalizedFolderPriorities = normalizePrioritiesForExecutionApi(filterPriorities);
 
@@ -285,14 +289,28 @@ function* getManualLaunchFolders(action: GetManualLaunchFoldersAction): Generato
       params[MANUAL_LAUNCH_FOLDER_STATUS_FILTER_KEY] = statusFilter;
     }
 
-    const data = (yield call(
-      fetch,
-      typedURLS.manualLaunchFolders(projectKey, launchId, params),
-    )) as ManualLaunchFoldersResponse;
+    // The folder tree needs every folder of the launch: page through all of them.
+    const content: ManualLaunchFolder[] = [];
+    let data: ManualLaunchFoldersResponse;
+    let offset = 0;
+
+    do {
+      data = (yield call(
+        fetch,
+        typedURLS.manualLaunchFolders(projectKey, launchId, {
+          ...params,
+          offset,
+          limit: MANUAL_LAUNCH_FOLDERS_PAGE_SIZE,
+        }),
+      )) as ManualLaunchFoldersResponse;
+
+      content.push(...(data?.content ?? []));
+      offset += MANUAL_LAUNCH_FOLDERS_PAGE_SIZE;
+    } while (!isEmpty(data?.content) && offset < (data?.page?.totalElements ?? 0));
 
     yield put(
       fetchSuccessAction(MANUAL_LAUNCH_FOLDERS_NAMESPACE, {
-        data,
+        data: { ...data, content },
       }),
     );
   } catch (error) {
@@ -309,6 +327,20 @@ interface GetManualLaunchTestCaseExecutionsAction extends Action<
   typeof GET_MANUAL_LAUNCH_TEST_CASE_EXECUTIONS
 > {
   payload: GetManualLaunchTestCaseExecutionsParams;
+}
+
+/**
+ * Folder filter of the executions list: the folder only, or in the "All test cases within
+ * subfolders" view mode the folder and all its subfolders (the server finds the subfolders).
+ */
+function* getExecutionFolderFilter(
+  launchId: string | number,
+  folderId: string | number,
+): Generator<unknown, Record<string, string | number>, unknown> {
+  const userId = (yield select(userIdSelector)) as string | undefined;
+  const viewMode = getFolderTreeViewMode(userId, FolderTreeViewModeScope.MANUAL_LAUNCH, launchId);
+
+  return getFolderFilterForViewMode(folderId, viewMode);
 }
 
 function* getManualLaunchTestCaseExecutions(
@@ -350,7 +382,12 @@ function* getManualLaunchTestCaseExecutions(
     }
 
     if (!isNil(folderId)) {
-      params[TEST_FOLDER_ID_FILTER_KEY] = folderId;
+      const folderFilter = (yield call(getExecutionFolderFilter, launchId, folderId)) as Record<
+        string,
+        string | number
+      >;
+
+      Object.assign(params, folderFilter);
     }
 
     const trimmedSearch = searchQuery?.trim();
