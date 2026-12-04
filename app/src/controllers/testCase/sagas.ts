@@ -46,6 +46,7 @@ import {
 } from 'controllers/notification';
 import { FETCH_PROJECT_SUCCESS, projectKeySelector } from 'controllers/project';
 import { SPINNER_DEBOUNCE } from 'pages/inside/common/constants';
+import { TestCasePageDefaultValues } from 'pages/inside/common/testCaseList/constants';
 import { buildTestCaseFilterParams } from 'pages/inside/common/testCaseList/filterSidePanel/utils';
 import { hideModalAction } from 'controllers/modal';
 import {
@@ -85,16 +86,19 @@ import {
   setTestCasesAction,
   deleteFolderSuccessAction,
   renameFolderSuccessAction,
+  getTestCaseByFolderIdAction,
   expandFoldersToLevelAction,
   setFilteredFoldersAction,
   startLoadingFilteredFoldersAction,
   stopLoadingFilteredFoldersAction,
 } from './actionCreators';
 import {
+  FolderTreeViewMode,
   FolderTreeViewModeScope,
   getAllFolderIdsToDelete,
   getFolderFilterForViewMode,
   getFolderTreeViewMode,
+  getParentFoldersIds,
 } from 'common/utils/folderUtils';
 import { userIdSelector } from 'controllers/user';
 import { fetchAllFolders } from './utils/fetchAllFolders';
@@ -104,6 +108,7 @@ import {
   areFoldersFetchedSelector,
   foldersSelector,
   testCaseDetailsSelector,
+  testCasesPageSelector,
 } from 'controllers/testCase/selectors';
 import {
   TEST_CASE_LIBRARY_PAGE,
@@ -398,6 +403,38 @@ function* createFolder(action: CreateFolderAction) {
   yield call(handleFolderCreation, action.payload, 'testCaseFolderCreatedSuccess');
 }
 
+/**
+ * In the "All test cases within subfolders" mode the list of the selected folder also shows the test
+ * cases of its subfolders, so deleting one of them changes the list. Request it again with the
+ * parameters of the current page, the same way the page requests it for a folder.
+ */
+function* reloadSubfoldersList(folderId: number): Generator {
+  const userId = (yield select(userIdSelector)) as string | undefined;
+
+  if (
+    getFolderTreeViewMode(userId, FolderTreeViewModeScope.TEST_CASE_LIBRARY) !==
+    FolderTreeViewMode.SUBFOLDERS
+  ) {
+    return;
+  }
+
+  const { query = {} } = (yield select(locationSelector)) as {
+    query?: Record<string, string | undefined>;
+  };
+  const page = (yield select(testCasesPageSelector)) as Page | null;
+
+  yield put(
+    getTestCaseByFolderIdAction({
+      folderId,
+      limit: Number(query.limit) || page?.size || TestCasePageDefaultValues.limit,
+      offset: Number(query.offset) || TestCasePageDefaultValues.offset,
+      testCasesSearchParams: query.testCasesSearchParams,
+      filterPriorities: query.filterPriorities,
+      filterTags: query.filterTags,
+    }),
+  );
+}
+
 function* deleteFolder(action: DeleteFolderAction) {
   try {
     yield put(startLoadingFolderAction());
@@ -415,11 +452,21 @@ function* deleteFolder(action: DeleteFolderAction) {
       method: 'DELETE',
     });
 
-    if (isActiveFolder || deletedFolderIds.includes(activeFolderId)) {
+    const isActiveFolderDeleted = isActiveFolder || deletedFolderIds.includes(activeFolderId);
+    const isActiveFolderAncestor =
+      !isActiveFolderDeleted &&
+      Boolean(activeFolderId) &&
+      getParentFoldersIds(id, folders).includes(activeFolderId);
+
+    if (isActiveFolderDeleted) {
       yield call(setAllTestCases);
     }
 
     yield put(deleteFolderSuccessAction({ deletedFolderIds }));
+
+    if (isActiveFolderAncestor) {
+      yield call(reloadSubfoldersList, activeFolderId);
+    }
     yield put(hideModalAction());
     yield put(
       showSuccessNotification({
