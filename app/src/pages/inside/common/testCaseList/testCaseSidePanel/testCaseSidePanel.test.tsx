@@ -19,6 +19,12 @@ import { renderToStaticMarkup } from 'react-dom/server';
 
 import { ExtendedTestCase, ManualScenario, TestCaseManualScenario } from 'types/testCase';
 
+import {
+  mockReactIntl,
+  mockReactTracking,
+  mockUserPermissions,
+} from 'pages/inside/common/testUtils/sectionTestMocks';
+
 import { COLLAPSIBLE_SECTIONS_CONFIG, TestCaseSidePanel } from './testCaseSidePanel';
 
 interface MockSectionProps {
@@ -47,20 +53,11 @@ jest.mock('react-redux', () => ({
   useSelector: () => ({ organizationSlug: 'org', projectSlug: 'project' }),
 }));
 
-jest.mock('react-intl', () => ({
-  ...jest.requireActual<object>('react-intl'),
-  useIntl: () => ({
-    formatMessage: ({ defaultMessage }: { defaultMessage: string }) => defaultMessage,
-  }),
-}));
+jest.mock('react-intl', () => mockReactIntl());
 
-jest.mock('react-tracking', () => ({
-  useTracking: () => ({ trackEvent: jest.fn() }),
-}));
+jest.mock('react-tracking', () => mockReactTracking());
 
-jest.mock('hooks/useUserPermissions', () => ({
-  useUserPermissions: () => ({ canManageTestCases: false }),
-}));
+jest.mock('hooks/useUserPermissions', () => mockUserPermissions({ canManageTestCases: false }));
 
 const getTitleKeys = (manualScenarioType: TestCaseManualScenario) =>
   COLLAPSIBLE_SECTIONS_CONFIG({

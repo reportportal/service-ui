@@ -19,6 +19,12 @@ import { renderToStaticMarkup } from 'react-dom/server';
 
 import { ExtendedTestCase, TestCaseManualScenario } from 'types/testCase';
 
+import {
+  mockReactIntl,
+  mockReactTracking,
+  mockUserPermissions,
+} from 'pages/inside/common/testUtils/sectionTestMocks';
+
 import { TestCaseDetailsPage } from './testCaseDetailsPage';
 
 interface MockSectionProps {
@@ -80,20 +86,11 @@ jest.mock('controllers/testCase', () => ({
   testCaseDetailsSelector: () => mockTestCase,
 }));
 
-jest.mock('react-intl', () => ({
-  ...jest.requireActual<object>('react-intl'),
-  useIntl: () => ({
-    formatMessage: ({ defaultMessage }: { defaultMessage: string }) => defaultMessage,
-  }),
-}));
+jest.mock('react-intl', () => mockReactIntl());
 
-jest.mock('react-tracking', () => ({
-  useTracking: () => ({ trackEvent: jest.fn() }),
-}));
+jest.mock('react-tracking', () => mockReactTracking());
 
-jest.mock('hooks/useUserPermissions', () => ({
-  useUserPermissions: () => ({ canManageTestCases: false }),
-}));
+jest.mock('hooks/useUserPermissions', () => mockUserPermissions({ canManageTestCases: false }));
 
 describe('TestCaseDetailsPage', () => {
   beforeEach(() => {

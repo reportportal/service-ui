@@ -18,6 +18,12 @@ import { renderToStaticMarkup } from 'react-dom/server';
 
 import { ExtendedTestCase } from 'types/testCase';
 
+import {
+  mockReactIntl,
+  mockReactTracking,
+  mockUserPermissions,
+} from 'pages/inside/common/testUtils/sectionTestMocks';
+
 import { TestPlanSidePanel } from './testPlanSidePanel';
 
 interface MockSectionProps {
@@ -51,20 +57,13 @@ jest.mock('react-redux', () => ({
   }),
 }));
 
-jest.mock('react-intl', () => ({
-  ...jest.requireActual<object>('react-intl'),
-  useIntl: () => ({
-    formatMessage: ({ defaultMessage }: { defaultMessage: string }) => defaultMessage,
-  }),
-}));
+jest.mock('react-intl', () => mockReactIntl());
 
-jest.mock('react-tracking', () => ({
-  useTracking: () => ({ trackEvent: jest.fn() }),
-}));
+jest.mock('react-tracking', () => mockReactTracking());
 
-jest.mock('hooks/useUserPermissions', () => ({
-  useUserPermissions: () => ({ canManageTestCases: false, canCreateManualLaunch: false }),
-}));
+jest.mock('hooks/useUserPermissions', () =>
+  mockUserPermissions({ canManageTestCases: false, canCreateManualLaunch: false }),
+);
 
 jest.mock('../testPlanModals', () => ({
   useRemoveTestCasesFromTestPlanModal: () => ({ openModal: jest.fn() }),

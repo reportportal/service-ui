@@ -16,6 +16,12 @@
 import { ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
+import {
+  mockReactIntl,
+  mockReactTracking,
+  mockUserPermissions,
+} from 'pages/inside/common/testUtils/sectionTestMocks';
+
 import { ExecutionSidePanel } from './executionSidePanel';
 
 interface MockSectionProps {
@@ -40,25 +46,16 @@ jest.mock('react-redux', () => ({
   useSelector: () => [],
 }));
 
-jest.mock('react-intl', () => ({
-  ...jest.requireActual<object>('react-intl'),
-  useIntl: () => ({
-    formatMessage: ({ defaultMessage }: { defaultMessage: string }) => defaultMessage,
-  }),
-}));
+jest.mock('react-intl', () => mockReactIntl());
 
-jest.mock('react-tracking', () => ({
-  useTracking: () => ({ trackEvent: jest.fn() }),
-}));
+jest.mock('react-tracking', () => mockReactTracking());
 
 jest.mock('hooks/useTypedSelector', () => ({
   useManualLaunchId: () => 1,
   useProjectDetails: () => ({ organizationSlug: 'org', projectSlug: 'project' }),
 }));
 
-jest.mock('hooks/useUserPermissions', () => ({
-  useUserPermissions: () => ({ canManageExecutions: false }),
-}));
+jest.mock('hooks/useUserPermissions', () => mockUserPermissions({ canManageExecutions: false }));
 
 jest.mock('./useExecutionDetails', () => ({
   useExecutionDetails: () => ({
