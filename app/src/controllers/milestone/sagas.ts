@@ -69,7 +69,8 @@ function* getMilestones(action: GetMilestonesAction): Generator {
     const isCancellation = error instanceof Error && error.message === 'REQUEST_CANCELED';
 
     if (!isCancellation) {
-      yield put(fetchErrorAction(MILESTONES_NAMESPACE, error));
+      // silent: the specific notification below is the only one the user sees
+      yield put(fetchErrorAction(MILESTONES_NAMESPACE, error, true));
       yield put(
         showErrorNotification({
           messageId: 'milestoneLoadingFailed',

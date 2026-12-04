@@ -32,15 +32,15 @@ const cx = createClassnames(styles);
 const messages = defineMessages({
   headerText: {
     id: 'WidgetWizardModal.headerText',
-    defaultMessage: 'Add new widget',
+    defaultMessage: 'Add New Widget',
   },
   prevStepButton: {
     id: 'WizardInfoSection.prevStepButton',
-    defaultMessage: 'Previous step',
+    defaultMessage: 'Previous Step',
   },
   nextStepButton: {
     id: 'WizardInfoSection.nextStepButton',
-    defaultMessage: 'Next step',
+    defaultMessage: 'Next Step',
   },
 });
 

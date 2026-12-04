@@ -58,6 +58,8 @@ export interface VirtualFolderTreeProps {
   /** "All test cases within subfolders" mode: counters show only the total. */
   showSubfolderTotalsOnly?: boolean;
   hiddenActiveFolderIndicatorId?: number | null;
+  // Folders with a drag-and-drop operation in flight: shown with a spinner and not draggable.
+  pendingFolderIds?: number[];
   canDropOn?: (draggedItem: TreeDragItem, targetId: string | number) => boolean;
   onFolderClick: (id: number) => void;
   setAllTestCases: VoidFn;
@@ -80,6 +82,7 @@ export const VirtualFolderTree = ({
   subfolderTotalsById,
   showSubfolderTotalsOnly = false,
   hiddenActiveFolderIndicatorId = null,
+  pendingFolderIds,
   canDropOn,
   onFolderClick,
   setAllTestCases,
@@ -162,6 +165,7 @@ export const VirtualFolderTree = ({
       totalTestsCount={subfolderTotalsById?.get(node.folder.id)}
       showTotalTestsCountOnly={showSubfolderTotalsOnly}
       isDragging={isDragging}
+      isPending={pendingFolderIds?.includes(node.folder.id)}
       dragRef={dragRef}
       style={style}
       onFolderClick={onFolderClick}
@@ -182,6 +186,7 @@ export const VirtualFolderTree = ({
       parentId={node.parentId}
       type={FOLDER_DRAG_TYPE}
       hideDefaultPreview
+      isDisabled={pendingFolderIds?.includes(node.folder.id)}
       className={cx('virtual-folder-tree__sortable-item')}
       style={style}
       canDropOn={canDropOn}
@@ -232,6 +237,7 @@ export const VirtualFolderTree = ({
               hasHiddenActiveDescendant={folder.folder.id === hiddenActiveFolderIndicatorId}
               totalTestsCount={subfolderTotalsById?.get(folder.folder.id)}
               showTotalTestsCountOnly={showSubfolderTotalsOnly}
+              isPending={pendingFolderIds?.includes(folder.folder.id)}
               style={rowStyle}
               onFolderClick={onFolderClick}
               setAllTestCases={setAllTestCases}

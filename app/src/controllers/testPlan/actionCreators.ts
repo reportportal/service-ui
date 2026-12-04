@@ -39,6 +39,8 @@ export interface GetTestPlanParams {
   testCasesSearchParams?: string;
   // Reload only the test case list, e.g. after the tree view mode changes.
   testCasesOnly?: boolean;
+  /** Refetch the plan and its folders even when the route stays on the same plan. */
+  forceReloadPlan?: boolean;
 }
 
 export const getTestPlansAction = (params?: GetTestPlansParams) => ({

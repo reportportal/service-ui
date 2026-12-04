@@ -118,4 +118,24 @@ describe('controllers/testPlan/sagas: tree view modes', () => {
     expect(requestedUrls()).toHaveLength(1);
     expect(requestedUrls()[0]).toContain(`/tms/test-plan/${TEST_PLAN_ID}/test-case`);
   });
+
+  test('a forced plan reload is not skipped by a list-only reload', async () => {
+    saveViewMode(FolderTreeViewMode.SUBFOLDERS);
+    const store = setupStore(TEST_PLAN_ID);
+
+    store.dispatch(
+      getTestPlanAction({
+        testPlanId: TEST_PLAN_ID,
+        folderId: 1,
+        offset: 0,
+        testCasesOnly: true,
+        forceReloadPlan: true,
+      }),
+    );
+    await flush();
+
+    expect(requestedUrls()).toHaveLength(3);
+    expect(requestedUrls()[0]).toContain(`/tms/test-plan/${TEST_PLAN_ID}`);
+    expect(testCasesQuery().get('filter.eq.testFolderIdWithSubfolders')).toBe('1');
+  });
 });

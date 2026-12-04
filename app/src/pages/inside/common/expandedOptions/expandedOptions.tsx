@@ -93,6 +93,7 @@ export const ExpandedOptions = ({
   onDuplicateTestCase,
   onViewModeChange,
   onFolderTreeViewControl,
+  pendingFolderIds,
 }: ExpandedOptionsProps) => {
   const { formatMessage } = useIntl();
   const { expandedIds, onToggleFolder, setExpandedIds } = useStorageFolders(instanceKey);
@@ -128,8 +129,7 @@ export const ExpandedOptions = ({
   } = searchFilteredData ?? internalSearchData;
 
   const hasFolderSidebarFilters = useMemo(
-    () =>
-      Boolean(pageSearchQuery || (searchExtraFilters && !isEmpty(searchExtraFilters))),
+    () => Boolean(pageSearchQuery || (searchExtraFilters && !isEmpty(searchExtraFilters))),
     [pageSearchQuery, searchExtraFilters],
   );
 
@@ -152,9 +152,7 @@ export const ExpandedOptions = ({
   );
 
   const folderSearchSource = hasFolderSidebarFilters ? searchFilteredFolders : folders;
-  const folderSearchExpandedIds = hasFolderSidebarFilters
-    ? searchFilteredExpandedIds
-    : expandedIds;
+  const folderSearchExpandedIds = hasFolderSidebarFilters ? searchFilteredExpandedIds : expandedIds;
 
   const {
     searchQuery,
@@ -399,6 +397,7 @@ export const ExpandedOptions = ({
                 subfolderTotalsById={subfolderTotalsById}
                 showSubfolderTotalsOnly={viewMode === FolderTreeViewMode.SUBFOLDERS}
                 hiddenActiveFolderIndicatorId={hiddenActiveFolderIndicatorId}
+                pendingFolderIds={pendingFolderIds}
                 canDropOn={isDragAndDropEnabled ? canDropOn : undefined}
                 setAllTestCases={setAllTestCases}
                 onToggleFolder={handleToggleFolder}
