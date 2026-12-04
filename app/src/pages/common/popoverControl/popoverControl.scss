@@ -20,17 +20,19 @@
   z-index: z.$Z-INDEX-OVERLAY-PANEL;
   padding: 8px 0;
   font-size: 13px;
-  min-width: 192px;
+  min-width: 240px;
 
   &__item-button {
     display: flex;
+    align-items: center;
     column-gap: 12px;
     font-family: $FONT-ROBOTO-REGULAR;
     font-size: 13px;
     color: var(--rp-ui-base-almost-black);
     width: 100%;
     min-width: max-content;
-    padding: 7px 16px;
+    padding: 8px 16px;
+    line-height: 20px;
     border-radius: 0;
     border: none;
     background: none;
