@@ -77,11 +77,7 @@ import {
   LINKS_AND_BRANDING,
   FEATURES,
 } from 'common/constants/settingsTabs';
-import {
-  ANONYMOUS_REDIRECT_PATH_STORAGE_KEY,
-  isAuthorizedSelector,
-  getConfirmEmailUuid,
-} from 'controllers/auth';
+import { ANONYMOUS_REDIRECT_PATH_STORAGE_KEY, isAuthorizedSelector } from 'controllers/auth';
 import {
   fetchDashboardsAction,
   fetchDashboardAction,
@@ -677,9 +673,7 @@ export const onBeforeRouteChange = (dispatch, getState, { action }) => {
 
     switch (access) {
       case ANONYMOUS_ACCESS:
-        // An email confirmation link must reach the login page even when this browser still
-        // holds a session: the page confirms the link, then signs that session out.
-        if (authorized && !(nextPageType === LOGIN_PAGE && getConfirmEmailUuid(action))) {
+        if (authorized) {
           const redirectRoute = getLastPathRoute(userId) || getRedirectRoute(user);
           dispatch(redirect(redirectRoute));
         }

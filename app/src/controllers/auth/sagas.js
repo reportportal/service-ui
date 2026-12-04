@@ -30,7 +30,6 @@ import { fetchAppInfoAction, fetchAppInfoAndWait } from 'controllers/appInfo';
 import {
   OAUTH_SUCCESS,
   pagePropertiesSelector,
-  updatePagePropertiesAction,
   LOGIN_PAGE,
   ACCOUNT_REMOVED_PAGE,
 } from 'controllers/pages';
@@ -60,7 +59,6 @@ import {
   setFailedLoginAttemptsAction,
   clearLoginLockoutAction,
   loginSuccessAction,
-  logoutAction,
   setBadCredentialsAction,
   setLoginLoadingAction,
 } from './actionCreators';
@@ -77,8 +75,6 @@ import {
 import {
   LOGIN,
   LOGOUT,
-  LOGOUT_COMPLETE,
-  CONFIRM_EMAIL,
   TOKEN_KEY,
   GRANT_TYPES,
   SET_TOKEN,
@@ -86,12 +82,7 @@ import {
   ANONYMOUS_REDIRECT_PATH_STORAGE_KEY,
   GRAFANA_SESSION_REVOKE_TIMEOUT,
 } from './constants';
-import {
-  tokenSelector,
-  isAuthorizedSelector,
-  lastFailedLoginTimeSelector,
-  failedLoginAttemptsSelector,
-} from './selectors';
+import { tokenSelector, lastFailedLoginTimeSelector, failedLoginAttemptsSelector } from './selectors';
 
 function* logoutOnServer(redirectedPage) {
   if (redirectedPage === ACCOUNT_REMOVED_PAGE) {
@@ -349,57 +340,6 @@ function* handleOauthSuccess() {
   yield put(loginSuccessAction({ value, type }));
 }
 
-export function* handleConfirmEmail({ payload: uuid }) {
-  if (!uuid) {
-    return;
-  }
-
-  // remove the parameter from the URL so that a page refresh does not repeat the request
-  yield put(updatePagePropertiesAction({ confirmEmail: undefined }));
-
-  try {
-    // The confirm endpoint needs no session: send it without the token, so a link that is not
-    // valid cannot end the session this browser holds.
-    yield call(fetch, URLS.userEmailConfirm(), {
-      method: 'POST',
-      data: { uuid },
-      headers: { Authorization: undefined },
-    });
-
-    // The confirmation revokes the user's tokens on the server, so a session that this browser
-    // still holds must end now.
-    const authorized = yield select(isAuthorizedSelector);
-    if (authorized) {
-      yield put(logoutAction());
-      yield take(LOGOUT_COMPLETE);
-    }
-
-    yield put(
-      showNotification({
-        messageId: 'emailConfirmed',
-        type: NOTIFICATION_TYPES.SUCCESS,
-      }),
-    );
-  } catch (error) {
-    // Only a server answer carries a message for the user; a network or client error
-    // (e.g. "AxiosError: Network Error") gets the generic message.
-    if (error?.message && !(error instanceof Error)) {
-      yield put(showNotification({ message: error.message, type: NOTIFICATION_TYPES.ERROR }));
-    } else {
-      yield put(
-        showNotification({
-          messageId: 'errorOccurredTryAgain',
-          type: NOTIFICATION_TYPES.ERROR,
-        }),
-      );
-    }
-  }
-}
-
-function* watchConfirmEmail() {
-  yield takeEvery(CONFIRM_EMAIL, handleConfirmEmail);
-}
-
 function* watchOauthSuccess() {
   yield takeEvery(OAUTH_SUCCESS, handleOauthSuccess);
 }
@@ -425,6 +365,5 @@ export function* authSagas() {
     watchSetToken(),
     watchOauthSuccess(),
     watchLoginSuccess(),
-    watchConfirmEmail(),
   ]);
 }

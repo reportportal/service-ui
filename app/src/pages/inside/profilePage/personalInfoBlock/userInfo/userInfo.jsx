@@ -22,7 +22,8 @@ import { defineMessages, injectIntl } from 'react-intl';
 import Parser from 'html-react-parser';
 import { showNotification, NOTIFICATION_TYPES } from 'controllers/notification';
 import { showModalAction } from 'controllers/modal';
-import { userInfoSelector, fetchUserAction } from 'controllers/user';
+import { userInfoSelector, fetchUserAction, isAdminSelector } from 'controllers/user';
+import { logoutAction } from 'controllers/auth';
 import { fetch } from 'common/utils';
 import { URLS } from 'common/urls';
 import { INTERNAL } from 'common/constants/accountType';
@@ -36,10 +37,9 @@ const messages = defineMessages({
     id: 'UserInfo.submitSuccess',
     defaultMessage: 'Changes have been saved successfully',
   },
-  emailConfirmationSent: {
-    id: 'UserInfo.emailConfirmationSent',
-    defaultMessage:
-      'A confirmation link has been sent to {email}. Your email will change after you open the link',
+  emailChanged: {
+    id: 'UserInfo.emailChanged',
+    defaultMessage: 'Your email has been changed. Please sign in again with the new email',
   },
   submitError: {
     id: 'UserInfo.submitError',
@@ -51,8 +51,9 @@ const messages = defineMessages({
   (state) => ({
     name: userInfoSelector(state).fullName,
     email: userInfoSelector(state).email,
+    isAdmin: isAdminSelector(state),
   }),
-  { showNotification, showModalAction, fetchUserAction },
+  { showNotification, showModalAction, fetchUserAction, logoutAction },
 )
 @injectIntl
 export class UserInfo extends Component {
@@ -65,6 +66,8 @@ export class UserInfo extends Component {
     showModalAction: PropTypes.func.isRequired,
     showNotification: PropTypes.func.isRequired,
     fetchUserAction: PropTypes.func,
+    logoutAction: PropTypes.func,
+    isAdmin: PropTypes.bool,
   };
   static defaultProps = {
     userId: '',
@@ -72,6 +75,8 @@ export class UserInfo extends Component {
     email: '',
     accountType: '',
     fetchUserAction: () => {},
+    logoutAction: () => {},
+    isAdmin: false,
   };
 
   onEdit = () => {
@@ -83,39 +88,47 @@ export class UserInfo extends Component {
           name: this.props.name,
           email: this.props.email,
         },
+        // only an administrator may change an email, their own included (the server refuses it otherwise)
+        canEditEmail: this.props.isAdmin,
       },
     });
   };
-  editInfoHandler = (data) => {
+  editInfoHandler = (data) =>
     fetch(URLS.userInfo(this.props.userId), {
       method: 'put',
-      data: { fullName: data.name, email: data.email },
+      data: this.props.isAdmin
+        ? { fullName: data.name, email: data.email }
+        : { fullName: data.name },
     })
       .then(() => {
-        // A changed email is not applied until the link sent to the new address is opened:
-        // the session and the current email stay as they are.
-        const newEmail = (data.email || '').trim();
-        const isEmailChanged = newEmail.toLowerCase() !== (this.props.email || '').trim().toLowerCase();
+        // The email is the login: the server revokes the user's tokens when it changes,
+        // so the current session cannot be continued.
+        const isEmailChanged =
+          this.props.isAdmin &&
+          (data.email || '').trim().toLowerCase() !== (this.props.email || '').trim().toLowerCase();
+        if (isEmailChanged) {
+          this.props.showNotification({
+            message: this.props.intl.formatMessage(messages.emailChanged),
+            type: NOTIFICATION_TYPES.SUCCESS,
+          });
+          this.props.logoutAction();
+          return;
+        }
         this.props.fetchUserAction();
         this.props.showNotification({
-          message: isEmailChanged
-            ? this.props.intl.formatMessage(messages.emailConfirmationSent, { email: newEmail })
-            : this.props.intl.formatMessage(messages.submitSuccess),
+          message: this.props.intl.formatMessage(messages.submitSuccess),
           type: NOTIFICATION_TYPES.SUCCESS,
         });
       })
-      .catch((error) => {
-        // The server explains a refused email change (address taken, request repeated too soon,
-        // confirmation link unavailable for this host); show that instead of a generic failure.
+      .catch(() => {
         this.props.showNotification({
-          message: error?.message || this.props.intl.formatMessage(messages.submitError),
+          message: this.props.intl.formatMessage(messages.submitError),
           type: NOTIFICATION_TYPES.ERROR,
         });
       });
-  };
 
   render() {
-    const { accountType, name, email } = this.props;
+    const { accountType, name, email, isAdmin } = this.props;
     return (
       <Fragment>
         <div className={cx('name-line')}>
@@ -133,7 +146,7 @@ export class UserInfo extends Component {
         </div>
         <div className={cx('email-line')}>
           <span className={cx('email')}>{email}</span>
-          {accountType === INTERNAL && (
+          {accountType === INTERNAL && isAdmin && (
             <div
               className={cx('pencil-icon')}
               onClick={() => {
