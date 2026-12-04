@@ -64,4 +64,22 @@ describe('getChartColor', () => {
       '#333333',
     );
   });
+
+  // A subtype the project does not have (removed, or listed in a widget created through the API)
+  // falls back in getItemColor to the color of the group's default type.
+  test('a defect subtype unknown to the project uses the color of its group default type', () => {
+    expect(getChartColor('statistics$defects$product_bug$pb_removed', DEFECT_TYPES)).toBe(
+      '#111111',
+    );
+  });
+
+  test.each([
+    ['no project defect types', {}],
+    ['an empty group', { PRODUCT_BUG: [] }],
+    ['defect types not loaded', undefined],
+  ])('a defect subtype whose group is absent (%s) uses the group color', (_, defectTypes) => {
+    expect(getChartColor('statistics$defects$product_bug$pb_removed', defectTypes)).toBe(
+      COLOR_PRODUCT_BUG,
+    );
+  });
 });
