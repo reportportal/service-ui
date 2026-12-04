@@ -72,4 +72,14 @@ describe('getChartColor', () => {
       '#111111',
     );
   });
+
+  test.each([
+    ['no project defect types', {}],
+    ['an empty group', { PRODUCT_BUG: [] }],
+    ['defect types not loaded', undefined],
+  ])('a defect subtype whose group is absent (%s) uses the group color', (_, defectTypes) => {
+    expect(getChartColor('statistics$defects$product_bug$pb_removed', defectTypes)).toBe(
+      COLOR_PRODUCT_BUG,
+    );
+  });
 });
