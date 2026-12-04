@@ -105,7 +105,7 @@ jest.mock('controllers/testCase', () => ({
 const flush = () => act(async () => Promise.resolve());
 
 const planRs = { id: 5, name: 'Release plan', displayId: 'TP-5', executionStatistic: { total: 4 } };
-const foldersRs = { content: [{ id: 1, name: 'Folder' }] };
+const foldersRs = { content: [{ id: 1, name: 'Folder' }], page: { totalPages: 1 } };
 
 describe('TestPlanDetailsPage plan loading', () => {
   let container: HTMLDivElement;
