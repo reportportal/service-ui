@@ -4,6 +4,7 @@ import {
   showNotification,
 } from 'controllers/notification';
 import { ERROR_CODES } from './constants';
+import { escapeHtml } from 'common/utils/escapeHtml';
 
 export function tryParseConfig(config) {
   try {
@@ -20,7 +21,7 @@ export function getDashboardNotificationAction(error, name) {
     ? showNotification({
         messageId: 'dashboardExists',
         type: NOTIFICATION_TYPES.ERROR,
-        values: { name },
+        values: { name: escapeHtml(name) },
       })
     : showDefaultErrorNotification(error);
 }

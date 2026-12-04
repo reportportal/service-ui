@@ -214,8 +214,8 @@ export const DashboardItemPage = () => {
       showNotification={(payload: Parameters<typeof showNotification>[0]) =>
         dispatch(showNotification(payload))
       }
-      updateDashboardWidgetsAction={(payload: object) =>
-        dispatch(updateDashboardWidgetsAction(payload))
+      updateDashboardWidgetsAction={(payload: object, options?: { onFailure?: () => void }) =>
+        dispatch(updateDashboardWidgetsAction(payload, options))
       }
     />
   );

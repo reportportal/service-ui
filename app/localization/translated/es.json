@@ -345,6 +345,7 @@
   "Common.attachments": "Adjuntos",
   "Common.august": "Agosto",
   "Common.back": "Atrás",
+  "Common.batchPartialFailure": "Se procesaron {successCount} de {totalCount} elementos, {failureCount} fallaron. {errors}",
   "Common.bulk.cancelButton": "Cancelar \"{actionLabel}\"",
   "Common.bulk.clearSelection": "Borrar selección",
   "Common.bulk.eligibleTab": "Elementos elegibles",

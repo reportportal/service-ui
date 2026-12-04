@@ -345,6 +345,7 @@
   "Common.attachments": "Вложения",
   "Common.august": "Август",
   "Common.back": "Назад",
+  "Common.batchPartialFailure": "Обработано {successCount} из {totalCount} элементов, с ошибкой: {failureCount}. {errors}",
   "Common.bulk.cancelButton": "Отменить \"{actionLabel}\"",
   "Common.bulk.clearSelection": "Очистить выбор",
   "Common.bulk.eligibleTab": "Доступные элементы",
