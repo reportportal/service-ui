@@ -18,7 +18,7 @@ import { FC, useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import { useIntl } from 'react-intl';
 import { Modal, SegmentedControl } from '@reportportal/ui-kit';
 import { InjectedFormProps, reduxForm } from 'redux-form';
-import { useDispatch, useSelector } from 'react-redux';
+import { useDispatch, useSelector, useStore } from 'react-redux';
 import { useTracking } from 'react-tracking';
 
 import { fetch, commonValidators, uniqueId, createClassnames } from 'common/utils';
@@ -28,6 +28,8 @@ import { withModal } from 'controllers/modal';
 import { showSuccessNotification, showErrorNotification } from 'controllers/notification';
 import { projectKeySelector, projectInfoSelector } from 'controllers/project';
 import { activeOrganizationIdSelector } from 'controllers/organization';
+import { locationSelector } from 'controllers/pages';
+import { LocationInfo } from 'controllers/pages/typed-selectors';
 import { useModalButtons } from 'hooks/useModalButtons';
 import { buildPluginCommandRQ } from 'controllers/plugins/utils';
 import { COMMAND_POST_ISSUE } from 'controllers/plugins/uiExtensions/constants';
@@ -54,6 +56,7 @@ import { ISSUE_TYPE_FIELD_KEY } from 'components/integrations/elements/bts/const
 import { namedAvailableBtsIntegrationsSelector } from 'controllers/plugins';
 
 import { messages as commonMessages } from '../messages';
+import { isExecutionStillShown } from '../utils';
 import { messages } from './messages';
 import { BTS_ISSUES_MODAL } from '../constants';
 import { LinkBTSIssueForm } from './LinkBTSIssueForm';
@@ -117,6 +120,7 @@ const BTSIssuesModalComponent: FC<BTSIssuesModalProps> = ({
   const { formatMessage } = useIntl();
   const { trackEvent } = useTracking();
   const dispatch = useDispatch();
+  const store = useStore<{ location: LocationInfo }>();
   const namedBtsIntegrations = useSelector(namedAvailableBtsIntegrationsSelector) as Record<
     string,
     BTSIntegration[]
@@ -280,8 +284,14 @@ const BTSIssuesModalComponent: FC<BTSIssuesModalProps> = ({
     [fields, executionId, execution],
   );
 
+  // Runs when a link request finishes, possibly after the user opened another execution while
+  // the modal stayed open: only the execution still shown is reloaded.
   const refreshExecutionData = useCallback(() => {
-    if (!launchId || !executionId) {
+    if (
+      !launchId ||
+      !executionId ||
+      !isExecutionStillShown(locationSelector(store.getState()), launchId, executionId)
+    ) {
       return;
     }
 
@@ -292,7 +302,7 @@ const BTSIssuesModalComponent: FC<BTSIssuesModalProps> = ({
         silent: true,
       }),
     );
-  }, [launchId, executionId, dispatch]);
+  }, [launchId, executionId, dispatch, store]);
 
   const linkCreatedIssue = useCallback(
     (

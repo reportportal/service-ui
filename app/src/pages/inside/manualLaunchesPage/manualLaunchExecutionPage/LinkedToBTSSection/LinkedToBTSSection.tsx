@@ -30,7 +30,7 @@ import {
 } from 'controllers/manualLaunch';
 import { URLS } from 'common/urls';
 import { projectKeySelector } from 'controllers/project';
-import { locationSelector, MANUAL_LAUNCH_EXECUTION_PAGE } from 'controllers/pages';
+import { locationSelector } from 'controllers/pages';
 import { LocationInfo } from 'controllers/pages/typed-selectors';
 import { apiErrorNotificationAction } from 'common/manualLaunches/batchResultNotifications';
 import { useUserPermissions } from 'hooks/useUserPermissions';
@@ -38,6 +38,7 @@ import { useManualLaunchId } from 'hooks/useTypedSelector';
 import { ExecutionStatus } from 'types/testCase';
 
 import { messages as executionPageMessages } from '../messages';
+import { isExecutionStillShown } from '../utils';
 import { messages as executionSidePanelMessages } from '../../manualLaunchDetailsPage/manualLaunchExecutions/executionSidePanel/messages';
 import { useBTSIssuesModal } from '../BTSIssuesModal/useBTSIssuesModal';
 import {
@@ -57,7 +58,7 @@ const convertBTSTicketsToIssues = (tickets: BtsTicket[]): Issue[] =>
         key: String(ticket.ticketId),
         name: String(ticket.ticketId),
         link: ticket.url,
-      }) as Issue,
+      }),
   );
 
 interface LinkedToBTSSectionProps {
@@ -141,14 +142,11 @@ export const LinkedToBTSSection: FC<LinkedToBTSSectionProps> = ({
       })
         .then(() => {
           // Reload the execution so later comment/status saves do not send the unlinked ticket,
-          // unless the user has moved on: the reload would replace the execution now shown.
-          const location = locationSelector(store.getState());
-          const isExecutionStillShown =
-            location.type === MANUAL_LAUNCH_EXECUTION_PAGE &&
-            String(location.payload?.launchId) === String(launchId) &&
-            String(location.payload?.executionId) === String(executionId);
-
-          if (launchId && isExecutionStillShown) {
+          // unless the user has moved on.
+          if (
+            launchId &&
+            isExecutionStillShown(locationSelector(store.getState()), launchId, executionId)
+          ) {
             dispatch(getManualLaunchExecutionAction({ launchId, executionId, silent: true }));
           }
         })
