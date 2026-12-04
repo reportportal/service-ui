@@ -93,6 +93,13 @@ export const parseSearchConditionsFromQuery = (raw?: string): SearchCondition[] 
   }
 };
 
+/**
+ * Whether the URL query holds at least one usable condition. A value such as {"name":" "} or a
+ * broken one holds none, so it must not count as an active search.
+ */
+export const hasSearchConditions = (raw?: string): boolean =>
+  parseSearchConditionsFromQuery(raw).length > 0;
+
 const buildSearchParams = (
   keys: Record<SearchField, string>,
   raw?: string,

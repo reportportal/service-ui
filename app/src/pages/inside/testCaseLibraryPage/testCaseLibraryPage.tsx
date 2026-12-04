@@ -203,7 +203,7 @@ export const TestCaseLibraryPage = () => {
     !!location?.query?.testCasesSearchParams ||
     !!location?.query?.filterPriorities ||
     !!location?.query?.filterTags ||
-    !!location?.query?.filterSearch;
+    selectedSearchConditions.length > 0;
 
   const showEmptyState = !areFoldersLoading && !hasFolders && !hasActiveSearchOrFilters;
 

@@ -46,6 +46,7 @@ import { useUserPermissions } from 'hooks/useUserPermissions';
 import { useHasTestPlans } from 'hooks/useHasTestPlans';
 import { useURLBoundPagination } from 'pages/inside/common/testCaseList/useURLBoundPagination';
 import { useProjectDetails } from 'hooks/useTypedSelector';
+import { hasSearchConditions } from 'pages/inside/common/testCaseList/filterSidePanel/searchConditions/utils';
 
 import { CHANGE_PRIORITY_MODAL_KEY } from './changePriorityModal';
 import { messages } from './messages';
@@ -239,7 +240,7 @@ export const AllTestCasesPage = ({
     !query?.testCasesSearchParams &&
     !query?.filterPriorities &&
     !query?.filterTags &&
-    !query?.filterSearch
+    !hasSearchConditions(query?.filterSearch)
   ) {
     return <FolderEmptyState folderTitle={folderTitle} />;
   }

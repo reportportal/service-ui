@@ -18,6 +18,7 @@ import {
   addSearchValue,
   buildFolderSearchParams,
   buildTestCaseSearchParams,
+  hasSearchConditions,
   normalizeSearchConditions,
   parseSearchConditionsFromQuery,
   serializeSearchConditions,
@@ -59,6 +60,16 @@ describe('search condition utils', () => {
     expect(parseSearchConditionsFromQuery('{"unknown":"x","name":1,"description":"ok"}')).toEqual([
       { field: 'description', value: 'ok' },
     ]);
+  });
+
+  test('only a query with a usable condition counts as an active search', () => {
+    expect(hasSearchConditions(undefined)).toBe(false);
+    expect(hasSearchConditions('')).toBe(false);
+    expect(hasSearchConditions('{"name":" "}')).toBe(false);
+    expect(hasSearchConditions('{"name":"","instructions":"\\n "}')).toBe(false);
+    expect(hasSearchConditions('{"unknown":"x"}')).toBe(false);
+    expect(hasSearchConditions('not json')).toBe(false);
+    expect(hasSearchConditions('{"name":" Login "}')).toBe(true);
   });
 
   test('test case and folder requests use their own "contains" parameters', () => {
