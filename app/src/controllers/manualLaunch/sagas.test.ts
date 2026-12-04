@@ -345,6 +345,60 @@ describe('controllers/manualLaunch/sagas', () => {
     ).toBe(true);
   });
 
+  describe('a failed execution reload', () => {
+    const executionErrors = (dispatched: AnyAction[]) =>
+      dispatched.filter(
+        (action) =>
+          action.type === FETCH_ERROR &&
+          (action.meta as { namespace?: string } | undefined)?.namespace ===
+            ACTIVE_MANUAL_LAUNCH_EXECUTION_NAMESPACE,
+      );
+    const reload = async (
+      error: unknown,
+      silent: boolean,
+      activeManualLaunchExecution: Record<string, unknown> = { data: { id: 2 } },
+    ) => {
+      mockedFetch.mockRejectedValue(error);
+      const { store, dispatched } = setupStore({
+        project: { info: { projectKey: 'demo' } },
+        activeManualLaunchExecution,
+      });
+
+      store.dispatch(getManualLaunchExecutionAction({ launchId: 10, executionId: 2, silent }));
+      await flush();
+
+      return dispatched;
+    };
+
+    test('in the background keeps the shown execution on a server error', async () => {
+      const dispatched = await reload({ errorCode: 5000, message: 'bad gateway' }, true);
+
+      expect(executionErrors(dispatched)).toHaveLength(0);
+      expect(dispatched.map((action) => action.type as string)).toContain(SHOW_NOTIFICATION);
+    });
+
+    test('in the background still clears an execution that no longer exists', async () => {
+      const dispatched = await reload({ errorCode: 40430, message: 'not found' }, true);
+
+      expect(executionErrors(dispatched)).toHaveLength(1);
+    });
+
+    test('in the background still ends a first load it cancelled', async () => {
+      const dispatched = await reload({ errorCode: 5000, message: 'bad gateway' }, true, {
+        data: null,
+        isLoading: true,
+      });
+
+      expect(executionErrors(dispatched)).toHaveLength(1);
+    });
+
+    test('opened by the user still reports the failed load', async () => {
+      const dispatched = await reload({ errorCode: 5000, message: 'bad gateway' }, false);
+
+      expect(executionErrors(dispatched)).toHaveLength(1);
+    });
+  });
+
   test('a failed silent folder reload keeps the tree and shows no error', async () => {
     mockedFetch.mockRejectedValue({ errorCode: 5000, message: 'bad gateway' });
     const { store, dispatched } = setupStore({ project: { info: { projectKey: 'demo' } } });

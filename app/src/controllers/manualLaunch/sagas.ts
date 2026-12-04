@@ -109,6 +109,7 @@ import {
   activeManualLaunchExecutionSelector,
   manualLaunchTestCaseExecutionsSelector,
   isLoadingManualLaunchFoldersSelector,
+  isLoadingActiveManualLaunchExecutionSelector,
   isLoadingActiveSelector,
 } from './selectors';
 import {
@@ -501,13 +502,23 @@ function* getManualLaunchExecution(action: GetManualLaunchExecutionAction): Gene
       );
     }
   } catch (error) {
-    yield put(
-      fetchErrorAction(
-        ACTIVE_MANUAL_LAUNCH_EXECUTION_NAMESPACE,
-        error instanceof Error ? error : new Error(String(error)),
-        true,
-      ),
-    );
+    // A background refresh that fails for a transient reason must not clear the execution the
+    // user is looking at. It still ends a first load it cancelled, and a missing execution is
+    // still reported as missing.
+    const keepsShownExecution =
+      action.payload.silent &&
+      !isNotFoundApiError(error) &&
+      !(yield select(isLoadingActiveManualLaunchExecutionSelector));
+
+    if (!keepsShownExecution) {
+      yield put(
+        fetchErrorAction(
+          ACTIVE_MANUAL_LAUNCH_EXECUTION_NAMESPACE,
+          error instanceof Error ? error : new Error(String(error)),
+          true,
+        ),
+      );
+    }
 
     // A missing launch is reported once, by the launch request's redirect notice.
     if (!isLaunchNotFoundApiError(error)) {
