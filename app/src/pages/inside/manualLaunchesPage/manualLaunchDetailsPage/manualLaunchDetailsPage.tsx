@@ -73,6 +73,7 @@ import { PageHeaderWithBreadcrumbsAndActions } from '../../common/pageHeaderWith
 import { PageLoader } from '../../testPlansPage/pageLoader';
 import { EmptyManualLaunch } from './emptyState';
 import { ManualLaunchFolders } from './manualLaunchFolders';
+import { LaunchHeaderActions } from './launchHeaderActions';
 import { messages } from './messages';
 import { messages as manualLaunchesMessages } from '../messages';
 import { getLaunchStatistics } from '../useManualLaunches';
@@ -271,6 +272,7 @@ export const ManualLaunchDetailsPage = () => {
       >
         {formatMessage(commonMessages.refreshPage)}
       </Button>
+      {launch?.id ? <LaunchHeaderActions launchId={launch.id} launchName={launch.name} /> : null}
     </div>
   );
 
