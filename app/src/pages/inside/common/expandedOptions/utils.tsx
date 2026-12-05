@@ -128,7 +128,7 @@ export const createTestCaseDropHandler = (action: TestCaseFolderActionCallback |
       onMoved?: () => void;
     };
     if (item.testCase && action) {
-      action(item.testCase, Number(targetId), { testCases: item.testCases, onMoved: item.onMoved });
+      void action(item.testCase, Number(targetId), { testCases: item.testCases, onMoved: item.onMoved });
     }
   };
 };
