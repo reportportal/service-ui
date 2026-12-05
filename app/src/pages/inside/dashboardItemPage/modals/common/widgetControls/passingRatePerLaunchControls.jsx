@@ -21,8 +21,10 @@ import { injectIntl, defineMessages } from 'react-intl';
 import { messages as widgetControlsMessages } from './messages';
 import { connect } from 'react-redux';
 import { FieldProvider } from 'components/fields/fieldProvider';
+import { FieldErrorHint } from 'components/fields';
 import { projectKeySelector } from 'controllers/project';
 import { URLS } from 'common/urls';
+import { commonValidators } from 'common/utils/validation';
 import { CHART_MODES, MODES_VALUES } from 'common/constants/chartModes';
 import track from 'react-tracking';
 import { Checkbox } from '@reportportal/ui-kit';
@@ -36,20 +38,11 @@ const messages = defineMessages({
     id: 'PassingRatePerLaunchControls.LaunchNameFieldLabel',
     defaultMessage: 'Launch name',
   },
-  LaunchNamesValidationError: {
-    id: 'PassingRatePerLaunchControls.LaunchNamesValidationError',
-    defaultMessage: 'You must select at least one item',
-  },
   excludeSkipped: {
     id: 'PassingRatePerLaunchControls.excludeSkipped',
     defaultMessage: 'Exclude Skipped tests from statistics',
   },
 });
-
-const validators = {
-  launchNames: (formatMessage) => (value) =>
-    !value?.length && formatMessage(messages.LaunchNamesValidationError),
-};
 
 @track()
 @injectIntl
@@ -85,7 +78,7 @@ export class PassingRatePerLaunchControls extends Component {
         itemsCount: DEFAULT_ITEMS_COUNT,
         widgetOptions: {
           viewMode: MODES_VALUES[CHART_MODES.BAR_VIEW],
-          launchNameFilter: false,
+          launchNameFilter: null,
           excludeSkipped: false,
         },
       },
@@ -104,13 +97,16 @@ export class PassingRatePerLaunchControls extends Component {
       <Fragment>
         <FieldProvider
           name="contentParameters.widgetOptions.launchNameFilter"
-          validate={validators.launchNames(formatMessage)}
+          validate={commonValidators.requiredField}
         >
-          <LaunchNameControl
-            label={formatMessage(messages.LaunchNameFieldLabel)}
-            getURI={URLS.launchNameSearch(projectKey)}
-            disabled={isMainControlsDisabled}
-          />
+          <FieldErrorHint provideHint={false}>
+            <LaunchNameControl
+              label={formatMessage(messages.LaunchNameFieldLabel)}
+              getURI={URLS.launchNameSearch(projectKey)}
+              disabled={isMainControlsDisabled}
+              required
+            />
+          </FieldErrorHint>
         </FieldProvider>
         <FieldProvider name="contentParameters.widgetOptions.viewMode">
           <RadioGroupControl

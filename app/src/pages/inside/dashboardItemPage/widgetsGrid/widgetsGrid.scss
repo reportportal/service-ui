@@ -38,7 +38,7 @@
   .react-grid-item {
     transition: all 200ms ease;
     transition-property: left, top;
-    background-color: $COLOR--white-two;
+
     @media print {
       float: left;
       position: relative !important;
