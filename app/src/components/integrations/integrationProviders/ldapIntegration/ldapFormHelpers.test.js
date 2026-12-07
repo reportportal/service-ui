@@ -24,6 +24,7 @@ import {
   MANAGER_PASSWORD_REQUIRED_ON_URL_CHANGE_ERROR,
   PASSWORD_ATTRIBUTE_REQUIRED_ON_URL_CHANGE_ERROR,
 } from './ldapFormHelpers';
+import { LDAP } from 'common/constants/pluginNames';
 import { applyIntegrationFormPrepare } from '../../integrationFormPrepareMap';
 
 const stored = {
@@ -206,7 +207,7 @@ describe('ldapFormHelpers', () => {
     it('is registered for the ldap plugin in the prepare map', () => {
       expect(
         applyIntegrationFormPrepare(
-          'ldap',
+          LDAP,
           { ...storedWithEncoder, passwordEncoderType: '' },
           storedWithEncoder,
         ),
