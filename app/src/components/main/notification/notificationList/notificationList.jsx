@@ -394,6 +394,11 @@ export const notificationMessages = defineMessages({
     id: 'TestCaseLibraryPage.testCaseUpdatedSuccess',
     defaultMessage: 'Test Case has been updated successfully.',
   },
+  testCaseTagsSkipped: {
+    id: 'TestCaseLibraryPage.testCaseTagsSkipped',
+    defaultMessage:
+      'The Test Case was saved without these tags because they could not be created or found: {tags}',
+  },
   testCaseMovedSuccess: {
     id: 'TestCaseLibraryPage.testCaseMovedSuccess',
     defaultMessage: 'Test Case has been moved successfully.',

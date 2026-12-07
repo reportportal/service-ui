@@ -130,7 +130,7 @@ export const EChart = ({
     const result: EChartOptionResult = getOption({
       content: widget.content?.result,
       isPreview,
-      size: { height },
+      size: { height, width: container.clientWidth },
       ...configParams,
     });
     const { customData = {}, ...option } = result;
@@ -213,6 +213,42 @@ export const EChart = ({
         if (!event.target && insideGrid) {
           zr.setCursorStyle('ew-resize');
         } else if (event.target && insideGrid) {
+          zr.setCursorStyle('pointer');
+        }
+      }, 0);
+    };
+
+    zr.on('mousemove', handleMouseMove);
+    return () => {
+      clearTimeout(timer);
+      if (!chart.isDisposed()) {
+        zr.off('mousemove', handleMouseMove);
+      }
+    };
+  }, [built, isPreview]);
+
+  // Opt-in (customData.pointerCursorInGrid): a click anywhere in the plot area navigates,
+  // so the pointer cursor is shown over the whole area, not only over the series line.
+  useEffect(() => {
+    const chart = chartRef.current;
+    if (!chart || isPreview || !built?.customData?.pointerCursorInGrid) {
+      return undefined;
+    }
+
+    const zr = chart.getZr();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+
+    const handleMouseMove = (event: { offsetX: number; offsetY: number }) => {
+      let insideGrid = false;
+      try {
+        insideGrid = chart.containPixel({ gridIndex: 0 }, [event.offsetX, event.offsetY]);
+      } catch {
+        insideGrid = false;
+      }
+      // Deferred so it runs after zrender applies its own cursor for this event.
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        if (!chart.isDisposed() && insideGrid) {
           zr.setCursorStyle('pointer');
         }
       }, 0);
