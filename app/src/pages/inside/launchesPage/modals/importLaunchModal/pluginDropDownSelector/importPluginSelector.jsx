@@ -18,7 +18,7 @@ export const ImportPluginSelector = ({ selectedPlugin, plugins, selectPlugin }) 
   const { formatMessage } = useIntl();
 
   const pluginNamesOptions = plugins.map((plugin) => ({
-    label: plugin.name,
+    label: plugin.details?.name || plugin.name,
     value: plugin.name,
   }));
 

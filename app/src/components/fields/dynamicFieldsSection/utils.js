@@ -15,7 +15,7 @@
  */
 
 import { omit } from 'common/utils/omit';
-import { JIRA_CLOUD } from 'pages/inside/projectSettingsPageContainer/content/integrations/integrationsList/integrationInfo/constats';
+import { JIRA_CLOUD } from 'common/constants/pluginNames';
 import {
   ARRAY_TYPE,
   DROPDOWN_TYPE,

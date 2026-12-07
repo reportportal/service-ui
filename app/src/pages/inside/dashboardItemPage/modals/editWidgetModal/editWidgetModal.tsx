@@ -32,7 +32,7 @@ const cx = createClassnames(styles);
 const messages = defineMessages({
   headerText: {
     id: 'EditWidgetModal.headerText',
-    defaultMessage: 'Edit widget',
+    defaultMessage: 'Edit Widget',
   },
 });
 
