@@ -37,12 +37,16 @@ export const messages = defineMessages({
     id: 'ExecutionSidePanel.changeStatus',
     defaultMessage: 'Change Status',
   },
+  openDetails: {
+    id: 'ExecutionSidePanel.openDetails',
+    defaultMessage: 'Open Details',
+  },
   continueTesting: {
     id: 'ExecutionSidePanel.continueTesting',
     defaultMessage: 'Continue Testing',
   },
-  openTestCaseInNewTab : {
+  openTestCaseInNewTab: {
     id: 'ExecutionSidePanel.openTestCaseInNewTab',
     defaultMessage: 'Open test case in a new tab',
-  }
+  },
 });

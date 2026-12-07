@@ -110,17 +110,19 @@ export const ExecutionSidePanel = ({ executionId, onClose }: ExecutionSidePanelP
     onClose();
   };
 
+  const getExecutionPageLink = () => ({
+    type: MANUAL_LAUNCH_EXECUTION_PAGE,
+    payload: {
+      organizationSlug,
+      projectSlug,
+      launchId,
+      testCaseId: executionDetails.testCaseId,
+      executionId: executionDetails.id,
+    },
+  });
+
   const navigateToExecutionPage = () => {
-    dispatch({
-      type: MANUAL_LAUNCH_EXECUTION_PAGE,
-      payload: {
-        organizationSlug,
-        projectSlug,
-        launchId,
-        testCaseId: executionDetails.testCaseId,
-        executionId: executionDetails.id,
-      },
-    });
+    dispatch(getExecutionPageLink());
   };
 
   const onRunTestClick = () => {
@@ -315,9 +317,9 @@ export const ExecutionSidePanel = ({ executionId, onClose }: ExecutionSidePanelP
     </div>
   );
 
-  const footerComponent =
+  const manageActions =
     canManageExecutions && executionDetails ? (
-      <div className={cx('footer')}>
+      <div className={cx('footer-actions')}>
         <ExecutionStatusPopover
           executionId={executionId}
           isOpened={isStatusPopoverOpen}
@@ -361,6 +363,20 @@ export const ExecutionSidePanel = ({ executionId, onClose }: ExecutionSidePanelP
         )}
       </div>
     ) : null;
+
+  const footerComponent = executionDetails ? (
+    <div className={cx('footer')}>
+      {/* a link (not a ui-kit Button, which has no href), so it can also be opened in a new tab */}
+      <Link
+        to={getExecutionPageLink()}
+        className={cx('open-details-link')}
+        data-automation-id="execution-open-details"
+      >
+        {formatMessage(messages.openDetails)}
+      </Link>
+      {manageActions}
+    </div>
+  ) : null;
 
   return (
     <div ref={sidePanelRef}>
