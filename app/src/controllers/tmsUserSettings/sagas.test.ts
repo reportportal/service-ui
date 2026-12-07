@@ -23,9 +23,14 @@ import {
   TMS_USER_SETTINGS_KEYS,
   TMS_USER_SETTINGS_KEY_PREFIXES,
   TMS_USER_SETTINGS_MIGRATED_KEY,
+  TMS_USER_SETTINGS_SYNC_TIME_LIMIT,
 } from './constants';
 import { updateTmsUserSettingsAction } from './actionCreators';
-import { syncTmsUserSettings, updateTmsUserSettings } from './sagas';
+import {
+  syncTmsUserSettings,
+  syncTmsUserSettingsWithinTimeLimit,
+  updateTmsUserSettings,
+} from './sagas';
 
 jest.mock('common/utils/fetch', () => ({
   fetch: jest.fn(),
@@ -146,6 +151,75 @@ describe('controllers/tmsUserSettings/sagas', () => {
     });
 
     expect(readSettings()).toEqual({ testCaseListPageSize: 50 });
+  });
+
+  test('ignores the server settings when another project became active while the copy was saved', async () => {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ testCaseListPageSize: 50 }));
+    const rootState = { user: { info: { userId: USER_ID }, activeProjectKey: PROJECT_KEY } };
+
+    fetchMock.mockResolvedValueOnce({ settings: {} }).mockImplementationOnce(() => {
+      rootState.user.activeProjectKey = 'project_b';
+
+      return Promise.resolve({});
+    });
+
+    await runSync(PROJECT_KEY, rootState);
+
+    expect(fetchMock).toHaveBeenNthCalledWith(2, URLS.tmsUserSettings(PROJECT_KEY), {
+      method: 'put',
+      data: { settings: { testCaseListPageSize: 50 } },
+    });
+    expect(readSettings()).toEqual({ testCaseListPageSize: 50 });
+  });
+
+  describe('syncTmsUserSettingsWithinTimeLimit', () => {
+    const runSyncWithinTimeLimit = () =>
+      runSaga(
+        { dispatch: () => {}, getState: () => state },
+        syncTmsUserSettingsWithinTimeLimit,
+        PROJECT_KEY,
+      ).done;
+
+    afterEach(() => {
+      jest.useRealTimers();
+    });
+
+    test('applies the server settings that arrive within the limit', async () => {
+      fetchMock.mockResolvedValue({ settings: { testCaseListPageSize: 50 } });
+
+      await runSyncWithinTimeLimit();
+
+      expect(readSettings()).toEqual({
+        testCaseListPageSize: 50,
+        [TMS_USER_SETTINGS_MIGRATED_KEY]: MIGRATED,
+      });
+    });
+
+    test('stops waiting at the limit and keeps local storage', async () => {
+      jest.useFakeTimers();
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify({ testCaseListPageSize: 20 }));
+      let respond: (value: unknown) => void = () => {};
+      fetchMock.mockReturnValue(
+        new Promise((resolve) => {
+          respond = resolve;
+        }),
+      );
+      let isDone = false;
+      const done = runSyncWithinTimeLimit().then(() => {
+        isDone = true;
+      });
+
+      jest.advanceTimersByTime(TMS_USER_SETTINGS_SYNC_TIME_LIMIT - 1);
+      await Promise.resolve();
+      expect(isDone).toBe(false);
+
+      jest.advanceTimersByTime(1);
+      await done;
+      respond({ settings: { testCaseListPageSize: 100 } });
+      await Promise.resolve();
+
+      expect(readSettings()).toEqual({ testCaseListPageSize: 20 });
+    });
   });
 
   test('updateTmsUserSettings sends the changed keys to the server', async () => {

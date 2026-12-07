@@ -14,16 +14,23 @@
  * limitations under the License.
  */
 
-import { all, call, select, takeEvery } from 'redux-saga/effects';
+import { delay } from 'redux-saga';
+import { all, call, race, select, takeEvery } from 'redux-saga/effects';
 import { isEmpty } from 'es-toolkit/compat';
 
 import { URLS } from 'common/urls';
 import { fetch } from 'common/utils/fetch';
 import { activeProjectKeySelector, userIdSelector } from 'controllers/user/selectors';
 
-import { UPDATE_TMS_USER_SETTINGS } from './constants';
+import { TMS_USER_SETTINGS_SYNC_TIME_LIMIT, UPDATE_TMS_USER_SETTINGS } from './constants';
 import type { TmsUserSettingsRS, UpdateTmsUserSettingsAction } from './types';
 import { applyTmsUserSettingsToStorage, getTmsUserSettingsToMigrate } from './utils';
+
+function* isAnotherProjectActive(projectKey: string): Generator<unknown, boolean, unknown> {
+  const activeProjectKey = (yield select(activeProjectKeySelector)) as string | undefined;
+
+  return Boolean(activeProjectKey) && activeProjectKey !== projectKey;
+}
 
 /**
  * Loads the TMS list settings of the current user in the project and puts them into local
@@ -42,9 +49,8 @@ export function* syncTmsUserSettings(projectKey: string): Generator {
     }
 
     const response = (yield call(fetch, URLS.tmsUserSettings(projectKey))) as TmsUserSettingsRS;
-    const activeProjectKey = (yield select(activeProjectKeySelector)) as string | undefined;
 
-    if (activeProjectKey && activeProjectKey !== projectKey) {
+    if (yield call(isAnotherProjectActive, projectKey)) {
       return;
     }
 
@@ -56,12 +62,29 @@ export function* syncTmsUserSettings(projectKey: string): Generator {
         method: 'put',
         data: { settings: settingsToMigrate },
       });
+
+      // Another project may have become active and synced while the copy was being saved
+      if (yield call(isAnotherProjectActive, projectKey)) {
+        return;
+      }
     }
 
     applyTmsUserSettingsToStorage(userId, { ...serverSettings, ...settingsToMigrate });
   } catch {
     // Server settings are optional: local storage stays the source.
   }
+}
+
+/**
+ * syncTmsUserSettings that waits at most TMS_USER_SETTINGS_SYNC_TIME_LIMIT, so a slow settings
+ * request does not hold back the project load. When the limit is reached the sync is cancelled
+ * and the lists keep using local storage.
+ */
+export function* syncTmsUserSettingsWithinTimeLimit(projectKey: string): Generator {
+  yield race({
+    synced: call(syncTmsUserSettings, projectKey),
+    timedOut: call(delay, TMS_USER_SETTINGS_SYNC_TIME_LIMIT),
+  });
 }
 
 export function* updateTmsUserSettings({ payload }: UpdateTmsUserSettingsAction): Generator {
@@ -71,7 +94,8 @@ export function* updateTmsUserSettings({ payload }: UpdateTmsUserSettingsAction)
       data: { settings: payload.settings },
     });
   } catch {
-    // The value is already in local storage; it reaches the server with the next change.
+    // Not retried: the value stays in local storage until the next sync replaces it with the
+    // server value.
   }
 }
 
