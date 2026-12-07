@@ -25,6 +25,10 @@ export const messages = defineMessages({
     id: 'LaunchSidePanel.editLaunch',
     defaultMessage: 'Edit launch',
   },
+  editLaunchButton: {
+    id: 'LaunchSidePanel.editLaunchButton',
+    defaultMessage: 'Edit Launch',
+  },
   deleteLaunch: {
     id: 'LaunchSidePanel.deleteLaunch',
     defaultMessage: 'Delete launch',

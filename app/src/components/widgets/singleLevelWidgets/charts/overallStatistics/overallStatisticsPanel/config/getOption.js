@@ -19,11 +19,12 @@ import { BAR_SEGMENT_STYLE } from '../../../common/topRoundedBars';
 import { TOTAL_FIELD, getStatusItems, getDefectItems } from './utils';
 
 export const DEFECT_ROW_HEIGHT = 28;
+const DEFECT_LINE_HEIGHT = 16;
 
 const STATUS_BAR_RADIUS = [0, 2, 2, 0];
 const DEFECT_BAR_RADIUS = [0, 2, 2, 0];
 const DEFECT_BAR_HEIGHT = 12;
-export const DEFECT_GAP = DEFECT_ROW_HEIGHT - DEFECT_BAR_HEIGHT;
+export const DEFECT_GAP = DEFECT_ROW_HEIGHT - DEFECT_LINE_HEIGHT;
 export const getDefectsHeight = (rowsCount) =>
   Math.max(0, rowsCount * DEFECT_ROW_HEIGHT - DEFECT_GAP);
 const DEFECT_TRACK_OFFSET = 152;
@@ -33,7 +34,6 @@ const DEFECT_NAME_OFFSET = 16;
 const DEFECT_NAME_WIDTH = 124;
 const DEFECT_FONT_FAMILY = 'Roboto';
 const DEFECT_FONT_SIZE = 12;
-const DEFECT_LINE_HEIGHT = 16;
 const DEFECT_TEXT_TOP = (DEFECT_ROW_HEIGHT - DEFECT_LINE_HEIGHT) / 2;
 
 export const getStatusOption = ({ content, separateInterrupted = false }) => {

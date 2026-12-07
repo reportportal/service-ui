@@ -16,12 +16,13 @@
 
 import PropTypes from 'prop-types';
 import { FAILED, SKIPPED, INTERRUPTED } from 'common/constants/testStatuses';
+import { STEP } from 'common/constants/methodTypes';
 import { COLOR_CHART_NON_PASSED } from 'common/constants/colors';
 import { TrendLineChart } from '../common/trendLineChart/trendLineChart';
 import { getOption, getAxesUpdate } from './config/getOption';
 
 const FAILED_SKIPPED_STATISTICS_KEY = 'statistics$executions$failedSkippedTotal';
-const STATUSES_LINK_PARAMS = { statuses: [FAILED, SKIPPED, INTERRUPTED], types: null };
+const STATUSES_LINK_PARAMS = { statuses: [FAILED, SKIPPED, INTERRUPTED], types: [STEP] };
 
 export const NonPassedTestCasesTrendChart = (props) => (
   <TrendLineChart
