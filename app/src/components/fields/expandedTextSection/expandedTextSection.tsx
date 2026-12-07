@@ -62,7 +62,7 @@ export const ExpandedTextSection = ({
 
     // A web font that loads after the first measurement can change the wrapping without resizing
     // the clamped box, so measure again once the fonts are ready.
-    document.fonts?.ready.then(() => {
+    void document.fonts?.ready.then(() => {
       if (isActive) {
         measureOverflow();
       }
