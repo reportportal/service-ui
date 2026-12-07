@@ -51,16 +51,26 @@ describe('folder tree utils', () => {
     expect(getAllSubfolderIds(2, folders)).toEqual([2, 3]);
   });
 
-  test('handles a 10k-folder library in linear time', () => {
-    const many = Array.from({ length: 10000 }, (_, index) =>
-      folder(index + 1, index < 100 ? null : (index % 100) + 1),
-    );
-    const startedAt = Date.now();
+  test('reads each folder a bounded number of times, also for a 10k-folder library', () => {
+    // Counts property reads instead of measuring wall-clock time, so the result does not depend
+    // on the machine. The previous O(n^2) implementation read every folder for every folder.
+    const size = 10000;
+    let reads = 0;
+    const many = Array.from(
+      { length: size },
+      (_, index) =>
+        new Proxy(folder(index + 1, index < 100 ? null : (index % 100) + 1), {
+          get(target, property, receiver) {
+            reads += 1;
 
-    expect(transformFoldersWithFullPath(many)).toHaveLength(10000);
+            return Reflect.get(target, property, receiver) as unknown;
+          },
+        }),
+    );
+
+    expect(transformFoldersWithFullPath(many)).toHaveLength(size);
     expect(getAllSubfolderIds(1, many)).toHaveLength(100);
-    // The previous O(n^2) implementation needed ~1e8 comparisons here.
-    expect(Date.now() - startedAt).toBeLessThan(200);
+    expect(reads).toBeLessThan(size * 20);
   });
 });
 
