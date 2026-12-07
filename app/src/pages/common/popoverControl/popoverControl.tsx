@@ -21,6 +21,8 @@ import { BubblesLoader, Popover, Tooltip } from '@reportportal/ui-kit';
 import { VoidFn } from '@reportportal/ui-kit/common';
 
 import { createClassnames } from 'common/utils';
+import { NavLink } from 'components/main/navLink';
+import { TruncatedText } from 'components/truncatedText';
 
 import styles from './popoverControl.scss';
 
@@ -36,6 +38,8 @@ export interface PopoverItem {
   loadingLabel?: string;
   tooltip?: string;
   variant?: 'destructive' | 'danger' | 'text';
+  /** Renders the item as a link (a native anchor), so it can be opened in a new tab */
+  link?: object | string;
   onClick?: VoidFn;
 }
 
@@ -52,6 +56,10 @@ interface PopoverControlProps {
   placement?: ComponentProps<typeof Popover>['placement'];
   strategy?: ComponentProps<typeof Popover>['strategy'];
   shouldUsePortal?: ComponentProps<typeof Popover>['shouldUsePortal'];
+  isFocusDisabled?: ComponentProps<typeof Popover>['isFocusDisabled'];
+  isCompact?: boolean;
+  /** Cuts long labels to the menu width; a cut label shows the full text in a tooltip */
+  isLabelTruncated?: boolean;
   children?: ReactNode;
   isOpened?: boolean;
   setIsOpened?: (isOpened: boolean) => void;
@@ -63,6 +71,9 @@ export const PopoverControl = ({
   placement,
   strategy,
   shouldUsePortal,
+  isFocusDisabled,
+  isCompact = false,
+  isLabelTruncated = false,
   children,
   isOpened,
   setIsOpened,
@@ -78,13 +89,14 @@ export const PopoverControl = ({
       isLoading: isItemLoading = false,
       loadingLabel,
       tooltip,
+      link,
       onClick,
     } = item;
     const isItemDisabled = Boolean(disabled) || isItemLoading;
 
     const buttonContent = (
       <>
-        {icon} {label}
+        {icon} {isLabelTruncated ? <TruncatedText text={label} /> : label}
         {isItemLoading && (
           <span className={cx('popover-control__item-loader')} aria-hidden="true">
             <BubblesLoader />
@@ -93,30 +105,41 @@ export const PopoverControl = ({
       </>
     );
 
+    const itemClassName = cx('popover-control__item-button', className, {
+      [`popover-control__item-button--${variant}`]: Boolean(variant),
+      'popover-control__item-button--disabled': isItemDisabled,
+      'popover-control__item-button--truncated': isLabelTruncated,
+    });
+
+    const itemContent = tooltip ? (
+      <Tooltip
+        content={tooltip}
+        placement="right"
+        tooltipClassName={cx('popover-control__tooltip')}
+      >
+        {buttonContent}
+      </Tooltip>
+    ) : (
+      buttonContent
+    );
+
     return (
       <li key={`popover-control-g${groupIndex}-i${itemIndex}-${label}`}>
-        <button
-          type="button"
-          className={cx('popover-control__item-button', className, {
-            [`popover-control__item-button--${variant}`]: Boolean(variant),
-            'popover-control__item-button--disabled': isItemDisabled,
-          })}
-          disabled={isItemDisabled}
-          aria-busy={isItemLoading || undefined}
-          onClick={isItemDisabled ? undefined : onClick}
-        >
-          {tooltip ? (
-            <Tooltip
-              content={tooltip}
-              placement="right"
-              tooltipClassName={cx('popover-control__tooltip')}
-            >
-              {buttonContent}
-            </Tooltip>
-          ) : (
-            buttonContent
-          )}
-        </button>
+        {link && !isItemDisabled ? (
+          <NavLink to={link} className={itemClassName} onClick={onClick}>
+            {itemContent}
+          </NavLink>
+        ) : (
+          <button
+            type="button"
+            className={itemClassName}
+            disabled={isItemDisabled}
+            aria-busy={isItemLoading || undefined}
+            onClick={isItemDisabled ? undefined : onClick}
+          >
+            {itemContent}
+          </button>
+        )}
         {loadingLabel && (
           <span role="status" aria-live="polite" className={cx('popover-control__status')}>
             {isItemLoading ? loadingLabel : ''}
@@ -155,12 +178,13 @@ export const PopoverControl = ({
 
   return (
     <Popover
-      className={cx('popover-control')}
+      className={cx('popover-control', { 'popover-control--compact': isCompact })}
       isOpened={isOpened}
       content={content}
       placement={placement}
       strategy={strategy}
       shouldUsePortal={shouldUsePortal}
+      isFocusDisabled={isFocusDisabled}
       setIsOpened={setIsOpened}
     >
       {children}

@@ -20,8 +20,9 @@ import classNames from 'classnames/bind';
 import isEqual from 'fast-deep-equal';
 import { useDispatch, useSelector } from 'react-redux';
 import { useIntl } from 'react-intl';
+import { FilterOutlineIcon, SearchIcon } from '@reportportal/ui-kit';
 import { NoDataAvailableMaterializedView } from 'components/widgets/multiLevelWidgets/common/noDataAvailableMaterializedView';
-import { VirtualPopup } from 'components/main/virtualPopup';
+import { PopoverControl } from 'pages/common/popoverControl';
 import { EChart } from 'components/widgets/common/echarts';
 import { urlOrganizationAndProjectSelector } from 'controllers/pages';
 import {
@@ -35,14 +36,19 @@ import { SCREEN_XS_MAX } from 'common/constants/screenSizeVariables';
 import { PASSED, FAILED, SKIPPED, INTERRUPTED } from 'common/constants/testStatuses';
 import { formatAttribute } from 'common/utils/attributeUtils';
 import { BEFORE_AFTER_METHOD_TYPES_SEQUENCE } from 'common/constants/methodTypes';
-import { STATE_READY, DEFECTS, TOTAL_KEY } from 'components/widgets/common/constants';
-import SearchIcon from 'common/img/search-icon-inline.svg';
-import FiltersIcon from 'common/img/filters-icon-inline.svg';
+import {
+  STATE_READY,
+  STATE_RENDERING,
+  DEFECTS,
+  TOTAL_KEY,
+} from 'components/widgets/common/constants';
+import { WidgetStateMessage } from 'pages/inside/dashboardItemPage/widgetsGrid/widget/widgetStateMessage';
 import { getChartColor } from 'components/widgets/common/chartColors';
-import { getOption, getStackSeriesIds } from './config/getOption';
+import { getOption, getStackSeriesIds, getSegmentBorderWidth } from './config/getOption';
 import { EXECUTION_FIELDS, getDefectFields } from './config/utils';
 import { CumulativeChartLegend } from './legend/cumulativeChartLegend';
-import { ActionsPopup } from './actionsPopup';
+import { messages } from './messages';
+import { messages as commonMessages } from 'components/widgets/common/messages';
 import {
   getDefectTypeLocators,
   getItemNameConfig,
@@ -54,7 +60,6 @@ const cx = classNames.bind(styles);
 
 const LEGEND_HEIGHT = 44;
 const PRINTED_LEGEND_HEIGHT = 80;
-const ACTIONS_POPUP_Z_INDEX = 9999999;
 
 const getSelectedStatus = (statKey) => {
   if (!statKey) {
@@ -298,20 +303,18 @@ export const CumulativeTrendChart = ({
   const getPopupActionItems = useCallback(
     () => [
       {
-        id: 'drillDown',
-        icon: SearchIcon,
-        title: 'Drill down',
+        label: formatMessage(messages.drillDown),
+        icon: <SearchIcon />,
         onClick: drillDown,
         disabled: attributes.length <= activeAttributes.length + 1,
       },
       {
-        id: 'showFilter',
-        icon: FiltersIcon,
-        title: 'Show filter',
+        label: formatMessage(messages.showFilter),
+        icon: <FilterOutlineIcon />,
         onClick: showFilter,
       },
     ],
-    [activeAttributes.length, attributes.length, drillDown, showFilter],
+    [activeAttributes.length, attributes.length, drillDown, showFilter, formatMessage],
   );
 
   const onChartElementClick = useCallback(
@@ -359,6 +362,38 @@ export const CumulativeTrendChart = ({
     chart.on('mouseover', toggleStackHighlight('highlight'));
     chart.on('mouseout', toggleStackHighlight('downplay'));
   }, []);
+
+  // the option is built once, so the segment border (and the total line placed against it)
+  // follows the size when the widget is resized
+  const onChartResized = useCallback(() => {
+    const chart = chartRef.current;
+    if (!chart || chart.isDisposed()) {
+      return;
+    }
+    const chartHeight = chart.getHeight();
+    const { getOption: buildOption, ...configParams } = configData;
+    const borderWidth = getSegmentBorderWidth({
+      isPreview: false,
+      chartHeight,
+      separate: configParams.userSettings.separate,
+    });
+    const currentSeries = chart.getOption().series || [];
+    const barSeries = currentSeries.find(({ type }) => type === 'bar');
+    if (!barSeries || barSeries.itemStyle?.borderWidth === borderWidth) {
+      return;
+    }
+    const currentIds = new Set(currentSeries.map(({ id }) => id));
+    const { series } = buildOption({
+      ...configParams,
+      content: widget.content?.result,
+      size: { height: chartHeight },
+    });
+    chart.setOption({
+      series: series
+        .filter(({ id }) => currentIds.has(id))
+        .map(({ id, itemStyle, renderItem }) => ({ id, itemStyle, ...(renderItem && { renderItem }) })),
+    });
+  }, [configData, widget]);
 
   useEffect(() => {
     const chart = chartRef.current;
@@ -413,23 +448,38 @@ export const CumulativeTrendChart = ({
           heightOffset={getLegendHeight()}
           configData={configData}
           chartCreatedCallback={onChartCreated}
+          resizedCallback={onChartResized}
         />
       ) : (
         <div className={cx('no-data-wrapper')}>
-          <NoDataAvailableMaterializedView state={widgetState} isLoading={isLoading} />
+          {isLoading || widgetState === STATE_RENDERING ? (
+            <NoDataAvailableMaterializedView state={widgetState} isLoading={isLoading} />
+          ) : (
+            <WidgetStateMessage
+              title={formatMessage(commonMessages.noDataTitle)}
+              description={formatMessage(commonMessages.noDataDescription)}
+            />
+          )}
         </div>
       )}
       {popupState.isShown && (
-        <VirtualPopup
-          boundariesElement={container}
-          referenceConfig={{
-            className: cx('popup-reference'),
-            style: { left: clickPositionRef.current.left, top: clickPositionRef.current.top },
-          }}
-          zIndex={ACTIONS_POPUP_Z_INDEX}
+        <div
+          className={cx('popup-reference')}
+          style={{ left: clickPositionRef.current.left, top: clickPositionRef.current.top }}
         >
-          <ActionsPopup items={getPopupActionItems()} />
-        </VirtualPopup>
+          <PopoverControl
+            items={getPopupActionItems()}
+            placement="right"
+            strategy="fixed"
+            shouldUsePortal
+            isFocusDisabled
+            isCompact
+            isOpened
+            setIsOpened={(isOpened) => !isOpened && hideActionsPopup()}
+          >
+            <div className={cx('popup-anchor')} />
+          </PopoverControl>
+        </div>
       )}
     </div>
   );

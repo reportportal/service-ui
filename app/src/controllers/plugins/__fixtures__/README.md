@@ -15,20 +15,21 @@ To change a fixture, change the response in service-api and re-run:
 Absent fields are absent on purpose: the service serialises with `NON_NULL`, so a `null` is
 never sent and the UI must treat "missing" and "null" as the same thing.
 
-| File | Route |
-| --- | --- |
-| `catalogue.json` | `GET /v1/plugins` |
-| `catalogue-offline.json` | `GET /v1/plugins` |
-| `plugin-detail.json` | `GET /v1/plugins/{registryId}` |
+| File                         | Route                          |
+| ---------------------------- | ------------------------------ |
+| `catalogue.json`             | `GET /v1/plugins`              |
+| `catalogue-offline.json`     | `GET /v1/plugins`              |
+| `plugin-detail.json`         | `GET /v1/plugins/{registryId}` |
 | `plugin-detail-removed.json` | `GET /v1/plugins/{registryId}` |
 | `plugin-detail-offline.json` | `GET /v1/plugins/{registryId}` |
 
 What each one covers:
 
-- `catalogue.json` — registry online. Installed: matched, unmatched, removed, and one whose
-  update is withheld because the newest build does not run on this release. Available: one
-  that runs here, one that does not, and a premium row that is locked. Plus an advisory, a
-  blocked version and an update that is offered.
+- `catalogue.json` — registry online. Installed: matched, unmatched, removed, one held back
+  by an operator ceiling, one capped with no published range (ceiling and reason but no
+  verdict and no requires), and one whose update is withheld because the newest build does
+  not run on this release. Available: one that runs here, one that does not, and a premium
+  row that is locked. Plus an advisory, a blocked version and an update that is offered.
 - `catalogue-offline.json` — registry unreachable: local rows only, no marketplace block on
   any of them, nothing offered for install.
 - `plugin-detail.json` — registry online: manifest, version history, changelog, screenshots,
@@ -44,10 +45,10 @@ These are bodies the UI **sends**, not answers it receives. They are produced fr
 records the controller deserialises into, and the test proves each file reads back into its
 record, so a body built from one of these is a body this service accepts.
 
-| File | Route |
-| --- | --- |
+| File                   | Route                                   |
+| ---------------------- | --------------------------------------- |
 | `install-request.json` | `POST /v1/plugins/{registryId}/install` |
-| `licence-request.json` | `PUT /v1/plugins/licence` |
+| `licence-request.json` | `PUT /v1/plugins/licence`               |
 
 Install, update and rollback are one request — only `version` differs. The licence body is
 the credentials an operator got from the registry.
@@ -61,10 +62,10 @@ credential, and the running service rejects it as not an Ed25519 key.
 running service-api's own bean validator over each field. A consumer that gets every field
 name right and sends `{"version": ""}` still gets a 400, so:
 
-* `mandatory` — the field is rejected when absent or `null`.
-* `refusesEmpty` / `refusesBlank` — `""` and `"   "` are rejected too, not stored as blanks.
-* `maxLength` / `refusesLonger` — the declared bound, and that exceeding it is rejected.
-* `onViolation` — what the caller gets: a 400 raised before the handler runs, so nothing is
+- `mandatory` — the field is rejected when absent or `null`.
+- `refusesEmpty` / `refusesBlank` — `""` and `"   "` are rejected too, not stored as blanks.
+- `maxLength` / `refusesLonger` — the declared bound, and that exceeding it is rejected.
+- `onViolation` — what the caller gets: a 400 raised before the handler runs, so nothing is
   installed and nothing is stored.
 
 ## Is this copy stale?

@@ -23,7 +23,7 @@ import { URLS } from 'common/urls';
 import { projectKeySelector } from 'controllers/project';
 import { Tag } from 'types/testCase';
 
-import { TagError, AttributesResponse } from '../types';
+import { TagError, AttributesResponse, hasTagShape } from '../types';
 
 export const useTagSearch = (searchValue: string = '') => {
   const [allTags, setAllTags] = useState<Tag[]>([]);
@@ -42,7 +42,7 @@ export const useTagSearch = (searchValue: string = '') => {
       setLoading(true);
 
       const response = await fetch<AttributesResponse>(URLS.tmsAttributes(projectKey, {}));
-      const tagsOnly = (response.content || []).filter((attr) => !attr.value);
+      const tagsOnly = (response.content || []).filter(hasTagShape);
 
       setAllTags(tagsOnly);
     } catch {

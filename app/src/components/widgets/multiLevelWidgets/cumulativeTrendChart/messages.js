@@ -77,4 +77,12 @@ export const messages = defineMessages({
     id: 'Widgets.ofTestCases',
     defaultMessage: 'of test cases',
   },
+  drillDown: {
+    id: 'CumulativeTrendChart.drillDown',
+    defaultMessage: 'Drill down',
+  },
+  showFilter: {
+    id: 'CumulativeTrendChart.showFilter',
+    defaultMessage: 'Show filter',
+  },
 });
