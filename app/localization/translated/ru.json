@@ -987,6 +987,8 @@
   "EventSubjectTypes.rule": "Правило",
   "ExpandToggler.hideCriteria": "Спрятать Критерии",
   "ExpandToggler.showCriteria": "Показать Критерии",
+  "ExpandedTextSection.showLess": "Показать меньше",
+  "ExpandedTextSection.showMore": "Показать больше",
   "ExportsBanner.CancelExportsModal.cancelNotice": "Это действие прервёт процесс экспорта.\nВы уверены, что хотите остановить его?",
   "ExportsBanner.CancelExportsModal.interrupt": "Да, прервать",
   "ExportsBanner.CancelExportsModal.interruptModern": "Прервать",

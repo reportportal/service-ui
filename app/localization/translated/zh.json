@@ -987,6 +987,8 @@
   "EventSubjectTypes.rule": "Rule",
   "ExpandToggler.hideCriteria": "隐藏条件",
   "ExpandToggler.showCriteria": "显示条件",
+  "ExpandedTextSection.showLess": "收起",
+  "ExpandedTextSection.showMore": "显示更多",
   "ExportsBanner.CancelExportsModal.cancelNotice": "此操作将中断导出过程。\n您确定要停止吗？",
   "ExportsBanner.CancelExportsModal.interrupt": "是，中断",
   "ExportsBanner.CancelExportsModal.interruptModern": "中断",
