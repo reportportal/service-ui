@@ -45,7 +45,7 @@ describe('buildCenterLabelGraphic', () => {
       text: 'Sum',
       fontSize: 13,
       fontWeight: 400,
-      fill: '#8d95a1',
+      fill: '#656d7a',
       fontFamily: 'Roboto',
     });
     expect(graphics[1].textConfig.offset).toEqual([0, 16]);
