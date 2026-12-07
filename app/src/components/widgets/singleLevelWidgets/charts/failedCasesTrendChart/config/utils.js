@@ -31,12 +31,18 @@ export const getTicks = (bottom, top, maxIntervals = DEFAULT_TICK_INTERVALS) => 
   if (height <= 0) {
     return [bottom];
   }
-  const intervals = Math.min(maxIntervals, Math.ceil(height));
-  const step = height / intervals;
+  // The smallest integer step that fits maxIntervals keeps the Y labels as dense as allowed.
+  const step = Math.max(1, Math.ceil(height / maxIntervals));
+  let start = Math.floor(bottom / step) * step;
+  let end = Math.ceil(top / step) * step;
 
-  return Array.from({ length: intervals + 1 }, (_, index) =>
-    index === intervals ? top : Math.round(bottom + step * index),
-  );
+  // Aligning to a multiple of the step can add an interval: start from the lowest value instead.
+  if ((end - start) / step > maxIntervals) {
+    start = bottom;
+    end = bottom + Math.ceil(height / step) * step;
+  }
+
+  return Array.from({ length: (end - start) / step + 1 }, (_, index) => start + step * index);
 };
 
 export const calculateTooltipParams = (data, color, customProps) => {

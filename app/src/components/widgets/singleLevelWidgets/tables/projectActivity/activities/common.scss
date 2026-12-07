@@ -15,22 +15,42 @@
  */
 
 .user-name {
-  margin-right: 5px;
-  text-transform: capitalize;
-  font-size: 15px;
-  line-height: 15px;
-  font-family: $FONT-SEMIBOLD;
+  margin-right: 4px;
+  font-size: 13px;
+  line-height: 20px;
+  font-family: var(--rp-ui-base-font-family);
+  font-weight: var(--rp-ui-base-fw-medium);
 }
+
 .link {
-  margin: 0 5px;
+  margin: 0 4px;
+  font-size: 13px;
+  line-height: 20px;
+  font-family: var(--rp-ui-base-font-family);
+  font-weight: var(--rp-ui-base-fw-regular);
+  color: var(--rp-ui-color-primary-text);
   text-decoration: none;
-  color: $COLOR--topaz;
+  outline: none;
+
   &:hover {
-    color: $COLOR--black-2;
+    color: var(--rp-ui-color-primary-hover);
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    color: var(--rp-ui-color-primary-focused);
+    text-decoration: underline;
+  }
+
+  &:active {
+    color: var(--rp-ui-color-primary-pressed);
+    text-decoration: underline;
   }
 }
+
 .activity-name {
-  color: $COLOR--charcoal-grey;
-  font-family: $FONT-SEMIBOLD;
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: var(--rp-ui-base-fw-medium);
   overflow-wrap: anywhere;
 }

@@ -140,9 +140,7 @@ const InviteUserFormProject = reduxForm<FormDataMap[Level.PROJECT]>({
 
 const InviteUserFormOrganization = reduxForm<FormDataMap[Level.ORGANIZATION]>({
   form: getFormName(Level.ORGANIZATION),
-  validate: validateOrganization as Parameters<
-    typeof reduxForm<FormDataMap[Level.ORGANIZATION]>
-  >[0]['validate'],
+  validate: validateOrganization,
   asyncValidate: asyncValidateOrganizationEmail,
   asyncBlurFields: ['email'],
   shouldAsyncValidate: shouldAsyncValidateOrganizationEmail,
@@ -199,7 +197,7 @@ export const InviteUser = <L extends keyof FormDataMap>({
   };
 
   const completeInvite = async (formData: FormDataMap[L]) => {
-    const userData = buildUserData(formData) as InvitationRequestData;
+    const userData = buildUserData(formData);
     const getCondition = (): InviteProjectCondition => {
       if (level === Level.PROJECT) return 'without_project';
       const hasWithProject = userData.organizations.some((org) => org.projects?.length > 0);

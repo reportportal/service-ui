@@ -43,6 +43,7 @@ import {
   WIDGETS_WITH_INTERNAL_EMPTY_STATE,
 } from 'components/widgets';
 import { STATE_RENDERING } from 'components/widgets/common/constants';
+import { messages as commonMessages } from 'components/widgets/common/messages';
 import { canWorkWithWidgets } from 'common/utils/permissions/permissions';
 import { activeDashboardIdSelector, userRolesSelector } from 'controllers/pages';
 import { refreshSearchedItemsAction } from 'controllers/testItem';
@@ -69,14 +70,6 @@ const messages = defineMessages({
   generatingDescription: {
     id: 'Widget.generatingDescription',
     defaultMessage: 'This can take up to several minutes.',
-  },
-  noDataTitle: {
-    id: 'Widget.noDataTitle',
-    defaultMessage: 'No data to display',
-  },
-  noDataDescription: {
-    id: 'Widget.noDataDescription',
-    defaultMessage: 'No launches match the widget filter yet.',
   },
   filterNotFoundTitle: {
     id: 'Widget.filterNotFoundTitle',
@@ -312,8 +305,8 @@ export class SimpleWidget extends Component {
     ) {
       return (
         <WidgetStateMessage
-          title={formatMessage(messages.noDataTitle)}
-          description={formatMessage(messages.noDataDescription)}
+          title={formatMessage(commonMessages.noDataTitle)}
+          description={formatMessage(commonMessages.noDataDescription)}
         />
       );
     }

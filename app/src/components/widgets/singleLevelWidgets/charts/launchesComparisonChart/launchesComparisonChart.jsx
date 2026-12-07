@@ -20,6 +20,7 @@ import { useIntl } from 'react-intl';
 import { useDispatch, useSelector } from 'react-redux';
 import classNames from 'classnames/bind';
 import { ALL } from 'common/constants/reservedFilterIds';
+import { FAILED, INTERRUPTED } from 'common/constants/testStatuses';
 import { defectLinkSelector, statisticsLinkSelector } from 'controllers/testItem';
 import { defectTypesSelector } from 'controllers/project';
 import { urlOrganizationAndProjectSelector } from 'controllers/pages';
@@ -36,6 +37,13 @@ import { LEGEND_DEFAULT_HEIGHT, LEGEND_MAX_HEIGHT } from './constants';
 import styles from './launchesComparisonChart.scss';
 
 const cx = classNames.bind(styles);
+
+// The "Failed" segment also counts interrupted test cases, so the drill-down must include them.
+const getStatuses = (statusKey) => {
+  const status = statusKey.toUpperCase();
+
+  return status === FAILED ? [FAILED, INTERRUPTED] : [status];
+};
 
 export const LaunchesComparisonChart = ({
   widget,
@@ -64,7 +72,7 @@ export const LaunchesComparisonChart = ({
 
       const link = defectLocators
         ? getDefectLink({ defects: defectLocators, itemId: id })
-        : getStatisticsLink({ statuses: [nameConfig.defectType.toUpperCase()] });
+        : getStatisticsLink({ statuses: getStatuses(nameConfig.defectType) });
 
       dispatch(Object.assign(link, defaultParams));
     },
