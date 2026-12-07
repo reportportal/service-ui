@@ -985,6 +985,7 @@
   "EventSubjectTypes.application": "Application",
   "EventSubjectTypes.user": "User",
   "EventSubjectTypes.rule": "Rule",
+  "ExecutionSidePanel.status": "Estado",
   "ExpandToggler.hideCriteria": "Ocultar criterios",
   "ExpandToggler.showCriteria": "Mostrar criterios",
   "ExportsBanner.CancelExportsModal.cancelNotice": "Esta acción interrumpirá el proceso de exportación.\n¿Está seguro de que desea detenerlo?",

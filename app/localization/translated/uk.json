@@ -985,6 +985,7 @@
   "EventSubjectTypes.application": "Застосування",
   "EventSubjectTypes.user": "Користувач",
   "EventSubjectTypes.rule": "Правило",
+  "ExecutionSidePanel.status": "Статус",
   "ExpandToggler.hideCriteria": "Сховати Критерії",
   "ExpandToggler.showCriteria": "Показати Критерії",
   "ExportsBanner.CancelExportsModal.cancelNotice": "Ця дія перерве процес експорту.\nВи впевнені, що хочете зупинити його?",
