@@ -56,7 +56,8 @@ div.tooltip {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  max-width: 80%;
+  flex: 1 1 0;
+  min-width: 0;
   height: 20px;
   color: var(--rp-ui-color-text-secondary);
   font-family: var(--rp-ui-base-font-family);
@@ -65,14 +66,13 @@ div.tooltip {
   text-align: left;
 
   .filter-name-title {
+    flex-shrink: 0;
     font-weight: var(--rp-ui-base-fw-regular);
   }
 
   .filter-name {
-    display: inline-block;
-    max-width: 73%;
+    min-width: 0;
     overflow: hidden;
-    vertical-align: sub;
     color: var(--rp-ui-base-almost-black);
     font-weight: var(--rp-ui-base-fw-medium);
     white-space: nowrap;

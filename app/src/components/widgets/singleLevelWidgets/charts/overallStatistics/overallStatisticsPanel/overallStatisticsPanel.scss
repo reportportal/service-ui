@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 
+@use '../../../../common/chartStyles' as *;
+
 .container {
   display: flex;
   flex-direction: column;
@@ -35,6 +37,8 @@
   flex: 1;
   min-height: 0;
   width: 100%;
+
+  @include chart-scrollbar;
 }
 
 .preview {

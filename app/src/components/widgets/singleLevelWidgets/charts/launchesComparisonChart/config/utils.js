@@ -14,6 +14,16 @@
  * limitations under the License.
  */
 
+import moment from 'moment';
+import classNames from 'classnames/bind';
+import {
+  TOOLTIP_DATE_FORMAT,
+  toTimestamp,
+} from '../../common/trendLineChart/trendChartDesignStyles';
+import styles from '../launchesComparisonChart.scss';
+
+const cx = classNames.bind(styles);
+
 export const calculateTooltipParams = (data, color, customProps) => {
   const { itemsData, formatMessage, defectTypes } = customProps;
   const { index, id, value } = data[0];
@@ -21,9 +31,11 @@ export const calculateTooltipParams = (data, color, customProps) => {
 
   return {
     itemName: `${name} #${number}`,
-    startTime: new Date(startTime).getTime(),
+    startTimeText: moment(toTimestamp(startTime)).format(TOOLTIP_DATE_FORMAT),
     itemCases: `${value}%`,
     color: color(id),
+    wrapperClassName: cx('tooltip'),
+    truncateName: true,
     issueStatNameProps: { itemName: id, defectTypes, noTotal: true, formatMessage },
   };
 };
