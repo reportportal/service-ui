@@ -167,6 +167,9 @@ describe('failedCasesTrendChart y ticks', () => {
     expect(getTicks(0, 100, 10)).toHaveLength(11);
     expect(getTicks(0, 9, 2)).toEqual([0, 5, 10]);
     expect(getTicks(0, 8, 5)).toEqual([0, 2, 4, 6, 8]);
+    // outward rounding must not exceed the interval limit
+    expect(getTicks(1, 5, 2)).toEqual([1, 3, 5]);
+    expect(getTicks(1, 5, 2).length - 1).toBeLessThanOrEqual(2);
   });
 
   test('keeps the width-based X label density when the option is rebuilt (e.g. on refresh)', () => {

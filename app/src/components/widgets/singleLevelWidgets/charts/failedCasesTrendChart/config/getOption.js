@@ -43,7 +43,10 @@ const getExtremums = (values) => ({
   topExtremum: values.length ? Math.max(...values) : 0,
 });
 
-const getValues = (content = []) => content.map((item) => Number(item.values.total));
+// Non-numeric totals (e.g. a launch without test cases) are plotted as 0 in both build and resize.
+const toFiniteNumber = (value) => (Number.isFinite(Number(value)) ? Number(value) : 0);
+
+const getValues = (content = []) => content.map((item) => toFiniteNumber(item.values?.total));
 
 export const getAxesUpdate = (content, { width, height }) => {
   const { bottomExtremum, topExtremum } = getExtremums(getValues(content));

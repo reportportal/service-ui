@@ -26,23 +26,21 @@ export {
   getMaxTickIntervals,
 } from '../../common/trendLineChart/trendChartDesignStyles';
 
-const NICE_STEP_MULTIPLIERS = [1, 2, 5, 10];
-
-const getNiceStep = (minStep) => {
-  const magnitude = 10 ** Math.floor(Math.log10(minStep));
-  const multiplier = NICE_STEP_MULTIPLIERS.find((item) => item * magnitude >= minStep);
-
-  return multiplier * magnitude;
-};
-
 export const getTicks = (bottom, top, maxIntervals = DEFAULT_TICK_INTERVALS) => {
   const height = top - bottom;
   if (height <= 0) {
     return [bottom];
   }
-  const step = getNiceStep(Math.max(1, Math.ceil(height / maxIntervals)));
-  const start = Math.floor(bottom / step) * step;
-  const end = Math.ceil(top / step) * step;
+  // The smallest integer step that fits maxIntervals keeps the Y labels as dense as allowed.
+  const step = Math.max(1, Math.ceil(height / maxIntervals));
+  let start = Math.floor(bottom / step) * step;
+  let end = Math.ceil(top / step) * step;
+
+  // Aligning to a multiple of the step can add an interval: start from the lowest value instead.
+  if ((end - start) / step > maxIntervals) {
+    start = bottom;
+    end = bottom + Math.ceil(height / step) * step;
+  }
 
   return Array.from({ length: (end - start) / step + 1 }, (_, index) => start + step * index);
 };
