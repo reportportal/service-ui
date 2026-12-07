@@ -27,7 +27,12 @@ import { URLS } from 'common/urls';
 import { createClassnames } from 'common/utils';
 import { projectKeySelector } from 'controllers/project';
 import { CHART_MODES, MODES_VALUES } from 'common/constants/chartModes';
-import { bindMessageToValidator, commonValidators, validate } from 'common/utils/validation';
+import {
+  bindMessageToValidator,
+  commonValidators,
+  composeBoundValidators,
+  validate,
+} from 'common/utils/validation';
 import { RadioGroupControl, FiltersControlV2 } from './controls';
 import { getWidgetModeOptions } from './utils/getWidgetModeOptions';
 import styles from './widgetControls.scss';
@@ -58,10 +63,18 @@ const messages = defineMessages({
   },
   attributeKeyValidationError: {
     id: 'MostPopularPatternsControls.attributeKeyValidationError',
-    defaultMessage: 'Value should have size from 1 to 512',
+    defaultMessage: 'Key should have size from 1 to 512',
+  },
+  newKeyButton: {
+    id: 'MostPopularPatternsControls.newKeyButton',
+    defaultMessage: 'New key',
   },
 });
-const attributeKeyValidator = (message) => bindMessageToValidator(validate.attributeValue, message);
+const attributeKeyValidator = (message) =>
+  composeBoundValidators([
+    commonValidators.requiredField,
+    bindMessageToValidator(validate.attributeValue, message),
+  ]);
 
 @injectIntl
 @connect((state) => ({
@@ -171,8 +184,10 @@ export class MostPopularPatternsControls extends Component {
                   placeholder={intl.formatMessage(messages.attributeKeyFieldPlaceholder)}
                   disabled={disabled || isMainControlsDisabled}
                   menuPortalRoot={document.getElementById('tooltip-root') || document.body}
+                  newItemButtonText={intl.formatMessage(messages.newKeyButton)}
                   dropdownMatchInputWidth
                   useFixedPositioning={false}
+                  adaptiveOptionsHeight
                   inputProps={{
                     label: intl.formatMessage(messages.attributeKeyFieldLabel),
                     clearable: true,
