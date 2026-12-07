@@ -1,4 +1,4 @@
-/*!
+/*
  * Copyright 2026 EPAM Systems
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -14,8 +14,17 @@
  * limitations under the License.
  */
 
-.non-passed-cases-trend-chart {
-  position: relative;
-  width: 100%;
-  height: 100%;
-}
+import { TransformedFolder } from 'controllers/testCase';
+
+import { countFolderTestCases } from './countFolderTestCases';
+
+const folder = (id: number, testsCount: number, folders: TransformedFolder[] = []) =>
+  ({ id, name: `F${id}`, testsCount, parentFolderId: null, folders }) as TransformedFolder;
+
+describe('countFolderTestCases', () => {
+  test('sums the test cases of the folders and all their subfolders', () => {
+    expect(
+      countFolderTestCases([folder(1, 10, [folder(2, 5, [folder(3, 1)])]), folder(4, 100)]),
+    ).toBe(116);
+  });
+});

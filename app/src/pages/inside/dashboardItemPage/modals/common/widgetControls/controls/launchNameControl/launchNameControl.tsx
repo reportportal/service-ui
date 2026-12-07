@@ -29,6 +29,11 @@ const messages = defineMessages({
   },
 });
 
+interface AutocompleteState {
+  selectedItem?: string | null;
+  inputValue?: string | null;
+}
+
 interface LaunchNameControlProps {
   label: string;
   placeholder?: string;
@@ -42,6 +47,7 @@ interface LaunchNameControlProps {
   onBlur?: (e?: FocusEvent<HTMLInputElement>) => void;
   error?: string;
   touched?: boolean;
+  required?: boolean;
 }
 
 export const LaunchNameControl = ({
@@ -57,10 +63,17 @@ export const LaunchNameControl = ({
   onBlur,
   error = '',
   touched = false,
+  required = false,
 }: LaunchNameControlProps) => {
   const { formatMessage } = useIntl();
   const selectedValue = typeof value === 'string' ? value : null;
   const menuPortalRoot = document.getElementById('tooltip-root') || document.body;
+
+  // a name shorter than minLength is not accepted on blur
+  const rejectShortValue = (state: AutocompleteState, changes: AutocompleteState) =>
+    typeof changes.selectedItem === 'string' && changes.selectedItem.trim().length < minLength
+      ? { ...changes, selectedItem: state.selectedItem, inputValue: state.selectedItem ?? '' }
+      : changes;
 
   return (
     <AsyncAutocompleteV2
@@ -78,7 +91,9 @@ export const LaunchNameControl = ({
       error={error}
       touched={touched}
       onFocus={onFocus}
-      onBlur={onBlur}
+      onBlur={() => onBlur?.()}
+      isRequired={required}
+      stateReducer={rejectShortValue}
       menuPortalRoot={menuPortalRoot}
       dropdownMatchInputWidth
       useFixedPositioning={false}
