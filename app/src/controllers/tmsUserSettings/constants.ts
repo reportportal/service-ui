@@ -25,6 +25,9 @@ import {
 
 export const UPDATE_TMS_USER_SETTINGS = 'updateTmsUserSettings' as const;
 
+/** Longest wait (ms) for the TMS list settings when a project loads. */
+export const TMS_USER_SETTINGS_SYNC_TIME_LIMIT = 5000;
+
 /**
  * Local storage entry (in the user settings): the keys and key prefixes of TMS list settings whose
  * local values this browser already copied to the server, so they are not copied again.
