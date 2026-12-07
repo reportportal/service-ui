@@ -21,7 +21,6 @@ import { useDispatch, useSelector } from 'react-redux';
 import { useTracking } from 'react-tracking';
 import moment from 'moment';
 import {
-  BreadcrumbsTreeIcon,
   Button,
   EditIcon,
   MeatballMenuIcon,
@@ -36,7 +35,6 @@ import {
 } from 'analyticsEvents/testCaseLibraryPageEvents';
 import { createClassnames } from 'common/utils';
 import IconDuplicate from 'common/img/duplicate-inline.svg';
-import { Breadcrumbs } from 'componentLibrary/breadcrumbs';
 import { ProjectDetails } from 'pages/organization/constants';
 import { PopoverControl } from 'pages/common/popoverControl';
 import { PopoverItem } from 'pages/common/popoverControl/popoverControl';
@@ -46,11 +44,11 @@ import { TEST_CASE_LIBRARY_PAGE, urlOrganizationAndProjectSelector } from 'contr
 import { useUserPermissions } from 'hooks/useUserPermissions';
 import { useHasTestPlans } from 'hooks/useHasTestPlans';
 import { PriorityIcon } from 'pages/inside/common/priorityIcon';
-import { testCaseLibraryBreadcrumbsSelector } from 'controllers/pages/selectors';
 import { ExecutionEstimationTime } from 'pages/inside/common/executionEstimationTime';
 import type { ExtendedTestCase, TestCasePriority } from 'types/testCase';
 
 import { messages } from './messages';
+import { TestCaseBreadcrumbs } from './testCaseBreadcrumbs';
 import { commonMessages } from '../../commonMessages';
 import { useEditNameAndPriorityModal } from '../editTestCaseModal';
 import { useDeleteTestCaseModal } from '../../deleteTestCaseModal';
@@ -91,12 +89,6 @@ export const TestCaseDetailsHeader = ({
   const { openModal: openEditNameAndPriorityModal } = useEditNameAndPriorityModal();
   const { hasTestPlans } = useHasTestPlans();
 
-  const breadcrumbsTitles = {
-    mainTitle: formatMessage(commonMessages.testCaseLibraryBreadcrumb),
-    testTitle: testCase.name,
-  };
-
-  const breadcrumbs = useSelector(testCaseLibraryBreadcrumbsSelector(breadcrumbsTitles));
   const testCaseBusinessId = testCase.displayId;
 
   const testCasePriority = (testCase.priority?.toLowerCase() ??
@@ -173,10 +165,11 @@ export const TestCaseDetailsHeader = ({
 
   return (
     <div className={cx('header', className)}>
-      <div className={cx('header__breadcrumb')}>
-        <BreadcrumbsTreeIcon />
-        <Breadcrumbs descriptors={breadcrumbs} />
-      </div>
+      <TestCaseBreadcrumbs
+        className={cx('header__breadcrumb')}
+        testCaseName={testCase.name}
+        folderId={testCase.testFolder?.id}
+      />
       <div className={cx('header__title')}>
         <PriorityIcon priority={testCasePriority} className={cx('header__title-icon')} />
         <span className={cx('header__title-text')} title={testCase.name}>
