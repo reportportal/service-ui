@@ -26,6 +26,7 @@ describe('ExpandedTextSection', () => {
   let container: HTMLDivElement;
   let root: Root;
   let contentHeight: number;
+  let scrollHeightSpy: jest.SpyInstance;
 
   const renderSection = (text: string) => {
     act(() => {
@@ -42,7 +43,7 @@ describe('ExpandedTextSection', () => {
 
   beforeAll(() => {
     (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-    jest
+    scrollHeightSpy = jest
       .spyOn(HTMLElement.prototype, 'scrollHeight', 'get')
       .mockImplementation(() => contentHeight);
     jest
@@ -118,5 +119,57 @@ describe('ExpandedTextSection', () => {
 
     expect(getText().className).toContain('truncated');
     expect(getToggle().textContent).toBe('Show More');
+  });
+
+  describe('when the web font loads after the first measurement', () => {
+    let fontsReady: Promise<void>;
+    let resolveFontsReady: () => void;
+
+    const loadFonts = () =>
+      act(() => {
+        resolveFontsReady();
+
+        return fontsReady;
+      });
+
+    beforeEach(() => {
+      fontsReady = new Promise<void>((resolve) => {
+        resolveFontsReady = resolve;
+      });
+
+      Object.defineProperty(document, 'fonts', {
+        configurable: true,
+        value: { ready: fontsReady },
+      });
+    });
+
+    afterEach(() => {
+      delete (document as { fonts?: unknown }).fonts;
+    });
+
+    test('should show Show More when the loaded font wraps the text to more lines', async () => {
+      contentHeight = LINE_HEIGHT * 5;
+      renderSection('Text that fits in 5 lines with the fallback font');
+
+      expect(getToggle()).toBeNull();
+
+      contentHeight = LINE_HEIGHT * 6;
+      await loadFonts();
+
+      expect(getText().className).toContain('truncated');
+      expect(getToggle().textContent).toBe('Show More');
+    });
+
+    test('should not measure again after unmount', async () => {
+      contentHeight = LINE_HEIGHT * 5;
+      renderSection('Text');
+      act(() => root.unmount());
+      scrollHeightSpy.mockClear();
+
+      await loadFonts();
+
+      expect(scrollHeightSpy).not.toHaveBeenCalled();
+      root = createRoot(container);
+    });
   });
 });

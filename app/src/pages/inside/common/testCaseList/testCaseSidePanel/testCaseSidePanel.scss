@@ -84,6 +84,9 @@
 
     &.id-row {
       position: relative;
+      // The copy button (14px icon + 4px padding on each side) overlays the row gap; reserve the
+      // part of it that the 16px gap of .meta-row does not cover, so it does not hide "Created".
+      margin-right: 22px - 16px;
 
       .copy-button {
         position: absolute;
