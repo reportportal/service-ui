@@ -34,9 +34,11 @@ const PIE_FILL_RATIO = 95;
 
 const LABEL_STYLE = {
   color: '#fff',
-  fontSize: 13,
-  fontFamily: 'OpenSans',
-  fontWeight: 600,
+  fontSize: 12,
+  fontFamily: 'Roboto',
+  fontWeight: 400,
+  lineHeight: 16,
+  align: 'center',
 };
 
 const buildTooltipFormatter = (totalItems, formatMessage, wrapperClassName) => {

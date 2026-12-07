@@ -271,7 +271,7 @@ export const LaunchSidePanel = memo(
             onClick={handleEditLaunchClick}
             data-automation-id="launch-edit-launch"
           >
-            {formatMessage(messages.editLaunch)}
+            {formatMessage(messages.editLaunchButton)}
           </Button>
         )}
         <Button
