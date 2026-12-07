@@ -112,7 +112,7 @@ describe('TestCaseSidePanel', () => {
       'Description',
       'Requirements',
       'Scenario',
-      'Attachments',
+      'Test case attachments',
     ]);
     sections.forEach(({ children, isInitiallyExpanded }) => {
       expect(children).toBeNull();
