@@ -51,19 +51,25 @@ export const getAxesUpdate = (content, { width, height }) => {
 
   return {
     xAxis: { axisLabel: { interval: buildLabelledIndexCheck(content.length, width) } },
-    yAxis: { axisLabel: { customValues }, axisTick: { customValues } },
+    yAxis: {
+      min: customValues[0],
+      max: customValues[customValues.length - 1],
+      axisLabel: { customValues },
+      axisTick: { customValues },
+    },
   };
 };
 
 const buildYAxis = ({ isPreview, values, formatMessage, height }) => {
   const { bottomExtremum, topExtremum } = getExtremums(values);
+  const customValues = getTicks(bottomExtremum, topExtremum, getMaxTickIntervals(height));
   const yAxis = buildTrendChartYAxis({
     isPreview,
     name: formatMessage(localMessages.failedCasesLabel),
     nameGap: Y_AXIS_NAME_GAP,
-    min: bottomExtremum,
-    max: topExtremum,
-    customValues: getTicks(bottomExtremum, topExtremum, getMaxTickIntervals(height)),
+    min: customValues[0],
+    max: customValues[customValues.length - 1],
+    customValues,
   });
 
   if (isPreview) {

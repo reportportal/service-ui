@@ -26,17 +26,25 @@ export {
   getMaxTickIntervals,
 } from '../../common/trendLineChart/trendChartDesignStyles';
 
+const NICE_STEP_MULTIPLIERS = [1, 2, 5, 10];
+
+const getNiceStep = (minStep) => {
+  const magnitude = 10 ** Math.floor(Math.log10(minStep));
+  const multiplier = NICE_STEP_MULTIPLIERS.find((item) => item * magnitude >= minStep);
+
+  return multiplier * magnitude;
+};
+
 export const getTicks = (bottom, top, maxIntervals = DEFAULT_TICK_INTERVALS) => {
   const height = top - bottom;
   if (height <= 0) {
     return [bottom];
   }
-  const intervals = Math.min(maxIntervals, Math.ceil(height));
-  const step = height / intervals;
+  const step = getNiceStep(Math.max(1, Math.ceil(height / maxIntervals)));
+  const start = Math.floor(bottom / step) * step;
+  const end = Math.ceil(top / step) * step;
 
-  return Array.from({ length: intervals + 1 }, (_, index) =>
-    index === intervals ? top : Math.round(bottom + step * index),
-  );
+  return Array.from({ length: (end - start) / step + 1 }, (_, index) => start + step * index);
 };
 
 export const calculateTooltipParams = (data, color, customProps) => {
