@@ -56,17 +56,27 @@ export const ExpandedTextSection = ({
 
     const measureOverflow = () => setIsOverflowing(element.scrollHeight > element.clientHeight);
 
+    let isActive = true;
+
     measureOverflow();
 
-    if (typeof ResizeObserver === 'undefined') {
-      return undefined;
-    }
+    // A web font that loads after the first measurement can change the wrapping without resizing
+    // the clamped box, so measure again once the fonts are ready.
+    document.fonts?.ready.then(() => {
+      if (isActive) {
+        measureOverflow();
+      }
+    });
 
-    const resizeObserver = new ResizeObserver(measureOverflow);
+    const resizeObserver =
+      typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measureOverflow);
 
-    resizeObserver.observe(element);
+    resizeObserver?.observe(element);
 
-    return () => resizeObserver.disconnect();
+    return () => {
+      isActive = false;
+      resizeObserver?.disconnect();
+    };
   }, [text, defaultVisibleLines, isExpanded]);
 
   const handleToggle = () => {
