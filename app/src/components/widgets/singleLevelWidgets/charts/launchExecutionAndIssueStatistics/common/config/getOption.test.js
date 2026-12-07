@@ -109,7 +109,7 @@ describe('donutChart getOption', () => {
       text: 'Sum',
       fontSize: 13,
       fontWeight: 400,
-      fill: '#8d95a1',
+      fill: '#656d7a',
       fontFamily: 'Roboto',
     });
     // Both lines are anchored on the ring's true center (60%); their px offsets split the pair.
