@@ -26,6 +26,7 @@ import { activeDashboardIdSelector } from 'controllers/pages';
 import { activeProjectSelector } from 'controllers/user';
 import { PROJECT_PLUGIN_PAGE } from 'controllers/pages/constants';
 import { enabledPluginSelector } from 'controllers/plugins';
+import { TEST_EXECUTION } from 'common/constants/pluginNames';
 import { showModalAction } from 'controllers/modal';
 import {
   loadMoreSearchedItemsAction,
@@ -49,7 +50,6 @@ const THROTTLING_STATUS_CHANGE_TIME = 1000;
 
 const PROMOTION_BANNER_SOURCE = 'promotion_banner';
 const PREMIUM_POPUP_SOURCE = 'premium_features_popup';
-const TEST_EXECUTION_PLUGIN_NAME = 'test-execution';
 const TEST_EXECUTION_PLUGIN_PAGE = 'testExecution';
 
 const cx = classNames.bind(styles);
@@ -57,7 +57,7 @@ export const TestCaseSearch = ({ widget: { id: widgetId }, isDisplayedLaunches }
   const dashboardId = useSelector(activeDashboardIdSelector);
   const { organizationSlug, projectSlug } = useSelector(activeProjectSelector);
   const isTestExecutionPluginEnabled = useSelector((state) =>
-    enabledPluginSelector(state, TEST_EXECUTION_PLUGIN_NAME),
+    enabledPluginSelector(state, TEST_EXECUTION),
   );
   const searchDetails = useSelector(searchedTestItemsSelector);
   const targetWidgetSearch = searchDetails[widgetId] || {};

@@ -192,10 +192,10 @@ export const useTmsFileUpload = ({ formName, fieldName }: UseTmsFileUploadOption
           id: attachmentId,
           fileName,
           size,
-        })) as unknown[],
+        })),
     );
 
-    const current = normalizeAttachmentsFromUnknown(fieldAttachments as unknown[]);
+    const current = normalizeAttachmentsFromUnknown(fieldAttachments);
 
     if (areAttachmentFormListsEqual(attachments, current)) {
       return;
