@@ -17,44 +17,65 @@
 .project-activity {
   height: 100%;
   overflow: hidden;
+  font-family: var(--rp-ui-base-font-family);
+  color: var(--rp-ui-base-almost-black);
+
   .widget-wrapper {
-    height: 100%;
-    padding: 0 15px 15px 15px;
     display: flex;
     flex-direction: column;
+    gap: 12px;
+    height: 100%;
   }
+
+  .day {
+    display: flex;
+    flex-direction: column;
+
+    &:not(:last-child) {
+      border-bottom: 1px solid var(--rp-ui-base-e-100);
+    }
+  }
+
+  .day-title {
+    margin: 0;
+    font-size: 13px;
+    font-weight: var(--rp-ui-base-fw-medium);
+    line-height: 20px;
+  }
+
   .row-content {
     display: flex;
-    margin: 10px 0 0;
-    padding: 10px 0 0;
-    border-top: 1px dotted $COLOR--gray-60;
+    gap: 12px;
+    padding: 8px 0 12px;
     font-size: 13px;
     line-height: 20px;
-    color: $COLOR--black-2;
   }
 
   .avatar-wrapper {
-    box-sizing: border-box;
-    padding: 2px;
-    border: 1px solid $COLOR--gray-80;
-    background-color: $COLOR--white-two;
+    position: relative;
+    top: 2px;
+    width: 32px;
+    height: 32px;
+
+    img {
+      border-radius: 50%;
+    }
   }
 
   .activity-wrapper {
-    margin-left: 15px;
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .activity-line {
+    overflow-wrap: anywhere;
   }
 
   .time {
     display: block;
-    color: $COLOR--gray-47;
-    font-size: 13px;
-  }
-  .day-title {
-    font:
-      13px/13px $FONT-SEMIBOLD,
-      sans-serif;
-    color: $COLOR--gray-60;
-    padding: 10px 0 0;
-    margin: 10px 0;
+    min-height: auto;
+    font-size: 12px;
+    line-height: 16px;
+    color: var(--rp-ui-base-e-300);
   }
 }

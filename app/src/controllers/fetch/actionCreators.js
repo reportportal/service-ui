@@ -50,18 +50,22 @@ export const fetchStartAction = (namespace, payload) => ({
   },
 });
 
-export const fetchDataAction = (namespace, silent) => (url, options, direction) => ({
-  type: FETCH_DATA,
-  payload: {
-    url,
-    options,
-    direction,
-  },
-  meta: {
-    namespace,
-    silent,
-  },
-});
+// parallel: the requests of the namespace are writes that must all complete, so a newer one does not cancel them
+export const fetchDataAction =
+  (namespace, silent, { parallel = false } = {}) =>
+  (url, options, direction) => ({
+    type: FETCH_DATA,
+    payload: {
+      url,
+      options,
+      direction,
+    },
+    meta: {
+      namespace,
+      silent,
+      ...(parallel && { parallel }),
+    },
+  });
 export const bulkFetchDataAction = (namespace, silent) => (urls, options) => ({
   type: BULK_FETCH_DATA,
   payload: {

@@ -1,3 +1,4 @@
+import { SAML } from 'common/constants/pluginNames';
 import {
   getBasicClickEventParameters,
   normalizeEventParameter,
@@ -11,7 +12,7 @@ export const SIDEBAR_CATEGORY = 'sidebar';
 const LOGIN_PAGE = LOGIN_PAGE_CATEGORY;
 
 const AUTH_TYPE_ANALYTICS_MAP = {
-  saml: 'samlProviders',
+  [SAML]: 'samlProviders',
 };
 
 const getLoginAuthElementName = (authType) => {

@@ -20,6 +20,7 @@ import type { EChartsType } from 'echarts/core';
 import { ScrollWrapper } from 'components/main/scrollWrapper';
 import { EChart } from 'components/widgets/common/echarts';
 import type { EChartsOption } from 'components/widgets/common/echarts/types';
+import { createClassnames } from 'common/utils';
 import { getDefectItems } from '../config/utils';
 import {
   DEFECT_GAP,
@@ -27,6 +28,9 @@ import {
   getDefectsHeight,
   getDefectsOption,
 } from '../config/getOption';
+import styles from './overallDefects.scss';
+
+const cx = createClassnames(styles);
 
 interface DefectType {
   locator: string;
@@ -85,10 +89,12 @@ export const OverallDefects = ({
   };
 
   return (
-    <ScrollWrapper>
-      <div style={{ height: getDefectsHeight(rowsCount), overflow: 'hidden' }}>
-        <div style={{ height: rowsCount * DEFECT_ROW_HEIGHT, marginTop: -DEFECT_GAP / 2 }}>
-          <EChart option={option} chartCreatedCallback={handleChartCreated} />
+    <ScrollWrapper hideTracksWhenNotNeeded updateOnResize>
+      <div className={cx('content')}>
+        <div style={{ height: getDefectsHeight(rowsCount), overflow: 'hidden' }}>
+          <div style={{ height: rowsCount * DEFECT_ROW_HEIGHT, marginTop: -DEFECT_GAP / 2 }}>
+            <EChart option={option} chartCreatedCallback={handleChartCreated} />
+          </div>
         </div>
       </div>
     </ScrollWrapper>
