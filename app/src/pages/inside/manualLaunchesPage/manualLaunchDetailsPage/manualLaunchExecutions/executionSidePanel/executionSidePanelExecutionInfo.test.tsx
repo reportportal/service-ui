@@ -101,6 +101,16 @@ const renderPanel = ({
 const STATUSES = [ExecutionStatus.PASSED, ExecutionStatus.FAILED];
 
 describe('ExecutionSidePanel execution info block', () => {
+  it('shows Tags, Description, Requirements and Scenario in this order', () => {
+    const content = renderPanel({ status: ExecutionStatus.TO_RUN, executionComment: {} });
+
+    expect(
+      Array.from(content.querySelectorAll('[data-section]')).map((section) =>
+        section.getAttribute('data-section'),
+      ),
+    ).toEqual(['Tags', 'Description', 'Requirements', 'Scenario']);
+  });
+
   describe.each(STATUSES)('%s execution', (status) => {
     it('starts with the test case sections when there is no comment, attachment or BTS ticket', () => {
       const content = renderPanel({
