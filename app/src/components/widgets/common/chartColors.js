@@ -53,12 +53,8 @@ export const getChartColor = (itemName, defectTypes) => {
   }
   if (itemType === DEFECTS && DEFECT_GROUP_COLORS[defectType]) {
     const groupConfig = defectTypes?.[defectType.toUpperCase()];
-    // Without the group in the project defect types there is no configured color to look up.
     const isGroupLevel =
-      !locator ||
-      locator === TOTAL_KEY ||
-      !groupConfig?.length ||
-      locator === groupConfig[0].locator;
+      !locator || locator === TOTAL_KEY || locator === groupConfig?.[0]?.locator;
     if (isGroupLevel) {
       return DEFECT_GROUP_COLORS[defectType];
     }
