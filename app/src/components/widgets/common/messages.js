@@ -118,4 +118,12 @@ export const messages = defineMessages({
     id: 'LaunchesDurationChart.hours',
     defaultMessage: 'hours',
   },
+  noDataTitle: {
+    id: 'Widget.noDataTitle',
+    defaultMessage: 'No data to display',
+  },
+  noDataDescription: {
+    id: 'Widget.noDataDescription',
+    defaultMessage: 'No launches match the widget filter yet.',
+  },
 });

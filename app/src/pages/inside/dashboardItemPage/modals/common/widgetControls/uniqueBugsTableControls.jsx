@@ -39,7 +39,7 @@ const messages = defineMessages({
   },
   ItemsValidationError: {
     id: 'UniqueBugsTableControls.ItemsValidationError',
-    defaultMessage: 'Items count should have value from 1 to 600',
+    defaultMessage: 'Maximum launches in selection should have value from 1 to 600',
   },
 });
 @injectIntl
