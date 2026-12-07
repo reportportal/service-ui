@@ -153,14 +153,19 @@
     overflow-wrap: anywhere;
   }
 
+  .name-end {
+    white-space: nowrap;
+  }
+
   .edit-name-button {
-    display: flex;
-    flex-shrink: 0;
+    display: inline-flex;
     align-items: center;
     justify-content: center;
     width: 16px;
     height: 31px;
+    margin-left: 8px;
     padding: 0;
+    vertical-align: top;
     border: none;
     background: none;
     cursor: pointer;

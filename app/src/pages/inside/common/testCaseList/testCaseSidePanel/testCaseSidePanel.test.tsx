@@ -14,9 +14,50 @@
  * limitations under the License.
  */
 
-import { ManualScenario, TestCaseManualScenario } from 'types/testCase';
+import { ReactNode } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 
-import { COLLAPSIBLE_SECTIONS_CONFIG } from './testCaseSidePanel';
+import { ExtendedTestCase, ManualScenario, TestCaseManualScenario } from 'types/testCase';
+
+import {
+  mockReactIntl,
+  mockReactTracking,
+  mockUserPermissions,
+} from 'pages/inside/common/testUtils/sectionTestMocks';
+
+import { COLLAPSIBLE_SECTIONS_CONFIG, TestCaseSidePanel } from './testCaseSidePanel';
+
+interface MockSectionProps {
+  title: string;
+  children?: ReactNode;
+  isInitiallyExpanded?: boolean;
+}
+
+const mockSection = jest.fn<null, [MockSectionProps]>(() => null);
+
+jest.mock('components/collapsibleSection', () => ({
+  CollapsibleSection: (props: MockSectionProps) => mockSection(props),
+}));
+
+jest.mock('components/folderBreadcrumbs', () => ({
+  FolderBreadcrumbs: () => null,
+}));
+
+jest.mock('pages/common/popoverControl', () => ({
+  PopoverControl: () => null,
+}));
+
+jest.mock('react-redux', () => ({
+  ...jest.requireActual<object>('react-redux'),
+  useDispatch: () => jest.fn(),
+  useSelector: () => ({ organizationSlug: 'org', projectSlug: 'project' }),
+}));
+
+jest.mock('react-intl', () => mockReactIntl());
+
+jest.mock('react-tracking', () => mockReactTracking());
+
+jest.mock('hooks/useUserPermissions', () => mockUserPermissions({ canManageTestCases: false }));
 
 const getTitleKeys = (manualScenarioType: TestCaseManualScenario) =>
   COLLAPSIBLE_SECTIONS_CONFIG({
@@ -44,5 +85,38 @@ describe('COLLAPSIBLE_SECTIONS_CONFIG', () => {
       'scenarioTitle',
       'testCaseAttachments',
     ]);
+  });
+});
+
+describe('TestCaseSidePanel', () => {
+  it('keeps every empty section expanded so its empty text is visible', () => {
+    const emptyTestCase = {
+      id: 1,
+      displayId: 'TC-1',
+      name: 'Empty test case',
+      priority: 'UNSPECIFIED',
+      createdAt: 0,
+      description: '',
+      attributes: [],
+      testFolder: { id: 2 },
+      manualScenario: { manualScenarioType: TestCaseManualScenario.TEXT, requirements: [] },
+    } as unknown as ExtendedTestCase;
+
+    renderToStaticMarkup(
+      <TestCaseSidePanel testCase={emptyTestCase} isVisible onClose={jest.fn()} />,
+    );
+    const sections = mockSection.mock.calls.map(([props]) => props);
+
+    expect(sections.map(({ title }) => title)).toEqual([
+      'Tags',
+      'Description',
+      'Requirements',
+      'Scenario',
+      'Attachments',
+    ]);
+    sections.forEach(({ children, isInitiallyExpanded }) => {
+      expect(children).toBeNull();
+      expect(isInitiallyExpanded).not.toBe(false);
+    });
   });
 });

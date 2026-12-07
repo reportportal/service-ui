@@ -91,6 +91,37 @@
   }
 }
 
+// the look of the ui-kit Button "text" variant, on an anchor
+.open-details-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  padding: 2px;
+  border-radius: 3px;
+  outline: none;
+  font-family: var(--rp-ui-base-font-family);
+  font-weight: var(--rp-ui-base-fw-medium);
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--rp-ui-color-primary-text);
+  text-decoration: none;
+
+  &:hover {
+    color: var(--rp-ui-color-primary-hover);
+    text-decoration: none;
+  }
+
+  &:active {
+    color: var(--rp-ui-color-primary-pressed);
+  }
+
+  &:focus-visible:not(:active) {
+    padding: 0;
+    border: 2px solid var(--rp-ui-color-primary-focused);
+  }
+}
+
 .content-wrapper {
   display: flex;
   flex-direction: column;

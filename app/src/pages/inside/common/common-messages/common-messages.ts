@@ -143,7 +143,7 @@ export const commonMessages: Record<string, MessageDescriptor> = defineMessages(
   },
   clearAllFilters: {
     id: 'FilterSidePanel.clearAllFilters',
-    defaultMessage: 'Clear all filters',
+    defaultMessage: 'Clear All Filters',
   },
   testPlanLabel: {
     id: 'LaunchFormFields.testPlanLabel',

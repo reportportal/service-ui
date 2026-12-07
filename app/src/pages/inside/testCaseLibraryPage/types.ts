@@ -138,7 +138,7 @@ export const hasTagShape = (attr: Tag | Attribute): attr is Tag => {
     isObject(attr) &&
     'key' in attr &&
     isString(attr.key) &&
-    (!('value' in attr) || isNil(attr.value))
+    (!('value' in attr) || isNil(attr.value) || attr.value === '' || attr.value === attr.key)
   );
 };
 

@@ -44,7 +44,21 @@ jest.mock('react-tracking', () => ({
 
 jest.mock('redux-first-router-link', () => ({
   __esModule: true,
-  default: ({ children }: { children: ReactNode }) => <span>{children}</span>,
+  default: ({
+    children,
+    to,
+    target,
+    'data-automation-id': automationId,
+  }: {
+    children: ReactNode;
+    to: unknown;
+    target?: string;
+    'data-automation-id'?: string;
+  }) => (
+    <a href="#link" data-to={JSON.stringify(to)} target={target} data-automation-id={automationId}>
+      {children}
+    </a>
+  ),
 }));
 
 jest.mock('@reportportal/ui-kit', () => ({
@@ -145,7 +159,9 @@ describe('ExecutionSidePanel footer', () => {
   };
 
   const getButtonLabels = () =>
-    Array.from(container.querySelectorAll('button')).map((button) => button.textContent);
+    Array.from(
+      container.querySelectorAll('[data-testid="footer"] a, [data-testid="footer"] button'),
+    ).map((control) => control.textContent);
 
   beforeAll(() => {
     (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -177,17 +193,16 @@ describe('ExecutionSidePanel footer', () => {
     expect(getButtonLabels()).toEqual(['Open Details']);
   });
 
-  test('should open the execution page without changing the status', () => {
+  test('should render Open Details as a same-tab link to the execution page', () => {
     renderPanel();
 
-    const openDetailsButton = container.querySelector<HTMLButtonElement>(
+    const openDetailsLink = container.querySelector(
       '[data-automation-id="execution-open-details"]',
     );
 
-    act(() => openDetailsButton.click());
-
-    expect(mockDispatch).toHaveBeenCalledTimes(1);
-    expect(mockDispatch).toHaveBeenCalledWith({
+    expect(openDetailsLink?.tagName).toBe('A');
+    expect(openDetailsLink?.getAttribute('target')).toBeNull();
+    expect(JSON.parse(openDetailsLink?.getAttribute('data-to') ?? '')).toEqual({
       type: MANUAL_LAUNCH_EXECUTION_PAGE,
       payload: {
         organizationSlug: 'org',
@@ -197,6 +212,7 @@ describe('ExecutionSidePanel footer', () => {
         executionId: 11,
       },
     });
+    expect(mockDispatch).not.toHaveBeenCalled();
   });
 });
 

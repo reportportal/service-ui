@@ -184,6 +184,10 @@ export const TestCaseSidePanel = memo(
     }
 
     const testCaseBusinessId = testCase.displayId;
+    // The last character and the pencil stay together: a wrapped name keeps the pencil after its last word.
+    const nameCharacters = Array.from(testCase.name ?? '');
+    const nameEnd = nameCharacters.pop() ?? '';
+    const nameStart = nameCharacters.join('');
 
     const trackSidePanelMenu = (elementName: TestCaseMenuElementName) => {
       trackEvent(TEST_CASE_LIBRARY_EVENTS.clickSidePanelMenu(elementName));
@@ -280,20 +284,27 @@ export const TestCaseSidePanel = memo(
           <div className={cx('header-top')}>
             <div className={cx('test-case-name')}>
               <PriorityIcon priority={testCase.priority} className={cx('priority-icon')} />
-              <span className={cx('test-name')} title={testCase.name}>
-                {testCase.name}
-              </span>
-              {canManageTestCases && (
-                <button
-                  type="button"
-                  className={cx('edit-name-button')}
-                  onClick={() => openEditNameAndPriorityModal(testCase)}
-                  aria-label={formatMessage(testCaseDetailsMessages.editTestCase)}
-                  data-automation-id="edit-test-case-name-and-priority"
-                >
-                  <EditIcon />
-                </button>
-              )}
+              <div className={cx('test-name')}>
+                {canManageTestCases ? (
+                  <>
+                    <span title={testCase.name}>{nameStart}</span>
+                    <span className={cx('name-end')}>
+                      {nameEnd}
+                      <button
+                        type="button"
+                        className={cx('edit-name-button')}
+                        onClick={() => openEditNameAndPriorityModal(testCase)}
+                        aria-label={formatMessage(testCaseDetailsMessages.editTestCase)}
+                        data-automation-id="edit-test-case-name-and-priority"
+                      >
+                        <EditIcon />
+                      </button>
+                    </span>
+                  </>
+                ) : (
+                  <span title={testCase.name}>{testCase.name}</span>
+                )}
+              </div>
             </div>
             <button
               type="button"
@@ -354,7 +365,6 @@ export const TestCaseSidePanel = memo(
               key={titleKey}
               title={safeGetMessage(titleKey, formatMessage)}
               defaultMessage={safeGetMessage(defaultMessageKey, formatMessage)}
-              isInitiallyExpanded={!!childComponent}
             >
               {childComponent}
             </CollapsibleSection>
