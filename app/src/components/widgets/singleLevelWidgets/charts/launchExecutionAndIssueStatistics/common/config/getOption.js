@@ -125,15 +125,13 @@ export const getOption = ({
     legend: {
       show: false,
     },
-    // A bit above the ring's own center: as a pair, the value/subtitle text
-    // otherwise reads as sitting a bit low against the ring's visual middle.
     graphic: isPreview
       ? []
       : buildCenterLabelGraphic({
           value: visibleTotal,
           subtitle: chartText,
           small,
-          centerY: centerY - 2,
+          centerY,
         }),
     customData: {
       itemsData: content,

@@ -20,7 +20,13 @@ import Parser from 'html-react-parser';
 import { useDispatch, useSelector } from 'react-redux';
 import { useTracking } from 'react-tracking';
 import moment from 'moment';
-import { BreadcrumbsTreeIcon, Button, MeatballMenuIcon, Tooltip } from '@reportportal/ui-kit';
+import {
+  BreadcrumbsTreeIcon,
+  Button,
+  EditIcon,
+  MeatballMenuIcon,
+  Tooltip,
+} from '@reportportal/ui-kit';
 import { CopyToClipboard } from 'react-copy-to-clipboard';
 
 import {
@@ -29,7 +35,6 @@ import {
   TEST_CASE_PLACE,
 } from 'analyticsEvents/testCaseLibraryPageEvents';
 import { createClassnames } from 'common/utils';
-import PencilIcon from 'common/img/newIcons/pencil-inline.svg';
 import IconDuplicate from 'common/img/duplicate-inline.svg';
 import { Breadcrumbs } from 'componentLibrary/breadcrumbs';
 import { ProjectDetails } from 'pages/organization/constants';
@@ -37,7 +42,6 @@ import { PopoverControl } from 'pages/common/popoverControl';
 import { PopoverItem } from 'pages/common/popoverControl/popoverControl';
 import { COMMON_LOCALE_KEYS } from 'common/constants/localization';
 import { REVERSED_DATE_FORMAT } from 'common/constants/timeDateFormat';
-import { showModalAction } from 'controllers/modal';
 import { TEST_CASE_LIBRARY_PAGE, urlOrganizationAndProjectSelector } from 'controllers/pages';
 import { useUserPermissions } from 'hooks/useUserPermissions';
 import { useHasTestPlans } from 'hooks/useHasTestPlans';
@@ -48,7 +52,7 @@ import type { ExtendedTestCase, TestCasePriority } from 'types/testCase';
 
 import { messages } from './messages';
 import { commonMessages } from '../../commonMessages';
-import { EDIT_TEST_CASE_MODAL_KEY } from '../editTestCaseModal/editTestCaseModal';
+import { useEditNameAndPriorityModal } from '../editTestCaseModal';
 import { useDeleteTestCaseModal } from '../../deleteTestCaseModal';
 import { useEditScenarioModal } from '../../editScenarioModal';
 import { useDuplicateSelectedTestCaseModal } from '../../duplicateSelectedTestCaseModal';
@@ -84,6 +88,7 @@ export const TestCaseDetailsHeader = ({
   const { openModal: openDeleteTestCaseModal } = useDeleteTestCaseModal();
   const { openModal: openDuplicateSelectedTestCaseModal } = useDuplicateSelectedTestCaseModal();
   const { openModal: openEditScenarioModal } = useEditScenarioModal();
+  const { openModal: openEditNameAndPriorityModal } = useEditNameAndPriorityModal();
   const { hasTestPlans } = useHasTestPlans();
 
   const breadcrumbsTitles = {
@@ -140,7 +145,7 @@ export const TestCaseDetailsHeader = ({
   const getCreationDate = (timestamp: number) => {
     const date = new Date(timestamp);
 
-    return moment(date).format(REVERSED_DATE_FORMAT as string);
+    return moment(date).format(REVERSED_DATE_FORMAT);
   };
 
   const items: PopoverItem[] = canManageTestCases
@@ -166,22 +171,6 @@ export const TestCaseDetailsHeader = ({
     openEditScenarioModal({ testCase });
   };
 
-  const openEditNameAndPriorityModal = () => {
-    dispatch(
-      showModalAction({
-        id: EDIT_TEST_CASE_MODAL_KEY,
-        data: {
-          initialValues: {
-            name: testCase.name,
-            priority: testCasePriority,
-            testFolderId: testCase.testFolder.id,
-          },
-          testCaseId: testCase.id,
-        },
-      }),
-    );
-  };
-
   return (
     <div className={cx('header', className)}>
       <div className={cx('header__breadcrumb')}>
@@ -197,9 +186,9 @@ export const TestCaseDetailsHeader = ({
           <button
             type="button"
             className={cx('header__edit-button')}
-            onClick={openEditNameAndPriorityModal}
+            onClick={() => openEditNameAndPriorityModal(testCase)}
           >
-            {Parser(PencilIcon as unknown as string)}
+            <EditIcon />
           </button>
         )}
       </div>
@@ -213,7 +202,7 @@ export const TestCaseDetailsHeader = ({
             <span className={cx('header__meta-label')}>{formatMessage(messages.id)}</span>
             <span className={cx('header__meta-value')}>{testCaseBusinessId}</span>
             <CopyToClipboard text={testCaseBusinessId} className={cx('header__copy')}>
-              {Parser(IconDuplicate as unknown as string)}
+              {Parser(IconDuplicate)}
             </CopyToClipboard>
           </div>
           <ExecutionEstimationTime
