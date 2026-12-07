@@ -24,7 +24,8 @@ import { createNamespacedQuery } from 'common/utils/routingUtils';
 import { getQueryNamespace, TEST_ITEMS_TYPE_LIST } from 'controllers/testItem';
 import { urlOrganizationAndProjectSelector } from 'controllers/pages';
 import { ScrollWrapper } from 'components/main/scrollWrapper';
-import { NoDataAvailable } from 'components/widgets/noDataAvailable';
+import { WidgetStateMessage } from 'pages/inside/dashboardItemPage/widgetsGrid/widget/widgetStateMessage';
+import { messages as commonMessages } from 'components/widgets/common/messages';
 import { getDefaultTestItemLinkParams } from 'components/widgets/common/utils';
 import { COMMON_LOCALE_KEYS } from 'common/constants/localization';
 import { PatternGrid } from './patternGrid';
@@ -144,7 +145,14 @@ export const MostPopularPatterns = ({
     dispatch(Object.assign(defaultNavigationParams, metaParams));
   };
 
-  if (!result?.length) return <NoDataAvailable />;
+  if (!result?.length) {
+    return (
+      <WidgetStateMessage
+        title={formatMessage(commonMessages.noDataTitle)}
+        description={formatMessage(commonMessages.noDataDescription)}
+      />
+    );
+  }
 
   return (
     <div className={cx('popular-patterns')}>
@@ -167,7 +175,7 @@ export const MostPopularPatterns = ({
         </div>
       </div>
       <div className={cx('patterns-grid')}>
-        <ScrollWrapper>
+        <ScrollWrapper hideTracksWhenNotNeeded updateOnResize>
           <PatternGrid
             result={result}
             selectedAttribute={selectedAttribute}

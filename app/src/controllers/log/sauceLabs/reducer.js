@@ -22,6 +22,7 @@ import {
   SAUCE_LABS_TOKEN_NAMESPACE,
   JOB_INFO_NAMESPACE,
   UPDATE_LOADING_ACTION,
+  RESET_SAUCE_LABS_RESULTS_ACTION,
 } from './constants';
 
 const loadingReducer = (state = false, { type, payload }) => {
@@ -33,10 +34,14 @@ const loadingReducer = (state = false, { type, payload }) => {
   }
 };
 
+// Command results of a job are dropped when they cannot be loaded for the next one.
+const resettable = (reducer) => (state, action) =>
+  reducer(action.type === RESET_SAUCE_LABS_RESULTS_ACTION ? undefined : state, action);
+
 export const sauceLabsReducer = combineReducers({
   authToken: fetchReducer(SAUCE_LABS_TOKEN_NAMESPACE, { initialState: '', contentPath: 'token' }),
-  assets: fetchReducer(SAUCE_LABS_ASSETS_NAMESPACE, { initialState: {} }),
-  jobInfo: fetchReducer(JOB_INFO_NAMESPACE, { initialState: {} }),
-  logs: fetchReducer(SAUCE_LABS_LOGS_NAMESPACE),
+  assets: resettable(fetchReducer(SAUCE_LABS_ASSETS_NAMESPACE, { initialState: {} })),
+  jobInfo: resettable(fetchReducer(JOB_INFO_NAMESPACE, { initialState: {} })),
+  logs: resettable(fetchReducer(SAUCE_LABS_LOGS_NAMESPACE)),
   loading: loadingReducer,
 });

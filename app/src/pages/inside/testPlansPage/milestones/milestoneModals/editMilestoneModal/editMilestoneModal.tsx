@@ -62,7 +62,6 @@ const EditMilestoneModalForm = ({
       autoStartOnStartDate: Boolean(values.autoStartOnStartDate),
       autoStartOnFirstExecution: Boolean(values.autoStartOnFirstExecution),
       autoCompleteAfterDeadline: Boolean(values.autoCompleteAfterDeadline),
-      testPlans: (milestone.testPlans ?? []).map((plan) => ({ id: plan.id })),
     });
   };
 
