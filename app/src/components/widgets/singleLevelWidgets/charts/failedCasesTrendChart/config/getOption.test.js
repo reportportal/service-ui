@@ -68,7 +68,7 @@ describe('failedCasesTrendChart getOption', () => {
     expect(option.yAxis.name).toBe('failed cases');
     expect(option.xAxis).toMatchObject({
       type: 'category',
-      data: ['# 1', '# 2', '# 3'],
+      data: ['#1', '#2', '#3'],
       show: true,
     });
     expect(option.color).toEqual([COLOR_CHART_FAILED]);
@@ -96,7 +96,7 @@ describe('failedCasesTrendChart getOption', () => {
     expectPreviewModeHidesChart(option);
   });
 
-  test('ends the y-axis exactly at the max value instead of rounding up', () => {
+  test('y-axis uses an equal integer step and ends on the last tick', () => {
     const content = [
       { id: 'launch-1', name: 'Demo Tests', number: '1', startTime: '0', values: { total: '0' } },
       { id: 'launch-2', name: 'Demo Tests', number: '2', startTime: '0', values: { total: '9' } },
@@ -105,9 +105,9 @@ describe('failedCasesTrendChart getOption', () => {
     const option = getOption({ content, isPreview: false, formatMessage });
 
     expect(option.yAxis.min).toBe(0);
-    expect(option.yAxis.max).toBe(9);
-    expect(option.yAxis.axisLabel.customValues).toEqual([0, 2, 4, 5, 7, 9]);
-    expect(option.yAxis.axisTick.customValues).toEqual([0, 2, 4, 5, 7, 9]);
+    expect(option.yAxis.max).toBe(10);
+    expect(option.yAxis.axisLabel.customValues).toEqual([0, 2, 4, 6, 8, 10]);
+    expect(option.yAxis.axisTick.customValues).toEqual([0, 2, 4, 6, 8, 10]);
   });
 
   test('shows a larger symbol when there is a single data point', () => {
@@ -161,18 +161,23 @@ describe('failedCasesTrendChart y ticks', () => {
     expect(getMaxTickIntervals(250)).toBe(2);
     expect(getMaxTickIntervals(830)).toBe(9);
     expect(getMaxTickIntervals(undefined)).toBe(5);
-    expect(getXLabelStep(12, 668)).toBe(2);
-    expect(getXLabelStep(12, 1336)).toBe(1);
-    expect(getXLabelStep(12, 330)).toBe(4);
+    expect(getXLabelStep(12, 668)).toBe(1);
+    expect(getXLabelStep(30, 668)).toBe(3);
+    expect(getXLabelStep(12, 330)).toBe(2);
     expect(getTicks(0, 100, 10)).toHaveLength(11);
-    expect(getTicks(0, 9, 2)).toEqual([0, 5, 9]);
+    expect(getTicks(0, 9, 2)).toEqual([0, 5, 10]);
+    expect(getTicks(0, 8, 5)).toEqual([0, 2, 4, 6, 8]);
+    // outward rounding must not exceed the interval limit
+    expect(getTicks(1, 5, 2)).toEqual([1, 3, 5]);
+    expect(getTicks(1, 5, 2).length - 1).toBeLessThanOrEqual(2);
   });
 
   test('keeps the width-based X label density when the option is rebuilt (e.g. on refresh)', () => {
     const content = Array.from({ length: 12 }, (_, i) => ({ ...sampleContent[0], number: String(i) }));
     const option = getOption({ content, isPreview: false, formatMessage, size: { height: 496, width: 330 } });
 
+    // 330px fits 6 labels -> every 2nd launch
     expect(option.xAxis.axisLabel.interval(4)).toBe(true);
-    expect(option.xAxis.axisLabel.interval(2)).toBe(false);
+    expect(option.xAxis.axisLabel.interval(3)).toBe(false);
   });
 });

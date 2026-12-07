@@ -21,7 +21,7 @@ import { FieldProvider } from 'components/fields/fieldProvider';
 import { FieldErrorHint } from 'components/fields';
 import { injectIntl, defineMessages } from 'react-intl';
 import { URLS } from 'common/urls';
-import { validate, bindMessageToValidator } from 'common/utils/validation';
+import { validate, bindMessageToValidator, commonValidators } from 'common/utils/validation';
 import { projectKeySelector } from 'controllers/project';
 import { FieldNumber, Dropdown, Checkbox } from '@reportportal/ui-kit';
 import { getWidgetCriteriaOptions } from './utils/getWidgetCriteriaOptions';
@@ -54,14 +54,9 @@ const messages = defineMessages({
     id: 'MostFailedTestCasesTableControls.ItemsValidationError',
     defaultMessage: 'Items count should have value from 2 to 100',
   },
-  LaunchNamesValidationError: {
-    id: 'MostFailedTestCasesTableControls.LaunchNamesValidationError',
-    defaultMessage: 'You must select at least one item',
-  },
 });
 const validators = {
   items: (message) => bindMessageToValidator(validate.mostFailedWidgetNumberOfLaunches, message),
-  launchNames: (message) => bindMessageToValidator(validate.isNotEmptyArray, message),
 };
 
 @injectIntl
@@ -94,7 +89,7 @@ export class MostFailedTestCasesTableControls extends Component {
         itemsCount: DEFAULT_ITEMS_COUNT,
         widgetOptions: {
           includeMethods: false,
-          launchNameFilter: false,
+          launchNameFilter: null,
         },
       },
       filters: [],
@@ -148,13 +143,16 @@ export class MostFailedTestCasesTableControls extends Component {
         </FieldProvider>
         <FieldProvider
           name="contentParameters.widgetOptions.launchNameFilter"
-          validate={validators.launchNames(formatMessage(messages.LaunchNamesValidationError))}
+          validate={commonValidators.requiredField}
         >
-          <LaunchNameControl
-            label={formatMessage(messages.LaunchNameFieldLabel)}
-            getURI={URLS.launchNameSearch(projectKey)}
-            disabled={isMainControlsDisabled}
-          />
+          <FieldErrorHint provideHint={false}>
+            <LaunchNameControl
+              label={formatMessage(messages.LaunchNameFieldLabel)}
+              getURI={URLS.launchNameSearch(projectKey)}
+              disabled={isMainControlsDisabled}
+              required
+            />
+          </FieldErrorHint>
         </FieldProvider>
         <FieldProvider name="contentParameters.widgetOptions.includeMethods">
           <Checkbox disabled={isMainControlsDisabled}>

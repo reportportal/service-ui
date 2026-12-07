@@ -17,6 +17,7 @@
 import { useIntl } from 'react-intl';
 
 import { ACTION_SOURCE } from 'analyticsEvents/testPlansPageEvents';
+import { COMMON_LOCALE_KEYS } from 'common/constants/localization';
 import { useUserPermissions } from 'hooks/useUserPermissions';
 import { PopoverItem } from 'pages/common/popoverControl/popoverControl';
 import { TMS_INSTANCE_KEY } from 'pages/inside/common/constants';
@@ -24,6 +25,8 @@ import {
   useRemoveTestCasesFromTestPlanModal,
   removeTestCasesFromTestPlanMessages,
 } from 'pages/inside/testPlansPage/testPlanModals';
+import { useAddToLaunchModal } from 'pages/inside/testCaseLibraryPage/addToLaunchModal';
+import { isManualScenarioEmpty } from 'pages/inside/testCaseLibraryPage/addToLaunchButton/isManualScenarioEmpty';
 import { ExtendedTestCase } from 'types/testCase';
 
 import { useTestCaseTooltipItems } from '../useTestCaseTooltipItems';
@@ -38,6 +41,22 @@ export const useTooltipItems = ({ instanceKey, testCase }: UseTooltipItemsProps)
   const { canManageTestCases } = useUserPermissions();
   const testCaseTooltipItems = useTestCaseTooltipItems({ testCase });
   const { openModal: openRemoveFromTestPlanModal } = useRemoveTestCasesFromTestPlanModal();
+  const { openModal: openAddToLaunchModal } = useAddToLaunchModal();
+
+  const isAddToLaunchDisabled = isManualScenarioEmpty(testCase.manualScenario);
+  const addToLaunchItem: PopoverItem = {
+    label: formatMessage(COMMON_LOCALE_KEYS.ADD_TO_LAUNCH),
+    disabled: isAddToLaunchDisabled,
+    tooltip: isAddToLaunchDisabled
+      ? formatMessage(COMMON_LOCALE_KEYS.ADD_TO_LAUNCH_TOOLTIP_TEXT)
+      : undefined,
+    onClick: () => {
+      openAddToLaunchModal({
+        selectedTestCaseIds: [testCase.id],
+        isUncoveredTestsCheckboxAvailable: false,
+      });
+    },
+  };
 
   const tooltipItemsByInstance: Partial<Record<TMS_INSTANCE_KEY, PopoverItem[]>> = {
     [TMS_INSTANCE_KEY.TEST_PLAN]: canManageTestCases
@@ -55,7 +74,9 @@ export const useTooltipItems = ({ instanceKey, testCase }: UseTooltipItemsProps)
           },
         ]
       : [],
-    [TMS_INSTANCE_KEY.TEST_CASE]: testCaseTooltipItems,
+    [TMS_INSTANCE_KEY.TEST_CASE]: canManageTestCases
+      ? [addToLaunchItem, ...testCaseTooltipItems]
+      : testCaseTooltipItems,
     [TMS_INSTANCE_KEY.MANUAL_LAUNCH]: testCaseTooltipItems,
   };
 

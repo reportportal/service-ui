@@ -98,24 +98,25 @@ describe('donutChart getOption', () => {
     });
 
     expect(option.graphic).toHaveLength(2);
-    expect(option.graphic[0].style).toMatchObject({
+    expect(option.graphic[0].textContent.style).toMatchObject({
       text: '100',
       fontSize: 24,
       fontWeight: 400,
       fill: '#3f3f3f',
       fontFamily: 'Roboto',
     });
-    expect(option.graphic[1].style).toMatchObject({
+    expect(option.graphic[1].textContent.style).toMatchObject({
       text: 'Sum',
       fontSize: 13,
       fontWeight: 400,
-      fill: '#8d95a1',
+      fill: '#656d7a',
       fontFamily: 'Roboto',
     });
-    // Centered as a pair a couple points above the ring's own true center
-    // (60%), not flush on it.
-    expect(option.graphic[0].top).toBe('54%');
-    expect(option.graphic[1].top).toBe('62%');
+    // Both lines are anchored on the ring's true center (60%); their px offsets split the pair.
+    expect(option.graphic[0].top).toBe('60%');
+    expect(option.graphic[1].top).toBe('60%');
+    expect(option.graphic[0].textConfig.offset).toEqual([0, -11]);
+    expect(option.graphic[1].textConfig.offset).toEqual([0, 16]);
   });
 
   test('excludes unchecked legend items from the center total, like the old chart.data.shown() total', () => {
@@ -130,7 +131,7 @@ describe('donutChart getOption', () => {
     });
 
     // Full total is 100 (60 + 30 + 10); with "skipped" unchecked it's 90.
-    expect(option.graphic[0].style.text).toBe('90');
+    expect(option.graphic[0].textContent.style.text).toBe('90');
   });
 
   test('omits the pie series and shows a 0 total when every legend item is unchecked', () => {
@@ -149,7 +150,7 @@ describe('donutChart getOption', () => {
     });
 
     expect(option.series).toEqual([]);
-    expect(option.graphic[0].style.text).toBe('0');
+    expect(option.graphic[0].textContent.style.text).toBe('0');
     // All three stay selectable in the legend even though none are plotted.
     expect(option.customData.legendItems).toEqual([
       'statistics$executions$passed',
@@ -220,7 +221,7 @@ describe('donutChart getOption', () => {
       small: true,
     });
 
-    expect(option.graphic[0].style.fontSize).toBe(15);
+    expect(option.graphic[0].textContent.style.fontSize).toBe(15);
     expect(option.series[0].label.show).toBe(false);
     expect(option.series[0].labelLine.show).toBe(false);
     // No separate label series in small-view mode (only the ring itself),
@@ -331,8 +332,8 @@ describe('donutChart getOption', () => {
     });
 
     expect(option.series).toEqual([]);
-    expect(option.graphic[0].style.text).toBe('0');
-    expect(option.graphic[1].style.text).toBe('ISSUES');
+    expect(option.graphic[0].textContent.style.text).toBe('0');
+    expect(option.graphic[1].textContent.style.text).toBe('ISSUES');
   });
 
   test('tooltip formatter reports the hovered slice as series: value', () => {
