@@ -15,7 +15,7 @@
  */
 
 import { defineMessages } from 'react-intl';
-import { COLOR_CHART_AXIS_LINE } from 'common/constants/colors';
+import { COLOR_CHART_AXIS_LINE, COLOR_CHART_Y_AXIS_TITLE } from 'common/constants/colors';
 import { transformCategoryLabelByDefault } from 'components/widgets/common/utils';
 import { getChartColor } from 'components/widgets/common/chartColors';
 import {
@@ -158,7 +158,7 @@ export const getOption = ({
             nameLocation: 'middle',
             nameGap: Y_AXIS_NAME_GAP,
             nameRotate: 90,
-            nameTextStyle: AXIS_TITLE_STYLE,
+            nameTextStyle: { ...AXIS_TITLE_STYLE, color: COLOR_CHART_Y_AXIS_TITLE },
           }),
       axisLabel: { ...TICK_LABEL_STYLE, margin: Y_LABEL_MARGIN, hideOverlap: true },
       axisLine: { show: false },

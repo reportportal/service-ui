@@ -55,6 +55,7 @@ export const COLOR_CHART_SKIPPED = '#C1C7D0';
 export const COLOR_CHART_TOTAL = '#23A6DE';
 export const COLOR_ALMOST_BLACK = '#3f3f3f'; // same as $COLOR--almost-black / --rp-ui-base-almost-black
 export const COLOR_TEXT_SECONDARY = '#8d95a1'; // --rp-ui-color-text-secondary / --rp-ui-base-e-400
+export const COLOR_CHART_Y_AXIS_TITLE = '#656d7a'; // Y axis title in the Figma chart mockups
 export const COLOR_CHART_AXIS_LINE = '#e1e4e9';
 export const COLOR_CHART_AXIS_TITLE = '#a2aab5'; // --rp-ui-base-e-300
 export const COLOR_CHART_SLIDER_ACCENT = COLOR_TO_INVESTIGATE;
