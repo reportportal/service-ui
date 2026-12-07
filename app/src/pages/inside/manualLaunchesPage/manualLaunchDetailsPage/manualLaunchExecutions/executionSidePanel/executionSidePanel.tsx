@@ -213,9 +213,14 @@ export const ExecutionSidePanel = ({ executionId, onClose }: ExecutionSidePanelP
     </div>
   );
 
+  const hasExecutionInfo =
+    !!executionDetails?.executionComment?.comment ||
+    !isEmpty(executionDetails?.executionComment?.attachments) ||
+    !isEmpty(executionDetails?.btsTickets);
+
   const contentComponent = (
     <div className={cx('content-wrapper')}>
-      {executionDetails?.executionComment?.comment && (
+      {hasExecutionInfo && (
         <div className={cx('execution-info')}>
           {!isEmpty(executionDetails?.btsTickets) && (
             <div className={cx('info-item')}>
@@ -226,15 +231,16 @@ export const ExecutionSidePanel = ({ executionId, onClose }: ExecutionSidePanelP
               />
             </div>
           )}
-          {executionDetails.executionComment.comment && (
+          {executionDetails.executionComment?.comment && (
             <div className={cx('info-item')}>
               <span className={cx('info-label')}>{formatMessage(messages.executionComment)}</span>
               <span className={cx('info-value')}>{executionDetails.executionComment.comment}</span>
             </div>
           )}
-          {!isEmpty(executionDetails.executionComment.attachments) && (
+          {!isEmpty(executionDetails.executionComment?.attachments) && (
             <>
-              <Divider />
+              {(executionDetails.executionComment?.comment ||
+                !isEmpty(executionDetails.btsTickets)) && <Divider />}
               <div className={cx('info-item')}>
                 <span
                   className={cx('meta-label')}
@@ -247,6 +253,16 @@ export const ExecutionSidePanel = ({ executionId, onClose }: ExecutionSidePanelP
           )}
         </div>
       )}
+      <CollapsibleSection title={formatMessage(commonMessages.tags)}>
+        {isEmpty(executionDetails?.attributes) ? (
+          <InfoBlock label={formatMessage(commonMessages.noTagsAdded)} />
+        ) : (
+          <AdaptiveTagList
+            tags={executionDetails.attributes.map((attr) => attr.key)}
+            isShowAllView
+          />
+        )}
+      </CollapsibleSection>
       <CollapsibleSection
         title={formatMessage(commonMessages.description)}
         defaultMessage={formatMessage(commonMessages.descriptionNotSpecified)}
@@ -264,16 +280,6 @@ export const ExecutionSidePanel = ({ executionId, onClose }: ExecutionSidePanelP
       >
         {!isEmpty(executionDetails?.requirements) && (
           <RequirementsList items={executionDetails.requirements} />
-        )}
-      </CollapsibleSection>
-      <CollapsibleSection title={formatMessage(commonMessages.tags)}>
-        {isEmpty(executionDetails?.attributes) ? (
-          <InfoBlock label={formatMessage(commonMessages.noTagsAdded)} />
-        ) : (
-          <AdaptiveTagList
-            tags={executionDetails.attributes.map((attr) => attr.key)}
-            isShowAllView
-          />
         )}
       </CollapsibleSection>
       <CollapsibleSection
