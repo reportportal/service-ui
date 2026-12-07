@@ -53,6 +53,7 @@ import {
   locationSelector,
 } from 'controllers/pages';
 import { ProjectDetails } from 'pages/organization/constants';
+import { RequirementsList } from 'pages/inside/common/requirementsList/requirementsList';
 import { Scenario } from 'pages/inside/common/testCaseList/testCaseSidePanel/scenario';
 import { AdaptiveTagList } from 'pages/inside/productVersionPage/linkedTestCasesTab/tagList';
 import type { TestPlanDto } from 'controllers/testPlan/types';
@@ -235,14 +236,6 @@ export const TestPlanSidePanel = memo(
           )}
         </CollapsibleSection>
         <CollapsibleSection
-          title={formatMessage(messages.manualScenarioTitle)}
-          defaultMessage={formatMessage(messages.noManualScenario)}
-        >
-          {!isEmpty(testCaseDetails?.manualScenario) && (
-            <Scenario scenario={testCaseDetails.manualScenario} />
-          )}
-        </CollapsibleSection>
-        <CollapsibleSection
           title={formatMessage(commonMessages.tags)}
           defaultMessage={formatMessage(commonMessages.noTagsAdded)}
         >
@@ -259,6 +252,22 @@ export const TestPlanSidePanel = memo(
         >
           {!isEmpty(testCaseDetails?.description) && (
             <ExpandedTextSection text={testCaseDetails.description} defaultVisibleLines={4} />
+          )}
+        </CollapsibleSection>
+        <CollapsibleSection
+          title={formatMessage(commonMessages.requirements)}
+          defaultMessage={formatMessage(commonMessages.requirementsAreNotSpecified)}
+        >
+          {!isEmpty(testCaseDetails?.manualScenario?.requirements) && (
+            <RequirementsList items={testCaseDetails.manualScenario.requirements} />
+          )}
+        </CollapsibleSection>
+        <CollapsibleSection
+          title={formatMessage(messages.manualScenarioTitle)}
+          defaultMessage={formatMessage(messages.noManualScenario)}
+        >
+          {!isEmpty(testCaseDetails?.manualScenario) && (
+            <Scenario scenario={testCaseDetails.manualScenario} />
           )}
         </CollapsibleSection>
       </div>

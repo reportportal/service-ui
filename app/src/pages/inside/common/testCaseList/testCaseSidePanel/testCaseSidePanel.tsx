@@ -88,7 +88,7 @@ const safeGetMessage = (
   return messageDescriptor ? formatMessage(messageDescriptor) : key;
 };
 
-const COLLAPSIBLE_SECTIONS_CONFIG = ({
+export const COLLAPSIBLE_SECTIONS_CONFIG = ({
   attributes,
   scenario,
   testCaseDescription,
@@ -120,6 +120,13 @@ const COLLAPSIBLE_SECTIONS_CONFIG = ({
       ),
     },
     {
+      titleKey: 'description',
+      defaultMessageKey: 'descriptionNotSpecified',
+      childComponent: testCaseDescription ? (
+        <ExpandedTextSection text={testCaseDescription} defaultVisibleLines={5} />
+      ) : null,
+    },
+    {
       titleKey: 'requirements',
       defaultMessageKey: 'requirementsAreNotSpecified',
       childComponent: isEmpty(requirements) ? null : <RequirementsList items={requirements} />,
@@ -140,13 +147,6 @@ const COLLAPSIBLE_SECTIONS_CONFIG = ({
           },
         ]
       : []),
-    {
-      titleKey: 'description',
-      defaultMessageKey: 'descriptionNotSpecified',
-      childComponent: testCaseDescription ? (
-        <ExpandedTextSection text={testCaseDescription} defaultVisibleLines={5} />
-      ) : null,
-    },
   ] as const;
 };
 
@@ -369,7 +369,6 @@ export const TestCaseSidePanel = memo(
               key={titleKey}
               title={safeGetMessage(titleKey, formatMessage)}
               defaultMessage={safeGetMessage(defaultMessageKey, formatMessage)}
-              isInitiallyExpanded={!!childComponent}
             >
               {childComponent}
             </CollapsibleSection>
