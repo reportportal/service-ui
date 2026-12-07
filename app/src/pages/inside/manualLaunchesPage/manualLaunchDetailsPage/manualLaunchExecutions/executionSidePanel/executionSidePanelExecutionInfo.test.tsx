@@ -35,6 +35,11 @@ jest.mock('@reportportal/ui-kit', () => ({
   IssueList: ({ issues }: { issues: unknown[] }) => <div data-bts-tickets={issues.length} />,
 }));
 
+// ExpandedTextSection measures its text in a layout effect, which the static renderer cannot run
+jest.mock('components/fields/expandedTextSection', () => ({
+  ExpandedTextSection: ({ text }: { text: string }) => <div>{text}</div>,
+}));
+
 jest.mock('pages/inside/common/attachmentList', () => ({
   AttachmentList: ({ attachments }: { attachments: unknown[] }) => (
     <div data-attachments={attachments.length} />

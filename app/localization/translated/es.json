@@ -989,6 +989,8 @@
   "ExecutionSidePanel.status": "Estado",
   "ExpandToggler.hideCriteria": "Ocultar criterios",
   "ExpandToggler.showCriteria": "Mostrar criterios",
+  "ExpandedTextSection.showLess": "Mostrar menos",
+  "ExpandedTextSection.showMore": "Mostrar más",
   "ExportsBanner.CancelExportsModal.cancelNotice": "Esta acción interrumpirá el proceso de exportación.\n¿Está seguro de que desea detenerlo?",
   "ExportsBanner.CancelExportsModal.interrupt": "Sí, interrumpir",
   "ExportsBanner.CancelExportsModal.interruptModern": "Interrumpir",
