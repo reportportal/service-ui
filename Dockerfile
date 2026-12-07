@@ -30,6 +30,7 @@ RUN apk update && apk upgrade --no-cache
 COPY --from=build-frontend /usr/src/app/build /usr/share/nginx/html
 COPY --from=generate-build-info /usr/src/app/build /usr/share/nginx/html
 COPY config.template.json /usr/share/nginx/html/config.template.json
+COPY app/package.json app/package-lock.json /usr/share/snyk-manifests/
 
 RUN rm /etc/nginx/conf.d/default.conf \
     && mkdir -p /etc/nginx/extra-conf.d

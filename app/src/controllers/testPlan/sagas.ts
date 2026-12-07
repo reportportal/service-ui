@@ -19,6 +19,7 @@ import { takeLatest, takeEvery, call, select, all, put } from 'redux-saga/effect
 
 import { URLS } from 'common/urls';
 import { fetch } from 'common/utils';
+import { getApiErrorMessage } from 'common/utils/apiResponse';
 import { fetchSuccessAction, fetchErrorAction } from 'controllers/fetch';
 import { FETCH_START } from 'controllers/fetch/constants';
 import {
@@ -44,10 +45,14 @@ import {
   defaultTestPlanTestCasesQueryParams,
 } from './constants';
 import { GetTestPlansParams, GetTestPlanParams } from './actionCreators';
+import { activeTestPlanSelector } from './selectors';
 import type { TestPlanDto, TestPlanFoldersDto, TestPlanTestCaseDto } from './types';
 import { Page } from '../../types/common';
 
 let abortController: AbortController | undefined;
+// Id of the plan whose forced reload has not stored the plan header and folders yet. takeLatest can
+// cancel that reload for a newer request; the next request for the same plan then reloads them.
+let pendingForcedReloadPlanId: string | undefined;
 
 interface GetTestPlansAction extends Action<typeof GET_TEST_PLANS> {
   payload?: GetTestPlansParams;
@@ -69,10 +74,10 @@ function* getTestPlans(action: GetTestPlansAction): Generator {
 
     const params = action.payload
       ? {
-        limit: action.payload.limit,
-        offset: action.payload.offset,
-        sortBy: defaultQueryParams.sortBy,
-      }
+          limit: action.payload.limit,
+          offset: action.payload.offset,
+          sortBy: defaultQueryParams.sortBy,
+        }
       : defaultQueryParams;
     const data = (yield call(fetch, URLS.testPlan(projectKey, params))) as {
       content: TestPlanDto[];
@@ -94,7 +99,18 @@ function* getTestPlans(action: GetTestPlansAction): Generator {
   }
 }
 
-function* getTestPlan(action: GetTestPlanAction): Generator {
+// The API answers a missing test plan with the generic NOT_FOUND (40430). Other 404xx codes
+// (e.g. 40412 "unable to create widget") are unrelated, so match the exact code.
+const isNotFoundError = (error: unknown): boolean => {
+  const errorCode = (error as { errorCode?: unknown } | null)?.errorCode;
+
+  return (
+    (typeof errorCode === 'number' || typeof errorCode === 'string') &&
+    String(errorCode) === '40430'
+  );
+};
+
+export function* getTestPlan(action: GetTestPlanAction): Generator {
   const controller = new AbortController();
   abortController?.abort();
   abortController = controller;
@@ -108,15 +124,33 @@ function* getTestPlan(action: GetTestPlanAction): Generator {
     'filter.cnt.name': testCasesSearchParams || undefined,
   };
 
+  let keepShownPlan = false;
+  const forceReloadPlan =
+    Boolean(action.payload.forceReloadPlan) || pendingForcedReloadPlanId === String(testPlanId);
+
+  pendingForcedReloadPlanId = forceReloadPlan ? String(testPlanId) : undefined;
+
   try {
-    if (
-      String(location?.prev?.payload?.testPlanId) !== String(location?.payload?.testPlanId)
-    ) {
-      yield put({
-        type: FETCH_START,
-        payload: { projectKey },
-        meta: { namespace: ACTIVE_TEST_PLAN_NAMESPACE },
-      });
+    const isPlanChanged =
+      String(location?.prev?.payload?.testPlanId) !== String(location?.payload?.testPlanId);
+
+    if (isPlanChanged || forceReloadPlan) {
+      // A forced reload refreshes the shown plan in place: the full-page loader would unmount the
+      // page, including the open library side panel. It is shown only when the requested plan is not
+      // the one already shown.
+      const activePlan = (yield select(activeTestPlanSelector)) as TestPlanDto | null;
+      const hasActivePlan = Boolean(activePlan) && String(activePlan.id) === String(testPlanId);
+      const showLoader = forceReloadPlan ? !hasActivePlan : isPlanChanged;
+
+      keepShownPlan = forceReloadPlan && hasActivePlan;
+
+      if (showLoader) {
+        yield put({
+          type: FETCH_START,
+          payload: { projectKey },
+          meta: { namespace: ACTIVE_TEST_PLAN_NAMESPACE },
+        });
+      }
 
       const data = (yield call(fetch, URLS.testPlanById(projectKey, testPlanId), {
         signal: controller.signal,
@@ -130,23 +164,44 @@ function* getTestPlan(action: GetTestPlanAction): Generator {
       yield put(fetchSuccessAction(ACTIVE_TEST_PLAN_NAMESPACE, data));
       yield put(fetchSuccessAction(TEST_PLAN_FOLDERS_NAMESPACE, planFolders));
     }
+
+    pendingForcedReloadPlanId = undefined;
   } catch (error) {
     const isCancellation = error instanceof Error && error.message === 'REQUEST_CANCELED';
 
     if (!isCancellation) {
-      yield put(fetchErrorAction(ACTIVE_TEST_PLAN_NAMESPACE, error, true));
-      yield put(
-        showNotification({
-          messageId: 'testPlanRedirectWarningMessage',
-          type: NOTIFICATION_TYPES.WARNING,
-          typographyColor: NOTIFICATION_TYPOGRAPHY_COLOR_TYPES.BLACK,
-          duration: WARNING_NOTIFICATION_DURATION,
-        }),
-      );
-      yield put({
-        type: PROJECT_MILESTONES_PAGE,
-        payload: location.payload,
-      });
+      pendingForcedReloadPlanId = undefined;
+
+      const isNotFound = isNotFoundError(error);
+
+      // A failed forced reload keeps the plan that is already shown; the error reducer would clear it.
+      if (isNotFound || !keepShownPlan) {
+        yield put(fetchErrorAction(ACTIVE_TEST_PLAN_NAMESPACE, error, true));
+      }
+
+      if (isNotFound) {
+        yield put(
+          showNotification({
+            messageId: 'testPlanRedirectWarningMessage',
+            type: NOTIFICATION_TYPES.WARNING,
+            typographyColor: NOTIFICATION_TYPOGRAPHY_COLOR_TYPES.BLACK,
+            duration: WARNING_NOTIFICATION_DURATION,
+          }),
+        );
+        yield put({
+          type: PROJECT_MILESTONES_PAGE,
+          payload: location.payload,
+        });
+      } else {
+        const message = getApiErrorMessage(error);
+
+        yield put(
+          showErrorNotification({
+            message,
+            messageId: message ? '' : 'testPlanLoadingFailed',
+          }),
+        );
+      }
     }
 
     return;
@@ -162,15 +217,16 @@ function* getTestPlan(action: GetTestPlanAction): Generator {
     let planTestCases: TestPlanTestCaseDto;
 
     if (!action.payload.folderId) {
-      planTestCases = (yield call(
-        fetch,
-        URLS.testPlanTestCases(projectKey, testPlanId, params),
-        { signal: controller.signal },
-      )) as TestPlanTestCaseDto;
+      planTestCases = (yield call(fetch, URLS.testPlanTestCases(projectKey, testPlanId, params), {
+        signal: controller.signal,
+      })) as TestPlanTestCaseDto;
     } else {
       planTestCases = (yield call(
         fetch,
-        URLS.testPlanTestCases(projectKey, testPlanId, { 'filter.eq.testFolderId': action.payload.folderId, ...params }),
+        URLS.testPlanTestCases(projectKey, testPlanId, {
+          'filter.eq.testFolderId': action.payload.folderId,
+          ...params,
+        }),
         { signal: controller.signal },
       )) as TestPlanTestCaseDto;
     }
@@ -192,6 +248,7 @@ function* watchGetTestPlans() {
 function handleLogoutDuringTestPlanFetch(): void {
   const controller = abortController;
   abortController = undefined;
+  pendingForcedReloadPlanId = undefined;
   controller?.abort();
 }
 

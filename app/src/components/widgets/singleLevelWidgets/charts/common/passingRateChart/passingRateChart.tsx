@@ -19,6 +19,7 @@ import classNames from 'classnames/bind';
 import { useIntl } from 'react-intl';
 import type { MessageDescriptor } from 'react-intl';
 import type { EChartsType } from 'echarts/core';
+import { useEllipsisTitle } from '@reportportal/ui-kit';
 import { CHART_MODES, MODES_VALUES } from 'common/constants/chartModes';
 import { COLOR_CHART_PASSED, COLOR_CHART_FAILED } from 'common/constants/colors';
 import { STATS_FAILED, STATS_PASSED } from 'common/constants/statistics';
@@ -67,6 +68,8 @@ export const PassingRateChart = ({
 }: PassingRateChartProps) => {
   const { formatMessage } = useIntl();
   const chartRef = useRef<EChartsType | null>(null);
+  const { ref: filterNameRef, title: filterNameEllipsisTitle } =
+    useEllipsisTitle<HTMLSpanElement>(filterName);
   const { excludeSkipped, viewMode } = widget.contentParameters.widgetOptions;
   const isBarMode = viewMode === MODES_VALUES[CHART_MODES.BAR_VIEW];
   const statisticKey = excludeSkipped ? STATS_FAILED : NOT_PASSED_STATISTICS_KEY;
@@ -103,10 +106,12 @@ export const PassingRateChart = ({
         {filterNameTitle?.id && (
           <span className={cx('filter-name-title')}>{formatMessage(filterNameTitle)}</span>
         )}
-        <span className={cx('filter-name')}>{filterName}</span>
+        <span ref={filterNameRef} title={filterNameEllipsisTitle} className={cx('filter-name')}>
+          {filterName}
+        </span>
       </div>
     ),
-    [filterName, filterNameTitle, formatMessage],
+    [filterName, filterNameRef, filterNameTitle, filterNameEllipsisTitle, formatMessage],
   );
 
   const configData: EChartConfigData = useMemo(

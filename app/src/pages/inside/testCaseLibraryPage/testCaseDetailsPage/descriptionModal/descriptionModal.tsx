@@ -32,7 +32,6 @@ import { FieldErrorHint, FieldProvider } from 'components/fields';
 import { createClassnames } from 'common/utils';
 import { UseModalData, useTextareaAutoResize } from 'common/hooks';
 import { COMMON_LOCALE_KEYS } from 'common/constants/localization';
-import { Validator } from 'common/utils/validation/types';
 import { bindMessageToValidator, validate, MAX_FIELD_LENGTH } from 'common/utils/validation';
 
 import { useDescription } from './useDescription';
@@ -133,15 +132,14 @@ const DescriptionModalComponent = ({
       onClose={hideModal}
       scrollable
     >
-      {/* eslint-disable-next-line @typescript-eslint/no-unsafe-assignment */}
       <form onSubmit={handleSubmit(onSubmit)} className={cx('description-modal__form')}>
         <FieldProvider name="description" placeholder={formatMessage(messages.enterDescription)}>
           <FieldErrorHint provideHint={false}>
             <FieldTextFlex
               ref={textareaRef}
               label={formatMessage(globalCommonMessages.description)}
-              maxLength={MAX_FIELD_LENGTH as number}
-              maxLengthDisplay={MAX_FIELD_LENGTH as number}
+              maxLength={MAX_FIELD_LENGTH}
+              maxLengthDisplay={MAX_FIELD_LENGTH}
               minHeight={120}
               value=""
             />
@@ -160,7 +158,7 @@ export default withModal(DESCRIPTION_MODAL_KEY)(
     shouldValidate: () => true,
     validate: ({ description }) => ({
       description: bindMessageToValidator(
-        validate.testCaseDescription as Validator,
+        validate.testCaseDescription,
         'testCaseDescriptionHint',
       )(description),
     }),
