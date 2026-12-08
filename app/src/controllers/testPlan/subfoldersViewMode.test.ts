@@ -78,7 +78,13 @@ const testCasesQuery = () => {
 describe('controllers/testPlan/sagas: tree view modes', () => {
   beforeEach(() => {
     mockedFetch.mockReset();
-    mockedFetch.mockResolvedValue({ content: [], page: { totalElements: 0 } });
+    // one body serves the plan, its folders search page and its test cases page
+    mockedFetch.mockResolvedValue({
+      content: [],
+      page: { totalElements: 0 },
+      items: [],
+      total_count: 0,
+    });
     localStorage.clear();
   });
 

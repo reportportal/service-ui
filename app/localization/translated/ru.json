@@ -2340,6 +2340,7 @@
   "ProjectActivityNotification.ruleDisabled": "Правило выключено.",
   "ProjectActivityNotification.ruleEnabled": "Правило включено.",
   "ProjectActivityNotification.slackNotifications": "Slack",
+  "ProjectActivityNotification.teamsNotifications": "Teams",
   "ProjectActivityNotification.telegramNotifications": "Telegram",
   "ProjectActivityNotification.updatedNotificationSettingsWithChanges": "<user>{actor}</user> изменил(а) <link>свойства уведомлений</link>: переключение с {oldValue} на {newValue}.",
   "ProjectActivityNotification.updatedNotificationSettingsWithChannels": "<user>{actor}</user> изменил(а) <link>свойства уведомлений</link>: переключение {name} с {oldValue} на {newValue}.",
