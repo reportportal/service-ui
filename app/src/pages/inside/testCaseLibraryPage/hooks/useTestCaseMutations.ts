@@ -155,29 +155,19 @@ export const useTestCaseMutations = (testCaseId?: number) => {
 
         if (refreshedTestCaseId) {
           dispatch({ type: GET_TEST_CASE_DETAILS, payload: { testCaseId: refreshedTestCaseId } });
-
-          // Read the latest folder id from ref to handle navigation that may
-          // have happened while the request was in-flight.
-          const latestUrlFolderId = currentUrlFolderIdRef.current;
-
-          // Only refetch the current list when the operation is not on the
-          // details page AND either:
-          // - the user currently views all test cases (no folder in URL, represented
-          //   by an empty string), in which case the edited test case may appear
-          //   there regardless of its folder; OR
-          // - the response folder matches the current URL folder.
-          const isAllCasesView = latestUrlFolderId === '';
-          const folderMatches =
-            folderIdFromResponse != null && String(folderIdFromResponse) === latestUrlFolderId;
-
-          const shouldRefetchList = !options.isDetailsPage && (isAllCasesView || folderMatches);
-
-          if (shouldRefetchList) {
-            refetchCurrentTestCases();
-          }
         }
 
-        if (isAiFactoryEnabled && options.method === 'PUT' && !options.isDetailsPage) {
+        // Use the current folder in case navigation happened while the save was in flight.
+        const latestUrlFolderId = currentUrlFolderIdRef.current;
+        const isAllCasesView = latestUrlFolderId === '';
+        const folderMatches =
+          folderIdFromResponse != null && String(folderIdFromResponse) === latestUrlFolderId;
+        const shouldRefreshLifecycle = isAiFactoryEnabled && options.method === 'PUT';
+
+        if (
+          !options.isDetailsPage &&
+          (shouldRefreshLifecycle || (refreshedTestCaseId && (isAllCasesView || folderMatches)))
+        ) {
           refetchCurrentTestCases();
         }
 

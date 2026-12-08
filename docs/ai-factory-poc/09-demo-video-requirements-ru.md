@@ -287,4 +287,3 @@ Ready-кейс можно отправить из Library через дейст�
 7. Локализовать весь новый пользовательский текст через `react-intl`.
 8. Проверить happy path, permission denial, Draft gate, Obsolete evaluation, timeout/retry и
    отсутствие регрессии при выключенном feature flag.
-

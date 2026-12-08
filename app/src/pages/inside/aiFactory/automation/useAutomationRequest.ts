@@ -20,7 +20,7 @@ import { isAxiosError } from 'axios';
 import { URLS } from 'common/urls';
 import { fetch } from 'common/utils';
 import { delay } from 'common/utils/delay';
-import { getErrorMessage } from 'common/utils/helperUtils/errorUtils';
+import { getApiErrorMessage } from 'common/utils/apiResponse';
 import { isCiNotConnectedError } from 'controllers/aiFactory/pipelines/ciConnection';
 import { useUserPermissions } from 'hooks/useUserPermissions';
 import {
@@ -83,7 +83,7 @@ const getBadRequest = (
   ) {
     return { error: 'ENVIRONMENTS_NOT_CONFIGURED' };
   }
-  return { error: fallback, errorMessage: getErrorMessage(body) };
+  return { error: fallback, errorMessage: getApiErrorMessage(body) };
 };
 
 const getConflict = (body: unknown, testCaseIds: number[]): AutomationRequestFailure => {

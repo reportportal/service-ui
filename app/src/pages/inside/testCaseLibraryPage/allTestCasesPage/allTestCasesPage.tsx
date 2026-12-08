@@ -242,7 +242,6 @@ export const AllTestCasesPage = ({
   const { formatMessage } = useIntl();
   const { trackEvent } = useTracking();
   const { organizationSlug, projectSlug } = useProjectDetails();
-  const selectionScope = `${organizationSlug}/${projectSlug}`;
   const projectKey = useSelector(projectKeySelector);
   const payload = useSelector(payloadSelector);
   const query = useSelector(locationQuerySelector);
@@ -254,26 +253,22 @@ export const AllTestCasesPage = ({
       shouldSaveUserPreferences: true,
       baseUrl: `/organizations/${organizationSlug}/projects/${projectSlug}/testLibrary${payload.testCasePageRoute ? '/' + payload.testCasePageRoute : ''}`,
     });
-  const [selection, setSelection] = useState({ scope: selectionScope, rows: EMPTY_SELECTION });
-  let selectedRows = selection.rows;
-  if (selection.scope !== selectionScope) {
-    selectedRows = EMPTY_SELECTION;
-    setSelection({ scope: selectionScope, rows: selectedRows });
-  }
   const folderId = useSelector(urlFolderIdSelector);
-  // The selection survives paging but not a change of folder, search or filters, so a bulk action
-  // never applies to test cases that are no longer in the list on screen.
-  const selectionScopeKey = [
+  // Keep selection across pages within the same project, folder, search and filters.
+  const selectionScope = JSON.stringify([
+    organizationSlug,
+    projectSlug,
     folderId,
     query?.testCasesSearchParams,
     query?.filterPriorities,
     query?.filterTags,
-  ].join('|');
-  const [selectionScope, setSelectionScope] = useState(selectionScopeKey);
+  ]);
+  const [selection, setSelection] = useState({ scope: selectionScope, rows: EMPTY_SELECTION });
+  let selectedRows = selection.rows;
 
-  if (selectionScope !== selectionScopeKey) {
-    setSelectionScope(selectionScopeKey);
-    setSelectedRows([]);
+  if (selection.scope !== selectionScope) {
+    selectedRows = EMPTY_SELECTION;
+    setSelection({ scope: selectionScope, rows: selectedRows });
   }
   const folders = useSelector(foldersSelector);
   const dispatch = useDispatch();
