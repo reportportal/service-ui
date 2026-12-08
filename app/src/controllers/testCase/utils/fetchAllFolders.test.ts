@@ -122,6 +122,28 @@ describe('fetchAllFolders', () => {
     expect(folders.map(({ id }) => id)).toEqual([1, 2, 3]);
   });
 
+  test('sends one requirement criterion per value and skips an empty list', async () => {
+    mockFetch.mockResolvedValue(page([], 0));
+
+    await fetchAllFolders({
+      projectKey: 'demo',
+      filters: {
+        'filter.cnt.testCaseRequirement': ['EPMRPP-123492', 'jira.example.com/browse/EPMRPP-500'],
+        'filter.in.testCasePriority': [],
+      },
+    });
+
+    const [, params] = mockFetch.mock.calls[0] as FetchCall;
+    expect(params.data.search_criteria).toEqual([
+      { filter_key: 'test_case_requirement', operation: 'CNT', value: 'EPMRPP-123492' },
+      {
+        filter_key: 'test_case_requirement',
+        operation: 'CNT',
+        value: 'jira.example.com/browse/EPMRPP-500',
+      },
+    ]);
+  });
+
   test('rejects a filter that the search endpoint does not support', async () => {
     await expect(
       fetchAllFolders({ projectKey: 'demo', filters: { 'filter.eq.unknown': 1 } }),
