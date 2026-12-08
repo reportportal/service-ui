@@ -79,7 +79,7 @@ export const useModalActions = ({
   const okButton: ModalButton = useMemo(
     () => ({
       children: <LoadingSubmitButton isLoading={isLoading}>{submitButtonText}</LoadingSubmitButton>,
-      onClick: handleSubmit(onSubmitHandler) as (event: MouseEvent<HTMLButtonElement>) => void,
+      onClick: handleSubmit(onSubmitHandler),
       disabled: isSubmitDisabled,
     }),
     [isLoading, isSubmitDisabled, submitButtonText, handleSubmit, onSubmitHandler],

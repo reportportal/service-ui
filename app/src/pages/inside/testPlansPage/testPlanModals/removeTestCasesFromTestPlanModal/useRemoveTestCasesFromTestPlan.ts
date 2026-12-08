@@ -20,10 +20,7 @@ import { useIntl } from 'react-intl';
 import { useTracking } from 'react-tracking';
 import { noop } from 'es-toolkit';
 
-import {
-  TEST_PLANS_PAGE_EVENTS,
-  ACTION_SOURCE,
-} from 'analyticsEvents/testPlansPageEvents';
+import { TEST_PLANS_PAGE_EVENTS, ACTION_SOURCE } from 'analyticsEvents/testPlansPageEvents';
 import { fetch } from 'common/utils';
 import { URLS } from 'common/urls';
 import { useDebouncedSpinner, useNotification } from 'common/hooks';
@@ -78,11 +75,10 @@ export const useRemoveTestCasesFromTestPlan = ({
           testPlanId: numericTestPlanId,
         });
 
-        dispatch(fetchSuccessAction(TEST_PLAN_FOLDERS_NAMESPACE, updatedFolders));
+        dispatch(fetchSuccessAction(TEST_PLAN_FOLDERS_NAMESPACE, { content: updatedFolders }));
 
         const isActiveFolderRemoved =
-          activeFolderId !== null &&
-          !updatedFolders.content.some((folder) => folder.id === activeFolderId);
+          activeFolderId !== null && !updatedFolders.some((folder) => folder.id === activeFolderId);
         const targetTestPlanRoute = isActiveFolderRemoved ? undefined : payload?.testPlanRoute;
         const targetFolderId = isActiveFolderRemoved ? undefined : (activeFolderId ?? undefined);
 

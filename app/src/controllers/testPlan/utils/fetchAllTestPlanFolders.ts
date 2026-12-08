@@ -17,8 +17,6 @@
 import { fetchAllFolders } from 'controllers/testCase/utils/fetchAllFolders';
 import type { Folder } from 'controllers/testCase/types';
 
-import type { TestPlanFoldersDto } from '../types';
-
 /**
  * Loads every folder of a Test Plan, page by page, so the plan tree and the subfolders list are complete
  * (the API returns 100 folders when no limit is given).
@@ -35,7 +33,7 @@ export const fetchAllTestPlanFolders = async ({
   projectKey: string;
   testPlanId: string | number;
   signal?: AbortSignal;
-}): Promise<TestPlanFoldersDto> => {
+}): Promise<Folder[]> => {
   const folders = await fetchAllFolders({
     projectKey,
     filters: { 'filter.eq.testPlanId': testPlanId },
@@ -52,10 +50,5 @@ export const fetchAllTestPlanFolders = async ({
     }
   });
 
-  const content = Array.from(folderById.values());
-
-  return {
-    content,
-    page: { number: 1, size: content.length, totalElements: content.length, totalPages: 1 },
-  };
+  return Array.from(folderById.values());
 };

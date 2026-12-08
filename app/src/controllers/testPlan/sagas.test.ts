@@ -31,6 +31,8 @@ jest.mock('common/utils', () => ({
 }));
 
 const locationPayload = { organizationSlug: 'org', projectSlug: 'proj', testPlanId: '5' };
+// one body serves the plan, its folders page and its test cases page
+const planRs = { id: 5, content: [], items: [], total_count: 0 };
 
 let prevPayload: Record<string, string> = {};
 let activeTestPlan: { id: number } | null = null;
@@ -99,7 +101,7 @@ describe('getTestPlan saga', () => {
 
   test('reloads the plan header and folders in place when forced on the same plan', async () => {
     prevPayload = locationPayload;
-    mockFetch.mockResolvedValue({ id: 5, content: [], page: { totalPages: 1 } });
+    mockFetch.mockResolvedValue(planRs);
 
     await runGetTestPlan({ folderId: '12', offset: 100, limit: 50, forceReloadPlan: true });
 
@@ -125,7 +127,7 @@ describe('getTestPlan saga', () => {
 
     test('keeps the shown plan mounted when it is the requested plan', async () => {
       activeTestPlan = { id: 5 };
-      mockFetch.mockResolvedValue({ id: 5, content: [], page: { totalPages: 1 } });
+      mockFetch.mockResolvedValue(planRs);
 
       const dispatched = await runGetTestPlan({ forceReloadPlan: true });
 
@@ -152,7 +154,7 @@ describe('getTestPlan saga', () => {
     });
 
     test('shows the loader when no plan is stored', async () => {
-      mockFetch.mockResolvedValue({ id: 5, content: [], page: { totalPages: 1 } });
+      mockFetch.mockResolvedValue(planRs);
 
       const dispatched = await runGetTestPlan({ forceReloadPlan: true });
 
@@ -220,7 +222,7 @@ describe('getTestPlan saga', () => {
       channel.put(getTestPlanAction({ testPlanId: 5, forceReloadPlan: true }));
       await flush();
 
-      mockFetch.mockResolvedValue({ id: 5, content: [], page: { totalPages: 1 } });
+      mockFetch.mockResolvedValue(planRs);
       channel.put(getTestPlanAction({ testPlanId: 5, offset: 50 }));
       await flush();
 
@@ -251,7 +253,7 @@ describe('getTestPlan saga', () => {
       channel.put(getTestPlanAction({ testPlanId: 5, forceReloadPlan: true }));
       await flush();
 
-      mockFetch.mockResolvedValue({ id: 5, content: [], page: { totalPages: 1 } });
+      mockFetch.mockResolvedValue(planRs);
       channel.put(getTestPlanAction({ testPlanId: 5, offset: 50 }));
       await flush();
       mockFetch.mockClear();

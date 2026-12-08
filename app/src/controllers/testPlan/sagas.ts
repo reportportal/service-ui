@@ -33,6 +33,7 @@ import { projectKeySelector } from 'controllers/project';
 import { locationSelector, PROJECT_MILESTONES_PAGE } from 'controllers/pages';
 import { LocationInfo } from 'controllers/pages/typed-selectors';
 import { LOGOUT } from 'controllers/auth';
+import type { Folder } from 'controllers/testCase/types';
 
 import {
   GET_TEST_PLANS,
@@ -47,7 +48,7 @@ import {
 import { GetTestPlansParams, GetTestPlanParams } from './actionCreators';
 import { activeTestPlanSelector } from './selectors';
 import { fetchAllTestPlanFolders } from './utils/fetchAllTestPlanFolders';
-import type { TestPlanDto, TestPlanFoldersDto, TestPlanTestCaseDto } from './types';
+import type { TestPlanDto, TestPlanTestCaseDto } from './types';
 import { Page } from '../../types/common';
 
 let abortController: AbortController | undefined;
@@ -160,10 +161,10 @@ export function* getTestPlan(action: GetTestPlanAction): Generator {
         projectKey,
         testPlanId,
         signal: controller.signal,
-      })) as TestPlanFoldersDto;
+      })) as Folder[];
 
       yield put(fetchSuccessAction(ACTIVE_TEST_PLAN_NAMESPACE, data));
-      yield put(fetchSuccessAction(TEST_PLAN_FOLDERS_NAMESPACE, planFolders));
+      yield put(fetchSuccessAction(TEST_PLAN_FOLDERS_NAMESPACE, { content: planFolders }));
     }
 
     pendingForcedReloadPlanId = undefined;
