@@ -23,6 +23,7 @@ import { INTERNAL } from 'common/constants/accountType';
 import { ADMINISTRATOR, USER } from 'common/constants/accountRoles';
 import { SHOW_MODAL } from 'controllers/modal/constants';
 import { LOGOUT } from 'controllers/auth/constants';
+import { SHOW_NOTIFICATION, NOTIFICATION_TYPES } from 'controllers/notification/constants';
 import { UserInfo } from './userInfo';
 
 jest.mock('common/utils', () => ({
@@ -102,5 +103,35 @@ describe('UserInfo', () => {
     await modalData.onEdit({ name: 'Renamed', email: EMAIL });
 
     expect(rendered.dispatched.some((action) => action.type === LOGOUT)).toBe(false);
+  });
+
+  const errorNotifications = (dispatched) =>
+    dispatched
+      .filter(
+        (action) =>
+          action.type === SHOW_NOTIFICATION &&
+          action.payload.type === NOTIFICATION_TYPES.ERROR,
+      )
+      .map((action) => action.payload.message);
+
+  test('a refused save shows the server message', async () => {
+    fetch.mockRejectedValue({ message: 'Email is already in use', status: 409 });
+    const rendered = render(ADMINISTRATOR);
+    const modalData = openModal(rendered);
+
+    await modalData.onEdit({ name: 'Test User', email: 'taken@example.test' });
+
+    expect(errorNotifications(rendered.dispatched)).toEqual(['Email is already in use']);
+    expect(rendered.dispatched.some((action) => action.type === LOGOUT)).toBe(false);
+  });
+
+  test('a failed save without a server message shows the generic error', async () => {
+    fetch.mockRejectedValue({ status: 500 });
+    const rendered = render(USER);
+    const modalData = openModal(rendered);
+
+    await modalData.onEdit({ name: 'New Name', email: EMAIL });
+
+    expect(errorNotifications(rendered.dispatched)).toEqual(["Error! Can't save changes"]);
   });
 });
