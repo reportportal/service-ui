@@ -876,21 +876,31 @@ const TraceGradeResults = ({
     : null;
 };
 
-const renderReducedStagePanel = (
-  currentStage: ReducedPipelineDetailStage,
-  iterationId: number,
-  projectKey: string | undefined,
-  expandedRows: Set<string>,
-  onToggleDetails: (rowKey: string) => void,
-  {
-    formatMessage,
-    formatNumber,
-  }: Pick<ReturnType<typeof useIntl>, 'formatMessage' | 'formatNumber'>,
-  generationKind?: GenerationStageKind,
-  reviewContent?: ReactNode,
-  traceContent?: ReactNode,
-  gradeResults?: ReactNode,
-) => (
+interface ReducedStagePanelOptions {
+  currentStage: ReducedPipelineDetailStage;
+  iterationId: number;
+  projectKey: string | undefined;
+  expandedRows: Set<string>;
+  onToggleDetails: (rowKey: string) => void;
+  intl: Pick<ReturnType<typeof useIntl>, 'formatMessage' | 'formatNumber'>;
+  generationKind?: GenerationStageKind;
+  reviewContent?: ReactNode;
+  traceContent?: ReactNode;
+  gradeResults?: ReactNode;
+}
+
+const renderReducedStagePanel = ({
+  currentStage,
+  iterationId,
+  projectKey,
+  expandedRows,
+  onToggleDetails,
+  intl: { formatMessage, formatNumber },
+  generationKind,
+  reviewContent,
+  traceContent,
+  gradeResults,
+}: ReducedStagePanelOptions) => (
   <div className={cx('panel-card')} data-automation-id="reducedStagePanel">
     <div className={panelCx('stage-panels')}>
       <section
@@ -1080,18 +1090,20 @@ const renderSelectedStagePanel = (
     }
   }
 
-  return renderReducedStagePanel(
-    stage,
-    iteration.id,
+  return renderReducedStagePanel({
+    currentStage: stage,
+    iterationId: iteration.id,
     projectKey,
     expandedRows,
     onToggleDetails,
     intl,
     generationKind,
     reviewContent,
-    <IterationStageTraceEntry iteration={iteration} stage={stage} projectKey={projectKey} />,
+    traceContent: (
+      <IterationStageTraceEntry iteration={iteration} stage={stage} projectKey={projectKey} />
+    ),
     gradeResults,
-  );
+  });
 };
 
 const renderReducedDetailError = (

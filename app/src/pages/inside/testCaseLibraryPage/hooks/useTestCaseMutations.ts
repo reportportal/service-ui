@@ -71,6 +71,19 @@ export interface UpdateTestCasePayload {
   testFolderId?: number;
 }
 
+const getLifecycleSuccessMessage = (
+  lifecycleChange: ScenarioUpdateRS['lifecycleChanged'] | undefined,
+): NotificationMessageKey | undefined => {
+  switch (lifecycleChange) {
+    case 'TO_DRAFT':
+      return 'testCaseScenarioChangedToDraft';
+    case 'TO_READY':
+      return 'testCaseScenarioChangedToReady';
+    default:
+      return undefined;
+  }
+};
+
 export const useTestCaseMutations = (testCaseId?: number) => {
   const isAiFactoryEnabled = useAiFactoryEnabled();
   const { isLoading, showSpinner, hideSpinner } = useDebouncedSpinner();
@@ -172,14 +185,10 @@ export const useTestCaseMutations = (testCaseId?: number) => {
         }
 
         dispatch(hideModalAction());
-        let successMessageId = options.successMessageId;
-        if (isAiFactoryEnabled && response?.lifecycleChanged === 'TO_DRAFT') {
-          successMessageId = 'testCaseScenarioChangedToDraft';
-        } else if (isAiFactoryEnabled && response?.lifecycleChanged === 'TO_READY') {
-          successMessageId = 'testCaseScenarioChangedToReady';
-        }
-
-        showSuccessNotification({ messageId: successMessageId });
+        const lifecycleChange = isAiFactoryEnabled ? response?.lifecycleChanged : undefined;
+        showSuccessNotification({
+          messageId: getLifecycleSuccessMessage(lifecycleChange) ?? options.successMessageId,
+        });
 
         // The save does not fail for a tag that could not be created or found, but the user must know.
         const skippedTagNames = getSkippedTagNames(payload.attributes, updatedAttributes);
