@@ -2316,6 +2316,7 @@
   "ProjectActivityNotification.ruleDisabled": "La regla está deshabilitada.",
   "ProjectActivityNotification.ruleEnabled": "La regla está habilitada.",
   "ProjectActivityNotification.slackNotifications": "Slack",
+  "ProjectActivityNotification.teamsNotifications": "Teams",
   "ProjectActivityNotification.telegramNotifications": "Telegram",
   "ProjectActivityNotification.updatedNotificationSettingsWithChanges": "<user>{actor}</user> actualizó las <link>propiedades de las notificaciones</link>: cambió de {oldValue} a {newValue}.",
   "ProjectActivityNotification.updatedNotificationSettingsWithChannels": "<user>{actor}</user> actualizó las <link>propiedades de las notificaciones</link>: cambió {name} de {oldValue} a {newValue}.",
