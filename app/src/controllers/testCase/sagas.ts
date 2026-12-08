@@ -418,9 +418,21 @@ function* reloadSubfoldersList(folderId: number): Generator {
     return;
   }
 
-  const { query = {} } = (yield select(locationSelector)) as {
+  const {
+    type,
+    payload,
+    query = {},
+  } = (yield select(locationSelector)) as {
+    type?: string;
+    payload?: { testCasePageRoute?: string };
     query?: Record<string, string | undefined>;
   };
+
+  // The user may have opened another folder or page while the request was in progress: the query
+  // of the current route then belongs to another list, so leave that list alone.
+  if (type !== TEST_CASE_LIBRARY_PAGE || payload?.testCasePageRoute !== `folder/${folderId}`) {
+    return;
+  }
   const page = (yield select(testCasesPageSelector)) as Page | null;
 
   yield put(

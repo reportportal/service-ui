@@ -20,6 +20,7 @@ import { FolderTreeViewMode, FolderTreeViewModeScope } from 'common/utils/folder
 import { testCaseSagas } from './sagas';
 import { deleteFolderAction, DeleteFolderParams } from './actionCreators';
 import { DELETE_FOLDER_SUCCESS, GET_TEST_CASES_BY_FOLDER_ID } from './constants';
+import { TEST_CASE_LIBRARY_PAGE } from 'controllers/pages';
 
 jest.mock('common/utils', () => ({
   ...jest.requireActual<Record<string, unknown>>('common/utils'),
@@ -53,14 +54,24 @@ interface AnyAction {
   payload?: unknown;
 }
 
-const deleteFolder = async (deletedFolderId: number, activeFolderId: number) => {
+interface DeleteFolderOptions {
+  // The route shown when the DELETE request finishes; by default the folder that was active.
+  testCasePageRoute?: string;
+}
+
+const deleteFolder = async (
+  deletedFolderId: number,
+  activeFolderId: number,
+  { testCasePageRoute = `folder/${activeFolderId}` }: DeleteFolderOptions = {},
+) => {
   const dispatched: AnyAction[] = [];
   let listeners: Array<(action: AnyAction) => void> = [];
   const state = {
     project: { info: { projectKey: 'demo' } },
     user: { info: { userId: USER_ID } },
     location: {
-      payload: { organizationSlug: 'org', projectSlug: 'prj' },
+      type: TEST_CASE_LIBRARY_PAGE,
+      payload: { organizationSlug: 'org', projectSlug: 'prj', testCasePageRoute },
       query: { offset: '20', testCasesSearchParams: 'login' },
     },
     testCase: {
@@ -135,6 +146,21 @@ describe('controllers/testCase/sagas: folder delete in "All test cases within su
       const { listRequests } = await deleteFolder(3, 1);
 
       expect(listRequests).toHaveLength(0);
+    },
+  );
+
+  test.each([
+    ['another folder', 'folder/4'],
+    ['a test case of the selected folder', 'test-cases/1'],
+  ])(
+    'does not reload the list when the user opened %s while the request was in progress',
+    async (_, testCasePageRoute) => {
+      saveViewMode(FolderTreeViewMode.SUBFOLDERS);
+
+      const { dispatched, listRequests } = await deleteFolder(3, 1, { testCasePageRoute });
+
+      expect(listRequests).toHaveLength(0);
+      expect(dispatched.map(({ type }) => type)).not.toContain(GET_TEST_CASES_BY_FOLDER_ID);
     },
   );
 
