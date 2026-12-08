@@ -80,21 +80,31 @@ interface Location {
   query: Record<string, string>;
 }
 
-interface State {
-  location: Location;
-  testCase: { folders: { data: [] } };
+interface TestFolder {
+  id: number;
+  name: string;
 }
 
-const SET_LOCATION = 'SET_LOCATION';
+interface State {
+  location: Location;
+  testCase: { folders: { data: TestFolder[] } };
+}
+
+const SET_STATE = 'SET_STATE';
+
+// Root (1) > Child (3); Other root (4).
+const initialFolders = [
+  { id: 1, name: 'Root' },
+  { id: 3, name: 'Child' },
+  { id: 4, name: 'Other root' },
+];
 
 const createTestStore = (location: Location) => {
-  const initialState: State = { location, testCase: { folders: { data: [] } } };
+  const initialState: State = { location, testCase: { folders: { data: initialFolders } } };
 
   return createStore(
-    (state: State = initialState, action: { type: string; location?: Location }): State =>
-      action.type === SET_LOCATION && action.location
-        ? { ...state, location: action.location }
-        : state,
+    (state: State = initialState, action: { type: string; state?: Partial<State> }): State =>
+      action.type === SET_STATE ? { ...state, ...action.state } : state,
   );
 };
 
@@ -127,6 +137,15 @@ const renderPage = (isSubfoldersList: boolean) => {
 const selectRow = () => {
   act(() => testCaseListProps.handleSelectedRows([{ id: 2, folderId: 3 }]));
 };
+
+const setState = (state: Partial<State>) => {
+  act(() => {
+    store.dispatch({ type: SET_STATE, state });
+  });
+};
+
+const deleteFolders = (deletedFolderIds: number[]) =>
+  initialFolders.filter(({ id }) => !deletedFolderIds.includes(id));
 
 describe('AllTestCasesPage selection', () => {
   beforeAll(() => {
@@ -171,12 +190,7 @@ describe('AllTestCasesPage selection', () => {
     renderPage(true);
     selectRow();
 
-    act(() => {
-      store.dispatch({
-        type: SET_LOCATION,
-        location: { ...folderLocation, query: { limit: '20', offset: '20' } },
-      });
-    });
+    setState({ location: { ...folderLocation, query: { limit: '20', offset: '20' } } });
 
     expect(testCaseListProps.selectedRowIds).toEqual([2]);
   });
@@ -185,11 +199,46 @@ describe('AllTestCasesPage selection', () => {
     renderPage(true);
     selectRow();
 
-    act(() => {
-      store.dispatch({
-        type: SET_LOCATION,
-        location: { ...folderLocation, payload: { testCasePageRoute: 'folder/4' } },
-      });
+    setState({ location: { ...folderLocation, payload: { testCasePageRoute: 'folder/4' } } });
+
+    expect(testCaseListProps.selectedRowIds).toEqual([]);
+  });
+
+  test('drops the selected test cases of a deleted subfolder and keeps the rest', () => {
+    renderPage(true);
+    act(() =>
+      testCaseListProps.handleSelectedRows([
+        { id: 1, folderId: 1 },
+        { id: 2, folderId: 3 },
+      ]),
+    );
+
+    setState({ testCase: { folders: { data: deleteFolders([3]) } } });
+
+    expect(testCaseListProps.selectedRowIds).toEqual([1]);
+  });
+
+  test('keeps the selection when a folder outside it is deleted', () => {
+    renderPage(true);
+    selectRow();
+
+    setState({ testCase: { folders: { data: deleteFolders([4]) } } });
+
+    expect(testCaseListProps.selectedRowIds).toEqual([2]);
+  });
+
+  test('clears the selection when the folder changes as one of its subfolders is deleted', () => {
+    renderPage(true);
+    act(() =>
+      testCaseListProps.handleSelectedRows([
+        { id: 1, folderId: 1 },
+        { id: 2, folderId: 3 },
+      ]),
+    );
+
+    setState({
+      location: { ...folderLocation, payload: { testCasePageRoute: 'folder/4' } },
+      testCase: { folders: { data: deleteFolders([3]) } },
     });
 
     expect(testCaseListProps.selectedRowIds).toEqual([]);

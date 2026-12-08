@@ -110,6 +110,24 @@ export const AllTestCasesPage = ({
     setSelectedRows([]);
   }
   const folders = useSelector(foldersSelector);
+  // A deleted folder takes its test cases with it. The list of a folder can show the test cases of
+  // its subfolders, so deleting one of them keeps the folder and the scope above: drop the selected
+  // test cases of the deleted folders and keep the rest of the selection.
+  const [selectionFolders, setSelectionFolders] = useState(folders);
+
+  if (selectionFolders !== folders) {
+    setSelectionFolders(folders);
+
+    const folderIds = new Set(folders.map(({ id }) => id));
+    const deletedFolderIds = new Set(
+      selectionFolders.filter(({ id }) => !folderIds.has(id)).map(({ id }) => id),
+    );
+
+    if (selectedRows.some((row) => deletedFolderIds.has(row.folderId))) {
+      // An updater, so a reset of the selection in the same render is kept.
+      setSelectedRows((rows) => rows.filter((row) => !deletedFolderIds.has(row.folderId)));
+    }
+  }
   const dispatch = useDispatch();
   const { openModal: openAddToTestPlanModal } = useAddTestCasesToTestPlanModal();
   const { openModal: openAddToLaunchModal } = useAddToLaunchModal();
