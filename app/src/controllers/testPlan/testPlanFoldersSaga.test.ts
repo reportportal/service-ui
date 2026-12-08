@@ -33,7 +33,15 @@ jest.mock('common/utils', () => ({
 const mockedFetch = fetch as unknown as jest.Mock;
 
 const TEST_PLAN_ID = 72;
-const FOLDERS_URL = /\/tms\/folder\?/;
+const FOLDERS_URL = /\/test-folders\/searches$/;
+
+interface FolderSearchRequest {
+  data: {
+    offset: number;
+    limit: number;
+    search_criteria: { filter_key: string; value: string }[];
+  };
+}
 
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
@@ -41,8 +49,8 @@ const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 const folders = Array.from({ length: 2500 }, (_, index) => ({
   id: index + 1,
   name: `Folder ${index + 1}`,
-  parentFolderId: index === 0 ? null : 1,
-  countOfTestCases: 1,
+  parent_folder_id: index === 0 ? null : 1,
+  count_of_test_cases: 1,
 }));
 
 const setupStore = () => {
@@ -69,24 +77,19 @@ const setupStore = () => {
 };
 
 const mockApi = (failingOffset?: number) => {
-  mockedFetch.mockImplementation((url: string) => {
+  mockedFetch.mockImplementation((url: string, options?: FolderSearchRequest) => {
     if (FOLDERS_URL.test(url)) {
-      const params = new URL(url, 'http://host').searchParams;
-      const offset = Number(params.get('offset'));
-      const limit = Number(params.get('limit'));
+      const { offset, limit } = options?.data ?? { offset: 0, limit: 0 };
 
       if (offset === failingOffset) {
         return Promise.reject(new Error('Internal server error'));
       }
 
       return Promise.resolve({
-        content: folders.slice(offset, offset + limit),
-        page: {
-          number: offset / limit + 1,
-          size: limit,
-          totalElements: folders.length,
-          totalPages: Math.ceil(folders.length / limit),
-        },
+        items: folders.slice(offset, offset + limit),
+        offset,
+        limit,
+        total_count: folders.length,
       });
     }
 
@@ -99,7 +102,9 @@ const mockApi = (failingOffset?: number) => {
 };
 
 const folderRequests = () =>
-  mockedFetch.mock.calls.map(([url]) => url as string).filter((url) => FOLDERS_URL.test(url));
+  (mockedFetch.mock.calls as [string, FolderSearchRequest?][]).filter(([url]) =>
+    FOLDERS_URL.test(url),
+  );
 
 describe('Test Plan folders', () => {
   beforeEach(() => {
@@ -116,7 +121,11 @@ describe('Test Plan folders', () => {
 
     expect(folderRequests()).toHaveLength(3);
     expect(
-      folderRequests().every((url) => url.includes(`filter.eq.testPlanId=${TEST_PLAN_ID}`)),
+      folderRequests().every(([, request]) =>
+        request?.data.search_criteria.some(
+          ({ filter_key: key, value }) => key === 'test_plan_id' && value === String(TEST_PLAN_ID),
+        ),
+      ),
     ).toBe(true);
     expect(testPlanFoldersSelector(store.getState())).toHaveLength(2500);
   });

@@ -15,7 +15,6 @@
  */
 
 import { fetch } from 'common/utils';
-import type { Folder } from 'controllers/testCase/types';
 
 import { fetchAllTestPlanFolders } from './fetchAllTestPlanFolders';
 
@@ -28,35 +27,44 @@ const mockedFetch = fetch as unknown as jest.Mock;
 
 const PAGE_SIZE = 1000;
 
-const makeFolders = (count: number, countOfTestCases = 1): Folder[] =>
+interface FolderDto {
+  id: number;
+  name: string;
+  parent_folder_id: number | null;
+  count_of_test_cases: number;
+}
+
+interface SearchRequest {
+  method: string;
+  signal?: AbortSignal;
+  data: {
+    offset: number;
+    limit: number;
+    search_criteria: { filter_key: string; operation: string; value: string }[];
+  };
+}
+
+const makeFolders = (count: number, countOfTestCases = 1): FolderDto[] =>
   Array.from({ length: count }, (_, index) => ({
     id: index + 1,
     name: `Folder ${index + 1}`,
-    parentFolderId: index === 0 ? null : 1,
-    countOfTestCases,
+    parent_folder_id: index === 0 ? null : 1,
+    count_of_test_cases: countOfTestCases,
   }));
 
-const getParam = (url: string, name: string) => new URL(url, 'http://host').searchParams.get(name);
-
 /** Serves the folders as the API does: pages of `limit` from `offset`, plus the given parents on every page. */
-const serveFolders = (folders: Folder[], paddedParents: Folder[] = []) => {
-  mockedFetch.mockImplementation((url: string) => {
-    const offset = Number(getParam(url, 'offset'));
-    const limit = Number(getParam(url, 'limit'));
-
-    return Promise.resolve({
-      content: [...folders.slice(offset, offset + limit), ...paddedParents],
-      page: {
-        number: offset / limit + 1,
-        size: limit,
-        totalElements: folders.length,
-        totalPages: Math.ceil(folders.length / limit),
-      },
-    });
-  });
+const serveFolders = (folders: FolderDto[], paddedParents: FolderDto[] = []) => {
+  mockedFetch.mockImplementation((_url: string, { data }: SearchRequest) =>
+    Promise.resolve({
+      items: [...folders.slice(data.offset, data.offset + data.limit), ...paddedParents],
+      offset: data.offset,
+      limit: data.limit,
+      total_count: folders.length,
+    }),
+  );
 };
 
-const requestedUrls = () => mockedFetch.mock.calls.map(([url]) => url as string);
+const requests = () => mockedFetch.mock.calls as [string, SearchRequest][];
 
 describe('fetchAllTestPlanFolders', () => {
   beforeEach(() => {
@@ -64,21 +72,22 @@ describe('fetchAllTestPlanFolders', () => {
   });
 
   it('loads more than 100 folders of a plan, asking for an explicit page size', async () => {
-    const folders = makeFolders(145);
-    serveFolders(folders);
+    serveFolders(makeFolders(145));
 
     const result = await fetchAllTestPlanFolders({ projectKey: 'demo', testPlanId: 72 });
 
-    expect(result.content).toHaveLength(145);
-    expect(result.page.totalElements).toBe(145);
-    expect(requestedUrls()).toHaveLength(1);
+    expect(result).toHaveLength(145);
+    expect(requests()).toHaveLength(1);
 
-    const [url] = requestedUrls();
+    const [[url, { method, data }]] = requests();
 
-    expect(url).toContain('/project/demo/tms/folder?');
-    expect(getParam(url, 'filter.eq.testPlanId')).toBe('72');
-    expect(getParam(url, 'offset')).toBe('0');
-    expect(getParam(url, 'limit')).toBe(String(PAGE_SIZE));
+    expect(url).toContain('/projects/demo/test-folders/searches');
+    expect(method).toBe('post');
+    expect(data.search_criteria).toEqual([
+      { filter_key: 'test_plan_id', operation: 'EQ', value: '72' },
+    ]);
+    expect(data.offset).toBe(0);
+    expect(data.limit).toBe(PAGE_SIZE);
   });
 
   it('loads every page and joins them when the plan has more folders than one page', async () => {
@@ -87,35 +96,35 @@ describe('fetchAllTestPlanFolders', () => {
 
     const result = await fetchAllTestPlanFolders({ projectKey: 'demo', testPlanId: 72 });
 
-    expect(requestedUrls().map((url) => getParam(url, 'offset'))).toEqual(['0', '1000', '2000']);
-    expect(requestedUrls().every((url) => getParam(url, 'filter.eq.testPlanId') === '72')).toBe(
-      true,
-    );
-    expect(result.content).toHaveLength(2500);
-    expect(result.content.map(({ id }) => id)).toEqual(folders.map(({ id }) => id));
+    expect(requests().map(([, { data }]) => data.offset)).toEqual([0, 1000, 2000]);
+    expect(requests().every(([, { data }]) => data.search_criteria[0]?.value === '72')).toBe(true);
+    expect(result).toHaveLength(2500);
+    expect(result.map(({ id }) => id)).toEqual(folders.map(({ id }) => id));
   });
 
   it('keeps one entry per folder when the API repeats parents on every page', async () => {
     // Folder 2500 holds test cases of the plan and comes on the third page; the API also adds it to every
     // page as a parent with 0 test cases, so the entry with the test cases must win.
     const folders = makeFolders(2500);
-    const parent = { ...folders[2499], countOfTestCases: 0 };
+    const parent = { ...folders[2499], count_of_test_cases: 0 };
     serveFolders(folders, [parent]);
 
     const result = await fetchAllTestPlanFolders({ projectKey: 'demo', testPlanId: 72 });
 
-    expect(result.content).toHaveLength(2500);
-    expect(new Set(result.content.map(({ id }) => id)).size).toBe(2500);
-    expect(result.content.find(({ id }) => id === 2500)?.countOfTestCases).toBe(1);
+    expect(result).toHaveLength(2500);
+    expect(new Set(result.map(({ id }) => id)).size).toBe(2500);
+    expect(result.find(({ id }) => id === 2500)?.countOfTestCases).toBe(1);
   });
 
   it('fails when one of the pages fails, instead of returning an incomplete list', async () => {
-    const folders = makeFolders(2500);
-    serveFolders(folders);
+    serveFolders(makeFolders(2500));
     const error = new Error('Internal server error');
-    const serve = mockedFetch.getMockImplementation() as (url: string) => Promise<unknown>;
-    mockedFetch.mockImplementation((url: string) =>
-      getParam(url, 'offset') === '1000' ? Promise.reject(error) : serve(url),
+    const serve = mockedFetch.getMockImplementation() as (
+      url: string,
+      request: SearchRequest,
+    ) => Promise<unknown>;
+    mockedFetch.mockImplementation((url: string, request: SearchRequest) =>
+      request.data.offset === 1000 ? Promise.reject(error) : serve(url, request),
     );
 
     await expect(fetchAllTestPlanFolders({ projectKey: 'demo', testPlanId: 72 })).rejects.toBe(
@@ -134,8 +143,8 @@ describe('fetchAllTestPlanFolders', () => {
     });
 
     expect(mockedFetch).toHaveBeenCalledTimes(3);
-    mockedFetch.mock.calls.forEach(([, options]) => {
-      expect((options as { signal?: AbortSignal }).signal).toBe(controller.signal);
+    requests().forEach(([, { signal }]) => {
+      expect(signal).toBe(controller.signal);
     });
   });
 });
