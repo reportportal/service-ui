@@ -20,6 +20,7 @@ import { createStore } from 'redux';
 import { IntlProvider } from 'react-intl';
 import { fetch } from 'common/utils';
 import { UPSA } from 'common/constants/accountType';
+import { EPAM } from 'common/constants/pluginNames';
 import { PersonalInfoBlock } from './personalInfoBlock';
 
 jest.mock('common/utils', () => ({
@@ -63,7 +64,7 @@ describe('PersonalInfoBlock synchronize', () => {
     wrapper.find('button').last().simulate('click');
 
     expect(fetch).toHaveBeenCalledWith(
-      expect.stringContaining('plugins/epam/commands/synchronize'),
+      expect.stringContaining(`plugins/${EPAM}/commands/synchronize`),
       {
         method: 'post',
         data: {
