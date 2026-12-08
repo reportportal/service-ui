@@ -2314,6 +2314,7 @@
   "ProjectActivityNotification.ruleDisabled": "规则已禁用。",
   "ProjectActivityNotification.ruleEnabled": "规则已启用。",
   "ProjectActivityNotification.slackNotifications": "Slack",
+  "ProjectActivityNotification.teamsNotifications": "Teams",
   "ProjectActivityNotification.telegramNotifications": "Telegram",
   "ProjectActivityNotification.updatedNotificationSettingsWithChanges": "<user>{actor}</user>更新了<link>通知属性</link>：从{oldValue}切换为{newValue}。",
   "ProjectActivityNotification.updatedNotificationSettingsWithChannels": "<user>{actor}</user>更新了<link>通知属性</link>：将{name}从{oldValue}切换为{newValue}。",

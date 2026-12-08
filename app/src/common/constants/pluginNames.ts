@@ -38,10 +38,9 @@ export const ROBOT_FRAMEWORK = 'plugin-import-robot';
 export const SAML = 'plugin-auth-saml';
 export const LDAP = 'plugin-auth-ldap';
 export const GITHUB = 'plugin-auth-github';
-export const EPAM = 'epam';
-export const ORGANIZATION = 'plugin-organization';
-// TODO: ID may be renamed to 'plugin-other-organization-dashboards'
-export const ORGANIZATION_DASHBOARDS = 'plugin-organization-dashboards';
+export const EPAM = 'plugin-auth-epam';
+export const ORGANIZATION = 'plugin-other-organization';
+export const ORGANIZATION_DASHBOARDS = 'plugin-other-orgdashboards';
 export const QUALITY_GATE = 'plugin-other-qualitygates';
 export const TEST_EXECUTION = 'plugin-other-testexecution';
 export const TEAMS = 'plugin-notification-teams';
