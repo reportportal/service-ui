@@ -320,11 +320,10 @@ export class BtsPropertiesForIssueForm extends Component {
     });
 
   getPluginCommandContext = () => {
-    const { integrationId, isGlobal, organizationId, projectId, projectKey } = this.props;
+    const { integrationId, organizationId, projectId, projectKey } = this.props;
 
     return {
       integrationId,
-      isGlobal,
       organizationId,
       projectId,
       projectKey,
