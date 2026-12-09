@@ -15,7 +15,24 @@
  */
 
 import { GITHUB, LDAP, SAML } from 'common/constants/pluginNames';
-import { isSoleLdapAuth } from './utils';
+import { getAuthProviderLabel, isSoleLdapAuth } from './utils';
+
+describe('getAuthProviderLabel', () => {
+  test('returns mapped label for known auth plugins', () => {
+    expect(getAuthProviderLabel(SAML)).toBe('SAML');
+    expect(getAuthProviderLabel(LDAP)).toBe('LDAP');
+    expect(getAuthProviderLabel(GITHUB)).toBe('GITHUB');
+    expect(getAuthProviderLabel(SAML.toUpperCase())).toBe('SAML');
+  });
+
+  test('strips plugin prefix for unknown auth plugins', () => {
+    expect(getAuthProviderLabel('plugin-auth-okta')).toBe('OKTA');
+  });
+
+  test('uppercases non-plugin provider names', () => {
+    expect(getAuthProviderLabel('github')).toBe('GITHUB');
+  });
+});
 
 describe('isSoleLdapAuth', () => {
   test('returns true when authExtensions has only LDAP', () => {
