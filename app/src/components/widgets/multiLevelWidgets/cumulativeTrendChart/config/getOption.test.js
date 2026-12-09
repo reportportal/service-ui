@@ -33,6 +33,7 @@ import {
 } from './getOption';
 import { sampleContent, sampleContentFields } from './fixtures/sampleContent';
 
+const TOTAL = 'statistics$executions$total';
 const formatMessage = (msg) => msg.defaultMessage || msg.id;
 const attributes = ['build'];
 // bar points are plain numbers, or { value, itemStyle } for the rounded top segment of a stack
@@ -878,5 +879,50 @@ describe('cumulativeTrendChart getStackSeriesIds', () => {
     expect(stackOf('statistics$defects$product_bug$total')).not.toBe(
       stackOf('statistics$executions$passed'),
     );
+  });
+
+  // contentFields with defect subtypes can only come from the API (the widget wizard sends group
+  // totals), but the API accepts them, so the chart has to draw them instead of crashing
+  const getSubtypeOption = (subtype, defectTypes) =>
+    getOption({
+      content: [
+        {
+          attributeValue: '1',
+          content: { statistics: { [TOTAL]: 3, [subtype]: 2 }, tooltipContent: [] },
+        },
+      ],
+      contentFields: [...sampleContentFields, subtype],
+      isPreview: false,
+      formatMessage,
+      attributes,
+      userSettings: { defectTypes: true },
+      defectTypes,
+    });
+
+  const PROJECT_DEFECT_TYPES = {
+    PRODUCT_BUG: [
+      { locator: 'pb001', color: '#ec3900' },
+      { locator: 'pb_custom', color: '#123456' },
+    ],
+  };
+
+  test('draws a defect subtype from contentFields in the color configured in the project', () => {
+    const subtype = 'statistics$defects$product_bug$pb_custom';
+    const option = getSubtypeOption(subtype, PROJECT_DEFECT_TYPES);
+
+    const series = option.series.find(({ id }) => id === subtype);
+    expect(values(series.data)).toEqual([2]);
+    expect(series.itemStyle.color).toBe('#123456');
+    expect(option.customData.colors[subtype]).toBe('#123456');
+  });
+
+  test('draws a defect subtype the project does not have in the color of its group default type', () => {
+    const subtype = 'statistics$defects$product_bug$pb_removed';
+    const option = getSubtypeOption(subtype, PROJECT_DEFECT_TYPES);
+
+    const series = option.series.find(({ id }) => id === subtype);
+    expect(values(series.data)).toEqual([2]);
+    expect(series.itemStyle.color).toBe('#ec3900');
+    expect(option.customData.colors[subtype]).toBe('#ec3900');
   });
 });

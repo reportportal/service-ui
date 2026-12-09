@@ -17,7 +17,14 @@
 import { act } from 'react';
 import { mount } from 'enzyme';
 import { IntlProvider } from 'react-intl';
+import { fetch } from 'common/utils';
+import { NOTIFICATION_TYPES } from 'controllers/notification';
 import { WidgetsGrid } from './widgetsGrid';
+
+jest.mock('common/utils', () => ({
+  ...jest.requireActual('common/utils'),
+  fetch: jest.fn(),
+}));
 
 const mockGridMounts = jest.fn();
 
@@ -36,7 +43,9 @@ jest.mock('react-grid-layout', () => {
   return { Responsive, WidthProvider: (component) => component };
 });
 
+// the widget modules pull in chart libraries jest cannot load
 jest.mock('./widget', () => ({ Widget: () => null }));
+jest.mock('./emptyWidgetGrid', () => ({ EmptyWidgetGrid: () => null }));
 
 const dashboard = {
   id: 1,
@@ -100,5 +109,49 @@ describe('WidgetsGrid', () => {
     wrapper.update();
 
     expect(mockGridMounts).toHaveBeenCalledTimes(1);
+  });
+});
+
+const deleteWidgetFailingWith = async (error) => {
+  fetch.mockReturnValue(Promise.reject(error));
+  const showNotification = jest.fn();
+  const wrapper = mount(
+    <IntlProvider locale="en" onError={() => {}}>
+      <WidgetsGrid
+        projectKey="project"
+        dashboard={{ id: 1, widgets: [] }}
+        showNotification={showNotification}
+        updateDashboardWidgetsAction={() => {}}
+      />
+    </IntlProvider>,
+  );
+  const grid = wrapper.find('WidgetsGrid').last().instance();
+
+  grid.onDeleteWidget(7);
+  await new Promise((resolve) => setTimeout(resolve));
+
+  return showNotification.mock.calls[0][0];
+};
+
+describe('WidgetsGrid widget delete', () => {
+  test("shows the server's message when the error body has one", async () => {
+    expect(
+      await deleteWidgetFailingWith({ errorCode: 4003, message: 'Dashboard is locked', status: 403 }),
+    ).toEqual({
+      type: NOTIFICATION_TYPES.ERROR,
+      message: 'Dashboard is locked',
+      messageId: '',
+    });
+  });
+
+  test('shows the generic message for an HTML or text error page', async () => {
+    // fetch replaces an HTML body with the axios message and no errorCode
+    expect(
+      await deleteWidgetFailingWith({ message: 'Request failed with status code 502', status: 502 }),
+    ).toEqual({
+      type: NOTIFICATION_TYPES.ERROR,
+      message: undefined,
+      messageId: 'errorOccurredTryAgain',
+    });
   });
 });
