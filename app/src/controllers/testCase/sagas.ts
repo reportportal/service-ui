@@ -28,6 +28,7 @@ import {
   take,
 } from 'redux-saga/effects';
 import { Task } from 'redux-saga';
+import { omit } from 'es-toolkit';
 import { isEmpty } from 'es-toolkit/compat';
 import { URLS } from 'common/urls';
 import { fetch, delayedPut } from 'common/utils';
@@ -405,8 +406,8 @@ function* createFolder(action: CreateFolderAction) {
 
 /**
  * In the "All test cases within subfolders" mode the list of the selected folder also shows the test
- * cases of its subfolders, so deleting one of them changes the list. Request it again with the
- * parameters of the current page, the same way the page requests it for a folder.
+ * cases of its subfolders, so deleting one of them changes the list. Request it again from the first
+ * page with the search and filters of the current page, the same way the page requests it.
  */
 function* reloadSubfoldersList(folderId: number): Generator {
   const userId = (yield select(userIdSelector)) as string | undefined;
@@ -418,16 +419,37 @@ function* reloadSubfoldersList(folderId: number): Generator {
     return;
   }
 
-  const { query = {} } = (yield select(locationSelector)) as {
+  const {
+    type,
+    payload,
+    query = {},
+  } = (yield select(locationSelector)) as {
+    type?: string;
+    payload?: { testCasePageRoute?: string };
     query?: Record<string, string | undefined>;
   };
+
+  // The user may have opened another folder or page while the request was in progress: the query
+  // of the current route then belongs to another list, so leave that list alone.
+  if (type !== TEST_CASE_LIBRARY_PAGE || payload?.testCasePageRoute !== `folder/${folderId}`) {
+    return;
+  }
+
+  // The list may now end before the current page, so open the first page; the page requests the
+  // list again when its offset changes.
+  if (Number(query.offset) > 0) {
+    yield put({ type: TEST_CASE_LIBRARY_PAGE, payload, query: omit(query, ['offset']) });
+
+    return;
+  }
+
   const page = (yield select(testCasesPageSelector)) as Page | null;
 
   yield put(
     getTestCaseByFolderIdAction({
       folderId,
       limit: Number(query.limit) || page?.size || TestCasePageDefaultValues.limit,
-      offset: Number(query.offset) || TestCasePageDefaultValues.offset,
+      offset: TestCasePageDefaultValues.offset,
       testCasesSearchParams: query.testCasesSearchParams,
       filterPriorities: query.filterPriorities,
       filterTags: query.filterTags,

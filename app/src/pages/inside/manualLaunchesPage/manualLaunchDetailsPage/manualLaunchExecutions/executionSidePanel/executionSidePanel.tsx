@@ -49,11 +49,11 @@ import {
   hasExecutionStatusBadge,
 } from 'pages/inside/manualLaunchesPage/executionStatusBadge';
 import { Divider } from 'pages/inside/projectSettingsPageContainer/content/elements';
-import { AttachmentList, type Attachment } from 'pages/inside/common/attachmentList';
+import { AttachmentsWithSlider } from 'pages/inside/common/attachmentsWithSlider';
 import { IN_PROGRESS } from 'common/constants/testStatuses';
 import { projectKeySelector } from 'controllers/project';
 import { ExecutionStatus } from 'pages/inside/manualLaunchesPage/types';
-import { TestCaseManualScenario } from 'types/testCase';
+import { TestCaseManualScenario, type Attachment } from 'types/testCase';
 import {
   MANUAL_LAUNCHES_PAGE_EVENTS,
   MANUAL_LAUNCHES_PLACE,
@@ -65,6 +65,8 @@ import { useExecutionDetails } from './useExecutionDetails';
 import styles from './executionSidePanel.scss';
 
 const cx = createClassnames(styles);
+
+const COLLAPSED_TEXT_LINES = 5;
 
 interface ExecutionSidePanelProps {
   executionId: number | null;
@@ -216,7 +218,7 @@ export const ExecutionSidePanel = ({ executionId, onClose }: ExecutionSidePanelP
             </div>
           )}
         {executionDetails.duration != null && (
-          <div className={cx('meta-row-item')}>
+          <div className={cx('meta-row-item', 'duration')}>
             <DurationIcon />
             <span className={cx('meta-value')}>{formatDuration(executionDetails.duration)}</span>
           </div>
@@ -246,7 +248,11 @@ export const ExecutionSidePanel = ({ executionId, onClose }: ExecutionSidePanelP
           {executionDetails.executionComment?.comment && (
             <div className={cx('info-item')}>
               <span className={cx('info-label')}>{formatMessage(messages.executionComment)}</span>
-              <span className={cx('info-value')}>{executionDetails.executionComment.comment}</span>
+              <ExpandedTextSection
+                text={executionDetails.executionComment.comment}
+                defaultVisibleLines={COLLAPSED_TEXT_LINES}
+                isCompact
+              />
             </div>
           )}
           {!isEmpty(executionDetails.executionComment?.attachments) && (
@@ -256,8 +262,8 @@ export const ExecutionSidePanel = ({ executionId, onClose }: ExecutionSidePanelP
               <div className={cx('info-item')}>
                 <span
                   className={cx('meta-label')}
-                >{`${formatMessage(commonMessages.attachments)} ${executionDetails.executionComment.attachments.length}`}</span>
-                <AttachmentList
+                >{`${formatMessage(commonMessages.executionAttachments)} ${executionDetails.executionComment.attachments.length}`}</span>
+                <AttachmentsWithSlider
                   attachments={executionDetails.executionComment.attachments as Attachment[]}
                 />
               </div>
@@ -282,7 +288,7 @@ export const ExecutionSidePanel = ({ executionId, onClose }: ExecutionSidePanelP
         {executionDetails?.testCaseDescription && (
           <ExpandedTextSection
             text={executionDetails.testCaseDescription}
-            defaultVisibleLines={5}
+            defaultVisibleLines={COLLAPSED_TEXT_LINES}
           />
         )}
       </CollapsibleSection>
@@ -302,14 +308,13 @@ export const ExecutionSidePanel = ({ executionId, onClose }: ExecutionSidePanelP
       </CollapsibleSection>
       {executionDetails?.manualScenario?.manualScenarioType === TestCaseManualScenario.TEXT && (
         <CollapsibleSection
-          title={formatMessage(commonMessages.attachments)}
+          title={formatMessage(commonMessages.testCaseAttachments)}
           defaultMessage={formatMessage(commonMessages.noAttachmentsAdded)}
         >
           {!isEmpty(executionDetails.manualScenario?.attachments) && (
-            <AttachmentList
+            <AttachmentsWithSlider
               attachments={executionDetails.manualScenario.attachments}
               className={cx('attachments-list')}
-              withPreview
             />
           )}
         </CollapsibleSection>

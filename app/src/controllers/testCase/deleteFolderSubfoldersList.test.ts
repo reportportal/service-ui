@@ -20,6 +20,7 @@ import { FolderTreeViewMode, FolderTreeViewModeScope } from 'common/utils/folder
 import { testCaseSagas } from './sagas';
 import { deleteFolderAction, DeleteFolderParams } from './actionCreators';
 import { DELETE_FOLDER_SUCCESS, GET_TEST_CASES_BY_FOLDER_ID } from './constants';
+import { TEST_CASE_LIBRARY_PAGE } from 'controllers/pages';
 
 jest.mock('common/utils', () => ({
   ...jest.requireActual<Record<string, unknown>>('common/utils'),
@@ -53,15 +54,26 @@ interface AnyAction {
   payload?: unknown;
 }
 
-const deleteFolder = async (deletedFolderId: number, activeFolderId: number) => {
+interface DeleteFolderOptions {
+  // The route shown when the DELETE request finishes; by default the folder that was active.
+  testCasePageRoute?: string;
+  offset?: string;
+}
+
+const deleteFolder = async (
+  deletedFolderId: number,
+  activeFolderId: number,
+  { testCasePageRoute = `folder/${activeFolderId}`, offset = '0' }: DeleteFolderOptions = {},
+) => {
   const dispatched: AnyAction[] = [];
   let listeners: Array<(action: AnyAction) => void> = [];
   const state = {
     project: { info: { projectKey: 'demo' } },
     user: { info: { userId: USER_ID } },
     location: {
-      payload: { organizationSlug: 'org', projectSlug: 'prj' },
-      query: { offset: '20', testCasesSearchParams: 'login' },
+      type: TEST_CASE_LIBRARY_PAGE,
+      payload: { organizationSlug: 'org', projectSlug: 'prj', testCasePageRoute },
+      query: { limit: '20', offset, testCasesSearchParams: 'login' },
     },
     testCase: {
       folders: { data: folders },
@@ -108,7 +120,7 @@ describe('controllers/testCase/sagas: folder delete in "All test cases within su
     localStorage.clear();
   });
 
-  test('reloads the list of the selected folder with the current page when a subfolder is deleted', async () => {
+  test('reloads the first page of the selected folder when a subfolder is deleted', async () => {
     saveViewMode(FolderTreeViewMode.SUBFOLDERS);
 
     const { dispatched, setAllTestCases, listRequests } = await deleteFolder(3, 1);
@@ -123,8 +135,24 @@ describe('controllers/testCase/sagas: folder delete in "All test cases within su
     const query = new URLSearchParams(listRequests[0].split('?')[1]);
     expect(query.get('filter.eq.testFolderIdWithSubfolders')).toBe('1');
     expect(query.get('filter.cnt.name')).toBe('login');
-    expect(query.get('offset')).toBe('20');
+    expect(query.get('offset')).toBe('0');
     expect(query.get('limit')).toBe('20');
+  });
+
+  // With 21 test cases and 20 per page, deleting the subfolder that holds one of them leaves the
+  // second page out of range.
+  test('opens the first page instead of requesting the current page when it is not the first one', async () => {
+    saveViewMode(FolderTreeViewMode.SUBFOLDERS);
+
+    const { dispatched, listRequests } = await deleteFolder(3, 1, { offset: '20' });
+
+    expect(listRequests).toHaveLength(0);
+    expect(dispatched.map(({ type }) => type)).not.toContain(GET_TEST_CASES_BY_FOLDER_ID);
+    expect(dispatched).toContainEqual({
+      type: TEST_CASE_LIBRARY_PAGE,
+      payload: { organizationSlug: 'org', projectSlug: 'prj', testCasePageRoute: 'folder/1' },
+      query: { limit: '20', testCasesSearchParams: 'login' },
+    });
   });
 
   test.each([FolderTreeViewMode.TREE, FolderTreeViewMode.FLAT])(
@@ -135,6 +163,25 @@ describe('controllers/testCase/sagas: folder delete in "All test cases within su
       const { listRequests } = await deleteFolder(3, 1);
 
       expect(listRequests).toHaveLength(0);
+    },
+  );
+
+  test.each([
+    ['another folder', 'folder/4'],
+    ['a test case of the selected folder', 'test-cases/1'],
+  ])(
+    'does not reload the list when the user opened %s while the request was in progress',
+    async (_, testCasePageRoute) => {
+      saveViewMode(FolderTreeViewMode.SUBFOLDERS);
+
+      const { dispatched, listRequests } = await deleteFolder(3, 1, {
+        testCasePageRoute,
+        offset: '20',
+      });
+
+      expect(listRequests).toHaveLength(0);
+      expect(dispatched.map(({ type }) => type)).not.toContain(GET_TEST_CASES_BY_FOLDER_ID);
+      expect(dispatched.map(({ type }) => type)).not.toContain(TEST_CASE_LIBRARY_PAGE);
     },
   );
 

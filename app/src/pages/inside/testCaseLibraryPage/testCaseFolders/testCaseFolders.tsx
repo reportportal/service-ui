@@ -381,6 +381,7 @@ export const TestCaseFolders = () => {
         testCasesPageData={testCasesPageData}
         instanceKey={TMS_INSTANCE_KEY.TEST_CASE}
         isLoading={isLoadingTestCases || isTestCasesQueryStale || areFoldersLoading}
+        isSubfoldersList={Boolean(urlFolderId) && isSubfoldersViewMode}
       />
     </ExpandedOptions>
   );
