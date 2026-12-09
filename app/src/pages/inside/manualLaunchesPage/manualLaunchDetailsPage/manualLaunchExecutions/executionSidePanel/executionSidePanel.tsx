@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useIntl } from 'react-intl';
 import { useTracking } from 'react-tracking';
 import { isEmpty } from 'es-toolkit/compat';
@@ -84,6 +84,9 @@ export const ExecutionSidePanel = ({ executionId, onClose }: ExecutionSidePanelP
   const { executionDetails, isLoading } = useExecutionDetails(executionId);
   const executions = useSelector(manualLaunchTestCaseExecutionsSelector);
   const sidePanelRef = useRef<HTMLDivElement>(null);
+  // The execution the panel shows now, or null once it is closed. Run Test opens the execution
+  // page only if the user still looks at the execution it was started for.
+  const shownExecutionIdRef = useRef<number | null>(executionId);
   const currentStatus =
     executions.find((e) => e.id === executionId)?.executionStatus ??
     executionDetails?.executionStatus;
@@ -94,6 +97,14 @@ export const ExecutionSidePanel = ({ executionId, onClose }: ExecutionSidePanelP
   const [isStatusPopoverOpen, setIsStatusPopoverOpen] = useState(false);
 
   useOnClickOutside(sidePanelRef, isStatusPopoverOpen ? undefined : onClose);
+
+  useEffect(() => {
+    shownExecutionIdRef.current = executionId;
+
+    return () => {
+      shownExecutionIdRef.current = null;
+    };
+  }, [executionId]);
 
   const onFolderClick = (e?: React.MouseEvent, folderId?: number) => {
     e?.preventDefault();
@@ -129,13 +140,21 @@ export const ExecutionSidePanel = ({ executionId, onClose }: ExecutionSidePanelP
 
   const onRunTestClick = () => {
     trackEvent(MANUAL_LAUNCHES_PAGE_EVENTS.CLICK_RUN_TEST);
+    const requestedExecutionId = executionId;
+    const executionPageLink = getExecutionPageLink();
+
     dispatch(
       updateManualLaunchExecutionStatusAction({
         projectKey,
         launchId,
         executionId,
         status: IN_PROGRESS,
-        onSuccess: navigateToExecutionPage,
+        // The status is saved either way; the page opens only if this panel still shows it.
+        onSuccess: () => {
+          if (shownExecutionIdRef.current === requestedExecutionId) {
+            dispatch(executionPageLink);
+          }
+        },
       }),
     );
   };
@@ -146,15 +165,12 @@ export const ExecutionSidePanel = ({ executionId, onClose }: ExecutionSidePanelP
   };
 
   const convertBTSTicketsToIssues = (tickets: BtsTicket[]): Issue[] => {
-    return tickets.map(
-      (ticket) =>
-        ({
-          ...ticket,
-          key: String(ticket.ticketId),
-          name: ticket.ticketId,
-          link: ticket.url,
-        }),
-    );
+    return tickets.map((ticket) => ({
+      ...ticket,
+      key: String(ticket.ticketId),
+      name: ticket.ticketId,
+      link: ticket.url,
+    }));
   };
 
   const headerComponent = (
