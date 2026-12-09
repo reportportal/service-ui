@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { fetchReducer } from 'controllers/fetch';
+import { fetchReducer, FETCH_ERROR } from 'controllers/fetch';
 import { queueReducers } from 'common/utils';
 import { APP_INFO_NAMESPACE, UPDATE_API_EXTENSIONS_RESULT } from './constants';
 
@@ -39,7 +39,12 @@ const apiExtensionResultReducer = (state = {}, { type, payload }) => {
   }
 };
 
-export const appInfoReducer = queueReducers(
-  fetchReducer(APP_INFO_NAMESPACE, { initialState: {} }),
-  apiExtensionResultReducer,
-);
+const appInfoFetchReducer = fetchReducer(APP_INFO_NAMESPACE, { initialState: {} });
+
+// meta.keepState: the fetch saga asks to keep the loaded info on a failed signed-in refetch
+const keepStateOnErrorReducer = (state, action) =>
+  action.type === FETCH_ERROR && action.meta?.namespace === APP_INFO_NAMESPACE && action.meta.keepState
+    ? state
+    : appInfoFetchReducer(state, action);
+
+export const appInfoReducer = queueReducers(keepStateOnErrorReducer, apiExtensionResultReducer);

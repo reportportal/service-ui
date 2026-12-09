@@ -14,31 +14,21 @@
  * limitations under the License.
  */
 
-import {
-  memo,
-  useRef,
-  useMemo,
-  useState,
-  useEffect,
-  useCallback,
-  type ChangeEvent,
-} from 'react';
+import { memo, useRef, useMemo, useState, useEffect, type ChangeEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { useIntl } from 'react-intl';
 import isEqual from 'fast-deep-equal';
-import {
-  Button,
-  SidePanel,
-  Dropdown,
-  Checkbox,
-  FieldText,
-  CloseIcon,
-  PlusIcon,
-} from '@reportportal/ui-kit';
-import type { DropdownValue, RenderDropdownOption } from '@reportportal/ui-kit/dropdown';
+import { Button, SidePanel, Dropdown, FieldText, CloseIcon, PlusIcon } from '@reportportal/ui-kit';
+import type {
+  DropdownOptionProps,
+  DropdownValue,
+  RenderDropdownOption,
+} from '@reportportal/ui-kit/dropdown';
 import { isEmpty } from 'es-toolkit/compat';
 
 import { createClassnames } from 'common/utils';
+import { MANUAL_LAUNCH_FILTER_EXECUTION_STATUSES } from 'controllers/manualLaunch';
+import { ExecutionStatus } from 'types/testCase';
 import { commonMessages } from 'pages/inside/common/common-messages';
 import { PriorityIcon } from 'pages/inside/common/priorityIcon';
 import type { TestCasePriority } from 'types/testCase';
@@ -53,6 +43,40 @@ import type { FilterApplyPayload } from './types';
 import styles from './filterSidePanel.scss';
 
 const cx = createClassnames(styles);
+
+type DropdownSelection = string | string[] | null;
+
+const EMPTY_STATUSES: string[] = [];
+
+const STATUS_OPTION_MESSAGES = {
+  [ExecutionStatus.TO_RUN]: commonMessages.toRun,
+  [ExecutionStatus.IN_PROGRESS]: commonMessages.inProgress,
+  [ExecutionStatus.PASSED]: commonMessages.passed,
+  [ExecutionStatus.FAILED]: commonMessages.failed,
+  [ExecutionStatus.SKIPPED]: commonMessages.skipped,
+};
+
+const STATUSES_WITH_DOT = new Set<string>([
+  ExecutionStatus.PASSED,
+  ExecutionStatus.FAILED,
+  ExecutionStatus.SKIPPED,
+]);
+
+const renderStatusOption = ({ option }: DropdownOptionProps) => {
+  const status = String(option.value);
+
+  return (
+    <span className={cx('status-option')}>
+      <span
+        className={cx('status-option-dot', {
+          [`status-option-dot--${status.toLowerCase()}`]: STATUSES_WITH_DOT.has(status),
+        })}
+        aria-hidden
+      />
+      {option.label}
+    </span>
+  );
+};
 
 const EMPTY_REQUIREMENTS: string[] = [];
 
@@ -77,8 +101,8 @@ interface FilterSidePanelProps {
   selectedPriorities: string[];
   selectedTags: string[];
   selectedRequirements?: string[];
-  selectedToRunOnly?: boolean;
-  showToRunOnly?: boolean;
+  selectedStatuses?: string[];
+  showStatusFilter?: boolean;
   showRequirements?: boolean;
   onPrioritiesChange: (priorities: string[]) => void;
   onTagsChange: (tags: string[]) => void;
@@ -91,8 +115,8 @@ const FilterSidePanelComponent = ({
   selectedPriorities,
   selectedTags,
   selectedRequirements = EMPTY_REQUIREMENTS,
-  selectedToRunOnly = false,
-  showToRunOnly = false,
+  selectedStatuses = EMPTY_STATUSES,
+  showStatusFilter = false,
   showRequirements = false,
   onPrioritiesChange,
   onTagsChange,
@@ -105,7 +129,7 @@ const FilterSidePanelComponent = ({
   const [localSelectedPriorities, setLocalSelectedPriorities] =
     useState<string[]>(selectedPriorities);
   const [localSelectedTags, setLocalSelectedTags] = useState<string[]>(selectedTags);
-  const [localToRunOnly, setLocalToRunOnly] = useState(Boolean(selectedToRunOnly));
+  const [localSelectedStatuses, setLocalSelectedStatuses] = useState<string[]>(selectedStatuses);
   const [localRequirements, setLocalRequirements] = useState<string[]>(() =>
     toRequirementFields(selectedRequirements),
   );
@@ -116,7 +140,7 @@ const FilterSidePanelComponent = ({
     if (isVisible && !wasVisibleRef.current) {
       setLocalSelectedPriorities(selectedPriorities);
       setLocalSelectedTags(selectedTags);
-      setLocalToRunOnly(Boolean(selectedToRunOnly));
+      setLocalSelectedStatuses(selectedStatuses);
       setLocalRequirements(toRequirementFields(selectedRequirements));
       fetchTagOptions();
     }
@@ -126,8 +150,8 @@ const FilterSidePanelComponent = ({
     isVisible,
     selectedPriorities,
     selectedTags,
+    selectedStatuses,
     selectedRequirements,
-    selectedToRunOnly,
     fetchTagOptions,
   ]);
 
@@ -153,6 +177,15 @@ const FilterSidePanelComponent = ({
     [formatMessage],
   );
 
+  const statusOptions = useMemo(
+    () =>
+      MANUAL_LAUNCH_FILTER_EXECUTION_STATUSES.map((status) => ({
+        value: status,
+        label: formatMessage(STATUS_OPTION_MESSAGES[status]),
+      })),
+    [formatMessage],
+  );
+
   const tagDropdownOptions = useMemo(() => {
     const byValue = localSelectedTags.reduce((acc, tag) => {
       if (!acc.has(tag)) {
@@ -172,8 +205,8 @@ const FilterSidePanelComponent = ({
   const handleClearAllFilters = () => {
     setLocalSelectedPriorities([]);
     setLocalSelectedTags([]);
+    setLocalSelectedStatuses([]);
     setLocalRequirements(['']);
-    setLocalToRunOnly(false);
   };
 
   const handleApplyFilters = () => {
@@ -181,7 +214,7 @@ const FilterSidePanelComponent = ({
       priorities: localSelectedPriorities,
       tags: localSelectedTags,
       requirements: pendingRequirements,
-      toRunOnly: showToRunOnly ? localToRunOnly : false,
+      statuses: showStatusFilter ? localSelectedStatuses : [],
     };
 
     onPrioritiesChange(payload.priorities);
@@ -194,12 +227,16 @@ const FilterSidePanelComponent = ({
     onClose();
   };
 
-  const handlePriorityChange = (value: string | string[] | null) => {
+  const handlePriorityChange = (value: DropdownSelection) => {
     setLocalSelectedPriorities(ensureArray(value));
   };
 
-  const handleTagsChange = (value: string | string[] | null) => {
+  const handleTagsChange = (value: DropdownSelection) => {
     setLocalSelectedTags(ensureArray(value));
+  };
+
+  const handleStatusesChange = (value: DropdownSelection) => {
+    setLocalSelectedStatuses(ensureArray(value));
   };
 
   const handleRequirementChange = (index: number) => (event: ChangeEvent<HTMLInputElement>) => {
@@ -220,43 +257,39 @@ const FilterSidePanelComponent = ({
     setLocalRequirements((prev) => [...prev, '']);
   };
 
-  const handleToRunOnlyChange = useCallback((event: ChangeEvent<HTMLInputElement>) => {
-    setLocalToRunOnly(event.target.checked);
-  }, []);
-
-  const appliedToRunOnly = showToRunOnly ? Boolean(selectedToRunOnly) : false;
+  const appliedStatuses = showStatusFilter ? selectedStatuses : EMPTY_STATUSES;
+  const pendingStatuses = showStatusFilter ? localSelectedStatuses : EMPTY_STATUSES;
   const hasActiveFilters =
     !isEmpty(localSelectedPriorities) ||
     !isEmpty(localSelectedTags) ||
-    localRequirements.some((value) => value.trim()) ||
-    (showToRunOnly && localToRunOnly);
+    !isEmpty(pendingStatuses) ||
+    localRequirements.some((value) => value.trim());
 
   const hasChanges = useMemo(() => {
     const applied = {
       priorities: normalizeSelection(selectedPriorities),
       tags: normalizeSelection(selectedTags),
+      statuses: normalizeSelection(appliedStatuses),
       requirements: showRequirements ? normalizeRequirements(selectedRequirements) : [],
-      toRunOnly: appliedToRunOnly,
     };
     const pending = {
       priorities: normalizeSelection(localSelectedPriorities),
       tags: normalizeSelection(localSelectedTags),
+      statuses: normalizeSelection(pendingStatuses),
       requirements: pendingRequirements,
-      toRunOnly: showToRunOnly ? localToRunOnly : false,
     };
 
     return !isEqual(applied, pending);
   }, [
     localSelectedPriorities,
     localSelectedTags,
-    localToRunOnly,
     selectedPriorities,
     selectedTags,
+    appliedStatuses,
+    pendingStatuses,
     selectedRequirements,
     pendingRequirements,
     showRequirements,
-    appliedToRunOnly,
-    showToRunOnly,
   ]);
 
   const titleComponent = (
@@ -265,6 +298,20 @@ const FilterSidePanelComponent = ({
 
   const contentComponent = (
     <div className={cx('filter-content')}>
+      {showStatusFilter && (
+        <div className={cx('filter-section')}>
+          <div className={cx('filter-label')}>{formatMessage(messages.status)}</div>
+          <Dropdown
+            options={statusOptions}
+            value={localSelectedStatuses}
+            onChange={handleStatusesChange}
+            placeholder={formatMessage(messages.selectExecutionStatuses)}
+            renderOption={renderStatusOption}
+            multiSelect
+            clearable
+          />
+        </div>
+      )}
       <div className={cx('filter-section')}>
         <div className={cx('filter-label')}>{formatMessage(commonMessages.priority)}</div>
         <Dropdown
@@ -334,13 +381,6 @@ const FilterSidePanelComponent = ({
           >
             {formatMessage(messages.addRequirement)}
           </Button>
-        </div>
-      )}
-      {showToRunOnly && (
-        <div className={cx('filter-section', 'filter-section--checkbox')}>
-          <Checkbox value={localToRunOnly} onChange={handleToRunOnlyChange}>
-            {formatMessage(messages.showToRunOnly)}
-          </Checkbox>
         </div>
       )}
     </div>

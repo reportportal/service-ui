@@ -15,7 +15,7 @@
  */
 
 .manual-launches-list {
-  --manual-launches-list-grid: 96px minmax(100px, 1fr) 155px 80px 110px 100px 80px 48px;
+  --manual-launches-list-grid: 96px minmax(100px, 1fr) 155px 80px 110px 100px 100px 48px;
 
   display: flex;
   flex-direction: column;
@@ -45,6 +45,7 @@
 
       &-tests-to-run {
         min-width: 80px;
+        margin-inline: auto;
       }
     }
 
