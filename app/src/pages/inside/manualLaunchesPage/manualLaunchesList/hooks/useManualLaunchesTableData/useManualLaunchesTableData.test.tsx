@@ -78,6 +78,15 @@ jest.mock('components/statusBar', () => ({
 
 jest.mock('../../testRunButton/testRunButton', () => ({ TestRunButton: () => null }));
 
+// the controllers/manualLaunch index pulls in sagas that need the real controllers/pages
+jest.mock('controllers/manualLaunch', () =>
+  jest.requireActual<object>('controllers/manualLaunch/executionStatusFilter'),
+);
+
+jest.mock('../../../useOpenNotExecutedExecutions', () => ({
+  useOpenNotExecutedExecutions: () => jest.fn(),
+}));
+
 const LAUNCH: ManualTestCase = {
   id: 42,
   displayId: 'ML42',

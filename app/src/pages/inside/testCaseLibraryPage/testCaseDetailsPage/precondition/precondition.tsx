@@ -21,7 +21,7 @@ import { createClassnames } from 'common/utils';
 import { commonMessages } from 'pages/inside/common/common-messages';
 
 import { AttachmentsWithSlider } from '../../../common/attachmentsWithSlider';
-import { type Attachment } from '../../../common/attachmentList';
+import { type Attachment } from 'types/testCase';
 
 import styles from './preconditions.scss';
 
@@ -47,7 +47,8 @@ export const Precondition = ({ preconditions }: PreconditionProps) => {
         {!isEmpty(preconditions.attachments) && (
           <div className={cx('precondition__attachments-wrapper')}>
             <h4>
-              {formatMessage(commonMessages.attachments)} {preconditions.attachments?.length}
+              {formatMessage(commonMessages.testCaseAttachments)}{' '}
+              {preconditions.attachments?.length}
             </h4>
             <AttachmentsWithSlider
               attachments={preconditions.attachments}

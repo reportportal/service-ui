@@ -16,7 +16,6 @@
 
 import { Dispatch, SetStateAction, useMemo, KeyboardEvent, useCallback, MouseEvent } from 'react';
 import { useIntl } from 'react-intl';
-import { useDispatch } from 'react-redux';
 import { useTracking } from 'react-tracking';
 import Parser from 'html-react-parser';
 import Link from 'redux-first-router-link';
@@ -31,8 +30,8 @@ import { RETENTION_POLICY } from 'common/constants/retentionPolicy';
 import StarIcon from 'common/img/star-inline.svg';
 import { isEnterOrSpaceKey } from 'common/utils/helperUtils/eventUtils';
 import { MANUAL_LAUNCH_DETAILS_PAGE } from 'controllers/pages';
+import { getNotExecutedCount } from 'controllers/manualLaunch';
 import { useProjectDetails } from 'hooks/useTypedSelector';
-import { ExecutionStatus } from 'types/testCase';
 import {
   MANUAL_LAUNCHES_PAGE_EVENTS,
   MANUAL_LAUNCHES_PLACE,
@@ -41,6 +40,7 @@ import {
 import { messages as retentionPolicyMessages } from '../../../retentionPolicyModal/messages';
 import { TestRunButton } from '../../testRunButton/testRunButton';
 import { ManualTestCase } from '../../../types';
+import { useOpenNotExecutedExecutions } from '../../../useOpenNotExecutedExecutions';
 
 import styles from '../../manualLaunchesList.scss';
 
@@ -52,7 +52,6 @@ export const useManualLaunchesTableData = (
   setSelectedLaunchId: Dispatch<SetStateAction<number | null>>,
 ): RowData[] => {
   const { formatMessage } = useIntl();
-  const dispatch = useDispatch();
   const { trackEvent } = useTracking();
   const { organizationSlug, projectSlug } = useProjectDetails();
 
@@ -72,16 +71,7 @@ export const useManualLaunchesTableData = (
     [trackEvent],
   );
 
-  const navigateToDetailsToRunOnly = useCallback(
-    (id: number) => {
-      dispatch({
-        type: MANUAL_LAUNCH_DETAILS_PAGE,
-        payload: { organizationSlug, projectSlug, launchId: id.toString() },
-        meta: { query: { statusFilter: ExecutionStatus.TO_RUN } },
-      });
-    },
-    [dispatch, organizationSlug, projectSlug],
-  );
+  const openNotExecutedExecutions = useOpenNotExecutedExecutions();
 
   const openLaunchSidebar = useCallback(
     (id: number) => {
@@ -129,6 +119,10 @@ export const useManualLaunchesTableData = (
           retentionPolicy,
         }) => {
           const isSelected = id === selectedLaunchId;
+          const notExecutedTests = getNotExecutedCount({
+            toRun: testsToRun,
+            inProgress: inProgressTests,
+          });
 
           const openSidePanelHandlers = getHandlers({
             id,
@@ -238,11 +232,11 @@ export const useManualLaunchesTableData = (
               ),
             },
             testsToRun: {
-              content: testsToRun,
+              content: notExecutedTests,
               component: (
                 <TestRunButton
-                  count={testsToRun}
-                  onClick={() => navigateToDetailsToRunOnly(id)}
+                  count={notExecutedTests}
+                  onClick={() => openNotExecutedExecutions(id)}
                   onTrackClick={() =>
                     trackEvent(
                       MANUAL_LAUNCHES_PAGE_EVENTS.clickShowToRun(
@@ -263,7 +257,7 @@ export const useManualLaunchesTableData = (
       getHandlers,
       getLaunchDetailsLink,
       handleLaunchNameClick,
-      navigateToDetailsToRunOnly,
+      openNotExecutedExecutions,
       openLaunchSidebar,
       formatMessage,
       trackEvent,
