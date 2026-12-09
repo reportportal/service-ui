@@ -284,6 +284,8 @@ export class ComponentHealthCheckTableViewControls extends Component {
                   menuPortalRoot={document.getElementById('tooltip-root') || document.body}
                   dropdownMatchInputWidth
                   useFixedPositioning={false}
+                  withMenuFlip
+                  adaptiveOptionsHeight
                   inputProps={{
                     label: formatMessage(messages.customColumnTitle),
                     clearable: true,
