@@ -29,7 +29,10 @@ import { showModalAction } from 'controllers/modal';
 import { fetchUserInfoAction, photoTimeStampSelector, userInfoSelector } from 'controllers/user';
 import { isDemoInstanceSelector } from 'controllers/appInfo';
 import { isEpamPluginEnabledSelector } from 'controllers/plugins';
+import { buildPluginCommandRQ } from 'controllers/plugins/utils';
 import { COMMAND_SYNCHRONIZE } from 'controllers/plugins/uiExtensions/constants';
+import { projectInfoIdSelector, projectKeySelector } from 'controllers/project';
+import { activeOrganizationIdSelector } from 'controllers/organization';
 import { GhostButton } from 'components/buttons/ghostButton';
 import { Image } from 'components/main/image';
 import styles from './personalInfoBlock.scss';
@@ -85,6 +88,9 @@ export const PersonalInfoBlock = () => {
   const isDemoInstance = useSelector(isDemoInstanceSelector);
   const photoTimeStamp = useSelector(photoTimeStampSelector);
   const isEpamAuthEnabled = useSelector(isEpamPluginEnabledSelector);
+  const projectId = useSelector(projectInfoIdSelector);
+  const projectKey = useSelector(projectKeySelector);
+  const organizationId = useSelector(activeOrganizationIdSelector);
   const [forceUpdateInProgress, setForceUpdateInProgress] = useState(false);
   const [avatarPreviewSource, setAvatarPreviewSource] = useState(null);
 
@@ -114,11 +120,16 @@ export const PersonalInfoBlock = () => {
   const onForceUpdate = () => {
     dispatch(showSuccessNotification({ message: formatMessage(messages.synchronizeInProgress) }));
     setForceUpdateInProgress(true);
+    // The current project (or organization) goes with the command: the server checks the caller's
+    // role there, and a plugin command with neither is allowed for administrators only.
     fetch(URLS.pluginsCommandsCommon(EPAM, COMMAND_SYNCHRONIZE), {
       method: 'post',
-      data: {
+      data: buildPluginCommandRQ({
+        projectId,
+        projectKey,
+        organizationId,
         arguments: { userId },
-      },
+      }),
     })
       .then(() => {
         dispatch(showSuccessNotification({ message: formatMessage(messages.synchronize) }));
