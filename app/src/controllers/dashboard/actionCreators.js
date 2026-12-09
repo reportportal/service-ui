@@ -71,9 +71,11 @@ export const updateDashboardAction = (item) => ({
   payload: item,
 });
 
-export const updateDashboardWidgetsAction = (dashboard) => ({
+// onFailure runs once the layout stored on the server is loaded again after a failed save
+export const updateDashboardWidgetsAction = (dashboard, { onFailure } = {}) => ({
   type: UPDATE_DASHBOARD_WIDGETS,
   payload: dashboard,
+  ...(onFailure && { meta: { onFailure } }),
 });
 
 export const updateDashboardItemSuccessAction = (payload) => ({

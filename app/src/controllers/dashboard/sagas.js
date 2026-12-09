@@ -23,6 +23,8 @@ import {
 import { NOTIFICATION_TYPES } from 'controllers/notification/constants';
 import { redirect } from 'redux-first-router';
 import { URLS } from 'common/urls';
+import { LOGOUT, LOGOUT_COMPLETE } from 'controllers/auth/constants';
+import { clearWidgetCache } from 'pages/inside/dashboardItemPage/widgetsGrid/widget/widgetCache';
 import { fetchDataAction } from 'controllers/fetch';
 import { userIdSelector, activeProjectKeySelector } from 'controllers/user';
 import { projectKeySelector } from 'controllers/project';
@@ -84,7 +86,7 @@ function* fetchDashboards({ payload: params }) {
   yield put(fetchDataAction(NAMESPACE)(URLS.dashboards(projectKey, mergedParams, queryOptions)));
 }
 
-function* fetchDashboard() {
+export function* fetchDashboard() {
   const projectKey = yield select(projectKeySelector);
   const { organizationSlug, projectSlug } = yield select(urlOrganizationAndProjectSelector);
   const activeDashboardId = yield select(activeDashboardIdSelector);
@@ -241,10 +243,10 @@ function* updateDashboard({ payload: dashboard }) {
   }
 }
 
-function* updateDashboardWidgets({ payload: dashboard }) {
-  const projectKey = yield select(projectKeySelector);
-
+export function* updateDashboardWidgets({ payload: dashboard, meta = {} }) {
   try {
+    const projectKey = yield select(projectKeySelector);
+
     yield call(fetch, URLS.dashboard(projectKey, dashboard.id), {
       method: 'put',
       data: {
@@ -254,8 +256,17 @@ function* updateDashboardWidgets({ payload: dashboard }) {
     });
     yield put(updateDashboardItemSuccessAction(dashboard));
   } catch (error) {
-    // e.g. 403 for a locked dashboard: show the server's message
     yield put(showDefaultErrorNotification(error));
+    // the grid already shows the unsaved layout: reload the one stored on the server,
+    // unless the user has already left this dashboard (fetchDashboard loads the one in the route),
+    // then let the grid drop the layout it keeps and lay out the stored one again
+    const activeDashboardId = yield select(activeDashboardIdSelector);
+    if (String(activeDashboardId) === String(dashboard.id)) {
+      yield call(fetchDashboard);
+      if (meta.onFailure) {
+        yield call(meta.onFailure);
+      }
+    }
   }
 }
 
@@ -318,6 +329,12 @@ function* updateDashboardLocked({ payload: { locked, dashboard } }) {
   }
 }
 
+// widgets of the previous session must not be shown to the next user of the same tab;
+// cleared again on LOGOUT_COMPLETE, since the dashboard stays mounted while the server logout runs
+export function* clearWidgetCacheOnLogout() {
+  yield call(clearWidgetCache);
+}
+
 export function* dashboardSagas() {
   yield all([
     yield takeEvery(FETCH_DASHBOARDS, fetchDashboards),
@@ -331,5 +348,6 @@ export function* dashboardSagas() {
     yield takeEvery(REMOVE_DASHBOARD_SUCCESS, redirectAfterDelete),
     yield takeEvery(DUPLICATE_DASHBOARD, duplicateDashboard),
     yield takeEvery(UPDATE_DASHBOARD_LOCKED, updateDashboardLocked),
+    yield takeEvery([LOGOUT, LOGOUT_COMPLETE], clearWidgetCacheOnLogout),
   ]);
 }
