@@ -168,7 +168,7 @@ describe('controllers/testCase/sagas', () => {
       dispatch({ type: GET_FOLDERS });
       await flush();
       dispatch({ type: FETCH_PROJECT_SUCCESS, payload: {} });
-      resolveFolders({ content: [{ id: 9 }], page: { totalPages: 1 } });
+      resolveFolders({ items: [{ id: 9 }], total_count: 1 });
       await flush();
       task.cancel();
 
@@ -193,7 +193,7 @@ describe('controllers/testCase/sagas', () => {
       dispatch({ type: GET_FOLDERS });
       await flush();
       dispatch({ type: FETCH_PROJECT_SUCCESS, payload: { projectKey: 'demo' } });
-      resolveFolders({ content: [{ id: 9 }], page: { totalPages: 1 } });
+      resolveFolders({ items: [{ id: 9 }], total_count: 1 });
       await flush();
       task.cancel();
 

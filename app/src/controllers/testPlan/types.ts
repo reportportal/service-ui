@@ -38,7 +38,6 @@ export type TestPlanDto = EntityWithDisplayId & {
 
 export type TestPlanFoldersDto = {
   content: Folder[];
-  page: PageInfo;
 };
 
 export type TestPlanTestCaseDto = {
