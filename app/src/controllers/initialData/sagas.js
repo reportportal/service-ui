@@ -14,8 +14,8 @@
  * limitations under the License.
  */
 
-import { put, takeEvery, take, all } from 'redux-saga/effects';
-import { fetchAppInfoAction, APP_INFO_NAMESPACE } from 'controllers/appInfo';
+import { put, takeEvery, take, all, call } from 'redux-saga/effects';
+import { fetchAppInfoAndWait } from 'controllers/appInfo';
 import { FETCH_USER_ERROR, FETCH_USER_SUCCESS, fetchUserAction } from 'controllers/user';
 import {
   DEFAULT_TOKEN,
@@ -29,7 +29,6 @@ import {
   fetchPluginsAction,
   fetchPublicPluginsAction,
 } from 'controllers/plugins';
-import { createFetchPredicate } from 'controllers/fetch';
 import { getStorageItem } from 'common/utils';
 import { clearLegacyTicketsCache } from 'common/utils/ticketsCache';
 import { ERROR_UNAUTHORIZED } from 'common/utils/fetch';
@@ -55,8 +54,8 @@ export function* fetchInitialData() {
       apiUnavailable: false,
     }),
   );
-  yield put(fetchAppInfoAction());
-  const appInfoResult = yield take(createFetchPredicate(APP_INFO_NAMESPACE));
+  // anonymous: the login page needs it even when the restored token turns out to be stale
+  const appInfoResult = yield call(fetchAppInfoAndWait);
 
   if (appInfoResult.error) {
     yield put(setInitialDataReadyAction());
@@ -69,6 +68,12 @@ export function* fetchInitialData() {
     yield put(authSuccessAction());
     yield put(fetchPluginsAction());
     yield put(fetchGlobalIntegrationsAction());
+    // the session is valid: replace the anonymous info with the full one before any signed-in page renders
+    const fullAppInfoResult = yield call(fetchAppInfoAndWait);
+    if (fullAppInfoResult.error) {
+      // signed-in pages must not run on the anonymous subset: show the unavailable screen instead
+      yield put(setServiceAvailabilityAction({ checked: true, apiUnavailable: true }));
+    }
   } else if (isTokenUnusable(userResult)) {
     yield put(resetTokenAction());
     yield put(fetchPublicPluginsAction());
