@@ -29,6 +29,7 @@ import { messages as testCaseListMessages } from 'pages/inside/common/testCaseLi
 import { ManualLaunchesEmptyState } from '../emptyState/manualLaunchesEmptyState';
 import { ManualLaunchesList } from '../manualLaunchesList';
 import { Launch } from '../types';
+import { messages } from '../messages';
 
 import styles from '../manualLaunchesPage.scss';
 
@@ -40,6 +41,7 @@ export interface ManualLaunchesPageContentProps {
   onRefresh?: VoidFn;
   hasActiveSearchOrFilters?: boolean;
   onCreateLaunch?: VoidFn;
+  isLoadFailed?: boolean;
 }
 
 export const ManualLaunchesPageContent = ({
@@ -48,6 +50,7 @@ export const ManualLaunchesPageContent = ({
   onRefresh,
   hasActiveSearchOrFilters = false,
   onCreateLaunch,
+  isLoadFailed = false,
 }: ManualLaunchesPageContentProps) => {
   const { formatMessage } = useIntl();
   const hasData = !isEmpty(fullLaunches);
@@ -61,6 +64,20 @@ export const ManualLaunchesPageContent = ({
   }
 
   if (!hasData) {
+    if (isLoadFailed) {
+      return (
+        <div className={cx('no-results')}>
+          <EmptyPageState
+            emptyIcon={NoResultsIcon}
+            label={formatMessage(messages.launchesLoadFailed)}
+            hasPermission={Boolean(onRefresh)}
+            buttonTitle={formatMessage(messages.retry)}
+            onClick={onRefresh}
+          />
+        </div>
+      );
+    }
+
     if (hasActiveSearchOrFilters) {
       return (
         <div className={cx('no-results')}>
