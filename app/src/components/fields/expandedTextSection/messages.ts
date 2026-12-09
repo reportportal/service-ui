@@ -1,5 +1,5 @@
 /*
- * Copyright 2025 EPAM Systems
+ * Copyright 2026 EPAM Systems
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -14,5 +14,15 @@
  * limitations under the License.
  */
 
-export { AttachmentList } from './attachmentList';
-export type { Attachment } from './types';
+import { defineMessages } from 'react-intl';
+
+export const messages = defineMessages({
+  showMore: {
+    id: 'ExpandedTextSection.showMore',
+    defaultMessage: 'Show More',
+  },
+  showLess: {
+    id: 'ExpandedTextSection.showLess',
+    defaultMessage: 'Show Less',
+  },
+});

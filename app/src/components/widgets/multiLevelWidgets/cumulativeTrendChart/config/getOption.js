@@ -129,6 +129,7 @@ const buildTooltipFormatter =
     executionFields,
     defectFields,
     visibleFields,
+    defectTypes,
   }) =>
   (params) => {
     const item = Array.isArray(params) ? params[0] : params;
@@ -164,7 +165,7 @@ const buildTooltipFormatter =
         const value =
           percentage && !isFieldTotal ? `${percentValue}%` : `${rawValue} (${percentValue}%)`;
         // the dark line color is invisible on the dark tooltip
-        const color = isFieldTotal ? COLOR_WHITE_TWO : getChartColor(field);
+        const color = isFieldTotal ? COLOR_WHITE_TWO : getChartColor(field, defectTypes);
 
         return buildTooltipRow(color, label, value);
       })
@@ -322,6 +323,7 @@ const buildBarSeries = ({
   focusDefectTypes,
   isPreview,
   borderWidth,
+  defectTypes,
 }) => {
   const stack = separate ? undefined : getStackKey(field, defectFields, separate);
   const opacity = isDefect && !focusDefectTypes ? MUTED_DEFECTS_OPACITY : 1;
@@ -338,7 +340,7 @@ const buildBarSeries = ({
     ...(separate && { barGap: `${BAR_GAP_RATIO_SEPARATE * 100}%` }),
     silent: isPreview,
     itemStyle: {
-      color: getChartColor(field),
+      color: getChartColor(field, defectTypes),
       opacity,
       borderColor: COLOR_WHITE_TWO,
       borderWidth,
@@ -409,6 +411,7 @@ export const getOption = ({
   activeAttribute = null,
   userSettings = {},
   uncheckedLegendItems = [],
+  defectTypes,
 }) => {
   const {
     defectTypes: focusDefectTypes = false,
@@ -446,7 +449,7 @@ export const getOption = ({
 
   const colors = {};
   legendItems.forEach((field) => {
-    colors[field] = getChartColor(field);
+    colors[field] = getChartColor(field, defectTypes);
   });
 
   const visibleFields = plottedFields.filter((field) => !uncheckedLegendItems.includes(field));
@@ -482,6 +485,7 @@ export const getOption = ({
         focusDefectTypes,
         isPreview,
         borderWidth,
+        defectTypes,
       }),
     ),
   ];
@@ -537,6 +541,7 @@ export const getOption = ({
         executionFields,
         defectFields,
         visibleFields,
+        defectTypes,
       }),
     },
     legend: {

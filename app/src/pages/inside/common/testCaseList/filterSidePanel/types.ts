@@ -19,6 +19,6 @@ import type { SearchCondition } from './searchConditions';
 export interface FilterApplyPayload {
   priorities: string[];
   tags: string[];
-  toRunOnly: boolean;
+  statuses: string[];
   searchConditions?: SearchCondition[];
 }

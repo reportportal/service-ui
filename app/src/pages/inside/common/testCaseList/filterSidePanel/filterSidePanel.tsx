@@ -14,23 +14,21 @@
  * limitations under the License.
  */
 
-import {
-  memo,
-  useRef,
-  useMemo,
-  useState,
-  useEffect,
-  useCallback,
-  type ChangeEvent,
-} from 'react';
+import { memo, useRef, useMemo, useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useIntl } from 'react-intl';
 import isEqual from 'fast-deep-equal';
-import { Button, SidePanel, Dropdown, Checkbox } from '@reportportal/ui-kit';
-import type { DropdownValue, RenderDropdownOption } from '@reportportal/ui-kit/dropdown';
+import { Button, SidePanel, Dropdown } from '@reportportal/ui-kit';
+import type {
+  DropdownOptionProps,
+  DropdownValue,
+  RenderDropdownOption,
+} from '@reportportal/ui-kit/dropdown';
 import { isEmpty } from 'es-toolkit/compat';
 
 import { createClassnames } from 'common/utils';
+import { MANUAL_LAUNCH_FILTER_EXECUTION_STATUSES } from 'controllers/manualLaunch';
+import { ExecutionStatus } from 'types/testCase';
 import { commonMessages } from 'pages/inside/common/common-messages';
 import { PriorityIcon } from 'pages/inside/common/priorityIcon';
 import type { TestCasePriority } from 'types/testCase';
@@ -51,6 +49,40 @@ import styles from './filterSidePanel.scss';
 
 const cx = createClassnames(styles);
 
+type DropdownSelection = string | string[] | null;
+
+const EMPTY_STATUSES: string[] = [];
+
+const STATUS_OPTION_MESSAGES = {
+  [ExecutionStatus.TO_RUN]: commonMessages.toRun,
+  [ExecutionStatus.IN_PROGRESS]: commonMessages.inProgress,
+  [ExecutionStatus.PASSED]: commonMessages.passed,
+  [ExecutionStatus.FAILED]: commonMessages.failed,
+  [ExecutionStatus.SKIPPED]: commonMessages.skipped,
+};
+
+const STATUSES_WITH_DOT = new Set<string>([
+  ExecutionStatus.PASSED,
+  ExecutionStatus.FAILED,
+  ExecutionStatus.SKIPPED,
+]);
+
+const renderStatusOption = ({ option }: DropdownOptionProps) => {
+  const status = String(option.value);
+
+  return (
+    <span className={cx('status-option')}>
+      <span
+        className={cx('status-option-dot', {
+          [`status-option-dot--${status.toLowerCase()}`]: STATUSES_WITH_DOT.has(status),
+        })}
+        aria-hidden
+      />
+      {option.label}
+    </span>
+  );
+};
+
 const EMPTY_SEARCH_CONDITIONS: SearchCondition[] = [];
 
 const PRIORITY_VALUES: readonly DropdownValue[] = Object.values(STATUS_TYPES);
@@ -70,8 +102,8 @@ interface FilterSidePanelProps {
   onClose: () => void;
   selectedPriorities: string[];
   selectedTags: string[];
-  selectedToRunOnly?: boolean;
-  showToRunOnly?: boolean;
+  selectedStatuses?: string[];
+  showStatusFilter?: boolean;
   selectedSearchConditions?: SearchCondition[];
   showSearchConditions?: boolean;
   onPrioritiesChange: (priorities: string[]) => void;
@@ -84,8 +116,8 @@ const FilterSidePanelComponent = ({
   onClose,
   selectedPriorities,
   selectedTags,
-  selectedToRunOnly = false,
-  showToRunOnly = false,
+  selectedStatuses = EMPTY_STATUSES,
+  showStatusFilter = false,
   selectedSearchConditions = EMPTY_SEARCH_CONDITIONS,
   showSearchConditions = false,
   onPrioritiesChange,
@@ -99,7 +131,7 @@ const FilterSidePanelComponent = ({
   const [localSelectedPriorities, setLocalSelectedPriorities] =
     useState<string[]>(selectedPriorities);
   const [localSelectedTags, setLocalSelectedTags] = useState<string[]>(selectedTags);
-  const [localToRunOnly, setLocalToRunOnly] = useState(Boolean(selectedToRunOnly));
+  const [localSelectedStatuses, setLocalSelectedStatuses] = useState<string[]>(selectedStatuses);
   const [localSearchConditions, setLocalSearchConditions] =
     useState<SearchCondition[]>(selectedSearchConditions);
 
@@ -107,7 +139,7 @@ const FilterSidePanelComponent = ({
     if (isVisible && !wasVisibleRef.current) {
       setLocalSelectedPriorities(selectedPriorities);
       setLocalSelectedTags(selectedTags);
-      setLocalToRunOnly(Boolean(selectedToRunOnly));
+      setLocalSelectedStatuses(selectedStatuses);
       setLocalSearchConditions(selectedSearchConditions);
       fetchTagOptions();
     }
@@ -117,7 +149,7 @@ const FilterSidePanelComponent = ({
     isVisible,
     selectedPriorities,
     selectedTags,
-    selectedToRunOnly,
+    selectedStatuses,
     selectedSearchConditions,
     fetchTagOptions,
   ]);
@@ -145,6 +177,15 @@ const FilterSidePanelComponent = ({
     [formatMessage],
   );
 
+  const statusOptions = useMemo(
+    () =>
+      MANUAL_LAUNCH_FILTER_EXECUTION_STATUSES.map((status) => ({
+        value: status,
+        label: formatMessage(STATUS_OPTION_MESSAGES[status]),
+      })),
+    [formatMessage],
+  );
+
   const tagDropdownOptions = useMemo(() => {
     const byValue = localSelectedTags.reduce((acc, tag) => {
       if (!acc.has(tag)) {
@@ -159,7 +200,7 @@ const FilterSidePanelComponent = ({
   const handleClearAllFilters = () => {
     setLocalSelectedPriorities([]);
     setLocalSelectedTags([]);
-    setLocalToRunOnly(false);
+    setLocalSelectedStatuses([]);
     setLocalSearchConditions([]);
   };
 
@@ -167,7 +208,7 @@ const FilterSidePanelComponent = ({
     const payload: FilterApplyPayload = {
       priorities: localSelectedPriorities,
       tags: localSelectedTags,
-      toRunOnly: showToRunOnly ? localToRunOnly : false,
+      statuses: showStatusFilter ? localSelectedStatuses : [],
       searchConditions: pendingSearchConditions,
     };
 
@@ -181,30 +222,31 @@ const FilterSidePanelComponent = ({
     onClose();
   };
 
-  const handlePriorityChange = (value: string | string[] | null) => {
+  const handlePriorityChange = (value: DropdownSelection) => {
     setLocalSelectedPriorities(ensureArray(value));
   };
 
-  const handleTagsChange = (value: string | string[] | null) => {
+  const handleTagsChange = (value: DropdownSelection) => {
     setLocalSelectedTags(ensureArray(value));
   };
 
-  const handleToRunOnlyChange = useCallback((event: ChangeEvent<HTMLInputElement>) => {
-    setLocalToRunOnly(event.target.checked);
-  }, []);
+  const handleStatusesChange = (value: DropdownSelection) => {
+    setLocalSelectedStatuses(ensureArray(value));
+  };
 
-  const appliedToRunOnly = showToRunOnly ? Boolean(selectedToRunOnly) : false;
+  const appliedStatuses = showStatusFilter ? selectedStatuses : EMPTY_STATUSES;
+  const pendingStatuses = showStatusFilter ? localSelectedStatuses : EMPTY_STATUSES;
   const hasActiveFilters =
     !isEmpty(localSelectedPriorities) ||
     !isEmpty(localSelectedTags) ||
-    (showToRunOnly && localToRunOnly) ||
+    !isEmpty(pendingStatuses) ||
     localSearchConditions.length > 0;
 
   const hasChanges = useMemo(() => {
     const applied = {
       priorities: normalizeSelection(selectedPriorities),
       tags: normalizeSelection(selectedTags),
-      toRunOnly: appliedToRunOnly,
+      statuses: normalizeSelection(appliedStatuses),
       searchConditions: showSearchConditions
         ? normalizeSearchConditions(selectedSearchConditions)
         : EMPTY_SEARCH_CONDITIONS,
@@ -212,7 +254,7 @@ const FilterSidePanelComponent = ({
     const pending = {
       priorities: normalizeSelection(localSelectedPriorities),
       tags: normalizeSelection(localSelectedTags),
-      toRunOnly: showToRunOnly ? localToRunOnly : false,
+      statuses: normalizeSelection(pendingStatuses),
       searchConditions: pendingSearchConditions,
     };
 
@@ -220,11 +262,10 @@ const FilterSidePanelComponent = ({
   }, [
     localSelectedPriorities,
     localSelectedTags,
-    localToRunOnly,
     selectedPriorities,
     selectedTags,
-    appliedToRunOnly,
-    showToRunOnly,
+    appliedStatuses,
+    pendingStatuses,
     selectedSearchConditions,
     pendingSearchConditions,
     showSearchConditions,
@@ -238,6 +279,20 @@ const FilterSidePanelComponent = ({
     <div className={cx('filter-content')}>
       {showSearchConditions && (
         <SearchConditions conditions={localSearchConditions} onChange={setLocalSearchConditions} />
+      )}
+      {showStatusFilter && (
+        <div className={cx('filter-section')}>
+          <div className={cx('filter-label')}>{formatMessage(messages.status)}</div>
+          <Dropdown
+            options={statusOptions}
+            value={localSelectedStatuses}
+            onChange={handleStatusesChange}
+            placeholder={formatMessage(messages.selectExecutionStatuses)}
+            renderOption={renderStatusOption}
+            multiSelect
+            clearable
+          />
+        </div>
       )}
       <div className={cx('filter-section')}>
         <div className={cx('filter-label')}>{formatMessage(commonMessages.priority)}</div>
@@ -263,13 +318,6 @@ const FilterSidePanelComponent = ({
           clearable
         />
       </div>
-      {showToRunOnly && (
-        <div className={cx('filter-section', 'filter-section--checkbox')}>
-          <Checkbox value={localToRunOnly} onChange={handleToRunOnlyChange}>
-            {formatMessage(messages.showToRunOnly)}
-          </Checkbox>
-        </div>
-      )}
     </div>
   );
 
