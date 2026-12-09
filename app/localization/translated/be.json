@@ -2626,6 +2626,8 @@
   "TestCaseLibraryPage.sorting.name": "Назва",
   "TestCaseLibraryPage.sorting.priority": "Прыярытэт",
   "TestCaseLibraryPage.sorting.lastExecutionDate": "Дата апошняга выканання",
+  "TestCaseLibraryPage.sorting.customOrder": "Уласны парадак",
+  "TestCaseList.selectedTestCasesDragPreview": "{count, plural, one {# выбраны тэст-кейс} few {# выбраныя тэст-кейсы} other {# выбраных тэст-кейсаў}}",
   "TestCaseSearch.loadedItemsWithDisplayedLaunches": "Загружаныя тэсты згрупаваны пад запускамі з-за актыўнага пераключальніка «Адлюстраванне запускаў».",
   "TestCasesGrowthTrendControls.ItemsFieldLabel": "Элементы",
   "TestCasesGrowthTrendControls.ItemsValidationError": "Колькасць элементаў павінна быць памерам ад '1' да '600'",
