@@ -39,6 +39,7 @@ import {
   UPDATE_USER_ASSIGNMENTS_SUCCESS,
   UPDATE_USER_ASSIGNMENTS_FAILURE,
 } from './constants';
+import { escapeHtml } from 'common/utils/escapeHtml';
 
 
 function* fetchOrganizationUsers({ payload: organizationId }) {
@@ -61,7 +62,7 @@ function* assignToOrganization({ payload = {} }) {
     yield put(
       showSuccessNotification({
         messageId: 'assignToOrganizationSuccess',
-        values: { name: fullName },
+        values: { name: escapeHtml(fullName) },
       }),
     );
     onSuccess?.();
@@ -83,7 +84,7 @@ function* unassignFromOrganization({ payload = {} }) {
     yield put(
       showSuccessNotification({
         messageId: 'unassignSuccess',
-        values: { name: fullName },
+        values: { name: escapeHtml(fullName) },
       }),
     );
     onSuccess?.();
@@ -113,7 +114,7 @@ function* updateUserAssignments({ payload }) {
     yield put(
       showSuccessNotification({
         messageId: 'assignmentUpdatedSuccess',
-        values: { name: user?.fullName ?? '' },
+        values: { name: escapeHtml(user?.fullName) },
       }),
     );
     yield put(fetchOrganizationUsersAction(organizationId));

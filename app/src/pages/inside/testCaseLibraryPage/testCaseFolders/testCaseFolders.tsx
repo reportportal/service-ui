@@ -58,6 +58,7 @@ import { TestCasePageDefaultValues } from 'pages/inside/common/testCaseList/cons
 import { userIdSelector } from 'controllers/user';
 import { ExtendedTestCase } from 'types/testCase';
 import { findFolderById } from 'pages/inside/common/hooks';
+import { escapeHtml } from 'common/utils/escapeHtml';
 
 import { ExpandedOptions } from '../../common/expandedOptions';
 import { commonMessages } from '../commonMessages';
@@ -286,8 +287,8 @@ export const TestCaseFolders = () => {
         destinationFolder: destinationFolderPayload,
         successMessageId: 'testCaseMovedSuccessWithDetails',
         successMessageValues: {
-          testCaseName: testCase.name,
-          folderName: destinationFolder.name,
+          testCaseName: escapeHtml(testCase.name),
+          folderName: escapeHtml(destinationFolder.name),
         },
       });
     },
@@ -305,8 +306,8 @@ export const TestCaseFolders = () => {
         testFolderId: destinationFolder.id,
         successMessageId: 'testCaseDuplicatedSuccessWithDetails',
         successMessageValues: {
-          testCaseName: testCase.name,
-          folderName: destinationFolder.name,
+          testCaseName: escapeHtml(testCase.name),
+          folderName: escapeHtml(destinationFolder.name),
         },
       });
     },

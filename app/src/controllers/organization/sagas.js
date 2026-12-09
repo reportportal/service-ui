@@ -51,6 +51,7 @@ import {
   setOrganizationIntegrationsLoadingAction,
 } from './actionCreators';
 import { activeOrganizationIdSelector } from './selectors';
+import { escapeHtml } from 'common/utils/escapeHtml';
 
 function* fetchOrganizationBySlug({ payload: { slug, withIntegrations } }) {
   try {
@@ -147,7 +148,7 @@ function* createOrganization({ payload: { name, type } }) {
       yield put(
         showErrorNotification({
           messageId: 'organizationExists',
-          values: { name },
+          values: { name: escapeHtml(name) },
         }),
       );
     } else {
@@ -180,7 +181,7 @@ function* renameOrganization({ payload: { organizationId, newOrganizationName, o
       yield put(
         showErrorNotification({
           messageId: 'organizationExists',
-          values: { name: newOrganizationName },
+          values: { name: escapeHtml(newOrganizationName) },
         }),
       );
     } else {

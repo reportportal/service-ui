@@ -37,6 +37,8 @@ import {
 import { useNavigateToFolder } from '../../../hooks/useNavigateToFolder';
 import { useFolderOperationUI } from '../../../hooks/useFolderOperationUI';
 import { getFolderNames } from '../../../utils/getFolderNames';
+import { escapeHtml } from 'common/utils/escapeHtml';
+
 import { DuplicateFolderResponse, getDuplicationFailure } from './duplicationResult';
 
 export const useDuplicateFolder = () => {
@@ -141,8 +143,9 @@ export const useDuplicateFolder = () => {
         skipFolderRefresh: true,
         successMessageId: duplicationFailure ? undefined : 'testCaseFolderDuplicatedSuccess',
         messageValues: {
-          folderName: originalFolderName,
-          targetFolderName,
+          folderName: escapeHtml(originalFolderName),
+          // null selects the "root folder" text of the message, so it is kept as is
+          targetFolderName: targetFolderName && escapeHtml(targetFolderName),
         },
       });
 
