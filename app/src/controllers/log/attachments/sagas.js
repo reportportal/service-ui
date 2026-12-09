@@ -17,7 +17,7 @@
 import { takeLatest, takeEvery, call, put, all, select, take } from 'redux-saga/effects';
 import { URLS, resolveApiPath } from 'common/urls';
 import { fetch } from 'common/utils/fetch';
-import { showModalAction, HIDE_MODAL } from 'controllers/modal';
+import { showModalAction, SHOW_MODAL, HIDE_MODAL } from 'controllers/modal';
 import { showDefaultErrorNotification } from 'controllers/notification';
 import { concatFetchDataAction, createFetchPredicate } from 'controllers/fetch';
 import {
@@ -51,8 +51,14 @@ import {
   extractExtension,
   isTextWithJson,
   createAttachmentName,
+  getInlineSafeContentType,
 } from './utils';
 import { setAttachmentModalLoadingIdAction } from './actionCreators';
+
+// The browser revokes blob URLs itself when this document unloads; until then only the most recent
+// ones are kept alive so an opened tab can still reload or fetch sub-resources.
+const OPENED_BLOB_URLS_LIMIT = 20;
+const openedBlobUrls = [];
 
 function* getAttachmentURL() {
   const projectKey = yield select(projectKeySelector);
@@ -106,7 +112,22 @@ function* openHarModalWorker(data) {
 }
 
 /* IMAGE */
-function* openImageModalsWorker(data) {
+// The image URL lives as long as the modal that shows it: it is revoked when that modal is hidden
+// or replaced, not when its worker is cancelled because another attachment is being opened, since
+// the modal and its "open in new tab" link keep using it until then.
+let displayedImageURL = null;
+
+export function releaseReplacedImageURL({ type, payload }) {
+  const activeModal = type === SHOW_MODAL ? payload?.activeModal : null;
+  const nextImageURL =
+    activeModal?.id === ATTACHMENT_IMAGE_MODAL_ID ? activeModal.data?.image ?? null : null;
+  if (displayedImageURL && displayedImageURL !== nextImageURL) {
+    URL.revokeObjectURL(displayedImageURL);
+  }
+  displayedImageURL = nextImageURL;
+}
+
+export function* openImageModalsWorker(data) {
   const imageData = yield call(fetchFileData, data, { responseType: 'blob' });
   const imageURL = URL.createObjectURL(imageData);
   yield put(
@@ -116,8 +137,6 @@ function* openImageModalsWorker(data) {
     }),
   );
   yield put(setAttachmentModalLoadingIdAction(null));
-  yield take(HIDE_MODAL);
-  URL.revokeObjectURL(imageURL);
 }
 
 /* BINARY */
@@ -191,27 +210,16 @@ function* downloadAttachment({ payload: { id, contentType } }) {
   downloadFile(URLS.getFileById(projectKey, id), {}, createAttachmentName(id, contentType));
 }
 
-function* openAttachmentInBrowser({ payload: id }) {
+export function* openAttachmentInBrowser({ payload: id }) {
   const projectKey = yield select(projectKeySelector);
   const data = yield call(fetch, URLS.getFileById(projectKey, id), { responseType: 'blob' });
+  const blob = new Blob([data], { type: getInlineSafeContentType(data.type) });
+  const url = URL.createObjectURL(blob);
 
-  if (window.navigator?.msSaveOrOpenBlob) {
-    window.navigator.msSaveOrOpenBlob(data);
-  } else {
-    const url = URL.createObjectURL(data);
-    const newWindow = window.open(url);
-    if (newWindow) {
-      newWindow.onbeforeunload = () => URL.revokeObjectURL(url);
-    } else {
-      const link = document.createElement('a');
-      link.href = url;
-      link.target = '_blank';
-      link.rel = 'noopener noreferrer';
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 60000);
-    }
+  window.open(url, '_blank', 'noopener,noreferrer');
+  openedBlobUrls.push(url);
+  if (openedBlobUrls.length > OPENED_BLOB_URLS_LIMIT) {
+    URL.revokeObjectURL(openedBlobUrls.shift());
   }
 }
 
@@ -225,6 +233,10 @@ function* watchFetchFirstAttachments() {
 
 function* watchOpenAttachmentInModal() {
   yield takeLatest(OPEN_ATTACHMENT_IN_MODAL_ACTION, openAttachmentInModal);
+}
+
+function* watchModalChanges() {
+  yield takeEvery([SHOW_MODAL, HIDE_MODAL], releaseReplacedImageURL);
 }
 
 function* watchDownloadAttachment() {
@@ -242,5 +254,6 @@ export function* attachmentSagas() {
     watchDownloadAttachment(),
     watchFetchAttachments(),
     watchFetchFirstAttachments(),
+    watchModalChanges(),
   ]);
 }
