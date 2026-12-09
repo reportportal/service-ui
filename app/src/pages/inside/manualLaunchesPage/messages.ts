@@ -47,4 +47,12 @@ export const messages = defineMessages({
     id: 'ManualLaunchesPage.retry',
     defaultMessage: 'Retry',
   },
+  notExecutedColumn: {
+    id: 'ManualLaunchesPage.notExecutedColumn',
+    defaultMessage: 'Not Executed',
+  },
+  notExecutedFilterApplied: {
+    id: 'ManualLaunchesPage.notExecutedFilterApplied',
+    defaultMessage: 'The test executions list is filtered to show only not executed items.',
+  },
 });

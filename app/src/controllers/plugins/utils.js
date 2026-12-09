@@ -159,7 +159,6 @@ export const getAddIntegrationSuccessAction = ({ isGlobal, isOrganizational }) =
 
 export const getTestIntegrationConnection = ({
   pluginName,
-  isGlobal = false,
   isOrganizational = false,
   context = {},
 }) => {
@@ -171,9 +170,8 @@ export const getTestIntegrationConnection = ({
       data: buildPluginCommandRQ({
         integrationId,
         projectId: isOrganizational ? undefined : projectId,
-        projectKey: isOrganizational || isGlobal ? undefined : projectKey,
-        organizationId: isGlobal ? undefined : organizationId,
-        isGlobal,
+        projectKey: isOrganizational ? undefined : projectKey,
+        organizationId,
       }),
     });
 };
@@ -213,25 +211,27 @@ export const getRemoveIntegrationSuccessAction = ({ isGlobal, isOrganizational }
   }
 };
 
+/**
+ * The context names the project (or, without one, the organization) the command acts in, also for a
+ * global integration: the server checks the caller's role there, and a command with neither is
+ * allowed for administrators only.
+ */
 export const buildPluginCommandRQ = ({
   integrationId,
   organizationId,
   projectId,
   projectKey,
-  isGlobal = false,
   arguments: commandArguments = {},
 }) => {
   const context = { integration_id: integrationId };
 
-  if (!isGlobal) {
-    if (projectKey && projectId != null) {
-      context.project_id = projectId;
-      if (organizationId != null) {
-        context.org_id = organizationId;
-      }
-    } else if (organizationId != null) {
+  if (projectKey && projectId != null) {
+    context.project_id = projectId;
+    if (organizationId != null) {
       context.org_id = organizationId;
     }
+  } else if (organizationId != null) {
+    context.org_id = organizationId;
   }
 
   return {
