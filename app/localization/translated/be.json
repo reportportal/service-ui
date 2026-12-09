@@ -990,6 +990,8 @@
   "ExecutionSidePanel.status": "Статус",
   "ExpandToggler.hideCriteria": "Схаваць Крытэрыі",
   "ExpandToggler.showCriteria": "Паказаць Крытэрыі",
+  "ExpandedTextSection.showLess": "Паказаць менш",
+  "ExpandedTextSection.showMore": "Паказаць больш",
   "ExportsBanner.CancelExportsModal.cancelNotice": "Гэта дзеянне перапыніць працэс экспарту.\nВы ўпэўнены, што хочаце спыніць яго?",
   "ExportsBanner.CancelExportsModal.interrupt": "Так, перапыніць",
   "ExportsBanner.CancelExportsModal.interruptModern": "Перапыніць",
