@@ -749,4 +749,101 @@ describe('controllers/manualLaunch/sagas', () => {
       expect(toasts()[0].payload).toMatchObject({ messageId: 'errorOccurredTryAgain' });
     });
   });
+
+  describe('responses that arrive after switching launches', () => {
+    const launchPage = (launchId: string) => ({
+      type: 'MANUAL_LAUNCH_DETAILS_PAGE',
+      payload: { launchId, organizationSlug: 'org', projectSlug: 'prj' },
+    });
+    const successesOf = (dispatched: AnyAction[], namespace: string) =>
+      dispatched.filter(
+        (action) =>
+          action.type === FETCH_SUCCESS &&
+          (action.meta as { namespace?: string } | undefined)?.namespace === namespace,
+      );
+
+    test('a forced reload answered after opening another launch is discarded', async () => {
+      const resolvers = deferFetchResponses();
+      const state: Record<string, unknown> = {
+        project: { info: { projectKey: 'demo' } },
+        location: launchPage('10'),
+        manualLaunch: { data: { content: null, page: null }, activeManualLaunch: { id: 10 } },
+      };
+      const { store, dispatched } = setupStore(state);
+
+      store.dispatch(getManualLaunchAction({ launchId: '10', force: true }));
+      await flush();
+      state.location = launchPage('11');
+      resolvers[0]({ id: 10 });
+      await flush();
+
+      expect(successesOf(dispatched, ACTIVE_MANUAL_LAUNCH_NAMESPACE)).toHaveLength(0);
+    });
+
+    test('a forced reload answered while the launch is still open is applied', async () => {
+      const resolvers = deferFetchResponses();
+      const { store, dispatched } = setupStore({
+        project: { info: { projectKey: 'demo' } },
+        location: launchPage('10'),
+        manualLaunch: { data: { content: null, page: null }, activeManualLaunch: { id: 10 } },
+      });
+
+      store.dispatch(getManualLaunchAction({ launchId: '10', force: true }));
+      await flush();
+      resolvers[0]({ id: 10 });
+      await flush();
+
+      expect(
+        successesOf(dispatched, ACTIVE_MANUAL_LAUNCH_NAMESPACE).map(
+          (action) => action.payload as { id: number },
+        ),
+      ).toEqual([{ id: 10 }]);
+    });
+
+    test('a forced reload failed after opening another launch neither toasts nor redirects', async () => {
+      let rejectFetch: (reason: unknown) => void = () => undefined;
+      mockedFetch.mockImplementation(
+        () =>
+          new Promise((_, reject) => {
+            rejectFetch = reject;
+          }),
+      );
+      const state: Record<string, unknown> = {
+        project: { info: { projectKey: 'demo' } },
+        location: launchPage('10'),
+        manualLaunch: { data: { content: null, page: null }, activeManualLaunch: { id: 10 } },
+      };
+      const { store, dispatched, toasts } = setupStoreWithNotifications(state);
+
+      store.dispatch(getManualLaunchAction({ launchId: '10', force: true }));
+      await flush();
+      state.location = launchPage('11');
+      rejectFetch({ errorCode: 40430, message: 'not found' });
+      await flush();
+
+      expect(dispatched.map((action) => action.type as string)).not.toContain(MANUAL_LAUNCHES_PAGE);
+      expect(dispatched.map((action) => action.type as string)).not.toContain(FETCH_ERROR);
+      expect(toasts()).toHaveLength(0);
+    });
+
+    test('a status change finished after opening another launch leaves that launch list alone', async () => {
+      const resolvers = deferFetchResponses();
+      const state: Record<string, unknown> = {
+        project: { info: { projectKey: 'demo' } },
+        location: launchPage('10'),
+        manualLaunchTestCaseExecutions: twoExecutionsListState,
+      };
+      const { store, dispatched } = setupStore(state);
+      const onSuccess = jest.fn();
+
+      dispatchToRunStatusChanges(store, [1], onSuccess);
+      await flush();
+      state.location = launchPage('11');
+      resolvers[0]({ id: 1, status: 'TO_RUN' });
+      await flush();
+
+      expect(successesOf(dispatched, MANUAL_LAUNCH_TEST_CASE_EXECUTIONS_NAMESPACE)).toHaveLength(0);
+      expect(onSuccess).toHaveBeenCalledTimes(1);
+    });
+  });
 });

@@ -217,6 +217,20 @@ interface GetManualLaunchAction extends Action<typeof GET_MANUAL_LAUNCH> {
   payload: GetManualLaunchParams;
 }
 
+// A launch request answered after the user moved to another launch or project must not
+// replace the launch on screen, nor report its errors there.
+function* isRequestedLaunchStillShown(
+  projectKey: string,
+  launchId: string | number,
+): Generator<unknown, boolean> {
+  const location = (yield select(locationSelector)) as LocationInfo;
+  const currentProjectKey = (yield select(projectKeySelector)) as string;
+
+  return (
+    currentProjectKey === projectKey && String(location?.payload?.launchId) === String(launchId)
+  );
+}
+
 function* getManualLaunch(action: GetManualLaunchAction): Generator {
   const projectKey = (yield select(projectKeySelector)) as string;
   const location = (yield select(locationSelector)) as LocationInfo;
@@ -230,6 +244,10 @@ function* getManualLaunch(action: GetManualLaunchAction): Generator {
 
     if (force) {
       const data = (yield call(fetch, URLS.manualLaunchById(projectKey, launchId))) as Launch;
+
+      if (!((yield call(isRequestedLaunchStillShown, projectKey, launchId)) as boolean)) {
+        return;
+      }
 
       yield put(fetchSuccessAction(ACTIVE_MANUAL_LAUNCH_NAMESPACE, data));
     } else if (
@@ -256,6 +274,11 @@ function* getManualLaunch(action: GetManualLaunchAction): Generator {
       }
     }
   } catch (error) {
+    if (force && !((yield call(isRequestedLaunchStillShown, projectKey, launchId)) as boolean)) {
+      // The user has left this launch: a late failure must neither toast nor redirect.
+      return;
+    }
+
     const isNotFound = isNotFoundApiError(error);
 
     // A forced reload that cancelled a first load that never finished must stop that loader:
@@ -721,7 +744,13 @@ function* patchManualLaunchExecutionAndSyncList(
     (state: AppState) => state.manualLaunchTestCaseExecutions?.data,
   )) as { content: TestCaseExecution[]; page: Page } | null;
 
-  if (executionsState?.content) {
+  // The list on screen belongs to the launch in the route: a mutation finished after switching
+  // launches leaves that list alone.
+  const shownLaunchId = location?.payload?.launchId;
+  const isOtherLaunchListShown =
+    shownLaunchId !== undefined && String(shownLaunchId) !== String(launchId);
+
+  if (executionsState?.content && !isOtherLaunchListShown) {
     const updatedContent = executionsState.content.map((exec) =>
       exec.id === data.id ? data : exec,
     );
