@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { memo, useRef, useState } from 'react';
+import { Fragment, memo, useRef, useState } from 'react';
 import { useIntl, MessageDescriptor } from 'react-intl';
 import { useSelector, useDispatch } from 'react-redux';
 import { useTracking } from 'react-tracking';
@@ -52,9 +52,16 @@ import { ExpandedTextSection } from 'components/fields/expandedTextSection';
 import { FolderBreadcrumbs } from 'components/folderBreadcrumbs';
 import { useUserPermissions } from 'hooks/useUserPermissions';
 import { TEST_CASE_LIBRARY_PAGE, urlOrganizationAndProjectSelector } from 'controllers/pages';
+import { useAiFactoryEnabled } from 'controllers/aiFactory';
+import { projectKeySelector } from 'controllers/project';
 import { AdaptiveTagList } from 'pages/inside/productVersionPage/linkedTestCasesTab/tagList';
 import { AttachmentList } from 'pages/inside/common/attachmentList';
-import { ManualScenario, ExtendedTestCase, Requirement, TestCaseManualScenario } from 'types/testCase';
+import {
+  ManualScenario,
+  ExtendedTestCase,
+  Requirement,
+  TestCaseManualScenario,
+} from 'types/testCase';
 import { useAddTestCasesToTestPlanModal } from 'pages/inside/testCaseLibraryPage/addTestCasesToTestPlanModal/useAddTestCasesToTestPlanModal';
 import { commonMessages as testCaseLibraryCommonMessages } from 'pages/inside/testCaseLibraryPage/commonMessages';
 import { useEditTestCaseModal } from 'pages/inside/testCaseLibraryPage/createTestCaseModal';
@@ -63,8 +70,26 @@ import { messages as testCaseDetailsMessages } from 'pages/inside/testCaseLibrar
 import { useDeleteTestCaseModal } from 'pages/inside/testCaseLibraryPage/deleteTestCaseModal';
 import { useMoveTestCaseModal } from 'pages/inside/testCaseLibraryPage/moveTestCaseModal/useMoveTestCaseModal';
 import { useDuplicateSelectedTestCaseModal } from 'pages/inside/testCaseLibraryPage/duplicateSelectedTestCaseModal';
-import { AddToLaunchButton } from 'pages/inside/testCaseLibraryPage/addToLaunchButton';
+import {
+  AddToLaunchButtonView,
+  useAddToLaunchAction,
+} from 'pages/inside/testCaseLibraryPage/addToLaunchButton';
 import { ExecutionEstimationTime } from 'pages/inside/common/executionEstimationTime';
+import { AiChip, LifecycleBadge, ScoreChip } from 'pages/inside/aiFactory/common';
+import { EvaluationMini } from 'pages/inside/aiFactory/evaluation';
+import { ApproveButton, NativeApproveButton } from 'pages/inside/aiFactory/approval';
+import { useLiveReviewComments } from 'pages/inside/aiFactory/review/useLiveReviewComments';
+import { ReviewFlags } from 'pages/inside/aiFactory/library/reviewFlags';
+import { useTestCaseAi } from 'pages/inside/aiFactory/lifecycle';
+import { getNativeTestCaseSummary, getTestCasePresentation } from 'common/utils/nativeTestCase';
+import { NativeTestCaseSummary } from 'pages/inside/aiFactory/common/nativeTestCaseSummary/nativeTestCaseSummary';
+import {
+  isDraftGateActive,
+  LaunchBlockedBanner,
+  readyOnlyMessages,
+} from 'pages/inside/aiFactory/readyOnlyGate';
+import { useRefetchCurrentTestCases } from 'pages/inside/testCaseLibraryPage/hooks/useRefetchCurrentTestCases';
+import { EvaluationState, Lifecycle } from 'types/aiFactory';
 
 import { RequirementsList } from '../../requirementsList/requirementsList';
 import { TestCaseMenuAction } from '../types';
@@ -157,10 +182,10 @@ interface TestCaseSidePanelProps {
 }
 
 export const TestCaseSidePanel = memo(
-  ({ testCase, isVisible, onClose }: TestCaseSidePanelProps) => {
+  ({ testCase: rawTestCase, isVisible, onClose }: TestCaseSidePanelProps) => {
     const dispatch = useDispatch();
     const { trackEvent } = useTracking();
-    const { canManageTestCases } = useUserPermissions();
+    const { canManageTestCases, canReviewAiTestCases } = useUserPermissions();
     const { organizationSlug, projectSlug } = useSelector(
       urlOrganizationAndProjectSelector,
     ) as ProjectDetails;
@@ -174,6 +199,37 @@ export const TestCaseSidePanel = memo(
     const { openModal: openMoveTestCaseModal } = useMoveTestCaseModal();
     const { openModal: openDuplicateSelectedTestCaseModal } = useDuplicateSelectedTestCaseModal();
     const { hasTestPlans } = useHasTestPlans();
+    const isAiFactoryEnabled = useAiFactoryEnabled();
+    const testCase = rawTestCase
+      ? getTestCasePresentation(rawTestCase, isAiFactoryEnabled)
+      : rawTestCase;
+    const nativeSummary = isAiFactoryEnabled ? getNativeTestCaseSummary(testCase) : undefined;
+    const gateStatus = nativeSummary?.status ?? testCase?.lifecycle;
+    const isDraft = isDraftGateActive(isAiFactoryEnabled, gateStatus);
+    const projectKey = useSelector(projectKeySelector);
+    const aiDetailsState = useTestCaseAi(
+      projectKey,
+      testCase?.id ?? 0,
+      isAiFactoryEnabled && Boolean(testCase?.ai),
+      testCase?.updatedAt,
+    );
+    const isNativeDraft =
+      isVisible && nativeSummary?.isAi === true && nativeSummary.status === 'DRAFT';
+
+    const refetchCurrentTestCases = useRefetchCurrentTestCases(0);
+    const nativeReviewState = useLiveReviewComments(projectKey, testCase?.id ?? 0, isNativeDraft, {
+      canApprove: isNativeDraft,
+      versionId: testCase?.defaultVersionId,
+      allowPush: false,
+      onFixCompleted: refetchCurrentTestCases,
+      onReviewChanged: refetchCurrentTestCases,
+    });
+    const addToLaunchAction = useAddToLaunchAction({
+      testCaseId: testCase?.id ?? 0,
+      manualScenario: testCase?.manualScenario,
+      lifecycle: gateStatus,
+      place: TEST_CASE_PLACE.SIDE_PANEL,
+    });
 
     const folderId = testCase?.testFolder?.id;
 
@@ -188,6 +244,14 @@ export const TestCaseSidePanel = memo(
     const nameCharacters = Array.from(testCase.name ?? '');
     const nameEnd = nameCharacters.pop() ?? '';
     const nameStart = nameCharacters.join('');
+    const generatedByIterationMessage = testCase.ai?.modifiedByAgent
+      ? messages.generatedByIterationModified
+      : messages.generatedByIteration;
+    const generatedByIterationTooltip = testCase.ai?.generatedByIteration
+      ? formatMessage(generatedByIterationMessage, {
+          number: testCase.ai.generatedByIteration.number,
+        })
+      : undefined;
 
     const trackSidePanelMenu = (elementName: TestCaseMenuElementName) => {
       trackEvent(TEST_CASE_LIBRARY_EVENTS.clickSidePanelMenu(elementName));
@@ -208,7 +272,7 @@ export const TestCaseSidePanel = memo(
       action,
     }));
 
-    const menuItems = createTestCaseMenuItems(
+    const defaultMenuItems = createTestCaseMenuItems(
       formatMessage,
       {
         [TestCaseMenuAction.EDIT]: handleEditTestCase,
@@ -238,6 +302,21 @@ export const TestCaseSidePanel = memo(
       },
       getExcludedActionsFromPermissionMap(permissionMap),
     );
+    const menuItems = canManageTestCases
+      ? [
+          ...defaultMenuItems,
+          {
+            label: addToLaunchAction.label,
+            className: cx('narrow-add-to-launch-item'),
+            disabled: addToLaunchAction.isDisabled,
+            tooltip: addToLaunchAction.disabledHint,
+            onClick: () => {
+              addToLaunchAction.onClick();
+              setIsMenuOpen(false);
+            },
+          },
+        ]
+      : defaultMenuItems;
 
     const handleThreeDotsClick = () => {
       setIsMenuOpen(!isMenuOpen);
@@ -341,6 +420,36 @@ export const TestCaseSidePanel = memo(
                 <span className={cx('meta-value')}>{formatTimestamp(testCase.createdAt)}</span>
               </div>
             </div>
+            {nativeSummary && (
+              <NativeTestCaseSummary
+                summary={nativeSummary}
+                showIdentity
+                unsentCount={
+                  nativeReviewState.isLoaded
+                    ? nativeReviewState.unsentCount
+                    : nativeSummary.unsentReviewComments
+                }
+              />
+            )}
+            {isAiFactoryEnabled && testCase.lifecycle && (
+              <div className={cx('ai-status')} data-automation-id="ai-status-row">
+                <LifecycleBadge lifecycle={testCase.lifecycle} />
+                {generatedByIterationTooltip && <AiChip tooltip={generatedByIterationTooltip} />}
+                {testCase.evaluationSummary && (
+                  <ScoreChip
+                    score={testCase.evaluationSummary.totalScore}
+                    obsolete={testCase.evaluationSummary.state === EvaluationState.OBSOLETE}
+                  />
+                )}
+                {testCase.ai && <ReviewFlags review={testCase.review} />}
+              </div>
+            )}
+            {isAiFactoryEnabled && testCase.lifecycle === Lifecycle.DRAFT && (
+              <>
+                <p className={cx('draft-hint')}>{formatMessage(messages.draftHint)}</p>
+                <LaunchBlockedBanner plans={testCase.blockedPlans ?? []} />
+              </>
+            )}
             <div className={cx('meta-row')}>
               {!!testCase?.lastExecution?.startedAt && (
                 <div className={cx('meta-item-row')}>
@@ -365,13 +474,20 @@ export const TestCaseSidePanel = memo(
             testCaseDescription: testCase.description,
             requirements: testCase?.manualScenario?.requirements || [],
           }).map(({ titleKey, defaultMessageKey, childComponent }) => (
-            <CollapsibleSection
-              key={titleKey}
-              title={safeGetMessage(titleKey, formatMessage)}
-              defaultMessage={safeGetMessage(defaultMessageKey, formatMessage)}
-            >
-              {childComponent}
-            </CollapsibleSection>
+            <Fragment key={titleKey}>
+              <CollapsibleSection
+                title={safeGetMessage(titleKey, formatMessage)}
+                defaultMessage={safeGetMessage(defaultMessageKey, formatMessage)}
+              >
+                {childComponent}
+              </CollapsibleSection>
+              {titleKey === 'tags' && isAiFactoryEnabled && testCase.ai && (
+                <EvaluationMini
+                  aiDetailsState={aiDetailsState}
+                  iteration={testCase.ai.generatedByIteration}
+                />
+              )}
+            </Fragment>
           ))}
         </div>
         <div className={cx('footer')}>
@@ -381,12 +497,14 @@ export const TestCaseSidePanel = memo(
             isOpened={isMenuOpen}
             setIsOpened={setIsMenuOpen}
           >
-            <Tooltip placement="top" content={formatMessage(messages.moreActionsTooltip)}>
+            <Tooltip placement="top" content={formatMessage(commonMessages.moreActions)}>
               <Button
                 variant="ghost"
                 icon={<MeatballMenuIcon />}
                 className={cx('action-button', 'more-actions-button')}
                 onClick={handleThreeDotsClick}
+                aria-label={formatMessage(commonMessages.moreActions)}
+                aria-expanded={isMenuOpen}
                 data-automation-id="test-case-more-actions"
               />
             </Tooltip>
@@ -401,12 +519,10 @@ export const TestCaseSidePanel = memo(
           </Button>
           {canManageTestCases && (
             <>
-              <AddToLaunchButton
-                manualScenario={testCase?.manualScenario}
-                testCaseId={testCase.id}
-                place={TEST_CASE_PLACE.SIDE_PANEL}
-              />
-              {hasTestPlans ? (
+              <div className={cx('footer-add-to-launch')}>
+                <AddToLaunchButtonView {...addToLaunchAction} />
+              </div>
+              {hasTestPlans && !isDraft ? (
                 <Button
                   variant="primary"
                   className={cx('action-button', 'last-button')}
@@ -421,7 +537,11 @@ export const TestCaseSidePanel = memo(
                   portalRoot={document.body}
                   zIndex={OVERLAY_PANEL_Z_INDEX + 1}
                   placement="top"
-                  content={formatMessage(testCaseLibraryCommonMessages.noTestPlanCreated)}
+                  content={formatMessage(
+                    isDraft
+                      ? readyOnlyMessages.testPlanDraftHint
+                      : testCaseLibraryCommonMessages.noTestPlanCreated,
+                  )}
                 >
                   <Button
                     variant="primary"
@@ -434,6 +554,21 @@ export const TestCaseSidePanel = memo(
                 </Tooltip>
               )}
             </>
+          )}
+          {isNativeDraft && canReviewAiTestCases && (
+            <NativeApproveButton
+              testCase={testCase}
+              reviewState={nativeReviewState}
+              className={cx('action-button', 'last-button')}
+              onRefresh={refetchCurrentTestCases}
+            />
+          )}
+          {isAiFactoryEnabled && canReviewAiTestCases && testCase.lifecycle === Lifecycle.DRAFT && (
+            <ApproveButton
+              testCase={testCase}
+              className={cx('action-button', 'last-button')}
+              onSuccess={refetchCurrentTestCases}
+            />
           )}
         </div>
       </div>

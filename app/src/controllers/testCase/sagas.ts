@@ -71,6 +71,7 @@ import {
   TestCaseDetailsAction,
   GetFoldersAction,
   GetFilteredFoldersAction,
+  TestCaseAiFilterParams,
 } from './types';
 import {
   setFoldersFetchedAction,
@@ -89,6 +90,7 @@ import {
   setFilteredFoldersAction,
   startLoadingFilteredFoldersAction,
   stopLoadingFilteredFoldersAction,
+  clearTestCasesAction,
 } from './actionCreators';
 import { getAllFolderIdsToDelete } from 'common/utils/folderUtils';
 import { fetchAllFolders } from './utils/fetchAllFolders';
@@ -109,13 +111,36 @@ import {
 } from 'controllers/pages';
 import { MANUAL_LAUNCH_FOLDER_SEARCH_FILTER_KEY } from 'controllers/manualLaunch/constants';
 
+const hasValidAiFilters = ({ lifecycle, hasAi, iterationId }: TestCaseAiFilterParams): boolean =>
+  lifecycle === 'DRAFT' ||
+  lifecycle === 'READY' ||
+  typeof hasAi === 'boolean' ||
+  (Number.isSafeInteger(iterationId) && Number(iterationId) > 0);
+
+const buildAiFilterQuery = ({ lifecycle, hasAi, iterationId }: TestCaseAiFilterParams) => {
+  const origin = hasAi ? 'AI' : 'MANUAL';
+
+  return {
+    'filter.eq.status': lifecycle,
+    'filter.eq.origin': typeof hasAi === 'boolean' ? origin : undefined,
+    'filter.eq.iterationId': iterationId,
+  };
+};
+
 function* getTestCasesByFolderId(action: GetTestCasesByFolderIdAction): Generator {
   const controller = new AbortController();
   yield put(startLoadingTestCasesAction());
+  const hasAiFilters = hasValidAiFilters(action.payload);
 
   try {
-    const { folderId, offset, limit, testCasesSearchParams, filterPriorities, filterTags } =
-      action.payload;
+    const {
+      folderId,
+      offset,
+      limit,
+      testCasesSearchParams,
+      filterPriorities,
+      filterTags,
+    } = action.payload;
     const projectKey = (yield select(projectKeySelector)) as string;
     const result = (yield call(
       fetch,
@@ -123,6 +148,7 @@ function* getTestCasesByFolderId(action: GetTestCasesByFolderIdAction): Generato
         'filter.eq.testFolderId': folderId,
         'filter.cnt.name': testCasesSearchParams,
         ...buildTestCaseFilterParams(filterPriorities, filterTags),
+        ...buildAiFilterQuery(action.payload),
         offset,
         limit,
       }),
@@ -134,6 +160,10 @@ function* getTestCasesByFolderId(action: GetTestCasesByFolderIdAction): Generato
 
     yield put(setTestCasesAction(result));
   } catch {
+    if (hasAiFilters) {
+      yield put(clearTestCasesAction());
+    }
+
     yield put(
       showErrorNotification({
         messageId: 'errorOccurredTryAgain',
@@ -158,6 +188,8 @@ const isNotFoundOrForbidden = (error: unknown) =>
 function* getTestCaseDetails(action: TestCaseDetailsAction) {
   try {
     const projectKey = (yield select(projectKeySelector)) as string;
+    const organizationSlug = (yield select(urlOrganizationSlugSelector)) as string;
+    const projectSlug = (yield select(urlProjectSlugSelector)) as string;
     const testCaseDetails = (yield call(
       fetch,
       URLS.testCaseDetails(projectKey, action.payload.testCaseId),
@@ -166,6 +198,7 @@ function* getTestCaseDetails(action: TestCaseDetailsAction) {
     yield put({
       type: GET_TEST_CASE_DETAILS_SUCCESS,
       payload: testCaseDetails,
+      context: { projectKey, organizationSlug, projectSlug },
     });
   } catch (error: unknown) {
     yield put({
@@ -229,9 +262,16 @@ function* getTestCaseDetails(action: TestCaseDetailsAction) {
 function* getAllTestCases(action: GetAllTestCasesAction): Generator {
   const controller = new AbortController();
   yield put(startLoadingTestCasesAction());
+  const hasAiFilters = hasValidAiFilters(action.payload);
 
   try {
-    const { offset, limit, testCasesSearchParams, filterPriorities, filterTags } = action.payload;
+    const {
+      offset,
+      limit,
+      testCasesSearchParams,
+      filterPriorities,
+      filterTags,
+    } = action.payload;
     const projectKey = (yield select(projectKeySelector)) as string;
     const result = (yield call(
       fetch,
@@ -240,6 +280,7 @@ function* getAllTestCases(action: GetAllTestCasesAction): Generator {
         limit,
         'filter.cnt.name': testCasesSearchParams,
         ...buildTestCaseFilterParams(filterPriorities, filterTags),
+        ...buildAiFilterQuery(action.payload),
       }),
       { signal: controller.signal },
     )) as {
@@ -248,6 +289,10 @@ function* getAllTestCases(action: GetAllTestCasesAction): Generator {
     };
     yield put(setTestCasesAction(result));
   } catch {
+    if (hasAiFilters) {
+      yield put(clearTestCasesAction());
+    }
+
     yield put(
       showErrorNotification({
         messageId: 'errorOccurredTryAgain',
@@ -542,7 +587,7 @@ function* watchGetTestCases() {
 }
 
 function* watchGetTestCaseDetails() {
-  yield takeEvery(GET_TEST_CASE_DETAILS, getTestCaseDetails);
+  yield takeLatest(GET_TEST_CASE_DETAILS, getTestCaseDetails);
 }
 
 function* watchGetFilteredFolders() {

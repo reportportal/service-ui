@@ -14,6 +14,9 @@
  * limitations under the License.
  */
 
+import type { TestCase } from 'types/testCase';
+import type { AiAutomationStatus, AiLifecycle, TestCaseAiExtension } from 'types/aiFactory';
+
 export interface FilterOption {
   label: string;
   value: string;
@@ -27,8 +30,15 @@ export enum TestCaseMenuAction {
   DELETE = 'delete',
 }
 
-export interface SelectedTestCaseRow {
+export interface SelectedTestCaseRow extends Pick<
+  TestCase,
+  'origin' | 'status' | 'defaultVersionId' | 'metrics' | 'automationState'
+> {
   id: number;
   folderId: number;
+  displayId?: string;
+  lifecycle?: AiLifecycle;
   name?: string;
+  review?: TestCaseAiExtension['review'];
+  automation?: { status: AiAutomationStatus };
 }

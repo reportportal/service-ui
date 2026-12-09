@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import { type ReactNode } from 'react';
 import { useIntl } from 'react-intl';
 
 import { createClassnames } from 'common/utils';
@@ -27,10 +28,11 @@ import styles from './stepsList.scss';
 const cx = createClassnames(styles);
 
 interface StepsListProps {
-  steps: StepProp[];
+  steps: (StepProp & { reviewStepNumber?: number })[];
+  renderReviewControl?: (stepId: number, stepNumber?: number) => ReactNode;
 }
 
-export const StepsList = ({ steps }: StepsListProps) => {
+export const StepsList = ({ steps, renderReviewControl }: StepsListProps) => {
   const { formatMessage } = useIntl();
 
   return (
@@ -50,10 +52,11 @@ export const StepsList = ({ steps }: StepsListProps) => {
         {steps.map((step, index) => (
           <Step
             key={step.id}
-            index={index + 1}
+            index={step.reviewStepNumber ?? index + 1}
             expectedResult={step.expectedResult}
             instructions={step.instructions}
             attachments={step.attachments}
+            reviewControl={renderReviewControl?.(step.id, step.reviewStepNumber)}
           />
         ))}
       </ul>

@@ -38,6 +38,7 @@ import {
   SET_EXPANDED_FOLDER_IDS,
   SET_FOLDERS_FETCHED,
   SET_TEST_CASES,
+  CLEAR_TEST_CASES,
   START_CREATING_FOLDER,
   START_LOADING_FOLDER,
   START_LOADING_TEST_CASES,
@@ -59,6 +60,7 @@ import { Page } from 'types/common';
 import { queueReducers } from 'common/utils';
 
 import { Folder } from './types';
+import type { TestCaseDetailsContext } from './state';
 import {
   DeleteFolderSuccessParams,
   DeleteTestCaseParams,
@@ -85,6 +87,8 @@ export type InitialStateType = {
     isLoading: boolean;
     list: TestCase[];
     page: Page | null;
+    successfulLoadRevision: number;
+    settledRevision: number;
   };
 };
 
@@ -104,6 +108,8 @@ export const INITIAL_STATE: InitialStateType = {
     isLoading: false,
     list: [],
     page: null,
+    successfulLoadRevision: 0,
+    settledRevision: 0,
   },
 };
 
@@ -111,6 +117,7 @@ type InitialDetailsStateType = {
   data: TestCase;
   loading: boolean;
   error: string;
+  context?: TestCaseDetailsContext;
 };
 
 const INITIAL_DETAILS_STATE: InitialDetailsStateType = {
@@ -169,7 +176,8 @@ const areFoldersFetchedReducer = (
 };
 
 type TestCasesAction =
-  | { type: typeof SET_TEST_CASES; payload?: { content: TestCase[]; page: Page } }
+  | { type: typeof SET_TEST_CASES; payload?: { content: TestCase[]; page: Page | null } }
+  | { type: typeof CLEAR_TEST_CASES }
   | { type: typeof DELETE_TEST_CASE_SUCCESS; payload: DeleteTestCaseParams }
   | { type: typeof START_LOADING_TEST_CASES }
   | { type: typeof STOP_LOADING_TEST_CASES };
@@ -181,6 +189,15 @@ const testCasesReducer = (state = INITIAL_STATE.testCases, action: TestCasesActi
         ...state,
         list: Array.isArray(action.payload?.content) ? action.payload.content : [],
         page: action.payload?.page || null,
+        successfulLoadRevision: (state.successfulLoadRevision ?? 0) + 1,
+        settledRevision: (state.settledRevision ?? 0) + 1,
+      };
+    case CLEAR_TEST_CASES:
+      return {
+        ...state,
+        list: [],
+        page: null,
+        settledRevision: (state.settledRevision ?? 0) + 1,
       };
     case DELETE_TEST_CASE_SUCCESS: {
       return {
@@ -261,13 +278,23 @@ const folderReducer = (state = INITIAL_STATE.folders.data, action: FolderAction)
 
 const testCaseDetailsReducer = (
   state = INITIAL_DETAILS_STATE,
-  { type, payload, error }: { type: string; payload?: unknown; error?: string },
+  {
+    type,
+    payload,
+    error,
+    context,
+  }: {
+    type: string;
+    payload?: unknown;
+    error?: string;
+    context?: InitialDetailsStateType['context'];
+  },
 ) => {
   switch (type) {
     case GET_TEST_CASE_DETAILS:
       return { ...state, loading: true, error: null };
     case GET_TEST_CASE_DETAILS_SUCCESS:
-      return { ...state, loading: false, data: payload };
+      return { ...state, loading: false, data: payload, context };
     case GET_TEST_CASE_DETAILS_FAILURE:
       return { ...state, loading: false, error };
     case UPDATE_DESCRIPTION_SUCCESS:

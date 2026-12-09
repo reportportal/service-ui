@@ -74,6 +74,12 @@ export {
   canCreateManualLaunch,
   canManageTestCases,
   canManageTestPlans,
+
+  // AI FACTORY FEATURES:
+  canReviewAiTestCases,
+  canAutomateTestCases,
+  canManagePipelineSettings,
+  canRetryPipelineStages,
 } from './permissions';
 
 export { getRoleTitle, getRoleBadgesData, getOrgRoleTitle } from './getRoleTitle';

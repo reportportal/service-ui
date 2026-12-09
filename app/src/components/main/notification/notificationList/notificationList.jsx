@@ -399,6 +399,14 @@ export const notificationMessages = defineMessages({
     defaultMessage:
       'The Test Case was saved without these tags because they could not be created or found: {tags}',
   },
+  testCaseScenarioChangedToDraft: {
+    id: 'TestCaseLibraryPage.testCaseScenarioChangedToDraft',
+    defaultMessage: 'Scenario changed — status set to Draft',
+  },
+  testCaseScenarioChangedToReady: {
+    id: 'TestCaseLibraryPage.testCaseScenarioChangedToReady',
+    defaultMessage: 'Scenario changed — status set to Ready',
+  },
   testCaseMovedSuccess: {
     id: 'TestCaseLibraryPage.testCaseMovedSuccess',
     defaultMessage: 'Test Case has been moved successfully.',
@@ -599,6 +607,10 @@ export const notificationMessages = defineMessages({
   updateTestCasesTagsSuccess: {
     id: 'TestCasesTags.update.deleteTagsSuccess',
     defaultMessage: 'Tags for selected test cases have been updated successfully!',
+  },
+  aiFactoryPipelinesLoadingFailed: {
+    id: 'AiFactoryPipelines.loadingFailed',
+    defaultMessage: 'Failed to load pipelines. Please try again',
   },
 });
 

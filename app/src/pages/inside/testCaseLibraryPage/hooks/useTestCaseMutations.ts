@@ -21,6 +21,7 @@ import { projectKeySelector } from 'controllers/project';
 import { FolderWithFullPath, GET_TEST_CASE_DETAILS } from 'controllers/testCase';
 import { hideModalAction } from 'controllers/modal';
 import { showWarningNotification } from 'controllers/notification';
+import { useAiFactoryEnabled } from 'controllers/aiFactory';
 import { fetch } from 'common/utils';
 import { useDebouncedSpinner, useNotification } from 'common/hooks';
 import { urlFolderIdSelector } from 'controllers/pages';
@@ -28,6 +29,7 @@ import { NotificationMessageKey } from 'common/hooks/useNotification';
 import { URLS } from 'common/urls';
 import { getApiErrorMessage } from 'common/utils/apiResponse';
 import { escapeHtml } from 'common/utils/escapeHtml';
+import { ScenarioUpdateRS } from 'types/aiFactory';
 import { Attribute } from 'types/testCase';
 
 import { CreateTestCaseFormData } from '../types';
@@ -45,7 +47,7 @@ import {
   saveTestCaseWithRequirementRetry,
 } from './testCaseSaveUtils';
 
-export interface TestCaseResponse {
+export interface TestCaseResponse extends Partial<ScenarioUpdateRS> {
   id?: number;
   testFolder?: {
     id: number;
@@ -69,7 +71,21 @@ export interface UpdateTestCasePayload {
   testFolderId?: number;
 }
 
+const getLifecycleSuccessMessage = (
+  lifecycleChange: ScenarioUpdateRS['lifecycleChanged'] | undefined,
+): NotificationMessageKey | undefined => {
+  switch (lifecycleChange) {
+    case 'TO_DRAFT':
+      return 'testCaseScenarioChangedToDraft';
+    case 'TO_READY':
+      return 'testCaseScenarioChangedToReady';
+    default:
+      return undefined;
+  }
+};
+
 export const useTestCaseMutations = (testCaseId?: number) => {
+  const isAiFactoryEnabled = useAiFactoryEnabled();
   const { isLoading, showSpinner, hideSpinner } = useDebouncedSpinner();
   const dispatch = useDispatch();
   const projectKey = useSelector(projectKeySelector);
@@ -152,30 +168,27 @@ export const useTestCaseMutations = (testCaseId?: number) => {
 
         if (refreshedTestCaseId) {
           dispatch({ type: GET_TEST_CASE_DETAILS, payload: { testCaseId: refreshedTestCaseId } });
+        }
 
-          // Read the latest folder id from ref to handle navigation that may
-          // have happened while the request was in-flight.
-          const latestUrlFolderId = currentUrlFolderIdRef.current;
+        // Use the current folder in case navigation happened while the save was in flight.
+        const latestUrlFolderId = currentUrlFolderIdRef.current;
+        const isAllCasesView = latestUrlFolderId === '';
+        const folderMatches =
+          folderIdFromResponse != null && String(folderIdFromResponse) === latestUrlFolderId;
+        const shouldRefreshLifecycle = isAiFactoryEnabled && options.method === 'PUT';
 
-          // Only refetch the current list when the operation is not on the
-          // details page AND either:
-          // - the user currently views all test cases (no folder in URL, represented
-          //   by an empty string), in which case the edited test case may appear
-          //   there regardless of its folder; OR
-          // - the response folder matches the current URL folder.
-          const isAllCasesView = latestUrlFolderId === '';
-          const folderMatches =
-            folderIdFromResponse != null && String(folderIdFromResponse) === latestUrlFolderId;
-
-          const shouldRefetchList = !options.isDetailsPage && (isAllCasesView || folderMatches);
-
-          if (shouldRefetchList) {
-            refetchCurrentTestCases();
-          }
+        if (
+          !options.isDetailsPage &&
+          (shouldRefreshLifecycle || (refreshedTestCaseId && (isAllCasesView || folderMatches)))
+        ) {
+          refetchCurrentTestCases();
         }
 
         dispatch(hideModalAction());
-        showSuccessNotification({ messageId: options.successMessageId });
+        const lifecycleChange = isAiFactoryEnabled ? response?.lifecycleChanged : undefined;
+        showSuccessNotification({
+          messageId: getLifecycleSuccessMessage(lifecycleChange) ?? options.successMessageId,
+        });
 
         // The save does not fail for a tag that could not be created or found, but the user must know.
         const skippedTagNames = getSkippedTagNames(payload.attributes, updatedAttributes);
@@ -219,6 +232,7 @@ export const useTestCaseMutations = (testCaseId?: number) => {
       testCaseId,
       refetchCurrentTestCases,
       currentUrlFolderId,
+      isAiFactoryEnabled,
     ],
   );
 

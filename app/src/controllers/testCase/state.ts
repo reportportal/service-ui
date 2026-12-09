@@ -19,6 +19,12 @@ import type { ExtendedTestCase, TestCase } from 'types/testCase';
 
 import { Folder } from './types';
 
+export interface TestCaseDetailsContext {
+  projectKey: string;
+  organizationSlug: string;
+  projectSlug: string;
+}
+
 export interface TestCaseState {
   folders?: {
     data?: Folder[];
@@ -35,9 +41,13 @@ export interface TestCaseState {
     isLoading?: boolean;
     list?: TestCase[];
     page: Page | null;
+    successfulLoadRevision?: number;
+    /** Increments on SET and CLEAR — use for query-staleness, not review-queue refresh. */
+    settledRevision?: number;
   };
   details?: {
     data?: ExtendedTestCase;
     loading: boolean;
+    context?: TestCaseDetailsContext;
   };
 }

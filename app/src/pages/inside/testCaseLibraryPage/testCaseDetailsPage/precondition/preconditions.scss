@@ -15,6 +15,7 @@
  */
 
 .precondition {
+  position: relative;
   display: flex;
   min-width: 0;
   background-color: var(--rp-ui-base-bg-000);
@@ -25,6 +26,10 @@
   font-family: var(--rp-ui-base-font-family);
   font-weight: 400;
   color: var(--rp-ui-base-almost-black);
+
+  &--reviewable {
+    flex-wrap: wrap;
+  }
 
   &__type {
     padding: 16px 12px;
@@ -39,6 +44,11 @@
     & > div:first-child:not(:last-child) {
       border-bottom: 1px solid var(--rp-ui-base-e-100);
     }
+  }
+
+  &--reviewable &__content {
+    flex: 1 1 0;
+    padding-right: 48px;
   }
 
   &__value {

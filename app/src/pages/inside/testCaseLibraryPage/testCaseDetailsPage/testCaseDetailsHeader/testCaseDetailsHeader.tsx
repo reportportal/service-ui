@@ -40,11 +40,36 @@ import { PopoverControl } from 'pages/common/popoverControl';
 import { PopoverItem } from 'pages/common/popoverControl/popoverControl';
 import { COMMON_LOCALE_KEYS } from 'common/constants/localization';
 import { REVERSED_DATE_FORMAT } from 'common/constants/timeDateFormat';
+import { useAiFactoryEnabled } from 'controllers/aiFactory';
+import { GET_TEST_CASE_DETAILS } from 'controllers/testCase';
 import { TEST_CASE_LIBRARY_PAGE, urlOrganizationAndProjectSelector } from 'controllers/pages';
+import { projectKeySelector } from 'controllers/project/selectors/typed-selectors';
 import { useUserPermissions } from 'hooks/useUserPermissions';
 import { useHasTestPlans } from 'hooks/useHasTestPlans';
 import { PriorityIcon } from 'pages/inside/common/priorityIcon';
 import { ExecutionEstimationTime } from 'pages/inside/common/executionEstimationTime';
+import { LifecycleBadge, ScoreChip } from 'pages/inside/aiFactory/common';
+import { getNativeTestCaseSummary, getTestCasePresentation } from 'common/utils/nativeTestCase';
+import { NativeTestCaseSummary } from 'pages/inside/aiFactory/common/nativeTestCaseSummary/nativeTestCaseSummary';
+import { ApproveButton, NativeApproveButton } from 'pages/inside/aiFactory/approval';
+import type { LiveReviewCommentsLoadState } from 'pages/inside/aiFactory/review/useLiveReviewComments';
+import {
+  automationDisabledMessages,
+  automationMessages,
+  getAutomationSkipReason,
+  getNativeAutomationCandidate,
+  getNativeAutomationState,
+  isAutomationDemoEnabled,
+  useAutomationModal,
+  type AutomationPipelineGate,
+} from 'pages/inside/aiFactory/automation';
+import { isDraftGateActive, readyOnlyMessages } from 'pages/inside/aiFactory/readyOnlyGate';
+import {
+  EvaluationState,
+  Lifecycle,
+  type AutomateAcceptedRS,
+  type TestCaseAutomationState,
+} from 'types/aiFactory';
 import type { ExtendedTestCase, TestCasePriority } from 'types/testCase';
 
 import { messages } from './messages';
@@ -61,38 +86,116 @@ import styles from './testCaseDetailsHeader.scss';
 const cx = createClassnames(styles);
 
 interface TestCaseDetailsHeaderProps {
+  canShowAutomation?: boolean;
   className?: string;
   testCase: ExtendedTestCase;
   onAddToTestPlan: () => void;
   onMenuAction?: () => void;
   isScenarioEmpty?: boolean;
+  isNativeFixInProgress?: boolean;
+  nativeReviewState?: LiveReviewCommentsLoadState;
+  nativeAutomationState?: TestCaseAutomationState;
+  automationPipeline?: AutomationPipelineGate;
+  onAutomationStarted?: (response: AutomateAcceptedRS) => void;
 }
 
-export const TestCaseDetailsHeader = ({
-  className,
+interface TestCaseApprovalProps {
+  testCase: ExtendedTestCase;
+  nativeReviewState?: LiveReviewCommentsLoadState;
+  isNative: boolean;
+  isEnabled: boolean;
+  onRefresh: () => void;
+}
+
+const TestCaseApproval = ({
   testCase,
+  nativeReviewState,
+  isNative,
+  isEnabled,
+  onRefresh,
+}: TestCaseApprovalProps) => {
+  if (isNative)
+    return (
+      <NativeApproveButton
+        testCase={testCase}
+        reviewState={nativeReviewState}
+        onRefresh={onRefresh}
+      />
+    );
+  if (!isEnabled || testCase.lifecycle !== Lifecycle.DRAFT) return null;
+  return <ApproveButton testCase={testCase} onSuccess={onRefresh} />;
+};
+
+const getAutomationActionState = (
+  testCase: ExtendedTestCase,
+  isNative: boolean,
+  isFixRunning: boolean,
+  nativeAutomationState: TestCaseAutomationState | undefined,
+  automationPipeline: AutomationPipelineGate | undefined,
+) => {
+  const automationState = isNative
+    ? (nativeAutomationState ?? getNativeAutomationState(testCase))
+    : undefined;
+  const automationCandidate = isNative
+    ? getNativeAutomationCandidate({ ...testCase, automationState }, isFixRunning)
+    : testCase;
+  const disabledReason = getAutomationSkipReason(automationCandidate);
+  const ciDisabledMessage = automationState && !automationPipeline?.pipelineId
+    ? automationPipeline?.disabledMessage ?? automationMessages.unavailableCiConnection
+    : undefined;
+  const automationDisabledMessage = disabledReason
+    ? automationDisabledMessages[disabledReason]
+    : ciDisabledMessage;
+
+  return { automationState, automationCandidate, automationDisabledMessage };
+};
+
+export const TestCaseDetailsHeader = ({
+  canShowAutomation = true,
+  className,
+  testCase: rawTestCase,
   onAddToTestPlan,
   onMenuAction = () => {},
   isScenarioEmpty = false,
+  isNativeFixInProgress = false,
+  nativeReviewState,
+  nativeAutomationState,
+  automationPipeline,
+  onAutomationStarted,
 }: TestCaseDetailsHeaderProps) => {
+  const isAiFactoryEnabled = useAiFactoryEnabled();
+  const testCase = getTestCasePresentation(rawTestCase, isAiFactoryEnabled);
+  const nativeSummary = isAiFactoryEnabled ? getNativeTestCaseSummary(testCase) : undefined;
   const { formatMessage } = useIntl();
   const { trackEvent } = useTracking();
-  const { canManageTestCases } = useUserPermissions();
+  const { canAutomateTestCases, canManageTestCases, canReviewAiTestCases } = useUserPermissions();
   const { organizationSlug, projectSlug } = useSelector(
     urlOrganizationAndProjectSelector,
   ) as ProjectDetails;
+  const projectKey = useSelector(projectKeySelector);
   const dispatch = useDispatch();
   const testCaseIdString = String(testCase.id);
   const { openModal: openDeleteTestCaseModal } = useDeleteTestCaseModal();
   const { openModal: openDuplicateSelectedTestCaseModal } = useDuplicateSelectedTestCaseModal();
   const { openModal: openEditScenarioModal } = useEditScenarioModal();
   const { openModal: openEditNameAndPriorityModal } = useEditNameAndPriorityModal();
+  const { openModal: openAutomationModal } = useAutomationModal();
   const { hasTestPlans } = useHasTestPlans();
+  const isFixRunning = isNativeFixInProgress || Boolean(testCase.review?.fixRound);
+  const gateStatus = nativeSummary?.status ?? testCase.lifecycle;
+  const isDraft = isDraftGateActive(isAiFactoryEnabled, gateStatus);
+  const { automationState, automationCandidate, automationDisabledMessage } =
+    getAutomationActionState(
+      testCase,
+      Boolean(nativeSummary),
+      isFixRunning,
+      nativeAutomationState,
+      automationPipeline,
+    );
 
   const testCaseBusinessId = testCase.displayId;
 
-  const testCasePriority = (testCase.priority?.toLowerCase() ??
-    'unspecified') as TestCasePriority;
+  const testCasePriority = (testCase.priority?.toLowerCase() ?? 'unspecified') as TestCasePriority;
 
   const handleHistoryOfActions = () => {
     trackEvent(
@@ -140,25 +243,65 @@ export const TestCaseDetailsHeader = ({
     return moment(date).format(REVERSED_DATE_FORMAT);
   };
 
-  const items: PopoverItem[] = canManageTestCases
-    ? [
-        {
-          label: formatMessage(commonMessages.historyOfActions),
-          onClick: handleHistoryOfActions,
-        },
-        {
-          label: formatMessage(COMMON_LOCALE_KEYS.DUPLICATE),
-          onClick: handleDuplicateTestCase,
-        },
-        {
-          label: formatMessage(COMMON_LOCALE_KEYS.DELETE),
-          variant: 'destructive',
-          onClick: handleDeleteTestCase,
-        },
-      ]
-    : [];
+  const handleAutomate = () => {
+    if (nativeSummary) {
+      openAutomationModal({
+        testCases: [automationCandidate],
+        ...(automationState && automationPipeline?.pipelineId
+          ? {
+              expectedProjectKey: projectKey,
+              pipelineId: automationPipeline.pipelineId,
+              onCiUnavailable: automationPipeline.refresh,
+              onSuccess: onAutomationStarted,
+            }
+          : { isPreview: true }),
+      });
+      return;
+    }
+
+    const isMock = isAutomationDemoEnabled();
+    openAutomationModal({
+      testCases: [testCase],
+      ...(isMock && { isMock }),
+      onSuccess: () =>
+        dispatch({ type: GET_TEST_CASE_DETAILS, payload: { testCaseId: testCase.id } }),
+    });
+  };
+
+  const items: PopoverItem[] = [
+    ...(isAiFactoryEnabled && canAutomateTestCases && canShowAutomation
+      ? [
+          {
+            label: formatMessage(automationMessages.automate),
+            disabled: Boolean(automationDisabledMessage),
+            tooltip: automationDisabledMessage
+              ? formatMessage(automationDisabledMessage)
+              : undefined,
+            onClick: automationDisabledMessage ? undefined : handleAutomate,
+          },
+        ]
+      : []),
+    ...(canManageTestCases
+      ? [
+          {
+            label: formatMessage(commonMessages.historyOfActions),
+            onClick: handleHistoryOfActions,
+          },
+          {
+            label: formatMessage(COMMON_LOCALE_KEYS.DUPLICATE),
+            onClick: handleDuplicateTestCase,
+          },
+          {
+            label: formatMessage(COMMON_LOCALE_KEYS.DELETE),
+            variant: 'destructive' as const,
+            onClick: handleDeleteTestCase,
+          },
+        ]
+      : []),
+  ];
 
   const handleEditScenario = () => {
+    if (isFixRunning) return;
     trackEvent(TEST_CASE_LIBRARY_EVENTS.clickEditTestCaseFromDetails(testCaseIdString));
     openEditScenarioModal({ testCase });
   };
@@ -175,6 +318,30 @@ export const TestCaseDetailsHeader = ({
         <span className={cx('header__title-text')} title={testCase.name}>
           {testCase.name}
         </span>
+        {nativeSummary && (
+          <NativeTestCaseSummary
+            summary={nativeSummary}
+            showIdentity
+            showMetrics={false}
+            unsentCount={
+              nativeReviewState?.isLoaded
+                ? nativeReviewState.unsentCount
+                : nativeSummary.unsentReviewComments
+            }
+          />
+        )}
+        {isAiFactoryEnabled && testCase.lifecycle && (
+          <LifecycleBadge lifecycle={testCase.lifecycle} />
+        )}
+        {nativeSummary?.score !== undefined && (
+          <ScoreChip score={nativeSummary.score} obsolete={nativeSummary.isObsolete} />
+        )}
+        {isAiFactoryEnabled && testCase.evaluationSummary && (
+          <ScoreChip
+            score={testCase.evaluationSummary.totalScore}
+            obsolete={testCase.evaluationSummary.state === EvaluationState.OBSOLETE}
+          />
+        )}
         {canManageTestCases && (
           <button
             type="button"
@@ -220,21 +387,37 @@ export const TestCaseDetailsHeader = ({
           {canManageTestCases && (
             <>
               {!isScenarioEmpty && (
-                <Button onClick={handleEditScenario} variant="ghost">
-                  {formatMessage(commonMessages.editScenario)}
-                </Button>
+                <Tooltip
+                  placement="top"
+                  content={isFixRunning ? formatMessage(messages.editScenarioFixRunning) : ''}
+                >
+                  <span>
+                    <Button onClick={handleEditScenario} variant="ghost" disabled={isFixRunning}>
+                      {formatMessage(commonMessages.editScenario)}
+                    </Button>
+                  </span>
+                </Tooltip>
               )}
               <AddToLaunchButton
                 manualScenario={testCase?.manualScenario}
                 testCaseId={testCase.id}
+                lifecycle={gateStatus}
                 place={TEST_CASE_PLACE.DETAILS_PAGE}
               />
-              {hasTestPlans ? (
+              {hasTestPlans && !isDraft ? (
                 <Button onClick={onAddToTestPlan} variant="primary">
                   {formatMessage(COMMON_LOCALE_KEYS.ADD_TO_TEST_PLAN)}
                 </Button>
               ) : (
-                <Tooltip placement="top" content={formatMessage(commonMessages.noTestPlanCreated)}>
+                <Tooltip
+                  placement="top"
+                  wrapperClassName={cx('header__action-tooltip')}
+                  content={formatMessage(
+                    isDraft
+                      ? readyOnlyMessages.testPlanDraftHint
+                      : commonMessages.noTestPlanCreated,
+                  )}
+                >
                   <Button variant="primary" disabled>
                     {formatMessage(COMMON_LOCALE_KEYS.ADD_TO_TEST_PLAN)}
                   </Button>
@@ -242,6 +425,15 @@ export const TestCaseDetailsHeader = ({
               )}
             </>
           )}
+          <TestCaseApproval
+            testCase={testCase}
+            nativeReviewState={nativeReviewState}
+            isNative={Boolean(nativeSummary)}
+            isEnabled={isAiFactoryEnabled && canReviewAiTestCases}
+            onRefresh={() =>
+              dispatch({ type: GET_TEST_CASE_DETAILS, payload: { testCaseId: testCase.id } })
+            }
+          />
         </div>
       </div>
     </div>

@@ -1,0 +1,89 @@
+/*
+ * Copyright 2026 EPAM Systems
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+.group {
+  margin-bottom: 16px;
+
+  &__header {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--rp-ui-base-e-100);
+  }
+
+  &__toggle {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    padding: 0;
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-family: var(--rp-ui-base-font-family);
+    text-align: left;
+  }
+
+  &__chevron {
+    flex-shrink: 0;
+    width: 14px;
+    height: 14px;
+    color: var(--rp-ui-base-e-400);
+    transform: rotate(-90deg);
+    transition: transform 0.15s ease;
+
+    &--open {
+      transform: rotate(0);
+    }
+  }
+
+  &__name {
+    font-weight: var(--rp-ui-base-fw-medium);
+    font-size: 13px;
+  }
+
+  &__meta {
+    color: var(--rp-ui-base-e-300);
+    font-size: 12px;
+  }
+
+  &__body {
+    padding-top: 12px;
+  }
+}
+
+.cards {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.empty {
+  padding: 16px 0;
+  color: var(--rp-ui-base-e-300);
+  font-family: var(--rp-ui-base-font-family);
+}
+
+.error {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 16px 0;
+  color: var(--rp-ui-base-error);
+  font-family: var(--rp-ui-base-font-family);
+}

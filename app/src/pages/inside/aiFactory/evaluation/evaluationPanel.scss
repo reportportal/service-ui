@@ -1,0 +1,190 @@
+/*
+ * Copyright 2026 EPAM Systems
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+.evaluation {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  color: var(--rp-ui-base-almost-black);
+  font-family: $FONT-ROBOTO-REGULAR;
+  font-size: 13px;
+  line-height: 20px;
+
+  &__total,
+  &__criterion-heading,
+  &__state {
+    display: flex;
+    align-items: center;
+  }
+
+  &__total,
+  &__criterion-heading {
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  &__total {
+    align-items: baseline;
+  }
+
+  &__score {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+
+    strong {
+      font-family: $FONT-ROBOTO-MEDIUM;
+      font-size: 28px;
+      line-height: 34px;
+    }
+
+    span {
+      color: var(--rp-ui-base-e-400);
+      font-size: 13px;
+    }
+  }
+
+  &__badge {
+    padding: 2px 6px;
+    border-radius: 2px;
+    background-color: var(--rp-ui-base-topaz);
+    color: var(--rp-ui-base-bg-000);
+    font-family: $FONT-ROBOTO-MEDIUM;
+    font-size: 10px;
+    line-height: 16px;
+    text-transform: uppercase;
+
+    &--obsolete {
+      background-color: var(--rp-ui-base-e-300);
+    }
+  }
+
+  &__criteria {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  &__criterion {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  &__criterion-heading {
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+
+    &--expandable {
+      cursor: pointer;
+
+      &:focus-visible {
+        outline: 2px solid var(--rp-ui-base-topaz);
+        outline-offset: 2px;
+      }
+    }
+  }
+
+  &__criterion-name {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  &__criterion-icon {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+    color: var(--rp-ui-base-e-300);
+    fill: currentColor;
+    transform: rotate(-90deg);
+    transition: transform 0.15s ease;
+
+    :global(path) {
+      fill: currentColor;
+    }
+
+    &.expanded {
+      transform: rotate(0deg);
+    }
+
+    &.hidden {
+      visibility: hidden;
+    }
+  }
+
+  &__reasons {
+    margin: 0;
+    margin-top: -2px;
+    padding: 8px 12px 8px 28px;
+    border-bottom: 1px solid var(--rp-ui-base-e-100);
+    color: var(--rp-ui-base-almost-black);
+    font-size: 12px;
+    line-height: 18px;
+  }
+
+  &__meta {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 4px;
+    color: var(--rp-ui-base-e-400);
+    font-size: 12px;
+    line-height: 18px;
+  }
+
+  &__time {
+    display: contents;
+
+    > :global(div) {
+      display: inline;
+      min-height: 0 !important;
+      color: inherit !important;
+      font-family: inherit !important;
+      font-size: inherit !important;
+      line-height: inherit !important;
+      vertical-align: baseline;
+    }
+  }
+
+  &__obsolete {
+    margin: 0;
+    color: var(--rp-ui-base-e-400);
+    font-size: 12px;
+    line-height: 18px;
+  }
+
+  &__state {
+    justify-content: center;
+    gap: 8px;
+    min-height: 48px;
+    color: var(--rp-ui-base-e-400);
+  }
+
+  &__help {
+    width: 22px;
+    height: 22px;
+    padding: 3px;
+  }
+}

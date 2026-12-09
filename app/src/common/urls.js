@@ -473,4 +473,69 @@ export const URLS = {
     `${urlBase}project/${projectKey}/tms/attribute/key${getQueryParams(query)}`,
   tmsAttributeValuesSearch: (projectKey, query = {}) =>
     `${urlBase}project/${projectKey}/tms/attribute/value${getQueryParams(query)}`,
+
+  // AI Factory · DF Bootcamp 2026 PoC (Jira epic EPMRPP-118192). This is a FRONTEND PROPOSAL,
+  // not an agreed backend contract (open ask F8) — mocked until the endpoint status board in
+  // docs/ai-factory-poc/05-backend-contract.md §0 says integrated. IDs below (P*, C*, L*, R*,
+  // F*, A*) refer to that document's sections.
+  pipelineCatalog: (projectKey, query = {}) =>
+    `${urlBase}project/${projectKey}/pipeline${getQueryParams(query)}`, // LP1
+  pipelineCatalogIterations: (projectKey, pipelineId, query = {}) =>
+    `${urlBase}project/${projectKey}/pipeline/${pipelineId}/iteration${getQueryParams(query)}`, // LP2
+  pipelineIterationById: (projectKey, iterationId) =>
+    `${urlBase}project/${projectKey}/pipeline/iteration/${iterationId}`, // LP3
+  pipelineStageTrace: (projectKey, iterationId, stageKey, attempt) =>
+    `${urlBase}project/${projectKey}/pipeline/iteration/${iterationId}/stage/${encodeURIComponent(stageKey)}/trace${getQueryParams(attempt === undefined ? {} : { attempt })}`,
+  pipelineStageTraceAttempts: (projectKey, iterationId, stageKey) =>
+    `${urlBase}project/${projectKey}/pipeline/iteration/${iterationId}/stage/${encodeURIComponent(stageKey)}/trace/attempts`,
+  retryPipelineStage: (projectKey, iterationId, stageId) =>
+    `${urlBase}project/${encodeURIComponent(projectKey)}/pipeline/iteration/${iterationId}/stage/${stageId}/retry`,
+  pipelineIterationComparison: (projectKey, iterationId, withIterationId) =>
+    `${urlBase}project/${projectKey}/pipeline/iteration/${iterationId}/compare${getQueryParams({
+      with: withIterationId,
+    })}`, // LP4
+  pipelineById: (projectKey, pipelineId) =>
+    `${urlBase}project/${projectKey}/pipeline/${pipelineId}`, // LP5
+  pipelineCiConnection: (projectKey, pipelineId) =>
+    `${urlBase}project/${encodeURIComponent(projectKey)}/pipeline/${pipelineId}/ci-connection`,
+  tmsPipelineSettings: (projectKey, pipelineId) =>
+    `${urlBase}project/${projectKey}/tms/pipeline/${pipelineId}/settings`, // P4
+
+  projectQualityStandard: (projectKey) => `${urlBase}project/${projectKey}/tms/quality-standard`,
+
+  testCaseAi: (projectKey, testCaseId) =>
+    `${urlBase}project/${projectKey}/tms/test-case/${testCaseId}/ai`, // C2
+
+  testCaseLifecycle: (projectKey, testCaseId) =>
+    `${urlBase}project/${projectKey}/tms/test-case/${testCaseId}/lifecycle`, // L1
+  testCaseLifecycleBatch: (projectKey) =>
+    `${urlBase}project/${projectKey}/tms/test-case/lifecycle/batch`, // L2
+
+  liveTestCaseFixRounds: (projectKey, testCaseId) =>
+    `${urlBase}project/${projectKey}/tms/test-case/${testCaseId}/review/fix-round`,
+  liveTestCaseFixRoundById: (projectKey, testCaseId, fixRoundId) =>
+    `${urlBase}project/${projectKey}/tms/test-case/${testCaseId}/review/fix-round/${fixRoundId}`,
+
+  liveTestCaseReview: (projectKey, testCaseId) =>
+    `${urlBase}project/${projectKey}/tms/test-case/${testCaseId}/review`,
+  liveTestCaseReviewComments: (projectKey, testCaseId) =>
+    `${urlBase}project/${projectKey}/tms/test-case/${testCaseId}/review/comment`,
+  liveTestCaseReviewCommentById: (projectKey, testCaseId, commentId) =>
+    `${urlBase}project/${projectKey}/tms/test-case/${testCaseId}/review/comment/${commentId}`,
+
+  testCaseReviewComments: (projectKey, testCaseId) =>
+    `${urlBase}project/${projectKey}/tms/test-case/${testCaseId}/review-comment`, // R1
+  testCaseReviewCommentById: (projectKey, testCaseId, commentId) =>
+    `${urlBase}project/${projectKey}/tms/test-case/${testCaseId}/review-comment/${commentId}`, // R2
+  discardTestCaseReviewComments: (projectKey, testCaseId) =>
+    `${urlBase}project/${projectKey}/tms/test-case/${testCaseId}/review-comment${getQueryParams({
+      state: 'PENDING',
+    })}`, // R3
+
+  testCaseFixRounds: (projectKey, testCaseId) =>
+    `${urlBase}project/${projectKey}/tms/test-case/${testCaseId}/fix-round`, // F1 (POST) / F2 (GET)
+
+  tmsAutomationEnvironments: (projectKey) =>
+    `${urlBase}project/${projectKey}/tms/automation/environment`, // A1
+  tmsAutomation: (projectKey) => `${urlBase}project/${projectKey}/tms/automation`, // A2
 };

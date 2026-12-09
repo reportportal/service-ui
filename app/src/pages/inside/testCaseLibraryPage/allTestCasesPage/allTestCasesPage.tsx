@@ -34,18 +34,54 @@ import {
   TestCasePageDefaultValues,
 } from 'pages/inside/common/testCaseList/constants';
 import { TestCase } from 'types/testCase';
+import {
+  getNativeTestCaseSummary,
+  getTestCasePresentation,
+  hasNativeTestCaseData,
+} from 'common/utils/nativeTestCase';
 import { Page } from 'types/common';
 import { TMS_INSTANCE_KEY } from 'pages/inside/common/constants';
 import { SelectedTestCaseRow } from 'pages/inside/common/testCaseList/types';
 import { PopoverControl, PopoverItem } from 'pages/common/popoverControl/popoverControl';
 import { showModalAction } from 'controllers/modal';
-import { locationQuerySelector, payloadSelector, urlFolderIdSelector } from 'controllers/pages';
+import { showWarningNotification } from 'controllers/notification';
+import {
+  locationQuerySelector,
+  payloadSelector,
+  updatePagePropertiesAction,
+  urlFolderIdSelector,
+} from 'controllers/pages';
 import { foldersSelector } from 'controllers/testCase';
+import { projectKeySelector } from 'controllers/project/selectors/typed-selectors';
 import { COMMON_LOCALE_KEYS } from 'common/constants/localization';
 import { useUserPermissions } from 'hooks/useUserPermissions';
 import { useHasTestPlans } from 'hooks/useHasTestPlans';
 import { useURLBoundPagination } from 'pages/inside/common/testCaseList/useURLBoundPagination';
 import { useProjectDetails } from 'hooks/useTypedSelector';
+import { useAiFactoryEnabled } from 'controllers/aiFactory';
+import { getTestCaseAiQueryParams } from 'controllers/testCase/actionCreators';
+import { BulkApproveButton } from 'pages/inside/aiFactory/approval';
+import {
+  automationDisabledMessages,
+  automationMessages,
+  getNativeAutomationCandidate,
+  getNativeAutomationState,
+  isAutomationDemoEnabled,
+  partitionAutomationSelection,
+  useAutomationModal,
+  useAutomationPipeline,
+  type AutomationPipelineGate,
+} from 'pages/inside/aiFactory/automation';
+import {
+  formatSkippedDrafts,
+  partitionReadyOnlySelection,
+  readyOnlyMessages,
+} from 'pages/inside/aiFactory/readyOnlyGate';
+import {
+  QuickFilters,
+  useIterationNumber,
+  type QuickFiltersValue,
+} from 'pages/inside/aiFactory/library';
 
 import { CHANGE_PRIORITY_MODAL_KEY } from './changePriorityModal';
 import { messages } from './messages';
@@ -58,27 +94,155 @@ import { useBatchDeleteTestCasesModal } from './batchDeleteTestCasesModal';
 import { useMoveTestCaseModal } from '../moveTestCaseModal';
 import { useBatchEditTagsModal } from './batchEditTagsModal';
 import { useAddToLaunchModal } from '../addToLaunchModal';
+import { useRefetchCurrentTestCases } from '../hooks/useRefetchCurrentTestCases';
 
 import styles from './allTestCasesPage.scss';
 
 const cx = createClassnames(styles);
+const EMPTY_SELECTION: SelectedTestCaseRow[] = [];
 
 interface AllTestCasesPageProps {
   testCases: TestCase[];
   testCasesPageData: Page;
   isLoading: boolean;
   instanceKey: TMS_INSTANCE_KEY;
+  reviewQueueCount?: number;
 }
+
+interface BulkAutomationActionProps {
+  disabledMessage: string;
+  isEnabled: boolean;
+  isVisible: boolean;
+  label: string;
+  onClick: () => void;
+}
+
+const renderBulkAutomationAction = ({
+  disabledMessage,
+  isEnabled,
+  isVisible,
+  label,
+  onClick,
+}: BulkAutomationActionProps) => {
+  if (!isVisible) {
+    return null;
+  }
+
+  if (isEnabled) {
+    return (
+      <Button variant="ghost" onClick={onClick} data-automation-id="bulk-automate-test-cases">
+        {label}
+      </Button>
+    );
+  }
+
+  return (
+    <Tooltip wrapperClassName={cx('tooltip-wrapper')} placement="top" content={disabledMessage}>
+      <Button variant="ghost" disabled data-automation-id="bulk-automate-test-cases">
+        {label}
+      </Button>
+    </Tooltip>
+  );
+};
+
+interface FolderEmptyStateVisibility {
+  hasAiFilters: boolean;
+  hasPriorityFilter: boolean;
+  hasSearchQuery: boolean;
+  hasTagFilter: boolean;
+  hasTestCases: boolean;
+  isAiFactoryEnabled: boolean;
+  isLoading: boolean;
+}
+
+const shouldShowFolderEmptyState = ({
+  hasAiFilters,
+  hasPriorityFilter,
+  hasSearchQuery,
+  hasTagFilter,
+  hasTestCases,
+  isAiFactoryEnabled,
+  isLoading,
+}: FolderEmptyStateVisibility) =>
+  !hasTestCases &&
+  !isLoading &&
+  !hasSearchQuery &&
+  !hasPriorityFilter &&
+  !hasTagFilter &&
+  (!isAiFactoryEnabled || !hasAiFilters);
+
+const getReadyOnlySelection = (
+  selectedRowIds: number[],
+  testCases: (TestCase | SelectedTestCaseRow)[],
+  isAiFactoryEnabled: boolean,
+) => {
+  const selection = partitionReadyOnlySelection(
+    selectedRowIds,
+    testCases.map((testCase) => ({
+      ...testCase,
+      lifecycle: isAiFactoryEnabled
+        ? (getNativeTestCaseSummary(testCase)?.status ?? testCase.lifecycle)
+        : testCase.lifecycle,
+    })),
+    isAiFactoryEnabled,
+  );
+  return {
+    ...selection,
+    hasOnlyDraftsSelected: selection.skippedDrafts.length > 0 && selection.eligibleIds.length === 0,
+  };
+};
+
+const getBulkAutomationState = (
+  selectedTestCases: (TestCase | SelectedTestCaseRow)[],
+  isAiFactoryEnabled: boolean,
+  projectKey: string,
+  canAutomateTestCases: boolean,
+  automationPipeline: AutomationPipelineGate,
+) => {
+  const hasNativeSelection = isAiFactoryEnabled && selectedTestCases.some(hasNativeTestCaseData);
+  const isNativeAutomationSelection =
+    hasNativeSelection &&
+    Boolean(projectKey) &&
+    selectedTestCases.every(
+      (testCase) => hasNativeTestCaseData(testCase) && getNativeAutomationState(testCase),
+    );
+  const isCiUnavailable = isNativeAutomationSelection && !automationPipeline.pipelineId;
+  const automationCandidates = isNativeAutomationSelection
+    ? selectedTestCases.map((testCase) => getNativeAutomationCandidate(testCase))
+    : selectedTestCases;
+  const { eligible, skipped } = partitionAutomationSelection(automationCandidates);
+  const skipReasons = new Set(skipped.map(({ reason }) => reason));
+  const eligibilityMessage =
+    skipReasons.size === 1
+      ? automationDisabledMessages[skipped[0].reason]
+      : automationMessages.unavailableSelection;
+
+  return {
+    hasNativeSelection,
+    isNativeAutomationSelection,
+    automationCandidates,
+    automationDisabledMessage: isCiUnavailable
+      ? automationPipeline.disabledMessage ?? automationMessages.unavailableCiConnection
+      : eligibilityMessage,
+    isBulkAutomationEnabled: !isCiUnavailable && eligible.length > 0,
+    isBulkAutomationVisible:
+      isAiFactoryEnabled &&
+      canAutomateTestCases &&
+      (!hasNativeSelection || isNativeAutomationSelection),
+  };
+};
 
 export const AllTestCasesPage = ({
   testCases,
   isLoading,
   instanceKey,
   testCasesPageData,
+  reviewQueueCount,
 }: AllTestCasesPageProps) => {
   const { formatMessage } = useIntl();
   const { trackEvent } = useTracking();
   const { organizationSlug, projectSlug } = useProjectDetails();
+  const projectKey = useSelector(projectKeySelector);
   const payload = useSelector(payloadSelector);
   const query = useSelector(locationQuerySelector);
   const { setPageNumber, setPageSize, captions, activePage, pageSize, totalPages } =
@@ -89,21 +253,22 @@ export const AllTestCasesPage = ({
       shouldSaveUserPreferences: true,
       baseUrl: `/organizations/${organizationSlug}/projects/${projectSlug}/testLibrary${payload.testCasePageRoute ? '/' + payload.testCasePageRoute : ''}`,
     });
-  const [selectedRows, setSelectedRows] = useState<SelectedTestCaseRow[]>([]);
   const folderId = useSelector(urlFolderIdSelector);
-  // The selection survives paging but not a change of folder, search or filters, so a bulk action
-  // never applies to test cases that are no longer in the list on screen.
-  const selectionScopeKey = [
+  // Keep selection across pages within the same project, folder, search and filters.
+  const selectionScope = JSON.stringify([
+    organizationSlug,
+    projectSlug,
     folderId,
     query?.testCasesSearchParams,
     query?.filterPriorities,
     query?.filterTags,
-  ].join('|');
-  const [selectionScope, setSelectionScope] = useState(selectionScopeKey);
+  ]);
+  const [selection, setSelection] = useState({ scope: selectionScope, rows: EMPTY_SELECTION });
+  let selectedRows = selection.rows;
 
-  if (selectionScope !== selectionScopeKey) {
-    setSelectionScope(selectionScopeKey);
-    setSelectedRows([]);
+  if (selection.scope !== selectionScope) {
+    selectedRows = EMPTY_SELECTION;
+    setSelection({ scope: selectionScope, rows: selectedRows });
   }
   const folders = useSelector(foldersSelector);
   const dispatch = useDispatch();
@@ -113,25 +278,73 @@ export const AllTestCasesPage = ({
   const { openModal: openBatchDeleteTestCasesModal } = useBatchDeleteTestCasesModal();
   const { openModal: openMoveTestCaseModal } = useMoveTestCaseModal();
   const { openModal: openBatchEditTagsModal } = useBatchEditTagsModal();
-  const { canManageTestCases } = useUserPermissions();
+  const { openModal: openAutomationModal } = useAutomationModal();
+  const { canAutomateTestCases, canManageTestCases, canReviewAiTestCases } = useUserPermissions();
   const { hasTestPlans } = useHasTestPlans();
+  const isAiFactoryEnabled = useAiFactoryEnabled();
+  const refetchCurrentTestCases = useRefetchCurrentTestCases();
+  const { lifecycle, ai, iteration } = getTestCaseAiQueryParams(query);
+  const hasAiFilters = Boolean(lifecycle || ai || iteration);
+  const iterationNumber = useIterationNumber(
+    isAiFactoryEnabled ? iteration : undefined,
+    testCases,
+    !isLoading,
+  );
 
   const isAnyRowSelected = !isEmpty(selectedRows);
   const selectedRowIds = useMemo(() => selectedRows.map((row) => row.id), [selectedRows]);
+  const selectedTestCases = useMemo(
+    () =>
+      selectedRows.map((row) =>
+        getTestCasePresentation(
+          testCases.find(({ id }) => id === row.id) ?? row,
+          isAiFactoryEnabled,
+        ),
+      ),
+    [selectedRows, testCases, isAiFactoryEnabled],
+  );
+  const automationPipeline = useAutomationPipeline(
+    projectKey,
+    isAiFactoryEnabled &&
+      canAutomateTestCases &&
+      selectedTestCases.some((testCase) => Boolean(getNativeAutomationState(testCase))),
+  );
+  const {
+    hasNativeSelection,
+    isNativeAutomationSelection,
+    automationCandidates,
+    automationDisabledMessage,
+    isBulkAutomationEnabled,
+    isBulkAutomationVisible,
+  } = useMemo(
+    () =>
+      getBulkAutomationState(
+        selectedTestCases,
+        isAiFactoryEnabled,
+        projectKey,
+        canAutomateTestCases,
+        automationPipeline,
+      ),
+    [selectedTestCases, isAiFactoryEnabled, projectKey, canAutomateTestCases, automationPipeline],
+  );
+  const { eligibleIds, skippedDrafts, hasOnlyDraftsSelected } = useMemo(
+    () => getReadyOnlySelection(selectedRowIds, selectedTestCases, isAiFactoryEnabled),
+    [isAiFactoryEnabled, selectedRowIds, selectedTestCases],
+  );
 
   const isAddToLaunchDisabled = useMemo(() => {
-    const loadedSelectedTestCases = selectedRowIds
+    const loadedEligibleTestCases = eligibleIds
       .map((id) => testCases.find((testCase) => testCase.id === id))
       .filter((testCase): testCase is TestCase => Boolean(testCase));
 
-    if (isEmpty(loadedSelectedTestCases)) {
-      return false;
+    if (isEmpty(loadedEligibleTestCases)) {
+      return hasOnlyDraftsSelected;
     }
 
-    return loadedSelectedTestCases.every((testCase) =>
+    return loadedEligibleTestCases.every((testCase) =>
       isManualScenarioEmpty(testCase.manualScenario),
     );
-  }, [selectedRowIds, testCases]);
+  }, [eligibleIds, hasOnlyDraftsSelected, testCases]);
 
   const trackBulkOperation = useCallback(
     (elementName: TestCaseBulkOperationElementName) => {
@@ -140,9 +353,26 @@ export const AllTestCasesPage = ({
     [trackEvent],
   );
 
-  const onClearSelection = useCallback(() => setSelectedRows([]), []);
+  const onClearSelection = useCallback(() => {
+    setSelection((current) =>
+      current.scope === selectionScope ? { ...current, rows: EMPTY_SELECTION } : current,
+    );
+  }, [selectionScope]);
 
-  const handleSelectedRows = (rows: SelectedTestCaseRow[]) => setSelectedRows(rows);
+  const notifySkippedDrafts = useCallback(() => {
+    if (skippedDrafts.length) {
+      dispatch(
+        showWarningNotification({
+          message: formatMessage(readyOnlyMessages.bulkSkipped, {
+            cases: formatSkippedDrafts(skippedDrafts),
+          }),
+        }),
+      );
+    }
+  }, [dispatch, formatMessage, skippedDrafts]);
+
+  const handleSelectedRows = (rows: SelectedTestCaseRow[]) =>
+    setSelection({ scope: selectionScope, rows });
 
   const folderTitle = useMemo(() => {
     const selectedFolder = folders.find((folder) => String(folder.id) === String(folderId));
@@ -209,17 +439,19 @@ export const AllTestCasesPage = ({
 
   const handleOpenAddToTestPlanModal = useCallback(() => {
     trackBulkOperation(TEST_CASE_BULK_OPERATION_ELEMENT_NAME.ADD_TO_TEST_PLAN);
-    openAddToTestPlanModal({ selectedTestCaseIds: selectedRowIds });
-  }, [selectedRowIds, openAddToTestPlanModal, trackBulkOperation]);
+    notifySkippedDrafts();
+    openAddToTestPlanModal({ selectedTestCaseIds: eligibleIds });
+  }, [eligibleIds, notifySkippedDrafts, openAddToTestPlanModal, trackBulkOperation]);
 
   const handleOpenAddToLaunchModal = useCallback(() => {
     trackBulkOperation(TEST_CASE_BULK_OPERATION_ELEMENT_NAME.ADD_TO_LAUNCH);
+    notifySkippedDrafts();
     openAddToLaunchModal({
-      selectedTestCaseIds: selectedRowIds,
+      selectedTestCaseIds: eligibleIds,
       onClearSelection,
       isUncoveredTestsCheckboxAvailable: false,
     });
-  }, [openAddToLaunchModal, onClearSelection, selectedRowIds, trackBulkOperation]);
+  }, [eligibleIds, notifySkippedDrafts, onClearSelection, openAddToLaunchModal, trackBulkOperation]);
 
   const handleOpenMoveTestCaseModal = useCallback(() => {
     trackBulkOperation(TEST_CASE_BULK_OPERATION_ELEMENT_NAME.MOVE_TO_FOLDER);
@@ -233,12 +465,53 @@ export const AllTestCasesPage = ({
     });
   }, [trackBulkOperation, selectedRows, openMoveTestCaseModal, selectedRowIds, onClearSelection]);
 
+  const handleOpenAutomationModal = useCallback(() => {
+    if (!isBulkAutomationEnabled) return;
+    const isMock = !isNativeAutomationSelection && isAutomationDemoEnabled();
+    openAutomationModal({
+      testCases: automationCandidates,
+      ...(isNativeAutomationSelection
+        ? {
+            expectedProjectKey: projectKey,
+            pipelineId: automationPipeline.pipelineId,
+            onCiUnavailable: automationPipeline.refresh,
+          }
+        : isMock && { isMock }),
+      onSuccess: ({ accepted }) => {
+        const acceptedIds = new Set(accepted);
+        setSelection((current) =>
+          current.scope === selectionScope
+            ? { ...current, rows: current.rows.filter(({ id }) => !acceptedIds.has(id)) }
+            : current,
+        );
+        refetchCurrentTestCases();
+      },
+    });
+  }, [
+    automationCandidates,
+    automationPipeline,
+    isBulkAutomationEnabled,
+    isNativeAutomationSelection,
+    openAutomationModal,
+    projectKey,
+    refetchCurrentTestCases,
+    selectionScope,
+  ]);
+
+  const handleQuickFiltersChange = (value: QuickFiltersValue) => {
+    dispatch(updatePagePropertiesAction({ ...value, ...TestCasePageDefaultValues }));
+  };
+
   if (
-    isEmpty(testCases) &&
-    !isLoading &&
-    !query?.testCasesSearchParams &&
-    !query?.filterPriorities &&
-    !query?.filterTags
+    shouldShowFolderEmptyState({
+      hasAiFilters,
+      hasPriorityFilter: Boolean(query?.filterPriorities),
+      hasSearchQuery: Boolean(query?.testCasesSearchParams),
+      hasTagFilter: Boolean(query?.filterTags),
+      hasTestCases: !isEmpty(testCases),
+      isAiFactoryEnabled,
+      isLoading,
+    })
   ) {
     return <FolderEmptyState folderTitle={folderTitle} />;
   }
@@ -251,6 +524,16 @@ export const AllTestCasesPage = ({
           isAnyRowSelected ? 'all-test-cases-page__with-panel' : '',
         )}
       >
+        {isAiFactoryEnabled && (
+          <QuickFilters
+            lifecycle={lifecycle}
+            ai={ai}
+            iteration={iteration}
+            iterationNumber={iterationNumber}
+            reviewQueueCount={reviewQueueCount}
+            onChange={handleQuickFiltersChange}
+          />
+        )}
         <TestCaseList
           testCases={testCases}
           isLoading={isLoading}
@@ -259,6 +542,7 @@ export const AllTestCasesPage = ({
           folderTitle={folderTitle}
           instanceKey={instanceKey}
           handleSelectedRows={handleSelectedRows}
+          hasAiFilters={isAiFactoryEnabled && hasAiFilters}
         />
       </div>
       {Boolean(testCasesPageData?.totalElements) && (
@@ -289,6 +573,22 @@ export const AllTestCasesPage = ({
                 <MeatballMenuIcon />
               </Button>
             </PopoverControl>
+            {isAiFactoryEnabled && !hasNativeSelection && canReviewAiTestCases && (
+              <BulkApproveButton
+                testCaseIds={selectedRowIds}
+                onSuccess={() => {
+                  onClearSelection();
+                  refetchCurrentTestCases();
+                }}
+              />
+            )}
+            {renderBulkAutomationAction({
+              disabledMessage: formatMessage(automationDisabledMessage),
+              isEnabled: isBulkAutomationEnabled,
+              isVisible: isBulkAutomationVisible,
+              label: formatMessage(automationMessages.automate),
+              onClick: handleOpenAutomationModal,
+            })}
             <Button variant="ghost" onClick={handleOpenMoveTestCaseModal}>
               {formatMessage(messages.moveToFolder)}
             </Button>
@@ -296,28 +596,45 @@ export const AllTestCasesPage = ({
               <Tooltip
                 wrapperClassName={cx('tooltip-wrapper')}
                 placement="top"
-                content={formatMessage(COMMON_LOCALE_KEYS.ADD_TO_LAUNCH_TOOLTIP_TEXT)}
+                content={formatMessage(
+                  hasOnlyDraftsSelected
+                    ? readyOnlyMessages.launchDraftHint
+                    : COMMON_LOCALE_KEYS.ADD_TO_LAUNCH_TOOLTIP_TEXT,
+                )}
               >
-                <Button variant="ghost" disabled>
+                <Button variant="ghost" disabled data-automation-id="bulk-add-to-launch">
                   {formatMessage(COMMON_LOCALE_KEYS.ADD_TO_LAUNCH)}
                 </Button>
               </Tooltip>
             ) : (
-              <Button variant="ghost" onClick={handleOpenAddToLaunchModal}>
+              <Button
+                variant="ghost"
+                onClick={handleOpenAddToLaunchModal}
+                data-automation-id="bulk-add-to-launch"
+              >
                 {formatMessage(COMMON_LOCALE_KEYS.ADD_TO_LAUNCH)}
               </Button>
             )}
-            {hasTestPlans ? (
-              <Button onClick={handleOpenAddToTestPlanModal}>
+            {hasTestPlans && !hasOnlyDraftsSelected ? (
+              <Button
+                onClick={handleOpenAddToTestPlanModal}
+                data-automation-id="bulk-add-to-test-plan"
+              >
                 {formatMessage(COMMON_LOCALE_KEYS.ADD_TO_TEST_PLAN)}
               </Button>
             ) : (
               <Tooltip
                 wrapperClassName={cx('tooltip-wrapper')}
                 placement="top"
-                content={formatMessage(commonMessages.noTestPlanCreated)}
+                content={formatMessage(
+                  hasOnlyDraftsSelected
+                    ? readyOnlyMessages.testPlanDraftHint
+                    : commonMessages.noTestPlanCreated,
+                )}
               >
-                <Button disabled>{formatMessage(COMMON_LOCALE_KEYS.ADD_TO_TEST_PLAN)}</Button>
+                <Button disabled data-automation-id="bulk-add-to-test-plan">
+                  {formatMessage(COMMON_LOCALE_KEYS.ADD_TO_TEST_PLAN)}
+                </Button>
               </Tooltip>
             )}
           </div>

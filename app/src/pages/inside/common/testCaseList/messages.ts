@@ -37,6 +37,18 @@ export const messages = defineMessages({
     id: 'TestCaseList.executionHeader',
     defaultMessage: 'Last execution',
   },
+  statusHeader: {
+    id: 'TestCaseList.statusHeader',
+    defaultMessage: 'Status',
+  },
+  aiQualityHeader: {
+    id: 'TestCaseList.aiQualityHeader',
+    defaultMessage: 'AI quality',
+  },
+  openTestCase: {
+    id: 'TestCaseList.openTestCase',
+    defaultMessage: 'Open test case {displayId}: {name}',
+  },
   duplicate: {
     id: 'TestCaseList.duplicate',
     defaultMessage: 'Duplicate',
@@ -65,5 +77,9 @@ export const messages = defineMessages({
     id: 'Common.noResultsDescription',
     defaultMessage:
       "Your search or filter criteria didn't match any results. Please try different keywords or adjust your filter settings.",
+  },
+  noResultsAiFilters: {
+    id: 'TestCaseList.noResultsAiFilters',
+    defaultMessage: 'No Test Cases match these filters',
   },
 });
