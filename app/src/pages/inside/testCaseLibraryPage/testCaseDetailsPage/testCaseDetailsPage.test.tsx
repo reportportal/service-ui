@@ -122,7 +122,7 @@ describe('TestCaseDetailsPage', () => {
       'Description',
       'Requirements',
       'Scenario',
-      'Attachments',
+      'Test case attachments',
     ]);
 
     const emptySections = sections.filter(({ children }) => !children);

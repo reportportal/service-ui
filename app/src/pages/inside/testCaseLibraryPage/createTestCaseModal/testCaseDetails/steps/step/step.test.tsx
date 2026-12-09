@@ -23,7 +23,10 @@ import { Step } from './step';
 jest.mock('components/fields/expandedTextSection', () => ({
   ExpandedTextSection: ({ text }: { text: string }) => <div>{text}</div>,
 }));
-jest.mock('pages/inside/common/attachmentList', () => ({ AttachmentList: () => null }));
+
+jest.mock('pages/inside/common/attachmentsWithSlider', () => ({
+  AttachmentsWithSlider: () => <div className="attachments-stub" />,
+}));
 
 describe('Step (read mode)', () => {
   let container: HTMLDivElement;
@@ -58,5 +61,22 @@ describe('Step (read mode)', () => {
     );
 
     expect(fields).toEqual(['InstructionsOpen the login page', 'Expected result—']);
+  });
+
+  test('should caption the step attachments as "Test case attachments N"', () => {
+    const attachments = [
+      { id: 1, fileName: 'one.png', fileSize: 10, fileType: 'image/png' },
+      { id: 2, fileName: 'two.png', fileSize: 20, fileType: 'image/png' },
+    ];
+
+    act(() => {
+      root.render(
+        <IntlProvider locale="en">
+          <Step stepId={1} isReadMode instructions="Open the page" attachments={attachments} />
+        </IntlProvider>,
+      );
+    });
+
+    expect(container.querySelector('h4').textContent).toBe('Test case attachments 2');
   });
 });

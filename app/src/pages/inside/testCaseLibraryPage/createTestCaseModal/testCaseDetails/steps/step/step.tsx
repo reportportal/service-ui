@@ -22,8 +22,10 @@ import { createClassnames } from 'common/utils';
 import { FieldErrorHint, FieldProvider } from 'components/fields';
 import { ExpandedTextSection } from 'components/fields/expandedTextSection';
 import { EMPTY_FIELD_VALUE } from 'pages/inside/common/constants';
-import { AttachmentList, type Attachment } from 'pages/inside/common/attachmentList';
+import { type Attachment } from 'types/testCase';
+import { AttachmentsWithSlider } from 'pages/inside/common/attachmentsWithSlider';
 import { FieldSection } from 'pages/inside/common/fieldSection';
+import { commonMessages } from 'pages/inside/common/common-messages';
 import {
   INSTRUCTIONS_FIELD_MAX_LENGTH,
   EXPECTED_RESULT_FIELD_MAX_LENGTH,
@@ -49,10 +51,6 @@ const messages = defineMessages({
   enterExpectedResult: {
     id: 'CreateTestCaseModal.enterExpectedResult',
     defaultMessage: 'Enter expected result',
-  },
-  attachments: {
-    id: 'CreateTestCaseModal.attachments',
-    defaultMessage: 'Attachments',
   },
 });
 
@@ -101,10 +99,10 @@ export const Step = ({
           <>
             {isTextInformation && <div className={cx('section-border')} />}
             <FieldSection
-              title={`${formatMessage(messages.attachments)} ${attachments.length}`}
+              title={`${formatMessage(commonMessages.testCaseAttachments)} ${attachments.length}`}
               className={cx(isTextInformation ? '' : 'header-no-margin')}
             >
-              <AttachmentList attachments={attachments} />
+              <AttachmentsWithSlider attachments={attachments} />
             </FieldSection>
           </>
         )}
