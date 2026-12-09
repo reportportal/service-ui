@@ -96,7 +96,7 @@ export const buildLabelledIndexCheck = (count, width) => {
 };
 
 // startTime may be an ISO string, an epoch-ms number or a digit-only epoch-ms string.
-const toTimestamp = (startTime) =>
+export const toTimestamp = (startTime) =>
   /^\d+$/.test(String(startTime)) ? Number(startTime) : new Date(startTime).getTime();
 
 /** Tooltip params common to all trend charts: formatted start time and the DS tooltip class. */
