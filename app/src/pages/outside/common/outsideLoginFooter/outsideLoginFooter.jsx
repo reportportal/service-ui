@@ -16,6 +16,7 @@
 
 import { useEffect, useState } from 'react';
 import classNames from 'classnames/bind';
+import fetchJsonp from 'fetch-jsonp';
 import { FormattedMessage, defineMessages, useIntl } from 'react-intl';
 import { useDispatch, useSelector } from 'react-redux';
 import { useTracking } from 'react-tracking';
@@ -49,7 +50,9 @@ export const OutsideLoginFooter = () => {
   const showPrivacyPolicy = instanceType === EPAM || instanceType === SAAS;
 
   useEffect(() => {
-    fetch('https://status.reportportal.io/versions')
+    fetchJsonp('https://status.reportportal.io/versions', {
+      jsonpCallback: 'jsonp',
+    })
       .then((res) => res.json())
       .then((latestVersions) => setLatestServiceVersions(latestVersions))
       .catch(() => {});

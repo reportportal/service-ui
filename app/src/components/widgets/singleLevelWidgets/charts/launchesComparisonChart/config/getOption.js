@@ -15,15 +15,21 @@
  */
 
 import { defineMessages } from 'react-intl';
-import { getItemColor, transformCategoryLabelByDefault } from 'components/widgets/common/utils';
-import { buildTooltipFormatter } from 'components/widgets/common/echarts/configHelpers';
-import { AXIS_LABEL_STYLE, createBarSeries } from '../../common/stackedBarSeries';
+import { COLOR_CHART_AXIS_LINE } from 'common/constants/colors';
+import { transformCategoryLabelByDefault } from 'components/widgets/common/utils';
+import { getChartColor } from 'components/widgets/common/chartColors';
 import {
-  buildCategoryXAxis,
-  buildItemTooltip,
-  buildValueYAxis,
-} from '../../common/echartsAxisBuilders';
+  buildTooltipFormatter,
+  CHART_TOOLTIP_SHELL,
+} from 'components/widgets/common/echarts/configHelpers';
+import { createBarSeries } from '../../common/stackedBarSeries';
+import { buildCategoryXAxis, buildItemTooltip } from '../../common/echartsAxisBuilders';
+import {
+  AXIS_TITLE_STYLE,
+  TICK_LABEL_STYLE,
+} from '../../common/trendLineChart/trendChartDesignStyles';
 import { IssueTypeStatTooltip } from '../../common/issueTypeStatTooltip';
+import { LEGEND_CHART_GAP, LEGEND_DEFAULT_HEIGHT, LEGEND_SINGLE_ROW_EXTRA_GAP } from '../constants';
 import { calculateTooltipParams } from './utils';
 
 const messages = defineMessages({
@@ -35,6 +41,45 @@ const messages = defineMessages({
 
 const TOTAL_EXECUTIONS_KEY = 'statistics$executions$total';
 
+const GRID_LEFT = 64;
+const GRID_RIGHT = 8;
+const GRID_BOTTOM = 24;
+const Y_AXIS_NAME_GAP = 46;
+const Y_LABEL_MARGIN = 8;
+const X_LABEL_MARGIN = 4;
+// without the legend the top label ("100") still needs half of its line height above the plot
+const GRID_TOP_NO_LEGEND = 8;
+const PREVIEW_GRID_GAP = 8;
+const BAR_TOP_RADIUS = [2, 2, 0, 0];
+const BAR_GAP = '8%';
+const BAR_CATEGORY_GAP = '45%';
+
+const Y_AXIS_MAX = 100;
+// DS 6: 11 y labels in a 620x420 widget, whose chart is 344px tall (minus header and padding)
+const REFERENCE_CHART_HEIGHT = 344;
+const REFERENCE_Y_INTERVALS = 10;
+const MIN_Y_INTERVALS = 2;
+const Y_STEPS = [5, 10, 20, 25, 50];
+
+export const getYAxisInterval = (chartHeight) => {
+  if (!chartHeight) return Y_AXIS_MAX / REFERENCE_Y_INTERVALS;
+  const intervalsCount = Math.max(
+    MIN_Y_INTERVALS,
+    Math.round((chartHeight / REFERENCE_CHART_HEIGHT) * REFERENCE_Y_INTERVALS),
+  );
+  const step = Y_AXIS_MAX / intervalsCount;
+
+  return Y_STEPS.find((niceStep) => niceStep >= step) ?? Y_AXIS_MAX / MIN_Y_INTERVALS;
+};
+
+const getGridTop = ({ isPreview, withLegend, legendHeight }) => {
+  if (isPreview) return PREVIEW_GRID_GAP;
+  if (!withLegend) return GRID_TOP_NO_LEGEND;
+  const isSingleRow = legendHeight < LEGEND_DEFAULT_HEIGHT * 2;
+
+  return legendHeight + LEGEND_CHART_GAP + (isSingleRow ? LEGEND_SINGLE_ROW_EXTRA_GAP : 0);
+};
+
 export const getOption = ({
   content,
   contentFields,
@@ -43,6 +88,8 @@ export const getOption = ({
   defectTypes,
   onChartClick,
   uncheckedLegendItems = [],
+  legendHeight = LEGEND_DEFAULT_HEIGHT,
+  size,
 }) => {
   const itemsData = [];
   const dataByName = {};
@@ -50,7 +97,7 @@ export const getOption = ({
 
   contentFields.forEach((key) => {
     dataByName[key] = [];
-    colors[key] = getItemColor(key, defectTypes);
+    colors[key] = getChartColor(key, defectTypes);
   });
 
   content.forEach((item) => {
@@ -74,37 +121,65 @@ export const getOption = ({
   const plottedItemNames = itemNames.filter((name) => !uncheckedLegendItems.includes(name));
   const categories = itemsData.map(transformCategoryLabelByDefault);
 
-  let gridTop = 85;
-  if (isPreview) gridTop = 8;
-  else if (!onChartClick) gridTop = 0;
-
   return {
     color: plottedItemNames.map((name) => colors[name]),
-    textStyle: AXIS_LABEL_STYLE,
+    textStyle: TICK_LABEL_STYLE,
     grid: {
-      top: gridTop,
-      left: isPreview ? 0 : 60,
-      right: isPreview ? 0 : 20,
-      bottom: isPreview ? 8 : 40,
+      top: getGridTop({ isPreview, withLegend: Boolean(onChartClick), legendHeight }),
+      left: isPreview ? 0 : GRID_LEFT,
+      right: isPreview ? 0 : GRID_RIGHT,
+      bottom: isPreview ? PREVIEW_GRID_GAP : GRID_BOTTOM,
       containLabel: false,
+      outerBoundsMode: 'none',
     },
-    xAxis: buildCategoryXAxis({
-      show: !isPreview,
-      data: categories,
-      showAxisLine: false,
-    }),
-    yAxis: buildValueYAxis({
-      show: !isPreview,
-      name: isPreview ? undefined : `% ${formatMessage(messages.ofTestCases)}`,
-    }),
-    tooltip: buildItemTooltip({
-      show: !isPreview,
-      formatter: buildTooltipFormatter(IssueTypeStatTooltip, calculateTooltipParams, {
-        itemsData,
-        formatMessage,
-        defectTypes,
+    xAxis: {
+      ...buildCategoryXAxis({
+        show: !isPreview,
+        data: categories,
+        showAxisLine: false,
       }),
-    }),
+      axisLabel: {
+        ...TICK_LABEL_STYLE,
+        margin: X_LABEL_MARGIN,
+        interval: 0,
+        hideOverlap: true,
+      },
+    },
+    yAxis: {
+      type: 'value',
+      show: !isPreview,
+      min: 0,
+      max: Y_AXIS_MAX,
+      interval: getYAxisInterval(size?.height),
+      ...(isPreview
+        ? {}
+        : {
+            name: `% ${formatMessage(messages.ofTestCases)}`,
+            nameLocation: 'middle',
+            nameGap: Y_AXIS_NAME_GAP,
+            nameRotate: 90,
+            nameTextStyle: AXIS_TITLE_STYLE,
+          }),
+      axisLabel: { ...TICK_LABEL_STYLE, margin: Y_LABEL_MARGIN, hideOverlap: true },
+      axisLine: { show: false },
+      axisTick: { show: false },
+      splitLine: {
+        show: !isPreview,
+        showMinLine: false,
+        lineStyle: { color: COLOR_CHART_AXIS_LINE, width: 1 },
+      },
+    },
+    tooltip: {
+      ...buildItemTooltip({
+        show: !isPreview,
+        formatter: buildTooltipFormatter(IssueTypeStatTooltip, calculateTooltipParams, {
+          itemsData,
+          formatMessage,
+          defectTypes,
+        }),
+      }),
+      ...CHART_TOOLTIP_SHELL,
+    },
     legend: {
       show: false,
     },
@@ -114,9 +189,10 @@ export const getOption = ({
       // once there's more than a couple of launches, and it also doesn't let
       // bars grow back to fill the freed-up space when items get unchecked
       // above — auto-dividing the category slot handles both.
-      barCategoryGap: '45%',
-      barGap: '0%',
+      barCategoryGap: BAR_CATEGORY_GAP,
+      barGap: BAR_GAP,
       silent: isPreview,
+      itemStyle: { borderRadius: BAR_TOP_RADIUS },
     }),
     customData: {
       itemsData,
