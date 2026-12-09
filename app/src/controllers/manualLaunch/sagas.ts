@@ -502,11 +502,19 @@ function* getManualLaunchExecution(action: GetManualLaunchExecutionAction): Gene
       });
     }
 
+    const order = getExecutionMutationOrder(executionId);
+    const mutationsFinishedBefore = order.finished;
     const typedURLS = URLS as UrlsHelper;
     const data = (yield call(
       fetch,
       typedURLS.manualLaunchExecutionById(projectKey, launchId, executionId),
     )) as TestCaseExecution;
+
+    // A status or comment change finished while this background reload was in flight: the
+    // reload may hold the state from before it, and the store already has the newer one.
+    if (silent && data && order.finished !== mutationsFinishedBefore) {
+      return;
+    }
 
     if (data) {
       yield put(fetchSuccessAction(ACTIVE_MANUAL_LAUNCH_EXECUTION_NAMESPACE, data));
@@ -713,12 +721,41 @@ function* uploadAttachments(projectKey: string, attachments?: File[]): Generator
   return { attachments: uploadedAttachments, failureCount };
 }
 
+// Mutations of one execution can overlap (Run Test, then Change Status before the first PATCH
+// returns). They are numbered in the order they start: a response is shown only when no later
+// mutation of the same execution was shown already, and a background reload of the execution
+// that started before a mutation finished is not shown at all. Different executions stay
+// independent.
+interface ExecutionMutationOrder {
+  started: number;
+  shown: number;
+  finished: number;
+}
+
+const executionMutationOrders = new Map<string, ExecutionMutationOrder>();
+
+const getExecutionMutationOrder = (executionId: string | number): ExecutionMutationOrder => {
+  const key = String(executionId);
+  let order = executionMutationOrders.get(key);
+
+  if (!order) {
+    order = { started: 0, shown: 0, finished: 0 };
+    executionMutationOrders.set(key, order);
+  }
+
+  return order;
+};
+
 function* patchManualLaunchExecutionAndSyncList(
   projectKey: string,
   launchId: string | number,
   executionId: string | number,
   requestData: unknown,
 ): Generator {
+  const order = getExecutionMutationOrder(executionId);
+  order.started += 1;
+  const mutationNumber = order.started;
+
   const data = (yield call(
     fetch,
     URLS.manualLaunchExecutionById(projectKey, launchId, executionId),
@@ -727,6 +764,15 @@ function* patchManualLaunchExecutionAndSyncList(
       data: requestData,
     },
   )) as TestCaseExecution;
+
+  order.finished += 1;
+
+  // A later mutation of this execution already answered: this older result must not replace it.
+  if (mutationNumber < order.shown) {
+    return data;
+  }
+
+  order.shown = mutationNumber;
 
   // Mutations run concurrently: one that finishes after the user opened another execution
   // must not replace the execution page with the old one.

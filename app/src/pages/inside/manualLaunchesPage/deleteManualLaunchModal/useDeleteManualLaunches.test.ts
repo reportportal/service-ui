@@ -199,4 +199,28 @@ describe('useDeleteManualLaunches', () => {
       expect.objectContaining({ type: GET_MANUAL_LAUNCHES }),
     );
   });
+
+  test('going back a page while the delete runs reloads that page instead of stepping back', async () => {
+    mockState = createState({ offset: '40', limit: '20' }, 1);
+    mockedFetch.mockImplementation(() => {
+      // Browser Back during the DELETE: the URL is at offset 20 and its list has not loaded yet.
+      mockState = createState({ offset: '20', limit: '20' }, 1);
+      return Promise.resolve(undefined);
+    });
+    const data: DeleteManualLaunchModalData = { type: 'single', id: 1, name: 'launch' };
+    const deleteLaunches = renderHook();
+
+    await act(async () => {
+      await deleteLaunches(data);
+    });
+
+    expect(mockDispatch).not.toHaveBeenCalledWith(
+      expect.objectContaining({ type: updatePagePropertiesAction({}).type }),
+    );
+    expect(mockDispatch).toHaveBeenCalledWith(
+      getManualLaunchesAction(
+        expect.objectContaining({ offset: '20', limit: '20' }) as GetManualLaunchesParams,
+      ),
+    );
+  });
 });

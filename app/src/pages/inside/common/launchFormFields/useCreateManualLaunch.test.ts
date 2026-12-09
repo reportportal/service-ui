@@ -140,13 +140,14 @@ describe('useCreateManualLaunch: add to existing launch', () => {
     mockFetchByUrl({
       [URLS.batchAddTestCasesToLaunch('demo', LAUNCH_ID)]: () =>
         Promise.resolve({
-          totalCount: 2,
+          totalCount: 3,
           successCount: 0,
-          failureCount: 2,
+          failureCount: 3,
           successTestCaseIds: [],
           errors: [
             { testCaseId: 1, errorMessage: 'Already in the launch' },
             { testCaseId: 2, errorMessage: 'Already in the launch' },
+            { testCaseId: 3, errorMessage: 'Already in the launch' },
           ],
         }),
       [URLS.manualLaunchById('demo', LAUNCH_ID)]: () =>
@@ -161,6 +162,10 @@ describe('useCreateManualLaunch: add to existing launch', () => {
     });
 
     expect(notificationTypes()).toEqual([NOTIFICATION_TYPES.WARNING]);
+    expect(mockedFetch).not.toHaveBeenCalledWith(
+      URLS.testPlanTestCasesBatch('demo', TEST_PLAN_ID),
+      expect.anything(),
+    );
     expect(mockDispatch).not.toHaveBeenCalledWith(hideModalAction());
     expect(onSubmitSuccess).not.toHaveBeenCalled();
   });

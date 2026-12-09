@@ -846,4 +846,94 @@ describe('controllers/manualLaunch/sagas', () => {
       expect(onSuccess).toHaveBeenCalledTimes(1);
     });
   });
+
+  describe('overlapping changes of one execution', () => {
+    const executionPageState = () => ({
+      project: { info: { projectKey: 'demo' } },
+      location: {
+        type: 'MANUAL_LAUNCH_EXECUTION_PAGE',
+        payload: { launchId: '10', executionId: '1' },
+      },
+      manualLaunchTestCaseExecutions: twoExecutionsListState,
+    });
+    const shownStatuses = (dispatched: AnyAction[]) =>
+      dispatched
+        .filter(
+          (action) =>
+            action.type === FETCH_SUCCESS &&
+            (action.meta as { namespace?: string } | undefined)?.namespace ===
+              ACTIVE_MANUAL_LAUNCH_EXECUTION_NAMESPACE,
+        )
+        .map((action) => (action.payload as { status?: string }).status);
+    const changeStatus = (store: ReturnType<typeof setupStore>['store'], status: string) =>
+      store.dispatch(
+        updateManualLaunchExecutionStatusAction({
+          projectKey: 'demo',
+          launchId: 10,
+          executionId: 1,
+          status,
+        }),
+      );
+
+    test('an older change answered last does not replace the newer one', async () => {
+      const resolvers = deferFetchResponses();
+      const { store, dispatched } = setupStore(executionPageState());
+
+      changeStatus(store, 'IN_PROGRESS');
+      changeStatus(store, 'PASSED');
+      await flush();
+      resolvers[1]({ id: 1, status: 'PASSED' });
+      await flush();
+      resolvers[0]({ id: 1, status: 'IN_PROGRESS' });
+      await flush();
+
+      expect(shownStatuses(dispatched)).toEqual(['PASSED']);
+    });
+
+    test('changes answered in order are all shown', async () => {
+      const resolvers = deferFetchResponses();
+      const { store, dispatched } = setupStore(executionPageState());
+
+      changeStatus(store, 'IN_PROGRESS');
+      changeStatus(store, 'PASSED');
+      await flush();
+      resolvers[0]({ id: 1, status: 'IN_PROGRESS' });
+      await flush();
+      resolvers[1]({ id: 1, status: 'PASSED' });
+      await flush();
+
+      expect(shownStatuses(dispatched)).toEqual(['IN_PROGRESS', 'PASSED']);
+    });
+
+    test('a background reload started before a change finished is not shown', async () => {
+      const resolvers = deferFetchResponses();
+      const { store, dispatched } = setupStore(executionPageState());
+
+      store.dispatch(
+        getManualLaunchExecutionAction({ launchId: '10', executionId: 1, silent: true }),
+      );
+      changeStatus(store, 'PASSED');
+      await flush();
+      resolvers[1]({ id: 1, status: 'PASSED' });
+      await flush();
+      resolvers[0]({ id: 1, status: 'TO_RUN' });
+      await flush();
+
+      expect(shownStatuses(dispatched)).toEqual(['PASSED']);
+    });
+
+    test('a background reload with no change in between is shown', async () => {
+      const resolvers = deferFetchResponses();
+      const { store, dispatched } = setupStore(executionPageState());
+
+      store.dispatch(
+        getManualLaunchExecutionAction({ launchId: '10', executionId: 1, silent: true }),
+      );
+      await flush();
+      resolvers[0]({ id: 1, status: 'TO_RUN' });
+      await flush();
+
+      expect(shownStatuses(dispatched)).toEqual(['TO_RUN']);
+    });
+  });
 });
