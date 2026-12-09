@@ -2624,6 +2624,8 @@
   "TestCaseLibraryPage.checkingTestCasesAvailability": "Праверка даступнасці тэст-кейсаў...",
   "TestCaseLibraryPage.sorting.creationDate": "Дата стварэння",
   "TestCaseLibraryPage.sorting.name": "Назва",
+  "TestCaseLibraryPage.sorting.priority": "Прыярытэт",
+  "TestCaseLibraryPage.sorting.lastExecutionDate": "Дата апошняга выканання",
   "TestCaseSearch.loadedItemsWithDisplayedLaunches": "Загружаныя тэсты згрупаваны пад запускамі з-за актыўнага пераключальніка «Адлюстраванне запускаў».",
   "TestCasesGrowthTrendControls.ItemsFieldLabel": "Элементы",
   "TestCasesGrowthTrendControls.ItemsValidationError": "Колькасць элементаў павінна быць памерам ад '1' да '600'",
