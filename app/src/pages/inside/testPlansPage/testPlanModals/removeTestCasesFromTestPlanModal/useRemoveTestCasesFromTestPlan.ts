@@ -20,10 +20,7 @@ import { useIntl } from 'react-intl';
 import { useTracking } from 'react-tracking';
 import { noop } from 'es-toolkit';
 
-import {
-  TEST_PLANS_PAGE_EVENTS,
-  ACTION_SOURCE,
-} from 'analyticsEvents/testPlansPageEvents';
+import { TEST_PLANS_PAGE_EVENTS, ACTION_SOURCE } from 'analyticsEvents/testPlansPageEvents';
 import { fetch } from 'common/utils';
 import { URLS } from 'common/urls';
 import { useDebouncedSpinner, useNotification } from 'common/hooks';
@@ -34,7 +31,7 @@ import {
   defaultTestPlanTestCasesQueryParams,
   TEST_PLAN_FOLDERS_NAMESPACE,
 } from 'controllers/testPlan';
-import type { TestPlanFoldersDto } from 'controllers/testPlan/types';
+import { fetchAllFolders } from 'controllers/testCase/utils/fetchAllFolders';
 import { PROJECT_TEST_PLAN_DETAILS_PAGE } from 'controllers/pages';
 import { LocationInfo } from 'controllers/pages/typed-selectors';
 import { useTestPlanId } from 'hooks/useTypedSelector';
@@ -73,15 +70,15 @@ export const useRemoveTestCasesFromTestPlan = ({
           },
         });
 
-        const updatedFolders: TestPlanFoldersDto = await fetch(
-          URLS.testFolders(projectKey, { 'filter.eq.testPlanId': numericTestPlanId }),
-        );
+        const updatedFolders = await fetchAllFolders({
+          projectKey,
+          filters: { 'filter.eq.testPlanId': numericTestPlanId },
+        });
 
-        dispatch(fetchSuccessAction(TEST_PLAN_FOLDERS_NAMESPACE, updatedFolders));
+        dispatch(fetchSuccessAction(TEST_PLAN_FOLDERS_NAMESPACE, { content: updatedFolders }));
 
         const isActiveFolderRemoved =
-          activeFolderId !== null &&
-          !updatedFolders.content.some((folder) => folder.id === activeFolderId);
+          activeFolderId !== null && !updatedFolders.some((folder) => folder.id === activeFolderId);
         const targetTestPlanRoute = isActiveFolderRemoved ? undefined : payload?.testPlanRoute;
         const targetFolderId = isActiveFolderRemoved ? undefined : (activeFolderId ?? undefined);
 
