@@ -214,6 +214,67 @@ describe('ExecutionSidePanel footer', () => {
     });
     expect(mockDispatch).not.toHaveBeenCalled();
   });
+
+  const clickRunTestAndGetOnSuccess = () => {
+    const runTestButton = Array.from(container.querySelectorAll('button')).find(
+      (button) => button.textContent === 'Run Test',
+    );
+
+    act(() => {
+      runTestButton?.click();
+    });
+
+    const [[statusAction]] = mockDispatch.mock.calls as [[{ payload: { onSuccess: () => void } }]];
+    mockDispatch.mockClear();
+
+    return statusAction.payload.onSuccess;
+  };
+
+  const executionPageNavigation = {
+    type: MANUAL_LAUNCH_EXECUTION_PAGE,
+    payload: {
+      organizationSlug: 'org',
+      projectSlug: 'project',
+      launchId: 33,
+      testCaseId: 22,
+      executionId: 11,
+    },
+  };
+
+  test('should open the execution page after Run Test while the panel still shows it', () => {
+    renderPanel();
+    const onSuccess = clickRunTestAndGetOnSuccess();
+
+    onSuccess();
+
+    expect(mockDispatch).toHaveBeenCalledWith(executionPageNavigation);
+  });
+
+  test('should not open the execution page after Run Test once the panel shows another execution', () => {
+    renderPanel();
+    const onSuccess = clickRunTestAndGetOnSuccess();
+
+    act(() => {
+      root.render(
+        <IntlProvider locale="en">
+          <ExecutionSidePanel executionId={12} onClose={jest.fn()} />
+        </IntlProvider>,
+      );
+    });
+    onSuccess();
+
+    expect(mockDispatch).not.toHaveBeenCalledWith(executionPageNavigation);
+  });
+
+  test('should not open the execution page after Run Test once the panel is closed', () => {
+    renderPanel();
+    const onSuccess = clickRunTestAndGetOnSuccess();
+
+    act(() => root.render(<IntlProvider locale="en">{null}</IntlProvider>));
+    onSuccess();
+
+    expect(mockDispatch).not.toHaveBeenCalledWith(executionPageNavigation);
+  });
 });
 
 describe('ExecutionSidePanel execution comment block', () => {
