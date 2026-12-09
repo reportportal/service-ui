@@ -2589,6 +2589,8 @@
   "TableWidgets.totalColumnFull": "Total",
   "TableWidgets.totalColumnShort": "Tot",
   "TestCaseLibraryPage.checkingTestCasesAvailability": "Verificando disponibilidad de test cases...",
+  "TestCaseLibraryPage.sorting.creationDate": "Fecha de creación",
+  "TestCaseLibraryPage.sorting.name": "Nombre",
   "TestCaseSearch.loadedItemsWithDisplayedLaunches": "Loaded tests are grouped under the launches due to the active 'Display launches' toggle.",
   "TestCasesGrowthTrendControls.ItemsFieldLabel": "Elementos",
   "TestCasesGrowthTrendControls.ItemsValidationError": "La cantidad de elementos acepta valores de '1' a '600'",

@@ -2623,6 +2623,8 @@
   "TableWidgets.totalColumnFull": "Всего",
   "TableWidgets.totalColumnShort": "Вс",
   "TestCaseLibraryPage.checkingTestCasesAvailability": "Проверка доступности тест-кейсов...",
+  "TestCaseLibraryPage.sorting.creationDate": "Дата создания",
+  "TestCaseLibraryPage.sorting.name": "Название",
   "TestCaseSearch.loadedItemsWithDisplayedLaunches": "Загруженные тесты сгрупированы под запусками из-за активного переключателя «Отображение запусков».",
   "TestCasesGrowthTrendControls.ItemsFieldLabel": "Элементы",
   "TestCasesGrowthTrendControls.ItemsValidationError": "Количество элементов принимает значения от '1' до '600'",
