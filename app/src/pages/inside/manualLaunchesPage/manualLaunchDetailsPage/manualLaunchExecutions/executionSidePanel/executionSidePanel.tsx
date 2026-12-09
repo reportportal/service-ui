@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useIntl } from 'react-intl';
 import { useTracking } from 'react-tracking';
 import { isEmpty } from 'es-toolkit/compat';
@@ -44,12 +44,16 @@ import { RequirementsList } from 'pages/inside/common/requirementsList/requireme
 import { Scenario } from 'pages/inside/common/testCaseList/testCaseSidePanel/scenario';
 import { formatTimestamp } from 'pages/inside/common/testCaseList/utils';
 import { ExecutionStatusPopover } from 'pages/inside/manualLaunchesPage/executionStatusPopover';
+import {
+  ExecutionStatusBadge,
+  hasExecutionStatusBadge,
+} from 'pages/inside/manualLaunchesPage/executionStatusBadge';
 import { Divider } from 'pages/inside/projectSettingsPageContainer/content/elements';
-import { AttachmentList, type Attachment } from 'pages/inside/common/attachmentList';
+import { AttachmentsWithSlider } from 'pages/inside/common/attachmentsWithSlider';
 import { IN_PROGRESS } from 'common/constants/testStatuses';
 import { projectKeySelector } from 'controllers/project';
 import { ExecutionStatus } from 'pages/inside/manualLaunchesPage/types';
-import { TestCaseManualScenario } from 'types/testCase';
+import { TestCaseManualScenario, type Attachment } from 'types/testCase';
 import {
   MANUAL_LAUNCHES_PAGE_EVENTS,
   MANUAL_LAUNCHES_PLACE,
@@ -61,6 +65,8 @@ import { useExecutionDetails } from './useExecutionDetails';
 import styles from './executionSidePanel.scss';
 
 const cx = createClassnames(styles);
+
+const COLLAPSED_TEXT_LINES = 5;
 
 interface ExecutionSidePanelProps {
   executionId: number | null;
@@ -78,6 +84,9 @@ export const ExecutionSidePanel = ({ executionId, onClose }: ExecutionSidePanelP
   const { executionDetails, isLoading } = useExecutionDetails(executionId);
   const executions = useSelector(manualLaunchTestCaseExecutionsSelector);
   const sidePanelRef = useRef<HTMLDivElement>(null);
+  // The execution the panel shows now, or null once it is closed. Run Test opens the execution
+  // page only if the user still looks at the execution it was started for.
+  const shownExecutionIdRef = useRef<number | null>(executionId);
   const currentStatus =
     executions.find((e) => e.id === executionId)?.executionStatus ??
     executionDetails?.executionStatus;
@@ -88,6 +97,14 @@ export const ExecutionSidePanel = ({ executionId, onClose }: ExecutionSidePanelP
   const [isStatusPopoverOpen, setIsStatusPopoverOpen] = useState(false);
 
   useOnClickOutside(sidePanelRef, isStatusPopoverOpen ? undefined : onClose);
+
+  useEffect(() => {
+    shownExecutionIdRef.current = executionId;
+
+    return () => {
+      shownExecutionIdRef.current = null;
+    };
+  }, [executionId]);
 
   const onFolderClick = (e?: React.MouseEvent, folderId?: number) => {
     e?.preventDefault();
@@ -106,28 +123,38 @@ export const ExecutionSidePanel = ({ executionId, onClose }: ExecutionSidePanelP
     onClose();
   };
 
+  const getExecutionPageLink = () => ({
+    type: MANUAL_LAUNCH_EXECUTION_PAGE,
+    payload: {
+      organizationSlug,
+      projectSlug,
+      launchId,
+      testCaseId: executionDetails.testCaseId,
+      executionId: executionDetails.id,
+    },
+  });
+
   const navigateToExecutionPage = () => {
-    dispatch({
-      type: MANUAL_LAUNCH_EXECUTION_PAGE,
-      payload: {
-        organizationSlug,
-        projectSlug,
-        launchId,
-        testCaseId: executionDetails.testCaseId,
-        executionId: executionDetails.id,
-      },
-    });
+    dispatch(getExecutionPageLink());
   };
 
   const onRunTestClick = () => {
     trackEvent(MANUAL_LAUNCHES_PAGE_EVENTS.CLICK_RUN_TEST);
+    const requestedExecutionId = executionId;
+    const executionPageLink = getExecutionPageLink();
+
     dispatch(
       updateManualLaunchExecutionStatusAction({
         projectKey,
         launchId,
         executionId,
         status: IN_PROGRESS,
-        onSuccess: navigateToExecutionPage,
+        // The status is saved either way; the page opens only if this panel still shows it.
+        onSuccess: () => {
+          if (shownExecutionIdRef.current === requestedExecutionId) {
+            dispatch(executionPageLink);
+          }
+        },
       }),
     );
   };
@@ -138,15 +165,12 @@ export const ExecutionSidePanel = ({ executionId, onClose }: ExecutionSidePanelP
   };
 
   const convertBTSTicketsToIssues = (tickets: BtsTicket[]): Issue[] => {
-    return tickets.map(
-      (ticket) =>
-        ({
-          ...ticket,
-          key: String(ticket.ticketId),
-          name: ticket.ticketId,
-          link: ticket.url,
-        }) as Issue,
-    );
+    return tickets.map((ticket) => ({
+      ...ticket,
+      key: String(ticket.ticketId),
+      name: ticket.ticketId,
+      link: ticket.url,
+    }));
   };
 
   const headerComponent = (
@@ -175,6 +199,12 @@ export const ExecutionSidePanel = ({ executionId, onClose }: ExecutionSidePanelP
         withoutRedirect
       />
       <div className={cx('meta-row')}>
+        {hasExecutionStatusBadge(currentStatus) && (
+          <div className={cx('meta-row-item')} data-automation-id="execution-side-panel-status">
+            <span className={cx('meta-label')}>{formatMessage(messages.status)}:</span>
+            <ExecutionStatusBadge status={currentStatus} className={cx('meta-value')} />
+          </div>
+        )}
         <div className={cx('meta-row-item')}>
           <span className={cx('meta-label')}>{formatMessage(messages.executionId)}:</span>
           <Link
@@ -204,7 +234,7 @@ export const ExecutionSidePanel = ({ executionId, onClose }: ExecutionSidePanelP
             </div>
           )}
         {executionDetails.duration != null && (
-          <div className={cx('meta-row-item')}>
+          <div className={cx('meta-row-item', 'duration')}>
             <DurationIcon />
             <span className={cx('meta-value')}>{formatDuration(executionDetails.duration)}</span>
           </div>
@@ -213,11 +243,10 @@ export const ExecutionSidePanel = ({ executionId, onClose }: ExecutionSidePanelP
     </div>
   );
 
-  // Tickets and attachments are shown even when the tester left no comment text.
   const hasExecutionInfo =
-    Boolean(executionDetails?.executionComment?.comment) ||
-    !isEmpty(executionDetails?.btsTickets) ||
-    !isEmpty(executionDetails?.executionComment?.attachments);
+    !!executionDetails?.executionComment?.comment ||
+    !isEmpty(executionDetails?.executionComment?.attachments) ||
+    !isEmpty(executionDetails?.btsTickets);
 
   const contentComponent = (
     <div className={cx('content-wrapper')}>
@@ -235,17 +264,22 @@ export const ExecutionSidePanel = ({ executionId, onClose }: ExecutionSidePanelP
           {executionDetails.executionComment?.comment && (
             <div className={cx('info-item')}>
               <span className={cx('info-label')}>{formatMessage(messages.executionComment)}</span>
-              <span className={cx('info-value')}>{executionDetails.executionComment.comment}</span>
+              <ExpandedTextSection
+                text={executionDetails.executionComment.comment}
+                defaultVisibleLines={COLLAPSED_TEXT_LINES}
+                isCompact
+              />
             </div>
           )}
           {!isEmpty(executionDetails.executionComment?.attachments) && (
             <>
-              <Divider />
+              {(executionDetails.executionComment?.comment ||
+                !isEmpty(executionDetails.btsTickets)) && <Divider />}
               <div className={cx('info-item')}>
                 <span
                   className={cx('meta-label')}
-                >{`${formatMessage(commonMessages.attachments)} ${executionDetails.executionComment.attachments.length}`}</span>
-                <AttachmentList
+                >{`${formatMessage(commonMessages.executionAttachments)} ${executionDetails.executionComment.attachments.length}`}</span>
+                <AttachmentsWithSlider
                   attachments={executionDetails.executionComment.attachments as Attachment[]}
                 />
               </div>
@@ -253,25 +287,6 @@ export const ExecutionSidePanel = ({ executionId, onClose }: ExecutionSidePanelP
           )}
         </div>
       )}
-      <CollapsibleSection
-        title={formatMessage(commonMessages.description)}
-        defaultMessage={formatMessage(commonMessages.descriptionNotSpecified)}
-      >
-        {executionDetails?.testCaseDescription && (
-          <ExpandedTextSection
-            text={executionDetails.testCaseDescription}
-            defaultVisibleLines={5}
-          />
-        )}
-      </CollapsibleSection>
-      <CollapsibleSection
-        title={formatMessage(commonMessages.requirements)}
-        defaultMessage={formatMessage(commonMessages.requirementsAreNotSpecified)}
-      >
-        {!isEmpty(executionDetails?.requirements) && (
-          <RequirementsList items={executionDetails.requirements} />
-        )}
-      </CollapsibleSection>
       <CollapsibleSection title={formatMessage(commonMessages.tags)}>
         {isEmpty(executionDetails?.attributes) ? (
           <InfoBlock label={formatMessage(commonMessages.noTagsAdded)} />
@@ -283,6 +298,25 @@ export const ExecutionSidePanel = ({ executionId, onClose }: ExecutionSidePanelP
         )}
       </CollapsibleSection>
       <CollapsibleSection
+        title={formatMessage(commonMessages.description)}
+        defaultMessage={formatMessage(commonMessages.descriptionNotSpecified)}
+      >
+        {executionDetails?.testCaseDescription && (
+          <ExpandedTextSection
+            text={executionDetails.testCaseDescription}
+            defaultVisibleLines={COLLAPSED_TEXT_LINES}
+          />
+        )}
+      </CollapsibleSection>
+      <CollapsibleSection
+        title={formatMessage(commonMessages.requirements)}
+        defaultMessage={formatMessage(commonMessages.requirementsAreNotSpecified)}
+      >
+        {!isEmpty(executionDetails?.requirements) && (
+          <RequirementsList items={executionDetails.requirements} />
+        )}
+      </CollapsibleSection>
+      <CollapsibleSection
         title={formatMessage(commonMessages.scenario)}
         defaultMessage={formatMessage(testCaseMessages.noDetailsForScenario)}
       >
@@ -290,14 +324,13 @@ export const ExecutionSidePanel = ({ executionId, onClose }: ExecutionSidePanelP
       </CollapsibleSection>
       {executionDetails?.manualScenario?.manualScenarioType === TestCaseManualScenario.TEXT && (
         <CollapsibleSection
-          title={formatMessage(commonMessages.attachments)}
+          title={formatMessage(commonMessages.testCaseAttachments)}
           defaultMessage={formatMessage(commonMessages.noAttachmentsAdded)}
         >
           {!isEmpty(executionDetails.manualScenario?.attachments) && (
-            <AttachmentList
+            <AttachmentsWithSlider
               attachments={executionDetails.manualScenario.attachments}
               className={cx('attachments-list')}
-              withPreview
             />
           )}
         </CollapsibleSection>
@@ -305,9 +338,9 @@ export const ExecutionSidePanel = ({ executionId, onClose }: ExecutionSidePanelP
     </div>
   );
 
-  const footerComponent =
+  const manageActions =
     canManageExecutions && executionDetails ? (
-      <div className={cx('footer')}>
+      <div className={cx('footer-actions')}>
         <ExecutionStatusPopover
           executionId={executionId}
           isOpened={isStatusPopoverOpen}
@@ -316,6 +349,7 @@ export const ExecutionSidePanel = ({ executionId, onClose }: ExecutionSidePanelP
           place={MANUAL_LAUNCHES_PLACE.EXECUTION_DETAILS_SIDEBAR}
           shouldUsePortal
           strategy="fixed"
+          onStatusSet={onClose}
         >
           <Button
             variant="ghost"
@@ -350,6 +384,20 @@ export const ExecutionSidePanel = ({ executionId, onClose }: ExecutionSidePanelP
         )}
       </div>
     ) : null;
+
+  const footerComponent = executionDetails ? (
+    <div className={cx('footer')}>
+      {/* a link (not a ui-kit Button, which has no href), so it can also be opened in a new tab */}
+      <Link
+        to={getExecutionPageLink()}
+        className={cx('open-details-link')}
+        data-automation-id="execution-open-details"
+      >
+        {formatMessage(messages.openDetails)}
+      </Link>
+      {manageActions}
+    </div>
+  ) : null;
 
   return (
     <div ref={sidePanelRef}>

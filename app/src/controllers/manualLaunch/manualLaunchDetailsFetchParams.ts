@@ -22,13 +22,13 @@ import {
 } from 'common/manualLaunches/manualLaunchesFilterUrl';
 import { importantLaunchesEnabledSelector } from 'controllers/appInfo';
 import type { AppState } from 'types/store';
-import { ExecutionStatus } from 'types/testCase';
 
 import {
   MANUAL_LAUNCHES_NAMESPACE,
   MANUAL_LAUNCH_TEST_CASE_EXECUTIONS_NAMESPACE,
   defaultManualLaunchesQueryParams,
 } from './constants';
+import { normalizeExecutionStatusFilter } from './executionStatusFilter';
 import type {
   GetManualLaunchesParams,
   GetManualLaunchFoldersParams,
@@ -86,8 +86,7 @@ export const getManualLaunchDetailsFetchParams = (state: AppState) => {
     state,
   });
 
-  const rawStatus = query.statusFilter;
-  const statusFilter = rawStatus ? (rawStatus as ExecutionStatus) : undefined;
+  const statusFilter = normalizeExecutionStatusFilter(query.statusFilter);
 
   return {
     launchId,

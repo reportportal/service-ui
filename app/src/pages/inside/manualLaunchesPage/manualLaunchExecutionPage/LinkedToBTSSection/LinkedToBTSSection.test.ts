@@ -122,9 +122,7 @@ describe('LinkedToBTSSection', () => {
     await mountAndUnlinkTicket('EPM-1');
 
     expect(mockedFetch).toHaveBeenCalled();
-    expect(mockDispatch).not.toHaveBeenCalledWith(
-      getManualLaunchExecutionAction({ launchId: '10', executionId: 5 }),
-    );
+    expect(mockDispatch).not.toHaveBeenCalled();
   });
 
   test('a reload after one unlink keeps the tickets whose unlink is still pending hidden', async () => {

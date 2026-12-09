@@ -26,6 +26,8 @@ import {
   urlOrganizationAndProjectSelector,
   querySelector,
   PROJECT_SETTINGS_TAB_PAGE,
+  pageLevelSelector,
+  APP_LEVEL,
 } from 'controllers/pages';
 import { projectInfoIdSelector, projectKeySelector } from 'controllers/project';
 import { activeOrganizationIdSelector } from 'controllers/organization';
@@ -90,6 +92,7 @@ export const IntegrationSettings = (props) => {
   const projectId = useSelector(projectInfoIdSelector);
   const projectKey = useSelector(projectKeySelector);
   const organizationId = useSelector(activeOrganizationIdSelector);
+  const pageLevel = useSelector(pageLevelSelector);
   const { canUpdateSettings } = useUserPermissions();
   const query = useSelector(querySelector);
   const dispatch = useDispatch();
@@ -116,11 +119,12 @@ export const IntegrationSettings = (props) => {
     if ('id' in data && !preventTestConnection && pluginName && !pluginOff) {
       setLoading(true);
 
+      // A global integration is tested in the organization or project the page belongs to, so
+      // the server checks the caller's role there. The instance level (administrators) has neither.
       const fetchConnection = getTestIntegrationConnection({
         pluginName,
-        isGlobal,
-        isOrganizational,
-        context: { projectId, projectKey, organizationId },
+        isOrganizational: isOrganizational || pageLevel === APP_LEVEL.ORGANIZATION,
+        context: pageLevel === APP_LEVEL.INSTANCE ? {} : { projectId, projectKey, organizationId },
       });
 
       fetchConnection(data.id)
@@ -137,8 +141,8 @@ export const IntegrationSettings = (props) => {
     data,
     preventTestConnection,
     pluginOff,
-    isGlobal,
     isOrganizational,
+    pageLevel,
     pluginName,
     projectKey,
     projectId,

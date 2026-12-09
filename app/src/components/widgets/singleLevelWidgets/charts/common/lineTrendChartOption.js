@@ -140,10 +140,11 @@ export const buildSingleLineTrendOption = ({
   content.forEach((item) => {
     const { id, name, number, startTime } = item;
     itemsData.push({ id, name, number, startTime });
-    values.push(getValue(item));
+    const value = getValue(item);
+    values.push(Number.isFinite(value) ? value : 0);
   });
 
-  const categories = itemsData.map((item) => `# ${item.number}`);
+  const categories = itemsData.map((item) => `#${item.number}`);
 
   return {
     color: [color],
@@ -163,6 +164,7 @@ export const buildSingleLineTrendOption = ({
     },
     series: [buildTrendChartLineSeries({ id: seriesId, data: values, isPreview })],
     customData: {
+      pointerCursorInGrid: true,
       itemsData,
       colors: {
         [seriesId]: color,

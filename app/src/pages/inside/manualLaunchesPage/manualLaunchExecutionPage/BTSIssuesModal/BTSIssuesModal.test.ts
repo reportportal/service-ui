@@ -21,7 +21,10 @@ import { Provider } from 'react-redux';
 import { combineReducers, createStore } from 'redux';
 import { change, reducer as formReducer } from 'redux-form';
 import { fetch } from 'common/utils';
-import { activeManualLaunchExecutionSelector } from 'controllers/manualLaunch';
+import {
+  activeManualLaunchExecutionSelector,
+  getManualLaunchExecutionAction,
+} from 'controllers/manualLaunch';
 import { namedAvailableBtsIntegrationsSelector } from 'controllers/plugins';
 import { projectInfoSelector, projectKeySelector } from 'controllers/project';
 import { useModalButtons } from 'hooks/useModalButtons';
@@ -29,6 +32,11 @@ import { BTSIssuesModal } from './BTSIssuesModal';
 
 const mockDispatch = jest.fn();
 let mockExecution = { id: 5, testItemId: 50 };
+const executionPageLocation = (executionId: number) => ({
+  type: 'MANUAL_LAUNCH_EXECUTION_PAGE',
+  payload: { launchId: '10', executionId: String(executionId) },
+});
+let mockLocation = executionPageLocation(5);
 let mockFormErrors: Record<string, string> = {};
 let segmentedControlOnChange: (value: string) => void = () => {};
 
@@ -111,12 +119,12 @@ const linkCalls = () =>
     ([url]) => url.includes('issue/link'),
   );
 
-// Posts an issue to BTS whose link to the execution fails, leaving the modal in the retry state.
-const renderWithFailedLink = async () => {
-  const store = createStore(combineReducers({ form: formReducer }));
+// Posts an issue to BTS; the link request of the created issue answers with linkResult().
+const renderAndPostIssue = async (linkResult: () => Promise<unknown>) => {
+  const store = createStore(combineReducers({ form: formReducer, location: () => mockLocation }));
   mockedFetch.mockImplementation((url: string) =>
     url.includes('issue/link')
-      ? Promise.reject(new Error('link failed'))
+      ? linkResult()
       : Promise.resolve({ id: 'EPM-1', url: 'https://jira/EPM-1' }),
   );
 
@@ -140,11 +148,23 @@ const renderWithFailedLink = async () => {
   return store;
 };
 
+// Posts an issue to BTS whose link to the execution fails, leaving the modal in the retry state.
+const renderWithFailedLink = () =>
+  renderAndPostIssue(() => Promise.reject(new Error('link failed')));
+
+const executionReloads = () =>
+  (mockDispatch.mock.calls as Array<[{ type: string }]>).filter(
+    ([action]) =>
+      action.type === getManualLaunchExecutionAction({ launchId: 10, executionId: 5 }).type,
+  );
+
 describe('BTSIssuesModal', () => {
   beforeEach(() => {
     mockedFetch.mockReset();
     mockedUseModalButtons.mockClear();
+    mockDispatch.mockClear();
     mockExecution = { id: 5, testItemId: 50 };
+    mockLocation = executionPageLocation(5);
     mockFormErrors = {};
     mockUseSelector.mockImplementation((selector: unknown) => {
       switch (selector) {
@@ -202,5 +222,32 @@ describe('BTSIssuesModal', () => {
     });
 
     expect(linkCalls()).toHaveLength(2);
+  });
+
+  test('a linked issue reloads the execution still shown', async () => {
+    await renderAndPostIssue(() => Promise.resolve({}));
+
+    expect(mockDispatch).toHaveBeenCalledWith(
+      getManualLaunchExecutionAction({ launchId: '10', executionId: 5, silent: true }),
+    );
+  });
+
+  test('a link finished after opening another execution does not reload the old one', async () => {
+    let resolveLink: (value: unknown) => void = () => {};
+    const linkRequest = new Promise((resolve) => {
+      resolveLink = resolve;
+    });
+    const store = await renderAndPostIssue(() => linkRequest);
+
+    expect(linkCalls()).toHaveLength(1);
+
+    mockLocation = executionPageLocation(7);
+    store.dispatch({ type: 'MANUAL_LAUNCH_EXECUTION_PAGE' });
+    await act(async () => {
+      resolveLink({});
+      await flush();
+    });
+
+    expect(executionReloads()).toHaveLength(0);
   });
 });

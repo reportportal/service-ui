@@ -109,6 +109,7 @@ import {
   activeManualLaunchExecutionSelector,
   manualLaunchTestCaseExecutionsSelector,
   isLoadingManualLaunchFoldersSelector,
+  isLoadingActiveManualLaunchExecutionSelector,
   isLoadingActiveSelector,
 } from './selectors';
 import {
@@ -216,6 +217,20 @@ interface GetManualLaunchAction extends Action<typeof GET_MANUAL_LAUNCH> {
   payload: GetManualLaunchParams;
 }
 
+// A launch request answered after the user moved to another launch or project must not
+// replace the launch on screen, nor report its errors there.
+function* isRequestedLaunchStillShown(
+  projectKey: string,
+  launchId: string | number,
+): Generator<unknown, boolean> {
+  const location = (yield select(locationSelector)) as LocationInfo;
+  const currentProjectKey = (yield select(projectKeySelector)) as string;
+
+  return (
+    currentProjectKey === projectKey && String(location?.payload?.launchId) === String(launchId)
+  );
+}
+
 function* getManualLaunch(action: GetManualLaunchAction): Generator {
   const projectKey = (yield select(projectKeySelector)) as string;
   const location = (yield select(locationSelector)) as LocationInfo;
@@ -229,6 +244,10 @@ function* getManualLaunch(action: GetManualLaunchAction): Generator {
 
     if (force) {
       const data = (yield call(fetch, URLS.manualLaunchById(projectKey, launchId))) as Launch;
+
+      if (!((yield call(isRequestedLaunchStillShown, projectKey, launchId)) as boolean)) {
+        return;
+      }
 
       yield put(fetchSuccessAction(ACTIVE_MANUAL_LAUNCH_NAMESPACE, data));
     } else if (
@@ -255,6 +274,11 @@ function* getManualLaunch(action: GetManualLaunchAction): Generator {
       }
     }
   } catch (error) {
+    if (force && !((yield call(isRequestedLaunchStillShown, projectKey, launchId)) as boolean)) {
+      // The user has left this launch: a late failure must neither toast nor redirect.
+      return;
+    }
+
     const isNotFound = isNotFoundApiError(error);
 
     // A forced reload that cancelled a first load that never finished must stop that loader:
@@ -478,11 +502,19 @@ function* getManualLaunchExecution(action: GetManualLaunchExecutionAction): Gene
       });
     }
 
+    const order = getExecutionMutationOrder(executionId);
+    const mutationsFinishedBefore = order.finished;
     const typedURLS = URLS as UrlsHelper;
     const data = (yield call(
       fetch,
       typedURLS.manualLaunchExecutionById(projectKey, launchId, executionId),
     )) as TestCaseExecution;
+
+    // A status or comment change finished while this background reload was in flight: the
+    // reload may hold the state from before it, and the store already has the newer one.
+    if (silent && data && order.finished !== mutationsFinishedBefore) {
+      return;
+    }
 
     if (data) {
       yield put(fetchSuccessAction(ACTIVE_MANUAL_LAUNCH_EXECUTION_NAMESPACE, data));
@@ -501,13 +533,23 @@ function* getManualLaunchExecution(action: GetManualLaunchExecutionAction): Gene
       );
     }
   } catch (error) {
-    yield put(
-      fetchErrorAction(
-        ACTIVE_MANUAL_LAUNCH_EXECUTION_NAMESPACE,
-        error instanceof Error ? error : new Error(String(error)),
-        true,
-      ),
-    );
+    // A background refresh that fails for a transient reason must not clear the execution the
+    // user is looking at. It still ends a first load it cancelled, and a missing execution is
+    // still reported as missing.
+    const keepsShownExecution =
+      action.payload.silent &&
+      !isNotFoundApiError(error) &&
+      !(yield select(isLoadingActiveManualLaunchExecutionSelector));
+
+    if (!keepsShownExecution) {
+      yield put(
+        fetchErrorAction(
+          ACTIVE_MANUAL_LAUNCH_EXECUTION_NAMESPACE,
+          error instanceof Error ? error : new Error(String(error)),
+          true,
+        ),
+      );
+    }
 
     // A missing launch is reported once, by the launch request's redirect notice.
     if (!isLaunchNotFoundApiError(error)) {
@@ -679,12 +721,41 @@ function* uploadAttachments(projectKey: string, attachments?: File[]): Generator
   return { attachments: uploadedAttachments, failureCount };
 }
 
+// Mutations of one execution can overlap (Run Test, then Change Status before the first PATCH
+// returns). They are numbered in the order they start: a response is shown only when no later
+// mutation of the same execution was shown already, and a background reload of the execution
+// that started before a mutation finished is not shown at all. Different executions stay
+// independent.
+interface ExecutionMutationOrder {
+  started: number;
+  shown: number;
+  finished: number;
+}
+
+const executionMutationOrders = new Map<string, ExecutionMutationOrder>();
+
+const getExecutionMutationOrder = (executionId: string | number): ExecutionMutationOrder => {
+  const key = String(executionId);
+  let order = executionMutationOrders.get(key);
+
+  if (!order) {
+    order = { started: 0, shown: 0, finished: 0 };
+    executionMutationOrders.set(key, order);
+  }
+
+  return order;
+};
+
 function* patchManualLaunchExecutionAndSyncList(
   projectKey: string,
   launchId: string | number,
   executionId: string | number,
   requestData: unknown,
 ): Generator {
+  const order = getExecutionMutationOrder(executionId);
+  order.started += 1;
+  const mutationNumber = order.started;
+
   const data = (yield call(
     fetch,
     URLS.manualLaunchExecutionById(projectKey, launchId, executionId),
@@ -693,6 +764,15 @@ function* patchManualLaunchExecutionAndSyncList(
       data: requestData,
     },
   )) as TestCaseExecution;
+
+  order.finished += 1;
+
+  // A later mutation of this execution already answered: this older result must not replace it.
+  if (mutationNumber < order.shown) {
+    return data;
+  }
+
+  order.shown = mutationNumber;
 
   // Mutations run concurrently: one that finishes after the user opened another execution
   // must not replace the execution page with the old one.
@@ -710,7 +790,13 @@ function* patchManualLaunchExecutionAndSyncList(
     (state: AppState) => state.manualLaunchTestCaseExecutions?.data,
   )) as { content: TestCaseExecution[]; page: Page } | null;
 
-  if (executionsState?.content) {
+  // The list on screen belongs to the launch in the route: a mutation finished after switching
+  // launches leaves that list alone.
+  const shownLaunchId = location?.payload?.launchId;
+  const isOtherLaunchListShown =
+    shownLaunchId !== undefined && String(shownLaunchId) !== String(launchId);
+
+  if (executionsState?.content && !isOtherLaunchListShown) {
     const updatedContent = executionsState.content.map((exec) =>
       exec.id === data.id ? data : exec,
     );

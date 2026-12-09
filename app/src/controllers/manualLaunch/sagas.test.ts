@@ -345,6 +345,60 @@ describe('controllers/manualLaunch/sagas', () => {
     ).toBe(true);
   });
 
+  describe('a failed execution reload', () => {
+    const executionErrors = (dispatched: AnyAction[]) =>
+      dispatched.filter(
+        (action) =>
+          action.type === FETCH_ERROR &&
+          (action.meta as { namespace?: string } | undefined)?.namespace ===
+            ACTIVE_MANUAL_LAUNCH_EXECUTION_NAMESPACE,
+      );
+    const reload = async (
+      error: unknown,
+      silent: boolean,
+      activeManualLaunchExecution: Record<string, unknown> = { data: { id: 2 } },
+    ) => {
+      mockedFetch.mockRejectedValue(error);
+      const { store, dispatched } = setupStore({
+        project: { info: { projectKey: 'demo' } },
+        activeManualLaunchExecution,
+      });
+
+      store.dispatch(getManualLaunchExecutionAction({ launchId: 10, executionId: 2, silent }));
+      await flush();
+
+      return dispatched;
+    };
+
+    test('in the background keeps the shown execution on a server error', async () => {
+      const dispatched = await reload({ errorCode: 5000, message: 'bad gateway' }, true);
+
+      expect(executionErrors(dispatched)).toHaveLength(0);
+      expect(dispatched.map((action) => action.type as string)).toContain(SHOW_NOTIFICATION);
+    });
+
+    test('in the background still clears an execution that no longer exists', async () => {
+      const dispatched = await reload({ errorCode: 40430, message: 'not found' }, true);
+
+      expect(executionErrors(dispatched)).toHaveLength(1);
+    });
+
+    test('in the background still ends a first load it cancelled', async () => {
+      const dispatched = await reload({ errorCode: 5000, message: 'bad gateway' }, true, {
+        data: null,
+        isLoading: true,
+      });
+
+      expect(executionErrors(dispatched)).toHaveLength(1);
+    });
+
+    test('opened by the user still reports the failed load', async () => {
+      const dispatched = await reload({ errorCode: 5000, message: 'bad gateway' }, false);
+
+      expect(executionErrors(dispatched)).toHaveLength(1);
+    });
+  });
+
   test('a failed silent folder reload keeps the tree and shows no error', async () => {
     mockedFetch.mockRejectedValue({ errorCode: 5000, message: 'bad gateway' });
     const { store, dispatched } = setupStore({ project: { info: { projectKey: 'demo' } } });
@@ -693,6 +747,193 @@ describe('controllers/manualLaunch/sagas', () => {
 
       expect(toasts()).toHaveLength(1);
       expect(toasts()[0].payload).toMatchObject({ messageId: 'errorOccurredTryAgain' });
+    });
+  });
+
+  describe('responses that arrive after switching launches', () => {
+    const launchPage = (launchId: string) => ({
+      type: 'MANUAL_LAUNCH_DETAILS_PAGE',
+      payload: { launchId, organizationSlug: 'org', projectSlug: 'prj' },
+    });
+    const successesOf = (dispatched: AnyAction[], namespace: string) =>
+      dispatched.filter(
+        (action) =>
+          action.type === FETCH_SUCCESS &&
+          (action.meta as { namespace?: string } | undefined)?.namespace === namespace,
+      );
+
+    test('a forced reload answered after opening another launch is discarded', async () => {
+      const resolvers = deferFetchResponses();
+      const state: Record<string, unknown> = {
+        project: { info: { projectKey: 'demo' } },
+        location: launchPage('10'),
+        manualLaunch: { data: { content: null, page: null }, activeManualLaunch: { id: 10 } },
+      };
+      const { store, dispatched } = setupStore(state);
+
+      store.dispatch(getManualLaunchAction({ launchId: '10', force: true }));
+      await flush();
+      state.location = launchPage('11');
+      resolvers[0]({ id: 10 });
+      await flush();
+
+      expect(successesOf(dispatched, ACTIVE_MANUAL_LAUNCH_NAMESPACE)).toHaveLength(0);
+    });
+
+    test('a forced reload answered while the launch is still open is applied', async () => {
+      const resolvers = deferFetchResponses();
+      const { store, dispatched } = setupStore({
+        project: { info: { projectKey: 'demo' } },
+        location: launchPage('10'),
+        manualLaunch: { data: { content: null, page: null }, activeManualLaunch: { id: 10 } },
+      });
+
+      store.dispatch(getManualLaunchAction({ launchId: '10', force: true }));
+      await flush();
+      resolvers[0]({ id: 10 });
+      await flush();
+
+      expect(
+        successesOf(dispatched, ACTIVE_MANUAL_LAUNCH_NAMESPACE).map(
+          (action) => action.payload as { id: number },
+        ),
+      ).toEqual([{ id: 10 }]);
+    });
+
+    test('a forced reload failed after opening another launch neither toasts nor redirects', async () => {
+      let rejectFetch: (reason: unknown) => void = () => undefined;
+      mockedFetch.mockImplementation(
+        () =>
+          new Promise((_, reject) => {
+            rejectFetch = reject;
+          }),
+      );
+      const state: Record<string, unknown> = {
+        project: { info: { projectKey: 'demo' } },
+        location: launchPage('10'),
+        manualLaunch: { data: { content: null, page: null }, activeManualLaunch: { id: 10 } },
+      };
+      const { store, dispatched, toasts } = setupStoreWithNotifications(state);
+
+      store.dispatch(getManualLaunchAction({ launchId: '10', force: true }));
+      await flush();
+      state.location = launchPage('11');
+      rejectFetch({ errorCode: 40430, message: 'not found' });
+      await flush();
+
+      expect(dispatched.map((action) => action.type as string)).not.toContain(MANUAL_LAUNCHES_PAGE);
+      expect(dispatched.map((action) => action.type as string)).not.toContain(FETCH_ERROR);
+      expect(toasts()).toHaveLength(0);
+    });
+
+    test('a status change finished after opening another launch leaves that launch list alone', async () => {
+      const resolvers = deferFetchResponses();
+      const state: Record<string, unknown> = {
+        project: { info: { projectKey: 'demo' } },
+        location: launchPage('10'),
+        manualLaunchTestCaseExecutions: twoExecutionsListState,
+      };
+      const { store, dispatched } = setupStore(state);
+      const onSuccess = jest.fn();
+
+      dispatchToRunStatusChanges(store, [1], onSuccess);
+      await flush();
+      state.location = launchPage('11');
+      resolvers[0]({ id: 1, status: 'TO_RUN' });
+      await flush();
+
+      expect(successesOf(dispatched, MANUAL_LAUNCH_TEST_CASE_EXECUTIONS_NAMESPACE)).toHaveLength(0);
+      expect(onSuccess).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('overlapping changes of one execution', () => {
+    const executionPageState = () => ({
+      project: { info: { projectKey: 'demo' } },
+      location: {
+        type: 'MANUAL_LAUNCH_EXECUTION_PAGE',
+        payload: { launchId: '10', executionId: '1' },
+      },
+      manualLaunchTestCaseExecutions: twoExecutionsListState,
+    });
+    const shownStatuses = (dispatched: AnyAction[]) =>
+      dispatched
+        .filter(
+          (action) =>
+            action.type === FETCH_SUCCESS &&
+            (action.meta as { namespace?: string } | undefined)?.namespace ===
+              ACTIVE_MANUAL_LAUNCH_EXECUTION_NAMESPACE,
+        )
+        .map((action) => (action.payload as { status?: string }).status);
+    const changeStatus = (store: ReturnType<typeof setupStore>['store'], status: string) =>
+      store.dispatch(
+        updateManualLaunchExecutionStatusAction({
+          projectKey: 'demo',
+          launchId: 10,
+          executionId: 1,
+          status,
+        }),
+      );
+
+    test('an older change answered last does not replace the newer one', async () => {
+      const resolvers = deferFetchResponses();
+      const { store, dispatched } = setupStore(executionPageState());
+
+      changeStatus(store, 'IN_PROGRESS');
+      changeStatus(store, 'PASSED');
+      await flush();
+      resolvers[1]({ id: 1, status: 'PASSED' });
+      await flush();
+      resolvers[0]({ id: 1, status: 'IN_PROGRESS' });
+      await flush();
+
+      expect(shownStatuses(dispatched)).toEqual(['PASSED']);
+    });
+
+    test('changes answered in order are all shown', async () => {
+      const resolvers = deferFetchResponses();
+      const { store, dispatched } = setupStore(executionPageState());
+
+      changeStatus(store, 'IN_PROGRESS');
+      changeStatus(store, 'PASSED');
+      await flush();
+      resolvers[0]({ id: 1, status: 'IN_PROGRESS' });
+      await flush();
+      resolvers[1]({ id: 1, status: 'PASSED' });
+      await flush();
+
+      expect(shownStatuses(dispatched)).toEqual(['IN_PROGRESS', 'PASSED']);
+    });
+
+    test('a background reload started before a change finished is not shown', async () => {
+      const resolvers = deferFetchResponses();
+      const { store, dispatched } = setupStore(executionPageState());
+
+      store.dispatch(
+        getManualLaunchExecutionAction({ launchId: '10', executionId: 1, silent: true }),
+      );
+      changeStatus(store, 'PASSED');
+      await flush();
+      resolvers[1]({ id: 1, status: 'PASSED' });
+      await flush();
+      resolvers[0]({ id: 1, status: 'TO_RUN' });
+      await flush();
+
+      expect(shownStatuses(dispatched)).toEqual(['PASSED']);
+    });
+
+    test('a background reload with no change in between is shown', async () => {
+      const resolvers = deferFetchResponses();
+      const { store, dispatched } = setupStore(executionPageState());
+
+      store.dispatch(
+        getManualLaunchExecutionAction({ launchId: '10', executionId: 1, silent: true }),
+      );
+      await flush();
+      resolvers[0]({ id: 1, status: 'TO_RUN' });
+      await flush();
+
+      expect(shownStatuses(dispatched)).toEqual(['TO_RUN']);
     });
   });
 });
