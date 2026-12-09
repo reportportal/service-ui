@@ -45,6 +45,13 @@ export const QUALITY_GATE = 'plugin-other-qualitygates';
 export const TEST_EXECUTION = 'plugin-other-testexecution';
 export const TEAMS = 'plugin-notification-teams';
 
+export const AUTH_PROVIDER_LABELS: Record<string, string> = {
+  [SAML]: 'SAML',
+  [LDAP]: 'LDAP',
+  [GITHUB]: 'GITHUB',
+  [EPAM]: 'EPAM',
+};
+
 // TODO: calculate it dynamically
 export const PLUGIN_NAMES_BY_GROUP_TYPES_MAP = {
   [BTS_GROUP_TYPE]: [JIRA, RALLY],

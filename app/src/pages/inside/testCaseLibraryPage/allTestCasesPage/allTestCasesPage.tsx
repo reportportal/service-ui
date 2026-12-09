@@ -68,6 +68,8 @@ interface AllTestCasesPageProps {
   testCasesPageData: Page;
   isLoading: boolean;
   instanceKey: TMS_INSTANCE_KEY;
+  // The list of the selected folder also shows the test cases of its subfolders.
+  isSubfoldersList?: boolean;
 }
 
 export const AllTestCasesPage = ({
@@ -75,6 +77,7 @@ export const AllTestCasesPage = ({
   isLoading,
   instanceKey,
   testCasesPageData,
+  isSubfoldersList = false,
 }: AllTestCasesPageProps) => {
   const { formatMessage } = useIntl();
   const { trackEvent } = useTracking();
@@ -91,10 +94,11 @@ export const AllTestCasesPage = ({
     });
   const [selectedRows, setSelectedRows] = useState<SelectedTestCaseRow[]>([]);
   const folderId = useSelector(urlFolderIdSelector);
-  // The selection survives paging but not a change of folder, search or filters, so a bulk action
-  // never applies to test cases that are no longer in the list on screen.
+  // The selection survives paging but not a change of folder, search, filters or of the subfolders
+  // list mode, so a bulk action never applies to test cases that are no longer in the list on screen.
   const selectionScopeKey = [
     folderId,
+    isSubfoldersList,
     query?.testCasesSearchParams,
     query?.filterPriorities,
     query?.filterTags,
@@ -106,6 +110,24 @@ export const AllTestCasesPage = ({
     setSelectedRows([]);
   }
   const folders = useSelector(foldersSelector);
+  // A deleted folder takes its test cases with it. The list of a folder can show the test cases of
+  // its subfolders, so deleting one of them keeps the folder and the scope above: drop the selected
+  // test cases of the deleted folders and keep the rest of the selection.
+  const [selectionFolders, setSelectionFolders] = useState(folders);
+
+  if (selectionFolders !== folders) {
+    setSelectionFolders(folders);
+
+    const folderIds = new Set(folders.map(({ id }) => id));
+    const deletedFolderIds = new Set(
+      selectionFolders.filter(({ id }) => !folderIds.has(id)).map(({ id }) => id),
+    );
+
+    if (selectedRows.some((row) => deletedFolderIds.has(row.folderId))) {
+      // An updater, so a reset of the selection in the same render is kept.
+      setSelectedRows((rows) => rows.filter((row) => !deletedFolderIds.has(row.folderId)));
+    }
+  }
   const dispatch = useDispatch();
   const { openModal: openAddToTestPlanModal } = useAddTestCasesToTestPlanModal();
   const { openModal: openAddToLaunchModal } = useAddToLaunchModal();
