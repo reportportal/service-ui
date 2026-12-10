@@ -1,0 +1,52 @@
+/*
+ * Copyright 2026 EPAM Systems
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+.bulk-selection-panel {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+// The text styles of the ui-kit Selection
+.selected-count {
+  margin-right: 8px;
+  font-size: 13px;
+  line-height: 20px;
+  font-family: var(--rp-ui-base-font-family);
+  font-weight: var(--rp-ui-base-fw-bold);
+  color: var(--rp-ui-base-almost-black);
+}
+
+.selected-caption {
+  font-size: 13px;
+  line-height: 20px;
+  font-family: var(--rp-ui-base-font-family);
+  color: var(--rp-ui-base-almost-black);
+}
+
+// With the gap, 16 px on each side as in the ui-kit Selection
+.divider {
+  width: 1px;
+  height: 24px;
+  margin: 0 8px;
+  background-color: var(--rp-ui-base-e-100);
+}
+
+// Icons of size M
+.button svg {
+  width: 16px;
+  height: 16px;
+}

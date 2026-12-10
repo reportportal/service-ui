@@ -1,5 +1,7 @@
 {
   "AALabel.investigatedByAA": "Analizado por Auto-Análisis",
+  "BulkSelection.clearSelection": "Borrar selección",
+  "BulkSelection.selectAll": "Seleccionar todos {count}",
   "CumulativeTrendChart.drillDown": "Desglosar",
   "CumulativeTrendChart.showFilter": "Mostrar filtro",
   "DashboardEmptyResults.emptyActionText": "Crear dashboard",
