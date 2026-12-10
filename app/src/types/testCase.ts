@@ -74,6 +74,7 @@ export interface Execution {
     id: number;
     name: string;
     number: number;
+    quickLaunch?: boolean;
   };
   status: ExecutionStatus;
   startedAt: number;
