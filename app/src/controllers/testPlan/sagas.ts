@@ -48,6 +48,7 @@ import {
 } from './constants';
 import { GetTestPlansParams, GetTestPlanParams } from './actionCreators';
 import { activeTestPlanSelector } from './selectors';
+import { buildTestPlanTestCasesFilterParams } from './fetchParams';
 import type { TestPlanDto, TestPlanTestCaseDto } from './types';
 import { Page } from '../../types/common';
 
@@ -123,7 +124,7 @@ export function* getTestPlan(action: GetTestPlanAction): Generator {
   const params: Record<string, string | number | undefined> = {
     limit: limit || defaultTestPlanTestCasesQueryParams.limit,
     offset: offset || defaultTestPlanTestCasesQueryParams.offset,
-    'filter.cnt.name': testCasesSearchParams || undefined,
+    ...buildTestPlanTestCasesFilterParams({ testCasesSearchParams }),
   };
 
   let keepShownPlan = false;

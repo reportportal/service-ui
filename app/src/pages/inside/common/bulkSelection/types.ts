@@ -23,6 +23,10 @@ export interface BatchSelection {
   selectAll: true;
   filter: Record<string, string[]>;
   excludedIds: number[];
+  /** The list is the test case list of this Test Plan instead of the Test Case Library. */
+  testPlanId?: number;
+  /** Only the test cases not covered in the Test Plan ("uncovered tests only"). */
+  uncoveredOnly?: boolean;
 }
 
 export interface SelectableRow {

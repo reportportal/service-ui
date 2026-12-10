@@ -28,10 +28,7 @@ import {
   INITIAL_LAUNCH_FORM_VALUES,
   LaunchMode,
 } from 'pages/inside/common/launchFormFields';
-import {
-  TEST_PLANS_PAGE_EVENTS,
-  ADD_TO_LAUNCH_STATUS,
-} from 'analyticsEvents/testPlansPageEvents';
+import { TEST_PLANS_PAGE_EVENTS, ADD_TO_LAUNCH_STATUS } from 'analyticsEvents/testPlansPageEvents';
 
 import { AddTestCasesToLaunchModalProps } from './types';
 import { messages } from './messages';
@@ -52,6 +49,8 @@ const BoldTestCasesCount = (parts: ReactNode[]) => (
 
 const AddTestCasesToLaunchModalComponent = ({
   selectedRowsIds,
+  selection,
+  selectedCount,
   testCases: allTestCases,
   testPlanId,
   onClearSelection,
@@ -66,18 +65,20 @@ const AddTestCasesToLaunchModalComponent = ({
     return allTestCases.filter((testCase) => selectedRowsIds.includes(testCase.id));
   }, [allTestCases, selectedRowsIds]);
 
+  const count = selectedCount ?? testCases.length;
+
   const descriptionText = useMemo(() => {
     // Switch description text based on the number of selected test cases
-    return testCases.length !== 1
+    return count !== 1
       ? formatMessage(messages.addSelectedTestCases, {
-          count: testCases.length,
+          count,
           bold: BoldTestCasesCount,
         })
       : formatMessage(messages.addSelectedTestCase, {
           testCaseName: testCases[0]?.name,
           bold: BoldTestCasesCount,
         });
-  }, [testCases, formatMessage]);
+  }, [count, testCases, formatMessage]);
 
   const handleSubmitSuccess = useCallback(
     (mode: LaunchMode) => {
@@ -103,6 +104,7 @@ const AddTestCasesToLaunchModalComponent = ({
       {...reduxFormProps}
       testCases={testCases}
       selectedTestCaseIds={selectedRowsIds}
+      selection={selection}
       testPlanId={Number(testPlanId)}
       linkedLaunchesTestPlanId={toNumericId(testPlanId)}
       modalTitle={formatMessage(messages.addToLaunch)}

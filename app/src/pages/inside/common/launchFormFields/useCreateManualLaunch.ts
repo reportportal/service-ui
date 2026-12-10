@@ -226,6 +226,12 @@ export const useCreateManualLaunch = (
     async (formValues: LaunchFormData) => {
       setIsLoading(true);
 
+      // The server applies "uncovered tests only" to a selection of a Test Plan list
+      const submitSelection =
+        selection && formValues.uncoveredTestsOnly
+          ? { ...selection, uncoveredOnly: true }
+          : selection;
+
       const resolvedTestPlanId = testPlanId ?? formValues.testPlan?.id;
       const isWholeTestPlanSubmit =
         isNumber(resolvedTestPlanId) && !folderId && !selectedTestCaseIds?.length && !selection;
@@ -273,7 +279,7 @@ export const useCreateManualLaunch = (
             projectKey,
             launchId,
             testCaseIds,
-            selection,
+            submitSelection,
           );
 
           if (result.failureCount > 0) {
@@ -308,7 +314,7 @@ export const useCreateManualLaunch = (
           const launchData = buildCreateManualLaunchDto({
             formValues,
             testCaseIds,
-            selection,
+            selection: submitSelection,
             testPlanId: resolvedTestPlanId,
           });
 
