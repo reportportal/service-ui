@@ -19,7 +19,7 @@ import { useIntl } from 'react-intl';
 import { useDispatch, useSelector } from 'react-redux';
 import { useTracking } from 'react-tracking';
 import { Button, PlusIcon } from '@reportportal/ui-kit';
-import { noop } from 'es-toolkit';
+import { noop, omit } from 'es-toolkit';
 
 import {
   TEST_CASE_LIBRARY_EVENTS,
@@ -28,6 +28,7 @@ import {
 
 import { createClassnames, getStorageItem } from 'common/utils';
 import { buildFolderFilterParams } from 'pages/inside/common/testCaseList/filterSidePanel/utils';
+import { buildFolderSearchParams } from 'pages/inside/common/testCaseList/filterSidePanel/searchConditions/utils';
 import {
   transformedFoldersSelector,
   areFoldersLoadingSelector,
@@ -53,6 +54,8 @@ import {
   showNotification,
 } from 'controllers/notification';
 import { useUserPermissions } from 'hooks/useUserPermissions';
+import { useFolderTreeViewMode } from 'hooks/useFolderTreeViewMode';
+import { FolderTreeViewMode } from 'common/utils/folderUtils';
 import { TMS_INSTANCE_KEY } from 'pages/inside/common/constants';
 import { TestCasePageDefaultValues } from 'pages/inside/common/testCaseList/constants';
 import { userIdSelector } from 'controllers/user';
@@ -108,6 +111,11 @@ export const TestCaseFolders = () => {
   const { query } = useSelector(locationSelector);
   const userId = useSelector(userIdSelector) as string;
   const { canManageTestCases } = useUserPermissions();
+  const { viewMode, setViewMode } = useFolderTreeViewMode({
+    instanceKey: TMS_INSTANCE_KEY.TEST_CASE,
+  });
+  // Only the "All test cases within subfolders" mode changes the list of a folder.
+  const isSubfoldersViewMode = viewMode === FolderTreeViewMode.SUBFOLDERS;
 
   const urlFolderIdNumber = Number(urlFolderId);
   const activeFolder = useMemo(
@@ -123,32 +131,52 @@ export const TestCaseFolders = () => {
       testCasesSearchParams: query?.testCasesSearchParams,
       filterPriorities: query?.filterPriorities,
       filterTags: query?.filterTags,
+      filterRequirements: query?.filterRequirements,
+      filterSearch: query?.filterSearch,
     }),
     [query, savedLimit],
   );
 
   const searchExtraFilters = useMemo(
-    () => buildFolderFilterParams(queryParams.filterPriorities, queryParams.filterTags),
-    [queryParams.filterPriorities, queryParams.filterTags],
+    () => ({
+      ...buildFolderFilterParams(
+        queryParams.filterPriorities,
+        queryParams.filterTags,
+        queryParams.filterRequirements,
+      ),
+      ...buildFolderSearchParams(queryParams.filterSearch),
+    }),
+    [
+      queryParams.filterPriorities,
+      queryParams.filterTags,
+      queryParams.filterRequirements,
+      queryParams.filterSearch,
+    ],
   );
 
   const currentQueryKey = useMemo(
     () =>
       [
         urlFolderId ?? '',
+        urlFolderId ? isSubfoldersViewMode : '',
         queryParams.limit,
         queryParams.offset,
         queryParams.testCasesSearchParams ?? '',
         queryParams.filterPriorities ?? '',
         queryParams.filterTags ?? '',
+        queryParams.filterRequirements ?? '',
+        queryParams.filterSearch ?? '',
       ].join('|'),
     [
       urlFolderId,
+      isSubfoldersViewMode,
       queryParams.limit,
       queryParams.offset,
       queryParams.testCasesSearchParams,
       queryParams.filterPriorities,
       queryParams.filterTags,
+      queryParams.filterRequirements,
+      queryParams.filterSearch,
     ],
   );
   const [loadedQueryKey, setLoadedQueryKey] = useState<string | null>(null);
@@ -174,6 +202,8 @@ export const TestCaseFolders = () => {
         ...(query?.testCasesSearchParams && { testCasesSearchParams: query.testCasesSearchParams }),
         ...(query?.filterPriorities && { filterPriorities: query.filterPriorities }),
         ...(query?.filterTags && { filterTags: query.filterTags }),
+        ...(query?.filterRequirements && { filterRequirements: query.filterRequirements }),
+        ...(query?.filterSearch && { filterSearch: query.filterSearch }),
       },
     });
   }, [
@@ -183,6 +213,8 @@ export const TestCaseFolders = () => {
     query?.testCasesSearchParams,
     query?.filterPriorities,
     query?.filterTags,
+    query?.filterRequirements,
+    query?.filterSearch,
   ]);
 
   useEffect(() => {
@@ -216,12 +248,49 @@ export const TestCaseFolders = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     urlFolderId,
+    isSubfoldersViewMode,
     queryParams.limit,
     queryParams.offset,
     queryParams.testCasesSearchParams,
     queryParams.filterPriorities,
     queryParams.filterTags,
+    queryParams.filterRequirements,
+    queryParams.filterSearch,
   ]);
+
+  const handleViewModeChange = useCallback(
+    (nextViewMode: FolderTreeViewMode) => {
+      const isSubfoldersModeChanged =
+        nextViewMode === FolderTreeViewMode.SUBFOLDERS || isSubfoldersViewMode;
+
+      setViewMode(nextViewMode);
+
+      // The list of the folder changes, so start again from the first page.
+      if (urlFolderId && isSubfoldersModeChanged && queryParams.offset > 0) {
+        const queryWithoutOffset = omit(query ?? {}, ['offset']);
+
+        dispatch({
+          type: TEST_CASE_LIBRARY_PAGE,
+          payload: {
+            testCasePageRoute: `folder/${urlFolderId}`,
+            organizationSlug,
+            projectSlug,
+          },
+          query: queryWithoutOffset,
+        });
+      }
+    },
+    [
+      isSubfoldersViewMode,
+      setViewMode,
+      urlFolderId,
+      queryParams.offset,
+      query,
+      dispatch,
+      organizationSlug,
+      projectSlug,
+    ],
+  );
 
   const handleFolderClick = (id: number) => {
     navigateToFolder({ folderId: id });
@@ -318,6 +387,8 @@ export const TestCaseFolders = () => {
       activeFolderId={urlFolderIdNumber || null}
       folders={folders}
       instanceKey={TMS_INSTANCE_KEY.TEST_CASE}
+      viewMode={viewMode}
+      onViewModeChange={handleViewModeChange}
       searchQuery={queryParams.testCasesSearchParams}
       searchExtraFilters={searchExtraFilters}
       setAllTestCases={navigateToAllTestCases}
@@ -335,6 +406,7 @@ export const TestCaseFolders = () => {
         testCasesPageData={testCasesPageData}
         instanceKey={TMS_INSTANCE_KEY.TEST_CASE}
         isLoading={isLoadingTestCases || isTestCasesQueryStale || areFoldersLoading}
+        isSubfoldersList={Boolean(urlFolderId) && isSubfoldersViewMode}
       />
     </ExpandedOptions>
   );

@@ -290,7 +290,13 @@
   }
 
   &__test-plans-footer {
-    margin-top: 16px;
+    display: flex;
+    align-items: center;
+    margin-top: 13px;
+  }
+
+  &__create-test-plan {
+    margin-inline-start: auto;
   }
 
   &__placeholder {

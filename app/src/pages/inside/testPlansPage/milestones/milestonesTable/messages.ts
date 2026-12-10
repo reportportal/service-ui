@@ -53,6 +53,14 @@ export const messages = defineMessages({
     id: 'MilestonesTable.createTestPlanUnderMilestone',
     defaultMessage: 'Create Test Plan',
   },
+  showAllTestPlans: {
+    id: 'MilestonesTable.showAllTestPlans',
+    defaultMessage: 'Show All {count}',
+  },
+  showLessTestPlans: {
+    id: 'MilestonesTable.showLessTestPlans',
+    defaultMessage: 'Show Less',
+  },
   statusScheduled: {
     id: 'MilestonesTable.statusScheduled',
     defaultMessage: 'Scheduled',

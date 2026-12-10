@@ -16,6 +16,7 @@
 
 import { MilestoneStatus } from 'controllers/milestone';
 import type { TmsMilestoneRS } from 'controllers/milestone';
+import type { TestPlanDto } from 'controllers/testPlan/types';
 
 import { daysUntilIsoDate } from '../milestoneDateUtils';
 import { normalizeMilestoneStatus } from '../milestoneStatus';
@@ -73,4 +74,67 @@ export const getMilestoneDeadline = (
   }
 
   return { days, state: days <= MILESTONE_DEADLINE_WARNING_DAYS ? 'warning' : 'default' };
+};
+
+/** Number of Test Plans an expanded Milestone shows before "Show All N". */
+export const MILESTONE_TEST_PLANS_PREVIEW_COUNT = 10;
+
+export type MilestoneTestPlansSortKey = 'testPlanName' | 'coverage';
+export type MilestoneTestPlansSortDirection = 'asc' | 'desc';
+
+export interface MilestoneTestPlansSort {
+  key: MilestoneTestPlansSortKey;
+  direction: MilestoneTestPlansSortDirection;
+}
+
+type SortableTestPlan = Pick<TestPlanDto, 'id' | 'name' | 'executionStatistic'>;
+
+const getCoverage = ({ executionStatistic }: SortableTestPlan) => {
+  const total = executionStatistic?.total ?? 0;
+
+  return total > 0 ? (executionStatistic?.covered ?? 0) / total : 0;
+};
+
+/** Newest first: ids grow with creation, and the API returns plans in no fixed order. */
+const compareNewestFirst = (a: SortableTestPlan, b: SortableTestPlan) => b.id - a.id;
+
+const compareByKey = (
+  a: SortableTestPlan,
+  b: SortableTestPlan,
+  key: MilestoneTestPlansSortKey,
+): number =>
+  key === 'testPlanName'
+    ? a.name.localeCompare(b.name, undefined, { sensitivity: 'base', numeric: true })
+    : getCoverage(a) - getCoverage(b);
+
+/**
+ * Orders the Test Plans of a Milestone: by the chosen column, otherwise newest first.
+ * Ties keep the newest-first order.
+ */
+export const sortMilestoneTestPlans = <T extends SortableTestPlan>(
+  testPlans: T[],
+  sort: MilestoneTestPlansSort | null,
+): T[] =>
+  [...testPlans].sort((a, b) => {
+    if (sort) {
+      const byKey = compareByKey(a, b, sort.key);
+
+      if (byKey !== 0) {
+        return sort.direction === 'asc' ? byKey : -byKey;
+      }
+    }
+
+    return compareNewestFirst(a, b);
+  });
+
+/** A click on a column header: ascending, then descending, then back to the default order. */
+export const getNextMilestoneTestPlansSort = (
+  current: MilestoneTestPlansSort | null,
+  key: MilestoneTestPlansSortKey,
+): MilestoneTestPlansSort | null => {
+  if (current?.key !== key) {
+    return { key, direction: 'asc' };
+  }
+
+  return current.direction === 'asc' ? { key, direction: 'desc' } : null;
 };
