@@ -1908,6 +1908,8 @@
   "MethodTypes.beforeTest": "Перед-тест",
   "MethodTypes.step": "Тест",
   "MethodTypes.test": "Тестовий клас",
+  "MilestonesTable.showAllTestPlans": "Show All {count}",
+  "MilestonesTable.showLessTestPlans": "Show Less",
   "MostConsuming.table.header.duration": "Тривалість",
   "MostConsuming.table.header.startTime": "Час Запуску",
   "MostConsuming.table.header.status": "Статус",

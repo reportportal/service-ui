@@ -266,15 +266,6 @@ $sidebar-width: calc(100vw - 48px - var(--folder-tree-width, 360px));
   width: 100%;
   height: 100%;
   justify-content: flex-start;
-
-  :global([class*='_popover_']) {
-    min-height: unset;
-    padding: 8px 0px;
-  }
-
-  :global([class*='popover-control__item-button']) {
-    padding: 8px 12px;
-  }
 }
 
 .execution-actions-button {

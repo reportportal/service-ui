@@ -407,7 +407,7 @@ export const URLS = {
   testCaseBatchDuplicate: (projectKey) =>
     `${urlBase}project/${projectKey}/tms/test-case/batch/duplicate`,
   testCases: (projectKey, query = {}) =>
-    `${urlBase}project/${projectKey}/tms/test-case${getQueryParams(query)}`,
+    `${urlBase}project/${projectKey}/tms/test-case${getQueryParams(query, { arrayFormat: 'repeat' })}`,
   testPlanTestCases: (projectKey, id, query = {}) =>
     `${urlBase}project/${projectKey}/tms/test-plan/${id}/test-case${getQueryParams(query)}`,
   testPlan: (projectKey, query = {}) =>
@@ -420,8 +420,8 @@ export const URLS = {
         ...(search ? { search } : {}),
       })}`,
   tmsUserSettings: (projectKey) => `${urlBase}project/${projectKey}/tms/user-settings`,
-  tmsMilestone: (projectKey, query = {}) =>
-    `${urlBase}project/${projectKey}/tms/milestone${getQueryParams(query)}`,
+  tmsMilestone: (projectKey, query = {}, queryOptions = {}) =>
+    `${urlBase}project/${projectKey}/tms/milestone${getQueryParams(query, queryOptions)}`,
   tmsMilestoneById: (projectKey, milestoneId) =>
     `${urlBase}project/${projectKey}/tms/milestone/${milestoneId}`,
   tmsMilestoneDuplicate: (projectKey, milestoneId) =>

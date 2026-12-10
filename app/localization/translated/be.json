@@ -1907,6 +1907,8 @@
   "MethodTypes.beforeTest": "Перад-тэст",
   "MethodTypes.step": "Тэст",
   "MethodTypes.test": "Тэст-клас",
+  "MilestonesTable.showAllTestPlans": "Show All {count}",
+  "MilestonesTable.showLessTestPlans": "Show Less",
   "MostConsuming.table.header.duration": "Працягласць",
   "MostConsuming.table.header.startTime": "Час запуску",
   "MostConsuming.table.header.status": "Статус",
