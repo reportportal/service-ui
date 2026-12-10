@@ -29,6 +29,12 @@ import {
 import { fetchSuccessAction, fetchErrorAction } from 'controllers/fetch';
 import { apiErrorNotificationAction } from 'common/manualLaunches/batchResultNotifications';
 import { FETCH_START } from 'controllers/fetch/constants';
+import {
+  FolderTreeViewModeScope,
+  getFolderFilterForViewMode,
+  getFolderTreeViewMode,
+} from 'common/utils/folderUtils';
+import { userIdSelector } from 'controllers/user';
 import { AppState } from 'types/store';
 import {
   showNotification,
@@ -63,7 +69,6 @@ import {
   MANUAL_LAUNCH_FOLDERS_NAMESPACE,
   MANUAL_LAUNCH_TEST_CASE_EXECUTIONS_NAMESPACE,
   ACTIVE_MANUAL_LAUNCH_EXECUTION_NAMESPACE,
-  TEST_FOLDER_ID_FILTER_KEY,
   MANUAL_LAUNCH_NAME_FILTER_KEY,
   MANUAL_LAUNCH_STATUS_FILTER_KEY,
   MANUAL_LAUNCH_FOLDER_SEARCH_FILTER_KEY,
@@ -72,7 +77,7 @@ import {
   MANUAL_LAUNCH_COMPLETION_FILTER_KEY,
   MANUAL_LAUNCH_RETENTION_POLICY_FILTER_KEY,
   MANUAL_LAUNCH_START_TIME_GT_FILTER_KEY,
-  MANUAL_LAUNCH_END_TIME_LT_FILTER_KEY,
+  MANUAL_LAUNCH_START_TIME_LT_FILTER_KEY,
   MANUAL_LAUNCH_TEST_PLAN_ID_FILTER_KEY,
   MANUAL_LAUNCH_COMPOSITE_ATTRIBUTE_FILTER_KEY,
   defaultManualLaunchesQueryParams,
@@ -124,7 +129,7 @@ interface GetManualLaunchesAction extends Action<typeof GET_MANUAL_LAUNCHES> {
   payload?: GetManualLaunchesParams;
 }
 
-function* getManualLaunches(action: GetManualLaunchesAction): Generator {
+export function* getManualLaunches(action: GetManualLaunchesAction): Generator {
   try {
     const projectKey = (yield select(projectKeySelector)) as string;
 
@@ -176,7 +181,7 @@ function* getManualLaunches(action: GetManualLaunchesAction): Generator {
       }
 
       if (isNumber(filterEndTimeTo)) {
-        params[MANUAL_LAUNCH_END_TIME_LT_FILTER_KEY] = filterEndTimeTo;
+        params[MANUAL_LAUNCH_START_TIME_LT_FILTER_KEY] = filterEndTimeTo;
       }
 
       if (filterTestPlan) {
@@ -408,6 +413,20 @@ interface GetManualLaunchTestCaseExecutionsAction extends Action<
   payload: GetManualLaunchTestCaseExecutionsParams;
 }
 
+/**
+ * Folder filter of the executions list: the folder only, or in the "All test cases within
+ * subfolders" view mode the folder and all its subfolders (the server finds the subfolders).
+ */
+function* getExecutionFolderFilter(
+  launchId: string | number,
+  folderId: string | number,
+): Generator<unknown, Record<string, string | number>, unknown> {
+  const userId = (yield select(userIdSelector)) as string | undefined;
+  const viewMode = getFolderTreeViewMode(userId, FolderTreeViewModeScope.MANUAL_LAUNCH, launchId);
+
+  return getFolderFilterForViewMode(folderId, viewMode);
+}
+
 function* getManualLaunchTestCaseExecutions(
   action: GetManualLaunchTestCaseExecutionsAction,
 ): Generator {
@@ -447,7 +466,12 @@ function* getManualLaunchTestCaseExecutions(
     }
 
     if (!isNil(folderId)) {
-      params[TEST_FOLDER_ID_FILTER_KEY] = folderId;
+      const folderFilter = (yield call(getExecutionFolderFilter, launchId, folderId)) as Record<
+        string,
+        string | number
+      >;
+
+      Object.assign(params, folderFilter);
     }
 
     const trimmedSearch = searchQuery?.trim();

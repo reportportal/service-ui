@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import type { SortConfig } from '@reportportal/ui-kit/table';
 import type { TestPlanDto } from 'controllers/testPlan/types';
 
 export type TestPlanRowClickKind = 'name' | 'chevron';
@@ -23,4 +24,8 @@ export interface TestPlansTableProps {
   isLoading: boolean;
   showTestPlanBusinessId?: boolean;
   analyticsPlace?: 'expanded_milestone_test_plan';
+  /** Columns the user can sort by; sorting itself is done by the parent. */
+  sortableColumns?: string[];
+  sorting?: SortConfig | null;
+  onChangeSorting?: (sortConfig?: SortConfig) => void;
 }
