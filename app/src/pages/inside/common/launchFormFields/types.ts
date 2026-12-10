@@ -65,6 +65,8 @@ export interface CreateManualLaunchDto {
   startTime: string;
   mode: string;
   testCaseIds: number[];
+  // Folders whose whole subtrees the server adds to the launch.
+  folderIds?: number[];
   attributes: Attribute[];
   description?: string;
   testPlan?: { id: number };
@@ -72,12 +74,15 @@ export interface CreateManualLaunchDto {
 
 export interface LaunchFormFieldsProps {
   activeMode?: LaunchMode;
+  modesOrder?: LaunchMode[];
   onModeChange?: (mode: LaunchMode) => void;
   onLaunchSelect?: OnLaunchChangeHandler;
   description?: ReactNode;
   isUncoveredTestsCheckboxAvailable?: boolean;
   areAllTestCasesCovered?: boolean;
   hideTestPlanField?: boolean;
+  linkedLaunchesTestPlanId?: number;
+  isExistingModeDisabled?: boolean;
 }
 
 export interface AttributeListFieldProps {
@@ -97,6 +102,8 @@ export interface AttributeListFieldProps {
 
 export interface ExistingLaunchFieldsProps {
   onLaunchSelect?: OnLaunchChangeHandler;
+  /** When set, only Manual Launches linked to this Test Plan are listed. */
+  linkedLaunchesTestPlanId?: number;
 }
 
 export interface NewLaunchFieldsProps {
@@ -105,6 +112,7 @@ export interface NewLaunchFieldsProps {
   testPlanPlaceholder?: string;
   descriptionRef?: React.RefObject<HTMLTextAreaElement>;
   testPlanMenuClassName?: string;
+  testPlanNotice?: ReactNode;
   autocompleteProps?: {
     useFixedPositioning?: boolean;
     keyMenuClassName?: string;
@@ -116,6 +124,8 @@ export interface BaseLaunchModalProps {
   testCases: ExtendedTestCase[];
   selectedTestCaseIds?: number[];
   folderId?: number;
+  // Several folders at once (e.g. dropped in the test library side panel); used instead of folderId.
+  folderIds?: number[];
   testPlanId?: number;
   modalTitle: string;
   okButtonText: MessageDescriptor;
@@ -123,6 +133,10 @@ export interface BaseLaunchModalProps {
   className?: string;
   isUncoveredTestsCheckboxAvailable?: boolean;
   hideTestPlanField?: boolean;
+  defaultMode?: LaunchMode;
+  modesOrder?: LaunchMode[];
+  /** When set, "Add to existing launch" lists only launches linked to this Test Plan. */
+  linkedLaunchesTestPlanId?: number;
   onClearSelection?: () => void;
   onSubmitSuccess?: (mode: LaunchMode) => void;
 }

@@ -85,8 +85,8 @@ export const useInviteUser = <L extends keyof FormDataMap>(level: L, overrides?:
     }));
   };
 
-  const buildUserData = (formData: FormDataMap[L]) => {
-    let organizations = [];
+  const buildUserData = (formData: FormDataMap[L]): InvitationRequestData => {
+    let organizations: InvitationRequestData['organizations'] = [];
     let email: string;
 
     if (level === Level.INSTANCE) {

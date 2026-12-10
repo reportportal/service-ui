@@ -24,7 +24,6 @@ import {
 } from 'react';
 import { useIntl } from 'react-intl';
 import { FieldText, Modal } from '@reportportal/ui-kit';
-import { VoidFn } from '@reportportal/ui-kit/common';
 
 import { createClassnames } from 'common/utils';
 import { COMMON_LOCALE_KEYS } from 'common/constants/localization';
@@ -114,7 +113,7 @@ export const DeleteMilestoneModal = ({ data }: DeleteMilestoneModalProps) => {
     isLoading,
     isSubmitButtonDisabled: !isDeleteMilestoneConfirmationValid(confirmText),
     variant: 'danger',
-    onSubmit: handleSubmit as VoidFn,
+    onSubmit: handleSubmit,
   });
 
   if (!data) {

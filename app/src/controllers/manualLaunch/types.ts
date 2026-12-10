@@ -41,15 +41,17 @@ export interface GetManualLaunchesParams {
 
 export interface GetManualLaunchParams {
   launchId: string | number;
+  // Reload from the server even if the launch is already in the store, keeping the page shown.
+  force?: boolean;
 }
 
 export interface GetManualLaunchFoldersParams {
   launchId: string | number;
-  offset?: string | number;
-  limit?: string | number;
+  // Reload without the loading state, keeping the current tree and table shown.
+  silent?: boolean;
   filterPriorities?: string;
   filterTags?: string;
-  statusFilter?: ExecutionStatus;
+  statusFilter?: string;
 }
 
 export interface GetManualLaunchTestCaseExecutionsParams {
@@ -58,7 +60,7 @@ export interface GetManualLaunchTestCaseExecutionsParams {
   limit?: string | number;
   folderId?: string | number;
   searchQuery?: string;
-  statusFilter?: ExecutionStatus;
+  statusFilter?: string;
   filterPriorities?: string;
   filterTags?: string;
 }
@@ -68,12 +70,14 @@ export interface GetManualLaunchFilteredFoldersParams {
   searchQuery: string;
   filterPriorities?: string;
   filterTags?: string;
-  statusFilter?: ExecutionStatus;
+  statusFilter?: string;
 }
 
 export interface GetManualLaunchExecutionParams {
   launchId: string | number;
   executionId: string | number;
+  // Background reload: keep the page shown instead of switching it to the loader.
+  silent?: boolean;
 }
 
 export interface ManualLaunchExecutionActionKey {
@@ -111,8 +115,10 @@ export interface ManualLaunchState {
     page: Page | null;
   };
   isLoading?: boolean;
+  loadFailed?: boolean;
   activeManualLaunch?: Launch | null;
   isLoadingActive?: boolean;
+  activeLoadFailed?: boolean;
 }
 
 export interface ManualLaunchFoldersState {
@@ -230,7 +236,7 @@ export interface ManualScenarioRequirement {
 
 export interface ManualScenario {
   id: number;
-  executionEstimationTime: number;
+  executionEstimationTime: number | null;
   linkToRequirements?: string;
   requirements?: ManualScenarioRequirement[];
   preconditions?: Preconditions;

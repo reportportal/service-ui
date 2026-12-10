@@ -249,10 +249,40 @@ describe('testCasesGrowthTrendChart getOption', () => {
     });
   });
 
-  test('every bar gets a delta label, overlapping ones are hidden by ECharts', () => {
-    const option = getOption({ content: sampleLaunchContent, formatMessage });
+  describe('delta labels by chart width', () => {
+    const content = Array.from({ length: 60 }, (_, index) => ({
+      id: `launch-${index}`,
+      name: 'Regression',
+      number: String(index + 1),
+      startTime: String(1609459200000 + index * 1000),
+      values: { delta: '12', statistics$executions$total: String(12 * (index + 1)) },
+    }));
+    const visibleLabels = (formatter) =>
+      content.map((_, dataIndex) => formatter({ dataIndex })).filter(Boolean);
 
-    expect(option.series[1].labelLayout).toEqual({ hideOverlap: true });
+    test('labels that do not fit are empty, so nothing can show on hover', () => {
+      const option = getOption({ content, formatMessage, size: { width: 668, height: 496 } });
+      const labels = visibleLabels(option.series[1].label.formatter);
+
+      expect(labels.length).toBeGreaterThan(0);
+      expect(labels.length).toBeLessThan(content.length);
+      expect(option.series[1].labelLayout).toBeUndefined();
+    });
+
+    test('every bar is labelled when they all fit', () => {
+      const option = getOption({ content, formatMessage, size: { width: 3000, height: 496 } });
+
+      expect(visibleLabels(option.series[1].label.formatter)).toHaveLength(content.length);
+    });
+
+    test('resize update changes the label density', () => {
+      const [{ label: narrow }] = getAxesUpdate(content, { width: 500, height: 496 }).series;
+      const [{ label: wide }] = getAxesUpdate(content, { width: 1500, height: 496 }).series;
+
+      expect(visibleLabels(wide.formatter).length).toBeGreaterThan(
+        visibleLabels(narrow.formatter).length,
+      );
+    });
   });
 
   test('tooltip is built from the hovered launch, whichever series is hovered', () => {

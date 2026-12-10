@@ -15,6 +15,7 @@
  */
 
 import { useCallback } from 'react';
+import { isEmpty } from 'es-toolkit/compat';
 import { useDispatch, useSelector } from 'react-redux';
 
 import { fetch } from 'common/utils';
@@ -23,6 +24,7 @@ import { URLS } from 'common/urls';
 import { useDebouncedSpinner, useNotification } from 'common/hooks';
 import { projectKeySelector } from 'controllers/project';
 import { batchPartialFailureNotification } from 'controllers/testPlan/batchResult';
+import type { BatchAddTestCasesRQ } from 'controllers/testPlan/types';
 import { useTestPlanId } from 'hooks/useTypedSelector';
 
 import { useReloadActiveTestPlan } from './useReloadActiveTestPlan';
@@ -35,12 +37,14 @@ export const useAddTestCasesToCurrentTestPlan = () => {
   const { isLoading, showSpinner, hideSpinner } = useDebouncedSpinner();
   const reloadActiveTestPlan = useReloadActiveTestPlan();
 
+  // Resolves to the ids of the requested test cases the plan holds after the add (also those that
+  // were already in it), or null when the add failed or was partial.
   const addTestCasesToCurrentTestPlan = useCallback(
-    async (testCaseIds: number[]) => {
+    async (request: BatchAddTestCasesRQ): Promise<number[] | null> => {
       const numericTestPlanId = Number(testPlanId);
 
       if (!numericTestPlanId) {
-        return false;
+        return null;
       }
 
       try {
@@ -50,12 +54,10 @@ export const useAddTestCasesToCurrentTestPlan = () => {
           URLS.testPlanTestCasesBatch(projectKey, numericTestPlanId),
           {
             method: 'post',
-            data: {
-              testCaseIds,
-            },
+            data: request,
           },
         );
-        const batchResult = readBatchResult(response, testCaseIds.length);
+        const batchResult = readBatchResult(response, request.testCaseIds?.length);
 
         reloadActiveTestPlan();
 
@@ -63,7 +65,7 @@ export const useAddTestCasesToCurrentTestPlan = () => {
           // keep the library panel open so the user sees what was not added
           dispatch(batchPartialFailureNotification(batchResult));
 
-          return false;
+          return null;
         }
 
         showSuccessNotification({
@@ -71,7 +73,9 @@ export const useAddTestCasesToCurrentTestPlan = () => {
           values: { count: batchResult.successCount },
         });
 
-        return true;
+        return isEmpty(batchResult.successIds)
+          ? (request.testCaseIds ?? [])
+          : batchResult.successIds.map(Number);
       } catch (error) {
         const message = getApiErrorMessage(error);
 
@@ -81,7 +85,7 @@ export const useAddTestCasesToCurrentTestPlan = () => {
         });
         console.error(error);
 
-        return false;
+        return null;
       } finally {
         hideSpinner();
       }

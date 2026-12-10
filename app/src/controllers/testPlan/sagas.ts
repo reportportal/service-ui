@@ -33,6 +33,13 @@ import { projectKeySelector } from 'controllers/project';
 import { locationSelector, PROJECT_MILESTONES_PAGE } from 'controllers/pages';
 import { LocationInfo } from 'controllers/pages/typed-selectors';
 import { LOGOUT } from 'controllers/auth';
+import { userIdSelector } from 'controllers/user';
+import {
+  FolderTreeViewModeScope,
+  getFolderFilterForViewMode,
+  getFolderTreeViewMode,
+} from 'common/utils/folderUtils';
+import type { Folder } from 'controllers/testCase/types';
 
 import {
   GET_TEST_PLANS,
@@ -46,7 +53,8 @@ import {
 } from './constants';
 import { GetTestPlansParams, GetTestPlanParams } from './actionCreators';
 import { activeTestPlanSelector } from './selectors';
-import type { TestPlanDto, TestPlanFoldersDto, TestPlanTestCaseDto } from './types';
+import { fetchAllTestPlanFolders } from './utils/fetchAllTestPlanFolders';
+import type { TestPlanDto, TestPlanTestCaseDto } from './types';
 import { Page } from '../../types/common';
 
 let abortController: AbortController | undefined;
@@ -99,6 +107,20 @@ function* getTestPlans(action: GetTestPlansAction): Generator {
   }
 }
 
+/**
+ * Folder filter of the test case list. In the "All test cases within subfolders" view mode the list
+ * shows the folder and all its subfolders, as the plan tree shows them.
+ */
+function* getTestPlanFolderFilter(
+  testPlanId: string | number,
+  folderId: string | number,
+): Generator<unknown, Record<string, string | number>, unknown> {
+  const userId = (yield select(userIdSelector)) as string | undefined;
+  const viewMode = getFolderTreeViewMode(userId, FolderTreeViewModeScope.TEST_PLAN, testPlanId);
+
+  return getFolderFilterForViewMode(folderId, viewMode);
+}
+
 // The API answers a missing test plan with the generic NOT_FOUND (40430). Other 404xx codes
 // (e.g. 40412 "unable to create widget") are unrelated, so match the exact code.
 const isNotFoundError = (error: unknown): boolean => {
@@ -117,7 +139,7 @@ export function* getTestPlan(action: GetTestPlanAction): Generator {
 
   const projectKey = (yield select(projectKeySelector)) as string;
   const location = (yield select(locationSelector)) as LocationInfo;
-  const { testPlanId, offset, limit, testCasesSearchParams } = action.payload;
+  const { testPlanId, offset, limit, testCasesSearchParams, testCasesOnly } = action.payload;
   const params: Record<string, string | number | undefined> = {
     limit: limit || defaultTestPlanTestCasesQueryParams.limit,
     offset: offset || defaultTestPlanTestCasesQueryParams.offset,
@@ -134,7 +156,9 @@ export function* getTestPlan(action: GetTestPlanAction): Generator {
     const isPlanChanged =
       String(location?.prev?.payload?.testPlanId) !== String(location?.payload?.testPlanId);
 
-    if (isPlanChanged || forceReloadPlan) {
+    // A list-only reload (e.g. after the tree view mode changes) skips the plan, unless a forced
+    // reload of the plan is requested or still pending.
+    if (forceReloadPlan || (!testCasesOnly && isPlanChanged)) {
       // A forced reload refreshes the shown plan in place: the full-page loader would unmount the
       // page, including the open library side panel. It is shown only when the requested plan is not
       // the one already shown.
@@ -155,14 +179,14 @@ export function* getTestPlan(action: GetTestPlanAction): Generator {
       const data = (yield call(fetch, URLS.testPlanById(projectKey, testPlanId), {
         signal: controller.signal,
       })) as TestPlanDto;
-      const planFolders = (yield call(
-        fetch,
-        URLS.testFolders(projectKey, { 'filter.eq.testPlanId': testPlanId }),
-        { signal: controller.signal },
-      )) as TestPlanFoldersDto;
+      const planFolders = (yield call(fetchAllTestPlanFolders, {
+        projectKey,
+        testPlanId,
+        signal: controller.signal,
+      })) as Folder[];
 
       yield put(fetchSuccessAction(ACTIVE_TEST_PLAN_NAMESPACE, data));
-      yield put(fetchSuccessAction(TEST_PLAN_FOLDERS_NAMESPACE, planFolders));
+      yield put(fetchSuccessAction(TEST_PLAN_FOLDERS_NAMESPACE, { content: planFolders }));
     }
 
     pendingForcedReloadPlanId = undefined;
@@ -221,12 +245,15 @@ export function* getTestPlan(action: GetTestPlanAction): Generator {
         signal: controller.signal,
       })) as TestPlanTestCaseDto;
     } else {
+      const folderFilter = (yield call(
+        getTestPlanFolderFilter,
+        testPlanId,
+        action.payload.folderId,
+      )) as Record<string, string | number>;
+
       planTestCases = (yield call(
         fetch,
-        URLS.testPlanTestCases(projectKey, testPlanId, {
-          'filter.eq.testFolderId': action.payload.folderId,
-          ...params,
-        }),
+        URLS.testPlanTestCases(projectKey, testPlanId, { ...folderFilter, ...params }),
         { signal: controller.signal },
       )) as TestPlanTestCaseDto;
     }
