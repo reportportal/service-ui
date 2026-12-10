@@ -2641,6 +2641,8 @@
   "TableWidgets.totalColumnShort": "Вс",
   "TestCaseLibraryPage.addToTestPlanModal.singleDescription": "Ви збираєтеся додати тест-кейс <bold>{testCaseName}</bold> до тестового плану.",
   "TestCaseLibraryPage.checkingTestCasesAvailability": "Перевірка доступності тест-кейсів...",
+  "TestCaseLibraryPage.sorting.creationDate": "Дата створення",
+  "TestCaseLibraryPage.sorting.name": "Назва",
   "TestCaseSearch.loadedItemsWithDisplayedLaunches": "Завантажені тести згруповані під запусками через активний перемикач «Відображення запусків».",
   "TestCasesGrowthTrendControls.ItemsFieldLabel": "Елементи",
   "TestCasesGrowthTrendControls.ItemsValidationError": "Кількість елементів приймає значення від '1' до '600'",

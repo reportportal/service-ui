@@ -2640,6 +2640,8 @@
   "TableWidgets.totalColumnShort": "Усяго",
   "TestCaseLibraryPage.addToTestPlanModal.singleDescription": "Вы збіраецеся дадаць тэст-кейс <bold>{testCaseName}</bold> у тэставы план.",
   "TestCaseLibraryPage.checkingTestCasesAvailability": "Праверка даступнасці тэст-кейсаў...",
+  "TestCaseLibraryPage.sorting.creationDate": "Дата стварэння",
+  "TestCaseLibraryPage.sorting.name": "Назва",
   "TestCaseSearch.loadedItemsWithDisplayedLaunches": "Загружаныя тэсты згрупаваны пад запускамі з-за актыўнага пераключальніка «Адлюстраванне запускаў».",
   "TestCasesGrowthTrendControls.ItemsFieldLabel": "Элементы",
   "TestCasesGrowthTrendControls.ItemsValidationError": "Колькасць элементаў павінна быць памерам ад '1' да '600'",
