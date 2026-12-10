@@ -22,4 +22,8 @@ export const messages = defineMessages({
     defaultMessage:
       'You are about to add <bold>{testPlansQuantity, number}</bold> selected {testPlansQuantity, plural, one {test case} other {test cases}} to the Test Plan.',
   },
+  singleDescription: {
+    id: 'TestCaseLibraryPage.addToTestPlanModal.singleDescription',
+    defaultMessage: 'You are about to add <bold>{testCaseName}</bold> test case to the Test Plan.',
+  },
 });

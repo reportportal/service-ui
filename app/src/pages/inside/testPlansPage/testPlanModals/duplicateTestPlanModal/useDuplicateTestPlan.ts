@@ -47,6 +47,9 @@ export const useDuplicateTestPlan = ({
   const queryParams = useQueryParams(defaultQueryParams);
 
   const duplicateTestPlan = async (payload: TestPlanFormValues) => {
+    // the copy goes to the Milestone chosen in the modal; the source plan is not changed
+    const targetMilestoneId = payload.milestone?.id ?? milestoneId;
+
     try {
       showSpinner();
 
@@ -56,7 +59,7 @@ export const useDuplicateTestPlan = ({
           name: payload.name,
           description: payload.description,
           attributes: payload.attributes,
-          ...(isNotNil(milestoneId) ? { milestoneId } : {}),
+          ...(isNotNil(targetMilestoneId) ? { milestoneId: targetMilestoneId } : {}),
         },
       });
 

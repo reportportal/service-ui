@@ -213,6 +213,7 @@ export const TestCaseDetailsPage = () => {
   const handleAddToTestPlan = () => {
     openAddTestCasesToTestPlanModal({
       selectedTestCaseIds: [testCaseDetails.id],
+      testCaseName: testCaseDetails.name,
     });
   };
 

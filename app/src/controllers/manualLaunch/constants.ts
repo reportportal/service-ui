@@ -58,6 +58,10 @@ export const STOP_LOADING_MANUAL_LAUNCH_FILTERED_FOLDERS =
   'stopLoadingManualLaunchFilteredFolders' as const;
 export const CLEAR_MANUAL_LAUNCH_FILTERED_FOLDERS = 'clearManualLaunchFilteredFolders' as const;
 
+export const MANUAL_LAUNCHES_SORT_KEY = 'sort' as const;
+/** Newest launches first, so a launch created from the list is on page 1. */
+export const MANUAL_LAUNCHES_DEFAULT_SORT = 'startTime,DESC' as const;
+
 export const defaultManualLaunchesQueryParams = {
   limit: 20,
   offset: 0,

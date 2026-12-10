@@ -21,6 +21,7 @@ import { Provider } from 'react-redux';
 import { createStore } from 'redux';
 
 import { TMS_INSTANCE_KEY } from 'pages/inside/common/constants';
+import { DEFAULT_TEST_CASE_SORTING } from 'controllers/testCase/sorting';
 import { SelectedTestCaseRow } from 'pages/inside/common/testCaseList/types';
 import { TestCase } from 'types/testCase';
 import { Page } from 'types/common';
@@ -46,6 +47,7 @@ jest.mock('pages/inside/common/testCaseList/useURLBoundPagination', () => ({
   useURLBoundPagination: () => ({
     setPageNumber: jest.fn(),
     setPageSize: jest.fn(),
+    resetToFirstPage: jest.fn(),
     captions: {},
     activePage: 1,
     pageSize: 20,
@@ -127,6 +129,8 @@ const renderPage = (isSubfoldersList: boolean) => {
             isLoading={false}
             instanceKey={TMS_INSTANCE_KEY.TEST_CASE}
             isSubfoldersList={isSubfoldersList}
+            sorting={DEFAULT_TEST_CASE_SORTING}
+            onSortingChange={jest.fn()}
           />
         </IntlProvider>
       </Provider>,
