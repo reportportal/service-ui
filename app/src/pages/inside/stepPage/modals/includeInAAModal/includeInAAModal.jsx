@@ -16,8 +16,6 @@
 
 import { Component } from 'react';
 import PropTypes from 'prop-types';
-import { sanitizeTemplateHtml } from 'common/utils/sanitizeTemplateHtml';
-import { escapeHtml } from 'common/utils/escapeHtml';
 import { connect } from 'react-redux';
 import classNames from 'classnames/bind';
 import { injectIntl, defineMessages } from 'react-intl';
@@ -28,6 +26,7 @@ import { COMMON_LOCALE_KEYS } from 'common/constants/localization';
 import { fetch } from 'common/utils';
 import { URLS } from 'common/urls';
 import { projectKeySelector } from 'controllers/project';
+import { formatItemNameText } from '../common/formatItemNameText';
 import styles from './includeInAAModal.scss';
 
 const cx = classNames.bind(styles);
@@ -138,14 +137,7 @@ export class IncludeInAAModal extends Component {
       data: { items },
     } = this.props;
     return items.length === 1
-      ? Parser(
-          sanitizeTemplateHtml(
-            intl.formatMessage(messages.text, {
-              b: (data) => `<b>${data}</b>`,
-              name: escapeHtml(items[0].name),
-            }),
-          ),
-        )
+      ? Parser(formatItemNameText(intl, messages.text, items[0].name))
       : intl.formatMessage(messages.textMultiple);
   };
 
