@@ -27,6 +27,7 @@ import {
   batchPartialFailureNotification,
 } from 'controllers/testPlan/batchResult';
 import { activeTestPlanSelector } from 'controllers/testPlan';
+import type { BatchAddTestCasesRQ } from 'controllers/testPlan/types';
 import { useTestPlanId } from 'hooks/useTypedSelector';
 
 import { useReloadActiveTestPlan } from './useReloadActiveTestPlan';
@@ -41,7 +42,7 @@ export const useAddTestCasesToCurrentTestPlan = () => {
   const reloadActiveTestPlan = useReloadActiveTestPlan();
 
   const addTestCasesToCurrentTestPlan = useCallback(
-    async (testCaseIds: number[]) => {
+    async (request: BatchAddTestCasesRQ) => {
       const numericTestPlanId = Number(testPlanId);
 
       if (!numericTestPlanId) {
@@ -55,12 +56,10 @@ export const useAddTestCasesToCurrentTestPlan = () => {
           URLS.testPlanTestCasesBatch(projectKey, numericTestPlanId),
           {
             method: 'post',
-            data: {
-              testCaseIds,
-            },
+            data: request,
           },
         );
-        const batchResult = readBatchResult(response, testCaseIds.length);
+        const batchResult = readBatchResult(response, request.testCaseIds?.length);
 
         reloadActiveTestPlan();
 
