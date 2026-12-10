@@ -75,7 +75,11 @@ export const useRestingHoverTooltip = () => {
 
         isPointerDownRef.current = false;
       },
-      onBlur: close,
+      // a mouse button pressed on the focused bar and released elsewhere leaves the flag set
+      onBlur: () => {
+        isPointerDownRef.current = false;
+        close();
+      },
     },
   };
 };

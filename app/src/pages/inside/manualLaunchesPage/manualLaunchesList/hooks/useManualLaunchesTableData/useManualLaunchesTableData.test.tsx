@@ -288,6 +288,9 @@ describe('useManualLaunchesTableData', () => {
 
       expect(getTooltip()?.textContent).toBe(TOOLTIP_TEXT);
       expect(document.activeElement).toBe(bar);
+      expect(document.getElementById(bar.getAttribute('aria-describedby') ?? '')?.role).toBe(
+        'tooltip',
+      );
 
       act(() => {
         bar.blur();
@@ -330,6 +333,27 @@ describe('useManualLaunchesTableData', () => {
       });
 
       expect(getTooltip()).toBeNull();
+    });
+
+    test('opens at once on keyboard focus after a mouse press on the focused bar', async () => {
+      renderCells();
+      const [bar] = getStatusTabStops() as HTMLElement[];
+
+      act(() => {
+        bar.focus();
+      });
+      await flushPosition();
+      // pressed on the focused bar, released elsewhere: no focus event, no mouseup on the bar
+      fire(bar, 'mousedown');
+      act(() => {
+        bar.blur();
+      });
+      act(() => {
+        bar.focus();
+      });
+      await flushPosition();
+
+      expect(bar.getAttribute('aria-describedby')).not.toBeNull();
     });
 
     test('stretches the ui-kit popover wrapper over the cell', () => {

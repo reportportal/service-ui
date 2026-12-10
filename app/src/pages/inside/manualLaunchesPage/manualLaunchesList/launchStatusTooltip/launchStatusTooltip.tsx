@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import { useId } from 'react';
 import { useIntl } from 'react-intl';
 import { Popover } from '@reportportal/ui-kit';
 
@@ -47,9 +48,10 @@ export const LaunchStatusBar = ({ counts, className }: LaunchStatusBarProps) => 
   const { formatMessage } = useIntl();
   const { total, notExecuted, shares } = getLaunchStatusSummary(counts);
   const { isOpened, onOpenedChange, triggerProps } = useRestingHoverTooltip();
+  const tooltipId = useId();
 
   const content = (
-    <div className={cx('launch-status-tooltip')}>
+    <div id={tooltipId} role="tooltip" className={cx('launch-status-tooltip')}>
       <div className={cx('row')}>
         <span className={cx('label')}>{formatMessage(COMMON_LOCALE_KEYS.TOTAL)}</span>
         <span className={cx('count')}>{total}</span>
@@ -84,7 +86,13 @@ export const LaunchStatusBar = ({ counts, className }: LaunchStatusBarProps) => 
         className={cx('launch-status-popover')}
       >
         {/* Enter and click bubble up to the cell, which opens the side panel */}
-        <div className={cx('launch-status-bar')} role="button" tabIndex={0} {...triggerProps}>
+        <div
+          className={cx('launch-status-bar')}
+          role="button"
+          tabIndex={0}
+          aria-describedby={isOpened ? tooltipId : undefined}
+          {...triggerProps}
+        >
           <SegmentedStatusBar
             data={[
               { status: SegmentStatus.Passed, value: counts.successTests ?? 0 },
