@@ -19,7 +19,11 @@ import { createRoot, type Root } from 'react-dom/client';
 
 import type { TestPlanDto } from 'controllers/testPlan/types';
 import { mockReactIntl } from 'pages/inside/common/testUtils/sectionTestMocks';
-import { buildMilestone } from 'pages/inside/common/testUtils/milestoneFixtures';
+import {
+  mockCommonUtilsFetch,
+  mockSubmitHooks,
+} from 'pages/inside/common/testUtils/modalTestMocks';
+import { buildMilestone, buildTestPlan } from 'pages/inside/common/testUtils/milestoneFixtures';
 
 import { validateTestPlanForm, type TestPlanFormValues } from '../testPlanModal/testPlanModal';
 import { DuplicateTestPlanModal } from './duplicateTestPlanModal';
@@ -48,26 +52,14 @@ jest.mock('react-redux', () => ({
   useSelector: () => 'project',
 }));
 
-jest.mock('common/hooks', () => ({
-  useDebouncedSpinner: () => ({ isLoading: false, showSpinner: jest.fn(), hideSpinner: jest.fn() }),
-  useQueryParams: () => ({}),
-}));
+jest.mock('common/hooks', () => mockSubmitHooks());
 
-jest.mock('common/utils', () => ({
-  ...jest.requireActual<object>('common/utils'),
-  fetch: (...args: [string, { data?: unknown }?]) => mockFetch(...args),
-}));
+jest.mock('common/utils', () => mockCommonUtilsFetch(() => mockFetch));
 
 const SOURCE_MILESTONE_ID = 1;
 const sourceMilestone = buildMilestone(SOURCE_MILESTONE_ID, ['Regression', 'Regression (Copy 1)']);
 const otherMilestone = buildMilestone(2, ['Smoke']);
-const sourcePlan = {
-  id: 10,
-  name: 'Regression',
-  description: 'Nightly',
-  attributes: [],
-  milestoneId: SOURCE_MILESTONE_ID,
-} as unknown as TestPlanDto;
+const sourcePlan = buildTestPlan(SOURCE_MILESTONE_ID);
 
 describe('getNextCopyName', () => {
   test.each([

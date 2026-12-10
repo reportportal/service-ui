@@ -15,6 +15,7 @@
  */
 
 import type { TmsMilestoneRS, TmsTestPlanInMilestoneRS } from 'controllers/milestone';
+import type { TestPlanDto } from 'controllers/testPlan/types';
 
 // Shared fixtures for the tests of the Milestone -> Test Plan picker and of the modals using it.
 
@@ -38,5 +39,19 @@ export const buildMilestone = (
   startDate: '2026-03-10T00:00:00Z',
   endDate: '2026-03-20T00:00:00Z',
   testPlans: planNames.map((name, index) => buildMilestoneTestPlan(id * 100 + index, name)),
+  ...overrides,
+});
+
+export const buildTestPlan = (
+  milestoneId: number,
+  overrides: Partial<TestPlanDto> = {},
+): TestPlanDto => ({
+  id: 10,
+  displayId: 'TP-10',
+  name: 'Regression',
+  description: 'Nightly',
+  attributes: [],
+  executionStatistic: { covered: 0, total: 0 },
+  milestoneId,
   ...overrides,
 });

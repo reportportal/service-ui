@@ -19,6 +19,7 @@ import { createRoot, type Root } from 'react-dom/client';
 
 import type { TestPlanDto } from 'controllers/testPlan/types';
 import { mockReactIntl } from 'pages/inside/common/testUtils/sectionTestMocks';
+import { mockCommonUtilsFetch } from 'pages/inside/common/testUtils/modalTestMocks';
 import { buildMilestone } from 'pages/inside/common/testUtils/milestoneFixtures';
 
 import { MilestoneTestPlanPicker, MilestoneTestPlanPickerProps } from './milestoneTestPlanPicker';
@@ -40,7 +41,7 @@ type AutocompleteStubProps = {
 };
 
 const mockAutocompletes: Record<string, AutocompleteStubProps> = {};
-const mockFetch = jest.fn<Promise<unknown>, [string]>();
+const mockFetch = jest.fn<Promise<unknown>, [string, { data?: unknown }?]>();
 
 jest.mock('componentLibrary/autocompletes/asyncAutocompleteV2', () => ({
   AsyncAutocompleteV2: (props: Record<string, unknown>) => {
@@ -65,10 +66,7 @@ jest.mock('react-redux', () => ({
   useSelector: () => 'project',
 }));
 
-jest.mock('common/utils', () => ({
-  ...jest.requireActual<object>('common/utils'),
-  fetch: (...args: [string]) => mockFetch(...args),
-}));
+jest.mock('common/utils', () => mockCommonUtilsFetch(() => mockFetch));
 
 const MILESTONE_PLACEHOLDER = 'Select the Milestone';
 const TEST_PLAN_PLACEHOLDER = 'Select the Test Plan';
