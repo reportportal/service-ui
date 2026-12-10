@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { useRef, useState } from 'react';
+import { useRef } from 'react';
 import { getFormValues, InjectedFormProps } from 'redux-form';
 import { useDispatch, useSelector } from 'react-redux';
 import { useTracking } from 'react-tracking';
@@ -30,14 +30,13 @@ import { getApiErrorMessage, readBatchResult } from 'common/utils/apiResponse';
 import { useDebouncedSpinner, useNotification } from 'common/hooks';
 import { URLS } from 'common/urls';
 import { hideModalAction } from 'controllers/modal';
-import type { TestPlanDto } from 'controllers/testPlan/types';
+import type { BatchAddTestCasesRQ, TestPlanDto } from 'controllers/testPlan/types';
 import { batchPartialFailureNotification } from 'controllers/testPlan/batchResult';
+import { addByFolderPlanLimitSelector } from 'controllers/appInfo';
 import { foldersSelector } from 'controllers/testCase';
-import { getAllSubfolderIds } from 'common/utils/folderUtils';
+import { countSubtreeTestCases } from 'common/utils/folderUtils';
+import type { BatchSelection } from 'pages/inside/common/bulkSelection';
 
-import { getTestCasesPayload } from 'pages/inside/common/bulkSelection';
-
-import { fetchAllTestCasesByFolderIds } from '../../common/testLibrarySidePanel/utils';
 import {
   AddTestCasesToTestPlanFormData,
   AddTestCasesToTestPlanModalData,
@@ -65,9 +64,9 @@ export const useAddTestCasesToTestPlan = ({
   const dispatch = useDispatch();
   const { trackEvent } = useTracking();
   const projectKey = useSelector(projectKeySelector);
+  const addByFolderLimit = useSelector(addByFolderPlanLimitSelector);
   const folders = useSelector(foldersSelector);
   const { showSuccessNotification, showErrorNotification } = useNotification();
-  const [isFetchingTestCases, setIsFetchingTestCases] = useState(false);
 
   const autompleteInputRef = useRef<HTMLInputElement>(null);
 
@@ -87,50 +86,51 @@ export const useAddTestCasesToTestPlan = ({
     autompleteInputRef.current?.blur();
   };
 
-  const getTestCases = async (): Promise<{ testCaseIds: number[]; count: number } | null> => {
+  // A folder is sent as is: the server adds its whole subtree, so no test case is downloaded here.
+  // The count is the whole subtree: during a search, itemCount holds only the matching test cases.
+  const getRequest = (): {
+    data: BatchAddTestCasesRQ & { selection?: BatchSelection };
+    count: number;
+  } => {
     if (isFromFolder) {
-      setIsFetchingTestCases(true);
+      const isFolderLoaded = folders.some(({ id }) => id === folderId);
 
-      try {
-        const testCases = await fetchAllTestCasesByFolderIds(
-          projectKey,
-          getAllSubfolderIds(folderId, folders),
-        );
-        const testCaseIds = testCases.map(({ id }) => id);
+      return {
+        data: { folderIds: [folderId] },
+        count: isFolderLoaded ? countSubtreeTestCases([folderId], folders) : (itemCount ?? 0),
+      };
+    }
 
-        return {
-          testCaseIds,
-          count: testCaseIds.length,
-        };
-      } catch {
-        showErrorNotification({
-          messageId:
-            itemCount === 1 ? 'testCaseAddingToTestPlanFailed' : 'testCasesAddingToTestPlanFailed',
-        });
-
-        return null;
-      } finally {
-        setIsFetchingTestCases(false);
-      }
+    // "Select all": the server adds the test cases of the list
+    if (selection) {
+      return { data: { selection }, count: selectedCount ?? 0 };
     }
 
     return {
-      testCaseIds: selectedTestCaseIds || [],
-      count: selectedCount ?? selectedTestCaseIds?.length ?? 0,
+      data: { testCaseIds: selectedTestCaseIds || [] },
+      count: selectedTestCaseIds?.length || 0,
     };
   };
 
   const addTestCasesToTestPlan = async (values: AddTestCasesToTestPlanFormData): Promise<void> => {
     const testPlan = values?.[SELECTED_TEST_PLAN_FIELD_NAME];
-    const testCases = await getTestCases();
+    const { data, count } = getRequest();
 
-    if (!testCases) {
+    if (isEmpty(data.folderIds) && isEmpty(data.testCaseIds) && !data.selection) {
       return;
     }
 
-    const { testCaseIds, count } = testCases;
+    // an empty folder (known count) has nothing to add: no request and no success toast
+    if (isFromFolder && count === 0) {
+      return;
+    }
 
-    if (isEmpty(testCaseIds) && !selection) {
+    if (isFromFolder && count > addByFolderLimit) {
+      showErrorNotification({
+        messageId: 'addByFolderLimitExceeded',
+        values: { count, limit: addByFolderLimit },
+      });
+
       return;
     }
 
@@ -146,49 +146,47 @@ export const useAddTestCasesToTestPlan = ({
 
     showSpinner();
 
-    fetch(fetchPath, {
-      method: 'post',
-      data: getTestCasesPayload(testCaseIds, selection),
-    })
-      .then((response: unknown) => {
-        const batchResult = readBatchResult(response, count);
-
-        trackEvent(TEST_CASE_LIBRARY_EVENTS.submitAddToTestPlan(addToTestPlanCondition));
-
-        if (batchResult.failureCount > 0) {
-          // keep the modal open so the user sees what was not added
-          dispatch(batchPartialFailureNotification(batchResult));
-
-          return;
-        }
-
-        dispatch(hideModalAction());
-        showSuccessNotification({
-          messageId:
-            batchResult.successCount === 1
-              ? 'testCaseAddingToTestPlanSuccess'
-              : 'testCasesAddingToTestPlanSuccess',
-        });
-      })
-      .catch((error) => {
-        const message = getApiErrorMessage(error);
-        const fallbackMessageId = isSingleTestCaseMode
-          ? 'testCaseAddingToTestPlanFailed'
-          : 'testCasesAddingToTestPlanFailed';
-
-        showErrorNotification({
-          message,
-          messageId: message ? undefined : fallbackMessageId,
-        });
-        console.error(error);
-      })
-      .finally(() => {
-        hideSpinner();
+    try {
+      const response: unknown = await fetch(fetchPath, {
+        method: 'post',
+        data,
       });
+      const batchResult = readBatchResult(response, data.testCaseIds?.length);
+
+      trackEvent(TEST_CASE_LIBRARY_EVENTS.submitAddToTestPlan(addToTestPlanCondition));
+
+      if (batchResult.failureCount > 0) {
+        // keep the modal open so the user sees what was not added
+        dispatch(batchPartialFailureNotification(batchResult));
+
+        return;
+      }
+
+      dispatch(hideModalAction());
+      showSuccessNotification({
+        messageId:
+          batchResult.successCount === 1
+            ? 'testCaseAddingToTestPlanSuccess'
+            : 'testCasesAddingToTestPlanSuccess',
+      });
+    } catch (error) {
+      const message = getApiErrorMessage(error);
+      const fallbackMessageId = isSingleTestCaseMode
+        ? 'testCaseAddingToTestPlanFailed'
+        : 'testCasesAddingToTestPlanFailed';
+
+      showErrorNotification({
+        message,
+        messageId: message ? undefined : fallbackMessageId,
+      });
+      console.error(error);
+    } finally {
+      hideSpinner();
+    }
   };
 
   return {
-    isAddTestCasesToTestPlanLoading: isAddTestCasesToTestPlanLoading || isFetchingTestCases,
+    isAddTestCasesToTestPlanLoading,
     selectedTestPlan,
     addTestCasesToTestPlan,
     setSelectedTestPlan,

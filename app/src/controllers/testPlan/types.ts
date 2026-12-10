@@ -36,6 +36,11 @@ export type TestPlanDto = EntityWithDisplayId & {
   milestoneId?: number;
 };
 
+export type TestPlanPageDto = {
+  content: TestPlanDto[];
+  page: PageInfo;
+};
+
 export type TestPlanFoldersDto = {
   content: Folder[];
 };
@@ -44,3 +49,10 @@ export type TestPlanTestCaseDto = {
   content: ExtendedTestCase[];
   page: PageInfo;
 };
+
+// Body of the batch add endpoints of a test plan and of a manual launch: explicit test cases, whole
+// folder subtrees resolved by the server, or both.
+export interface BatchAddTestCasesRQ {
+  testCaseIds?: number[];
+  folderIds?: number[];
+}

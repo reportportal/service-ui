@@ -65,7 +65,10 @@ export interface CreateManualLaunchDto {
   uuid: string;
   startTime: string;
   mode: string;
-  testCaseIds?: number[];
+  testCaseIds: number[];
+  // Folders whose whole subtrees the server adds to the launch.
+  folderIds?: number[];
+  // "Select all": the test cases of a list, resolved by the server instead of testCaseIds.
   selection?: BatchSelection;
   attributes: Attribute[];
   description?: string;
@@ -126,6 +129,8 @@ export interface BaseLaunchModalProps {
   /** "Select all": the test cases of the Test Case Library list instead of the IDs. */
   selection?: BatchSelection;
   folderId?: number;
+  // Several folders at once (e.g. dropped in the test library side panel); used instead of folderId.
+  folderIds?: number[];
   testPlanId?: number;
   modalTitle: string;
   okButtonText: MessageDescriptor;

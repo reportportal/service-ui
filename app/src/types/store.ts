@@ -35,6 +35,8 @@ export interface LocationQuery {
   searchQuery?: string;
   filterPriorities?: string;
   filterTags?: string;
+  filterRequirements?: string;
+  filterSearch?: string;
   statusFilter?: string;
   filterStatuses?: string;
   filterCompletion?: string;

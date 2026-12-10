@@ -17,7 +17,7 @@
 import { useCallback, CSSProperties, KeyboardEvent } from 'react';
 import { ChevronDownDropdownIcon, DragNDropIcon, FolderIcon } from '@reportportal/ui-kit';
 
-import { createClassnames } from 'common/utils';
+import { createClassnames, highlightText } from 'common/utils';
 import { useUserPermissions } from 'hooks/useUserPermissions';
 import { useDraggableRow } from 'components/main/draggableTableRow';
 
@@ -49,12 +49,17 @@ interface SelectableFolderRowProps {
 export const SelectableFolderRow = ({ row, nextRowDepth, style }: SelectableFolderRowProps) => {
   const { folder, depth, isOpen, hasChildren, connectorDepths, isLastChild } = row;
   const { toggleFolder, batchSelectFolder, batchDeselectFolder } = usePanelActions();
-  const { checkboxStatesMap, batchLoadingFolderIds } = usePanelState();
+  const { checkboxStatesMap, batchLoadingFolderIds, searchQuery, searchPartialFolderIds } =
+    usePanelState();
   const { canManageTestCases } = useUserPermissions();
 
   const checkboxState = checkboxStatesMap.get(folder.id) ?? CheckboxSelectionState.UNCHECKED;
   const isBatchLoading = batchLoadingFolderIds.has(folder.id);
-  const canDrag = canManageTestCases && (folder.testsCount > 0 || hasChildren);
+  // A folder kept by a search only for some of its test cases is not dragged as a whole.
+  const canDrag =
+    canManageTestCases &&
+    (folder.testsCount > 0 || hasChildren) &&
+    !searchPartialFolderIds.has(folder.id);
 
   const handleToggle = useCallback(() => {
     if (hasChildren) {
@@ -120,7 +125,7 @@ export const SelectableFolderRow = ({ row, nextRowDepth, style }: SelectableFold
         >
           <FolderIcon className={cx('folders-tree__item-title--icon')} />
           <span className={cx('folders-tree__item-title--text')} title={folder.name}>
-            {folder.name}
+            {searchQuery ? highlightText(folder.name, searchQuery, cx('highlight')) : folder.name}
           </span>
         </button>
         {canDrag && (
