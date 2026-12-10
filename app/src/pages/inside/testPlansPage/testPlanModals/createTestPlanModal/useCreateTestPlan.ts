@@ -24,6 +24,8 @@ import { fetch } from 'common/utils';
 import { getApiErrorMessage } from 'common/utils/apiResponse';
 import { useDebouncedSpinner, useQueryParams } from 'common/hooks';
 import { projectKeySelector } from 'controllers/project';
+import { PROJECT_TEST_PLAN_DETAILS_PAGE } from 'controllers/pages';
+import { useProjectDetails } from 'hooks/useTypedSelector';
 import { hideModalAction } from 'controllers/modal';
 import { showSuccessNotification, showErrorNotification } from 'controllers/notification';
 import { defaultQueryParams, getTestPlansAction } from 'controllers/testPlan';
@@ -40,6 +42,7 @@ export const useCreateTestPlan = ({ milestoneId }: CreateTestPlanModalData = {})
   const dispatch = useDispatch();
   const { trackEvent } = useTracking();
   const projectKey = useSelector(projectKeySelector);
+  const { organizationSlug, projectSlug } = useProjectDetails();
   const queryParams = useQueryParams(defaultQueryParams);
   const isFromMilestonesPage = isNotNil(milestoneId);
 
@@ -91,6 +94,10 @@ export const useCreateTestPlan = ({ milestoneId }: CreateTestPlanModalData = {})
       if (isNotNil(milestoneId)) {
         dispatch(getMilestonesAction());
         resetHasTestPlansCache();
+        dispatch({
+          type: PROJECT_TEST_PLAN_DETAILS_PAGE,
+          payload: { organizationSlug, projectSlug, testPlanId: String(created.id) },
+        });
       }
     } catch (error) {
       dispatch(
