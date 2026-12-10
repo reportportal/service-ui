@@ -38,20 +38,21 @@ export const useOpenExecutionFromStatus = () => {
   const launchId = useManualLaunchId();
   const { organizationSlug, projectSlug } = useProjectDetails();
   const location = useSelector(locationSelector);
-  // The execution whose Play click still waits for the status update. The page opens only if the
-  // user has not moved on (another row, the side panel or another page) before the update ends.
-  const pendingRunIdRef = useRef<number | null>(null);
+  // The Play request that still waits for its status update. Each click gets its own object, so a
+  // late callback of an older request on the same execution cannot act for a newer one. The page
+  // opens only if the user has not moved on (another row, the side panel or another page).
+  const pendingRunRef = useRef<{ executionId: number } | null>(null);
 
   // A route change (folder, page, page size, search or filters) or leaving the list cancels it.
   useEffect(
     () => () => {
-      pendingRunIdRef.current = null;
+      pendingRunRef.current = null;
     },
     [location],
   );
 
   const cancelPendingRun = useCallback(() => {
-    pendingRunIdRef.current = null;
+    pendingRunRef.current = null;
   }, []);
 
   const openExecutionFromStatus = useCallback(
@@ -62,17 +63,18 @@ export const useOpenExecutionFromStatus = () => {
       };
 
       if (executionStatus !== ExecutionStatus.TO_RUN) {
-        pendingRunIdRef.current = null;
+        pendingRunRef.current = null;
         dispatch(executionPageLink);
 
         return;
       }
 
-      if (pendingRunIdRef.current === id) {
+      if (pendingRunRef.current?.executionId === id) {
         return;
       }
 
-      pendingRunIdRef.current = id;
+      const runRequest = { executionId: id };
+      pendingRunRef.current = runRequest;
       dispatch(
         updateManualLaunchExecutionStatusAction({
           projectKey,
@@ -80,13 +82,13 @@ export const useOpenExecutionFromStatus = () => {
           executionId: id,
           status: IN_PROGRESS,
           onSuccess: () => {
-            if (pendingRunIdRef.current === id) {
+            if (pendingRunRef.current === runRequest) {
               dispatch(executionPageLink);
             }
           },
           onFinally: () => {
-            if (pendingRunIdRef.current === id) {
-              pendingRunIdRef.current = null;
+            if (pendingRunRef.current === runRequest) {
+              pendingRunRef.current = null;
             }
           },
         }),

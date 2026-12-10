@@ -150,6 +150,18 @@ describe('useOpenExecutionFromStatus', () => {
     expect(getStatusUpdates()).toHaveLength(1);
   });
 
+  test('should open the page for a repeated Play although an older request on it failed', () => {
+    const firstOnA = clickPlay(11);
+    clickPlay(12);
+    const secondOnA = clickPlay(11);
+
+    // The first request on A fails: the saga skips onSuccess and runs onFinally only.
+    firstOnA.onFinally();
+    secondOnA.onSuccess();
+
+    expect(mockDispatch).toHaveBeenLastCalledWith(executionPageLink(11));
+  });
+
   test('should allow Play again once the previous update has finished', () => {
     clickPlay(11).onFinally();
     clickPlay(11);
