@@ -59,6 +59,9 @@ import styles from './launchSidePanel.scss';
 
 const cx = createClassnames(styles);
 
+// Shown when the launch is not linked to a Test Plan.
+const NO_TEST_PLAN = '–';
+
 interface LaunchSidePanelProps {
   launchId: number | null;
   isVisible: boolean;
@@ -205,17 +208,15 @@ export const LaunchSidePanel = memo(
             <span className={cx('meta-value')}>{formatTimestampForSidePanel(startTime)}</span>
           </div>
         </div>
-        {testPlan && (
-          <div className={cx('meta-row')}>
-            <div className={cx('meta-item-row')}>
-              <TestPlanIcon />
-              <span className={cx('meta-label')}>{formatMessage(messages.testPlan)}:</span>
-              <span className={cx('meta-value')} title={testPlan.name}>
-                {testPlan.name}
-              </span>
-            </div>
+        <div className={cx('meta-row')}>
+          <div className={cx('meta-item-row')}>
+            <TestPlanIcon />
+            <span className={cx('meta-label')}>{formatMessage(messages.testPlan)}:</span>
+            <span className={cx('meta-value')} title={testPlan?.name}>
+              {testPlan?.name ?? NO_TEST_PLAN}
+            </span>
           </div>
-        )}
+        </div>
       </div>
     );
 
