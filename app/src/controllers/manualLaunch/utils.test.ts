@@ -14,17 +14,17 @@
  * limitations under the License.
  */
 
-import { TransformedFolder } from 'controllers/testCase';
+import { formatExecutionStatusForNotification } from './utils';
 
-import { countFolderTestCases } from './countFolderTestCases';
-
-const folder = (id: number, testsCount: number, folders: TransformedFolder[] = []) =>
-  ({ id, name: `F${id}`, testsCount, parentFolderId: null, folders }) as TransformedFolder;
-
-describe('countFolderTestCases', () => {
-  test('sums the test cases of the folders and all their subfolders', () => {
-    expect(
-      countFolderTestCases([folder(1, 10, [folder(2, 5, [folder(3, 1)])]), folder(4, 100)]),
-    ).toBe(116);
+describe('formatExecutionStatusForNotification', () => {
+  test.each([
+    ['IN_PROGRESS', 'In progress'],
+    ['TO_RUN', 'To run'],
+    ['PASSED', 'Passed'],
+    ['FAILED', 'Failed'],
+    ['SKIPPED', 'Skipped'],
+    ['in_progress', 'In progress'],
+  ])('shows %s as "%s"', (status, expected) => {
+    expect(formatExecutionStatusForNotification(status)).toBe(expected);
   });
 });
