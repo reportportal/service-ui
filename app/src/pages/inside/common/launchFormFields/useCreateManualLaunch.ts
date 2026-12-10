@@ -47,7 +47,8 @@ import { ExtendedTestCase } from 'types/testCase';
 import { ManualLaunchItem } from 'pages/inside/manualLaunchesPage/types';
 import { generateUUID } from './utils';
 import { messages } from './messages';
-import { getTestPlanLinkRQ, isNewTestPlanRQ } from './testPlanLink';
+// the helpers only: the block component is not needed by the request logic
+import { getTestPlanLinkRQ, isNewTestPlanRQ } from './testPlanLink/utils';
 import { fetchAllTestPlanTestCases } from '../testLibrarySidePanel/utils';
 
 const resolveTestCaseIds = ({
@@ -78,7 +79,7 @@ const resolveTestCaseIds = ({
   return addedTestCases.map((testCase) => testCase.id);
 };
 
-const buildCreateManualLaunchDto = ({
+export const buildCreateManualLaunchDto = ({
   formValues,
   testCaseIds,
   folderIds,
@@ -105,7 +106,7 @@ const buildCreateManualLaunchDto = ({
   };
 };
 
-const createNewManualLaunch = async (
+export const createNewManualLaunch = async (
   projectKey: string,
   launchData: CreateManualLaunchDto,
 ): Promise<void> => {

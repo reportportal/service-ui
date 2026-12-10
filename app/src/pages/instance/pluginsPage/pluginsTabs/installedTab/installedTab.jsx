@@ -61,7 +61,6 @@ import {
 import { COMMON_LOCALE_KEYS } from 'common/constants/localization';
 import { showModalAction } from 'controllers/modal';
 import { InputDropdown } from 'components/inputs/inputDropdown';
-import { isPluginBuiltin } from 'components/integrations/utils';
 import { PLUGIN_TIERS, toPluginTier } from 'common/constants/pluginTiers';
 import { FEATURES } from 'common/constants/settingsTabs';
 import { SERVER_SETTINGS_TAB_PAGE } from 'controllers/pages';
@@ -76,12 +75,14 @@ import {
 } from './constants';
 import styles from './installedTab.scss';
 import { PluginsFilter } from '../../pluginsFilter';
+import { PluginsPageHeader } from '../../pluginsPageHeader';
 import { ActionPanel } from '../../actionPanel';
 import { AvailablePluginDetail } from '../../availablePluginDetail';
 import {
   PluginsCatalog,
   ROW_ACTIONS,
   getDisplayName,
+  isBuiltInPlugin,
   isMarketplaceTrusted,
   mergeInstalledRows,
 } from '../../pluginsCatalog';
@@ -683,17 +684,14 @@ export class InstalledTab extends Component {
 
         return (
           <div className={cx('plugins-content-wrapper')}>
-            {/* Chips and the upload control sit in a header above the list, so the content
-                column is the full width the design gives it. */}
+            {/* The chips head the content column on their own line; search and the upload
+                control are in the page header above. */}
             <div className={cx('plugins-header')}>
               <PluginsFilter
                 filterItems={filterItems}
                 activeItem={activeFilterItem}
                 onFilterChange={this.handleFilterChange}
               />
-              {/* Absent, not disabled. The capability is switched off by environment, which is
-                  not a permission error and must not be shown as one. */}
-              {this.props.uploadAllowed && <ActionPanel onUploaded={this.handlePluginUploaded} />}
             </div>
             <div className={cx('plugins-content')}>
               {this.renderFilterMobileBlock()}
@@ -708,8 +706,6 @@ export class InstalledTab extends Component {
                 registryHost={registryHost}
                 activeCategory={activeFilterItem}
                 query={this.state.searchQuery}
-                onQueryChange={this.handleQueryChange}
-                onCategoryReset={this.resetCategory}
                 onRetry={this.refetchCatalogue}
                 onRowAction={this.handleRowAction}
                 onInstalledItemClick={this.installedPluginsSubPageHandler}
@@ -787,9 +783,6 @@ export class InstalledTab extends Component {
       this.props.fetchMarketplaceCatalogueAction(this.catalogueParams({ category: value }));
     }
   };
-
-  // the zero state's way back to every category: the same path as clicking the All chip
-  resetCategory = () => this.handleFilterChange(ALL_GROUP_TYPE);
 
   // the field stays responsive while the request waits: only the request is debounced
   handleQueryChange = (searchQuery) => {
@@ -903,7 +896,7 @@ export class InstalledTab extends Component {
     // test — so Email Server, which ships with ReportPortal and was never uploaded by anyone, was
     // being labelled as hand-installed. Provenance is a statement about where the plugin came from,
     // and that one is simply false.
-    const unmatched = !data.registryId && !isPluginBuiltin(data.name);
+    const unmatched = !data.registryId && !isBuiltInPlugin(data);
     if (!unmatched || this.props.registryOffline || this.props.catalogueFailed) {
       return null;
     }
@@ -1036,7 +1029,7 @@ export class InstalledTab extends Component {
     // downgrade do not apply to it and the block is left out by decision rather than for want of
     // data. Without this it fell through to the hand-installed case and was told it could be
     // changed "through uploading another .jar", which is not how a bundled plugin is replaced.
-    if (isPluginBuiltin(data.name)) {
+    if (isBuiltInPlugin(data)) {
       return null;
     }
 
@@ -1143,17 +1136,32 @@ export class InstalledTab extends Component {
 
   render() {
     const { subPage } = this.state;
+    const isList = !subPage.type;
 
     return (
-      <div className={cx('plugins-wrapper')}>
-        <div className={cx('plugins-sub-content-wrapper')}>
-          {subPage.type && (
-            <SimpleBreadcrumbs
-              descriptors={this.getBreadcrumbs()}
-              onClickItem={this.changeSubPage}
-            />
-          )}
-          {this.getPageContent()}
+      <div className={cx('plugins-page')}>
+        <PluginsPageHeader
+          query={this.state.searchQuery}
+          onQueryChange={this.handleQueryChange}
+          showSearch={isList}
+          actions={
+            // Absent, not disabled. The capability is switched off by environment, which is not a
+            // permission error and must not be shown as one.
+            isList && this.props.uploadAllowed ? (
+              <ActionPanel onUploaded={this.handlePluginUploaded} />
+            ) : null
+          }
+        />
+        <div className={cx('plugins-wrapper')}>
+          <div className={cx('plugins-sub-content-wrapper')}>
+            {subPage.type && (
+              <SimpleBreadcrumbs
+                descriptors={this.getBreadcrumbs()}
+                onClickItem={this.changeSubPage}
+              />
+            )}
+            {this.getPageContent()}
+          </div>
         </div>
       </div>
     );
