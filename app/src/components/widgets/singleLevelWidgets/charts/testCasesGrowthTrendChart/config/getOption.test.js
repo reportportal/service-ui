@@ -72,7 +72,11 @@ describe('testCasesGrowthTrendChart getOption', () => {
     expect(option.series[2]).toMatchObject({
       id: 'zeroDelta',
       type: 'custom',
-      data: [[2, 17]],
+      data: [
+        [0, 15, 5],
+        [1, 17, 3],
+        [2, 17, 0],
+      ],
       clip: false,
     });
     expect(option.xAxis).toMatchObject({
@@ -96,8 +100,9 @@ describe('testCasesGrowthTrendChart getOption', () => {
       },
     });
     expect(option.tooltip).toEqual(
-      expect.objectContaining({ trigger: 'axis', formatter: expect.any(Function), show: true }),
+      expect.objectContaining({ trigger: 'item', formatter: expect.any(Function), show: true }),
     );
+    expect(option.series[0]).toMatchObject({ silent: true });
     expect(option.customData.positiveTrend).toEqual([true, false, true]);
   });
 
@@ -170,11 +175,129 @@ describe('testCasesGrowthTrendChart getOption', () => {
     const zeroSeries = option.series.find((series) => series.id === 'zeroDelta');
     expect(zeroSeries).toMatchObject({
       type: 'custom',
-      data: [[0, 30]],
+      data: [[0, 30, 0]],
       clip: false,
     });
     expect(typeof zeroSeries.renderItem).toBe('function');
     expect(option.series[1].barMinHeight).toBeUndefined();
+  });
+
+  test('launches without statistics keep a valid Y scale and bars', () => {
+    const content = Array.from({ length: 60 }, (_, index) => ({
+      id: `launch-${index}`,
+      name: 'Regression',
+      number: String(index + 1),
+      startTime: String(1609459200000 + index * 1000),
+      values:
+        index === 10
+          ? { delta: '0' }
+          : { delta: '1', statistics$executions$total: String(index + 1) },
+    }));
+    const option = getOption({ content, formatMessage, size: { width: 668, height: 496 } });
+
+    expect(Number.isFinite(option.yAxis.interval)).toBe(true);
+    expect(option.yAxis.max).toBeGreaterThanOrEqual(60);
+    expect(option.series[0].data.every(Number.isFinite)).toBe(true);
+    expect(option.series[1].data.every(({ value }) => Number.isFinite(value))).toBe(true);
+  });
+
+  describe('launch without test cases (no total in the API response)', () => {
+    const buildLaunch = (number, values) => ({
+      id: `launch-${number}`,
+      name: 'Regression',
+      number: String(number),
+      startTime: String(1609459200000 + number * 1000),
+      values,
+    });
+    const content = [
+      buildLaunch(1, { delta: '0', statistics$executions$total: '50' }),
+      buildLaunch(2, { delta: '0' }),
+      buildLaunch(3, { delta: '0', statistics$executions$total: '40' }),
+      buildLaunch(4, { delta: '2', statistics$executions$total: '42' }),
+    ];
+
+    test('drops to 0 and grows back instead of showing stray 0 steps', () => {
+      const option = getOption({ content, formatMessage });
+      const labels = [0, 1, 2, 3].map((dataIndex) =>
+        option.series[1].label.formatter({ dataIndex }),
+      );
+
+      expect(labels).toEqual(['0', '-50', '40', '2']);
+      expect(option.series[0].data).toEqual([50, 0, 0, 40]);
+      expect(option.series[1].data.map(({ value }) => value)).toEqual([0, 50, 40, 2]);
+    });
+
+    test('tooltip shows 0 total test cases, not NaN', () => {
+      const option = getOption({ content, formatMessage });
+      const html = option.tooltip.formatter({ seriesId: 'bar', dataIndex: 1, value: 50 });
+
+      expect(html).not.toContain('NaN');
+      expect(html).toMatch(/Total test cases: <span[^>]*>0<\/span>/);
+    });
+
+    test('timeline mode keeps the API deltas', () => {
+      const option = getOption({
+        content: {
+          '2021-01-01': { values: { delta: '0', statistics$executions$total: '50' } },
+          '2021-01-02': { values: { delta: '-50', statistics$executions$total: '0' } },
+        },
+        formatMessage,
+        isTimeline: true,
+      });
+
+      expect(option.series[1].label.formatter({ dataIndex: 1 })).toBe('-50');
+    });
+  });
+
+  describe('delta labels by chart width', () => {
+    const content = Array.from({ length: 60 }, (_, index) => ({
+      id: `launch-${index}`,
+      name: 'Regression',
+      number: String(index + 1),
+      startTime: String(1609459200000 + index * 1000),
+      values: { delta: '12', statistics$executions$total: String(12 * (index + 1)) },
+    }));
+    const visibleLabels = (formatter) =>
+      content.map((_, dataIndex) => formatter({ dataIndex })).filter(Boolean);
+
+    test('labels that do not fit are empty, so nothing can show on hover', () => {
+      const option = getOption({ content, formatMessage, size: { width: 668, height: 496 } });
+      const labels = visibleLabels(option.series[1].label.formatter);
+
+      expect(labels.length).toBeGreaterThan(0);
+      expect(labels.length).toBeLessThan(content.length);
+      expect(option.series[1].labelLayout).toBeUndefined();
+    });
+
+    test('every bar is labelled when they all fit', () => {
+      const option = getOption({ content, formatMessage, size: { width: 3000, height: 496 } });
+
+      expect(visibleLabels(option.series[1].label.formatter)).toHaveLength(content.length);
+    });
+
+    test('resize update changes the label density', () => {
+      const [{ label: narrow }] = getAxesUpdate(content, { width: 500, height: 496 }).series;
+      const [{ label: wide }] = getAxesUpdate(content, { width: 1500, height: 496 }).series;
+
+      expect(visibleLabels(wide.formatter).length).toBeGreaterThan(
+        visibleLabels(narrow.formatter).length,
+      );
+    });
+  });
+
+  test('tooltip is built from the hovered launch, whichever series is hovered', () => {
+    const option = getOption({ content: sampleLaunchContent, formatMessage });
+    const tooltipFor = (seriesId, dataIndex) =>
+      option.tooltip.formatter({ seriesId, dataIndex, value: 0 });
+
+    const declineHtml = tooltipFor('bar', 1);
+    expect(declineHtml).toContain('Demo Tests #2');
+    expect(declineHtml).toContain('-3');
+    expect(declineHtml).toContain('17');
+
+    const zeroHtml = tooltipFor('zeroDelta', 2);
+    expect(zeroHtml).toContain('Demo Tests #3');
+    expect(zeroHtml).toContain('17');
   });
 
   describe('label density by chart size', () => {

@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { memo, useRef, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useIntl } from 'react-intl';
 import { useSelector } from 'react-redux';
@@ -53,6 +53,7 @@ import {
   locationSelector,
 } from 'controllers/pages';
 import { ProjectDetails } from 'pages/organization/constants';
+import { RequirementsList } from 'pages/inside/common/requirementsList/requirementsList';
 import { Scenario } from 'pages/inside/common/testCaseList/testCaseSidePanel/scenario';
 import { AdaptiveTagList } from 'pages/inside/productVersionPage/linkedTestCasesTab/tagList';
 import type { TestPlanDto } from 'controllers/testPlan/types';
@@ -91,7 +92,7 @@ export const TestPlanSidePanel = memo(
     const location = useSelector(locationSelector);
     const testPlanId = location.payload?.testPlanId ? Number(location.payload.testPlanId) : null;
 
-    const { testCaseDetails, isLoading, isManualCovered } = useTestCaseDetails({
+    const { testCaseDetails, isLoading, isFailed, isManualCovered } = useTestCaseDetails({
       testCaseId: testPlan?.id ?? null,
       testPlanId,
     });
@@ -113,16 +114,24 @@ export const TestPlanSidePanel = memo(
 
     useOnClickOutside(sidePanelRef, onClose);
 
-    if (!testCaseDetails || !testPlan) {
+    // Close instead of staying hidden, so a click on the same row loads the details again.
+    useEffect(() => {
+      if (isFailed) {
+        onClose();
+      }
+    }, [isFailed, onClose]);
+
+    if (!testPlan || isFailed) {
       return null;
     }
 
-    const testCaseBusinessId = testCaseDetails.displayId;
+    const isDetailsLoading = isLoading || !testCaseDetails;
+    const testCaseBusinessId = testCaseDetails?.displayId;
 
     const handleRemoveFromTestPlan = () => {
       openRemoveTestCasesModal({
         selectedTestCaseIds: [testPlan.id],
-        testCaseName: testCaseDetails.name,
+        testCaseName: testCaseDetails?.name,
         onClearSelection: () => {
           onClose();
         },
@@ -155,7 +164,7 @@ export const TestPlanSidePanel = memo(
 
     const menuItems = [];
 
-    if (testPlanId && canManageTestCases) {
+    if (testPlanId && canManageTestCases && testCaseDetails) {
       menuItems.push({
         label: formatMessage(messages.removeFromTestPlan),
         onClick: handleRemoveFromTestPlan,
@@ -227,14 +236,6 @@ export const TestPlanSidePanel = memo(
           )}
         </CollapsibleSection>
         <CollapsibleSection
-          title={formatMessage(messages.manualScenarioTitle)}
-          defaultMessage={formatMessage(messages.noManualScenario)}
-        >
-          {!isEmpty(testCaseDetails?.manualScenario) && (
-            <Scenario scenario={testCaseDetails.manualScenario} />
-          )}
-        </CollapsibleSection>
-        <CollapsibleSection
           title={formatMessage(commonMessages.tags)}
           defaultMessage={formatMessage(commonMessages.noTagsAdded)}
         >
@@ -251,6 +252,22 @@ export const TestPlanSidePanel = memo(
         >
           {!isEmpty(testCaseDetails?.description) && (
             <ExpandedTextSection text={testCaseDetails.description} defaultVisibleLines={4} />
+          )}
+        </CollapsibleSection>
+        <CollapsibleSection
+          title={formatMessage(commonMessages.requirements)}
+          defaultMessage={formatMessage(commonMessages.requirementsAreNotSpecified)}
+        >
+          {!isEmpty(testCaseDetails?.manualScenario?.requirements) && (
+            <RequirementsList items={testCaseDetails.manualScenario.requirements} />
+          )}
+        </CollapsibleSection>
+        <CollapsibleSection
+          title={formatMessage(messages.manualScenarioTitle)}
+          defaultMessage={formatMessage(messages.noManualScenario)}
+        >
+          {!isEmpty(testCaseDetails?.manualScenario) && (
+            <Scenario scenario={testCaseDetails.manualScenario} />
           )}
         </CollapsibleSection>
       </div>
@@ -304,8 +321,8 @@ export const TestPlanSidePanel = memo(
         <SidePanel
           className={cx('test-plan-side-panel')}
           headerComponent={headerComponent}
-          descriptionComponent={isLoading ? <BubblesLoader /> : descriptionComponent}
-          contentComponent={isLoading ? <BubblesLoader /> : contentComponent}
+          descriptionComponent={isDetailsLoading ? <BubblesLoader /> : descriptionComponent}
+          contentComponent={isDetailsLoading ? <BubblesLoader /> : contentComponent}
           footerComponent={footerComponent}
           isOpen={isVisible}
           onClose={onClose}

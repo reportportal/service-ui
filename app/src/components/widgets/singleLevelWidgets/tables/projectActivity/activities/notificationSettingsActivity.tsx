@@ -32,7 +32,8 @@ type NotificationSettingsHistoryField =
   | typeof NOTIFICATIONS_ATTRIBUTE_ENABLED_KEY
   | 'notifications.email.enabled'
   | 'notifications.telegram.enabled'
-  | 'notifications.slack.enabled';
+  | 'notifications.slack.enabled'
+  | 'notifications.teams.enabled';
 
 type NotificationSettingsActivityItem = ProjectActivityItemBase<
   typeof UPDATE_NOTIFICATION_SETTINGS,
@@ -70,12 +71,17 @@ const messages = defineMessages({
     id: 'ProjectActivityNotification.telegramNotifications',
     defaultMessage: 'Telegram',
   },
+  teamsNotifications: {
+    id: 'ProjectActivityNotification.teamsNotifications',
+    defaultMessage: 'Teams',
+  },
 });
 
 const SETTINGS_FIELD_MESSAGES = {
   'notifications.email.enabled': messages.emailNotifications,
   'notifications.slack.enabled': messages.slackNotifications,
   'notifications.telegram.enabled': messages.telegramNotifications,
+  'notifications.teams.enabled': messages.teamsNotifications,
 };
 
 const SETTINGS_VALUE_MESSAGES = {

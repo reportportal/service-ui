@@ -25,6 +25,7 @@ import { withModal } from 'controllers/modal';
 import { URLS } from 'common/urls';
 import { activeProjectKeySelector } from 'controllers/user';
 import { enabledImportPluginsSelector } from 'controllers/plugins';
+import { JUNIT } from 'common/constants/pluginNames';
 import { NOTIFICATION_TYPES, showNotification } from 'controllers/notification';
 import { LAUNCHES_MODAL_EVENTS } from 'components/main/analytics/events';
 import {
@@ -37,8 +38,6 @@ import { ImportPluginSelector } from './pluginDropDownSelector';
 import styles from './importLaunchModal.scss';
 
 const cx = classNames.bind(styles);
-
-const DEFAULT_PLUGIN_NAME = 'JUnit';
 
 const messages = defineMessages({
   note: {
@@ -84,7 +83,7 @@ const ImportLaunchModal = ({ data: { onImport }, activeProjectKey, importPlugins
   const dispatch = useDispatch();
 
   const [selectedPlugin, setSelectedPlugin] = useState(
-    () => importPlugins.find((plugin) => plugin.name === DEFAULT_PLUGIN_NAME) || importPlugins[0],
+    () => importPlugins.find((plugin) => plugin.name === JUNIT) || importPlugins[0],
   );
 
   const onUploadSuccess = () => {

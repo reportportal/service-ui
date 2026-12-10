@@ -17,6 +17,8 @@
 import { useEffect, useState, ReactNode } from 'react';
 
 import { createClassnames } from 'common/utils';
+import { MODAL_POPUP_Z_INDEX } from 'common/constants/zIndex';
+import { ConditionalTooltip } from 'components/main/conditionalTooltip';
 
 import styles from './buttonSwitcher.scss';
 
@@ -27,11 +29,17 @@ export enum ButtonSwitcherOption {
   NEW = 'new',
 }
 
+const DEFAULT_BUTTONS_ORDER = [ButtonSwitcherOption.EXISTING, ButtonSwitcherOption.NEW];
+
 interface ButtonSwitcherProps {
   description: ReactNode;
   existingButtonTitle: string;
   createNewButtonTitle: string;
   handleActiveButton: (activeButton: string) => void;
+  defaultActiveButton?: ButtonSwitcherOption;
+  buttonsOrder?: ButtonSwitcherOption[];
+  /** Options that cannot be selected, mapped to the tooltip shown on hover. */
+  disabledButtons?: Partial<Record<ButtonSwitcherOption, ReactNode>>;
 }
 
 export const ButtonSwitcher = ({
@@ -39,39 +47,53 @@ export const ButtonSwitcher = ({
   existingButtonTitle,
   createNewButtonTitle,
   handleActiveButton,
+  defaultActiveButton = ButtonSwitcherOption.EXISTING,
+  buttonsOrder = DEFAULT_BUTTONS_ORDER,
+  disabledButtons = {},
 }: ButtonSwitcherProps) => {
-  const [activeButton, setActiveButton] = useState(ButtonSwitcherOption.EXISTING);
+  const [activeButton, setActiveButton] = useState(defaultActiveButton);
 
   useEffect(() => {
     handleActiveButton(activeButton);
   }, [handleActiveButton, activeButton]);
 
+  const buttonTitles: Record<ButtonSwitcherOption, string> = {
+    [ButtonSwitcherOption.EXISTING]: existingButtonTitle,
+    [ButtonSwitcherOption.NEW]: createNewButtonTitle,
+  };
+
   return (
     <div className={cx('buttons-switcher')}>
       {description}
       <div className={cx('buttons-switcher__wrapper')}>
-        <button
-          type="button"
-          className={cx('buttons-switcher__button', {
-            'buttons-switcher__button--active': activeButton === ButtonSwitcherOption.EXISTING,
-          })}
-          onClick={() => {
-            setActiveButton(ButtonSwitcherOption.EXISTING);
-          }}
-        >
-          {existingButtonTitle}
-        </button>
-        <button
-          type="button"
-          className={cx('buttons-switcher__button', {
-            'buttons-switcher__button--active': activeButton === ButtonSwitcherOption.NEW,
-          })}
-          onClick={() => {
-            setActiveButton(ButtonSwitcherOption.NEW);
-          }}
-        >
-          {createNewButtonTitle}
-        </button>
+        {buttonsOrder.map((option) => {
+          const isDisabled = option in disabledButtons;
+
+          return (
+            <ConditionalTooltip
+              key={option}
+              content={disabledButtons[option]}
+              placement="top"
+              wrapperClassName={cx('buttons-switcher__tooltip-wrapper')}
+              zIndex={MODAL_POPUP_Z_INDEX}
+              portalRoot={document.getElementById('tooltip-root')}
+            >
+              <button
+                type="button"
+                disabled={isDisabled}
+                className={cx('buttons-switcher__button', {
+                  'buttons-switcher__button--active': activeButton === option,
+                  'buttons-switcher__button--disabled': isDisabled,
+                })}
+                onClick={() => {
+                  setActiveButton(option);
+                }}
+              >
+                {buttonTitles[option]}
+              </button>
+            </ConditionalTooltip>
+          );
+        })}
       </div>
     </div>
   );
