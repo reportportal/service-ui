@@ -38,11 +38,8 @@ import { FolderTreeViewMode } from 'common/utils/folderUtils';
 import { ScrollWrapper } from 'components/main/scrollWrapper';
 import OutlineSearchIcon from 'common/img/search-outline-icon-inline.svg';
 import FilledSearchIcon from 'common/img/search-filled-icon-inline.svg';
-import NoResultsIcon from 'common/img/newIcons/no-results-icon-inline.svg';
 import { COMMON_LOCALE_KEYS } from 'common/constants/localization';
-import { messages as testCaseListMessages } from 'pages/inside/common/testCaseList/messages';
 import FolderDropIcon from 'common/img/folder-drop-inline.svg';
-import { EmptyPageState } from 'pages/common/emptyPageState';
 
 import { messages } from './messages';
 import { VirtualFolderTree } from './folderTree/virtualFolderTree';
@@ -60,6 +57,7 @@ import {
   createTestCaseDropHandler,
   getHiddenActiveFolderIndicatorId,
   getSubfolderTotalsById,
+  resetFolderTestsCount,
 } from './utils';
 
 import styles from './expandedOptions.scss';
@@ -151,8 +149,20 @@ export const ExpandedOptions = ({
     [isDragAndDropEnabled],
   );
 
-  const folderSearchSource = hasFolderSidebarFilters ? searchFilteredFolders : folders;
-  const folderSearchExpandedIds = hasFolderSidebarFilters ? searchFilteredExpandedIds : expandedIds;
+  const isSidebarResolving = isSearchFilteredLoading;
+  const hasNoFilteredMatches =
+    hasFolderSidebarFilters && !isSidebarResolving && !hasSearchFilteredFolders;
+  // A search or filter with no matches keeps the whole tree on screen with zero counters and the
+  // user's own expand state (EPMRPP-123508).
+  const isFilteredTreeShown = hasFolderSidebarFilters && !hasNoFilteredMatches;
+
+  const treeFolders = useMemo(
+    () => (hasNoFilteredMatches ? resetFolderTestsCount(folders) : folders),
+    [hasNoFilteredMatches, folders],
+  );
+
+  const folderSearchSource = isFilteredTreeShown ? searchFilteredFolders : treeFolders;
+  const folderSearchExpandedIds = isFilteredTreeShown ? searchFilteredExpandedIds : expandedIds;
 
   const {
     searchQuery,
@@ -169,7 +179,7 @@ export const ExpandedOptions = ({
   } = useFolderSearch({
     folders: folderSearchSource,
     expandedIds: folderSearchExpandedIds,
-    onToggleFolder: hasFolderSidebarFilters ? handleToggleSearchFilteredFolder : onToggleFolder,
+    onToggleFolder: isFilteredTreeShown ? handleToggleSearchFilteredFolder : onToggleFolder,
   });
 
   const allItemsTitle =
@@ -191,12 +201,7 @@ export const ExpandedOptions = ({
 
   const totalTestCases = hasFolderSidebarFilters ? filteredTotalTestCases : allTestCasesTotal;
 
-  const isSidebarResolving = isSearchFilteredLoading;
-  const showNoSearchResults =
-    hasFolderSidebarFilters && !isSidebarResolving && !hasSearchFilteredFolders;
-  const hideSidebar =
-    hideFolderSidebar ||
-    (hasFolderSidebarFilters && (isSidebarResolving || !hasSearchFilteredFolders));
+  const hideSidebar = hideFolderSidebar;
 
   useEffect(() => {
     if (hideSidebar) {
@@ -236,7 +241,7 @@ export const ExpandedOptions = ({
     useExpandCollapseAll({
       filteredFolders,
       effectiveExpandedIds,
-      hasFolderSidebarFilters,
+      hasFolderSidebarFilters: isFilteredTreeShown,
       setExpandedIds,
       setAllExpandedInFilter,
       setAllCollapsedInFilter,
@@ -260,22 +265,6 @@ export const ExpandedOptions = ({
   }, [isFlatView, searchQuery, folderSearchSource, activeFolderId, effectiveExpandedIds]);
 
   const renderContentArea = () => {
-    if (showNoSearchResults) {
-      return (
-        <div className={cx('expanded-options__content-scroll')}>
-          <div className={cx('expanded-options__content')}>
-            <div className={cx('expanded-options__no-search-results')}>
-              <EmptyPageState
-                label={formatMessage(COMMON_LOCALE_KEYS.NO_RESULTS)}
-                description={formatMessage(testCaseListMessages.noResultsDescription)}
-                emptyIcon={NoResultsIcon}
-              />
-            </div>
-          </div>
-        </div>
-      );
-    }
-
     if (hasFolderSidebarFilters && isSidebarResolving) {
       return (
         <div className={cx('expanded-options__content-scroll')}>
@@ -390,7 +379,7 @@ export const ExpandedOptions = ({
                 activeFolderId={activeFolderId}
                 instanceKey={instanceKey}
                 isSearchFilteredLoading={isSearchFilteredLoading}
-                hasSearchFilteredFolders={hasSearchFilteredFolders}
+                hasSearchFilteredFolders={hasSearchFilteredFolders || hasNoFilteredMatches}
                 hasAnyMatch={hasAnyMatch}
                 enableDragAndDrop={isDragAndDropEnabled}
                 isFlatView={isFlatView}

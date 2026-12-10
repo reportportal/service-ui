@@ -29,6 +29,7 @@ import {
   GET_FOLDERS,
   NAMESPACE,
   GET_TEST_CASE_DETAILS,
+  GET_FILTERED_FOLDERS,
 } from './constants';
 import { TEST_CASE_LIBRARY_PAGE } from 'controllers/pages';
 import { FETCH_PROJECT_SUCCESS } from 'controllers/project';
@@ -150,6 +151,42 @@ describe('controllers/testCase/sagas', () => {
       expect(dispatched.filter(({ type }) => type === STOP_LOADING_TEST_CASES)).toHaveLength(1);
       const [, folderParams] = fetchMock.mock.calls[0] as [string, { signal: AbortSignal }];
       expect(folderParams.signal.aborted).toBe(true);
+    });
+  });
+
+  describe('filtered folders', () => {
+    const folderPageState = () =>
+      createState({
+        location: {
+          type: TEST_CASE_LIBRARY_PAGE,
+          payload: { organizationSlug: 'org', projectSlug: 'prj', testCasePageRoute: 'folder/5' },
+          query: { testCasesSearchParams: 'abc' },
+        },
+      });
+
+    const redirects = (dispatched: AnyAction[]) =>
+      dispatched.filter(({ type }) => type === TEST_CASE_LIBRARY_PAGE);
+
+    test('keeps the selected folder when the search matches nothing', async () => {
+      fetchMock.mockResolvedValue({ content: [], page: { totalPages: 1 } });
+      const { dispatched, dispatch, task } = startSagas(folderPageState);
+
+      dispatch({ type: GET_FILTERED_FOLDERS, payload: { searchQuery: 'abc' } });
+      await flush();
+      task.cancel();
+
+      expect(redirects(dispatched)).toHaveLength(0);
+    });
+
+    test('opens "All test cases" when the matches are only in other folders', async () => {
+      fetchMock.mockResolvedValue({ content: [{ id: 7 }], page: { totalPages: 1 } });
+      const { dispatched, dispatch, task } = startSagas(folderPageState);
+
+      dispatch({ type: GET_FILTERED_FOLDERS, payload: { searchQuery: 'abc' } });
+      await flush();
+      task.cancel();
+
+      expect(redirects(dispatched)).toHaveLength(1);
     });
   });
 
