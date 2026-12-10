@@ -67,8 +67,7 @@ jest.mock('controllers/pages', () => ({
   MANUAL_LAUNCH_DETAILS_PAGE: 'MANUAL_LAUNCH_DETAILS_PAGE',
 }));
 
-// the real ui-kit Tooltip is kept: its wrapper is focusable by default (tabIndex 0)
-// and it opens 300 ms after the pointer enters
+// the real ui-kit Tooltip and Popover are kept: the Tooltip wrapper is focusable by default (tabIndex 0)
 
 jest.mock('components/main/absRelTime', () => ({ AbsRelTime: () => null }));
 
@@ -147,6 +146,28 @@ const click = (element: Element | null) => {
 
 const getStatusTabStops = () =>
   Array.from(container.querySelector('#status')?.querySelectorAll(TABBABLE_SELECTOR) ?? []);
+
+const TOOLTIP_DELAY_MS = 300;
+const TOOLTIP_TEXT = [
+  'Common.total3',
+  'ManualLaunchesPage.notExecutedColumn1',
+  'Common.passed50%1',
+  'Common.failed50%1',
+].join('');
+
+const getTooltip = () => document.body.querySelector('.launch-status-popover');
+
+const fire = (element: Element, type: string, init: MouseEventInit = {}) => {
+  act(() => {
+    element.dispatchEvent(new window.MouseEvent(type, { bubbles: true, ...init }));
+  });
+};
+
+// floating-ui positions the open popover asynchronously
+const flushPosition = () =>
+  act(async () => {
+    await Promise.resolve();
+  });
 
 const NO_EXECUTIONS_LAUNCH: ManualTestCase = {
   ...LAUNCH,
@@ -231,35 +252,92 @@ describe('useManualLaunchesTableData', () => {
       jest.useRealTimers();
     });
 
-    test.each([
-      [
-        'the pointer enters the bar',
-        (bar: Element) => bar.dispatchEvent(new window.MouseEvent('mouseover', { bubbles: true })),
-      ],
-      ['the bar gets keyboard focus', (bar: Element) => (bar as HTMLElement).focus()],
-    ])('shows the status counts 300 ms after %s', (_, show) => {
+    test('shows the status counts once the pointer rests on the bar for 300 ms', async () => {
       renderCells();
       const [bar] = getStatusTabStops();
 
+      fire(bar, 'mouseover');
       act(() => {
-        show(bar);
+        jest.advanceTimersByTime(200);
+      });
+      fire(bar, 'mousemove');
+      act(() => {
         jest.advanceTimersByTime(299);
       });
 
-      expect(container.querySelector('#status')?.textContent).toBe('');
+      expect(getTooltip()).toBeNull();
 
       act(() => {
         jest.advanceTimersByTime(1);
       });
+      await flushPosition();
 
-      expect(container.querySelector('#status')?.textContent).toBe(
-        [
-          'Common.total3',
-          'ManualLaunchesPage.notExecutedColumn1',
-          'Common.passed50%1',
-          'Common.failed50%1',
-        ].join(''),
-      );
+      expect(getTooltip()?.textContent).toBe(TOOLTIP_TEXT);
+      // rendered in a portal: the sticky page header cannot cover it
+      expect(container.contains(getTooltip())).toBe(false);
+    });
+
+    test('shows the status counts at once on keyboard focus and hides them on blur', async () => {
+      renderCells();
+      const [bar] = getStatusTabStops() as HTMLElement[];
+
+      act(() => {
+        bar.focus();
+      });
+      await flushPosition();
+
+      expect(getTooltip()?.textContent).toBe(TOOLTIP_TEXT);
+      expect(document.activeElement).toBe(bar);
+
+      act(() => {
+        bar.blur();
+      });
+      // the popover unmounts after its (zero-length) closing transition
+      act(() => {
+        jest.runOnlyPendingTimers();
+      });
+
+      expect(getTooltip()).toBeNull();
+    });
+
+    test.each([
+      [
+        'the pointer leaves before 300 ms',
+        (bar: HTMLElement) => {
+          fire(bar, 'mouseover');
+          act(() => {
+            jest.advanceTimersByTime(150);
+          });
+          fire(bar, 'mouseout', { relatedTarget: document.body });
+        },
+      ],
+      [
+        'a mouse click focuses the bar',
+        (bar: HTMLElement) => {
+          fire(bar, 'mousedown');
+          act(() => {
+            bar.focus();
+          });
+        },
+      ],
+    ])('does not show the status counts when %s', (_, interact) => {
+      renderCells();
+      const [bar] = getStatusTabStops() as HTMLElement[];
+
+      interact(bar);
+      act(() => {
+        jest.advanceTimersByTime(TOOLTIP_DELAY_MS);
+      });
+
+      expect(getTooltip()).toBeNull();
+    });
+
+    test('stretches the ui-kit popover wrapper over the cell', () => {
+      renderCells();
+      const [bar] = getStatusTabStops();
+
+      expect(bar.parentElement?.className).toContain('popover-wrapper');
+      expect(bar.parentElement?.parentElement?.className).toBe('launch-status-bar-container');
     });
 
     test.each([
