@@ -64,6 +64,15 @@ jest.mock(
   }),
 );
 
+// Without a search, as in the library: dropped folders go as folder ids.
+jest.mock('../testLibraryPanelContext', () => ({
+  usePanelActions: () => ({
+    getFolderAddRequest: (folders: Array<{ id: number }>) => ({
+      folderIds: folders.map(({ id }) => id),
+    }),
+  }),
+}));
+
 jest.mock('../testPlanDropZones', () => ({
   TestPlanDropZones: (props: DropZonesProps) => {
     mockDropZonesProps = props;
