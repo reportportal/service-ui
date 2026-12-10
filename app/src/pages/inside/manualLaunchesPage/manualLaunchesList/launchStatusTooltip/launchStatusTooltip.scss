@@ -1,0 +1,55 @@
+/*
+ * Copyright 2026 EPAM Systems
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+// the bar is 4 px high: the wrapper adds vertical space so it is easy to hover
+.launch-status-bar {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  padding: 8px 0;
+}
+
+.launch-status-tooltip {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  column-gap: 12px;
+  row-gap: 4px;
+  text-align: left;
+}
+
+.row {
+  display: contents;
+}
+
+.label {
+  grid-column: 1;
+  white-space: nowrap;
+}
+
+.percent,
+.count {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.percent {
+  grid-column: 2;
+}
+
+.count {
+  grid-column: 3;
+}
