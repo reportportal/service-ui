@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { memo, useRef, useMemo, useState, useEffect } from 'react';
+import { memo, useRef, useMemo, useState, useEffect, ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useIntl } from 'react-intl';
 import isEqual from 'fast-deep-equal';
@@ -48,7 +48,7 @@ type DropdownSelection = string | string[] | null;
 
 const EMPTY_STATUSES: string[] = [];
 
-const STATUS_OPTION_MESSAGES = {
+export const STATUS_OPTION_MESSAGES = {
   [ExecutionStatus.TO_RUN]: commonMessages.toRun,
   [ExecutionStatus.IN_PROGRESS]: commonMessages.inProgress,
   [ExecutionStatus.PASSED]: commonMessages.passed,
@@ -62,21 +62,22 @@ const STATUSES_WITH_DOT = new Set<string>([
   ExecutionStatus.SKIPPED,
 ]);
 
-const renderStatusOption = ({ option }: DropdownOptionProps) => {
-  const status = String(option.value);
+/** An execution status with the dot of the Status filter (To run and In progress have none). */
+export const StatusOptionLabel = ({ status, label }: { status: string; label: ReactNode }) => (
+  <span className={cx('status-option')}>
+    <span
+      className={cx('status-option-dot', {
+        [`status-option-dot--${status.toLowerCase()}`]: STATUSES_WITH_DOT.has(status),
+      })}
+      aria-hidden
+    />
+    {label}
+  </span>
+);
 
-  return (
-    <span className={cx('status-option')}>
-      <span
-        className={cx('status-option-dot', {
-          [`status-option-dot--${status.toLowerCase()}`]: STATUSES_WITH_DOT.has(status),
-        })}
-        aria-hidden
-      />
-      {option.label}
-    </span>
-  );
-};
+const renderStatusOption = ({ option }: DropdownOptionProps) => (
+  <StatusOptionLabel status={String(option.value)} label={option.label} />
+);
 
 const PRIORITY_VALUES: readonly DropdownValue[] = Object.values(STATUS_TYPES);
 
@@ -158,12 +159,15 @@ const FilterSidePanelComponent = ({
   );
 
   const tagDropdownOptions = useMemo(() => {
-    const byValue = localSelectedTags.reduce((acc, tag) => {
-      if (!acc.has(tag)) {
-        acc.set(tag, { value: tag, label: tag });
-      }
-      return acc;
-    }, new Map(tagOptions.map((option) => [option.value, option])));
+    const byValue = localSelectedTags.reduce(
+      (acc, tag) => {
+        if (!acc.has(tag)) {
+          acc.set(tag, { value: tag, label: tag });
+        }
+        return acc;
+      },
+      new Map(tagOptions.map((option) => [option.value, option])),
+    );
 
     return Array.from(byValue.values());
   }, [tagOptions, localSelectedTags]);
