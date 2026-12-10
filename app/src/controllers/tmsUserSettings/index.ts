@@ -14,4 +14,13 @@
  * limitations under the License.
  */
 
-export { RequiredDropdownControl } from './requiredDropdownControl';
+export {
+  UPDATE_TMS_USER_SETTINGS,
+  TMS_USER_SETTINGS_KEYS,
+  TMS_USER_SETTINGS_KEY_PREFIXES,
+  TMS_USER_SETTINGS_MIGRATED_KEY,
+} from './constants';
+export { updateTmsUserSettingsAction } from './actionCreators';
+export { syncTmsUserSettings, tmsUserSettingsSagas } from './sagas';
+export { isTmsUserSettingKey } from './utils';
+export type { TmsUserSettings, TmsUserSettingsRS, UpdateTmsUserSettingsAction } from './types';

@@ -521,7 +521,8 @@ function* getFilteredFolders(action: GetFilteredFoldersAction) {
 
     const urlFolderId = (yield select(urlFolderIdSelector)) as string;
 
-    if (urlFolderId && !folders.some(({ id }) => id === Number(urlFolderId))) {
+    // Nothing matches: the full tree stays with the selected folder (EPMRPP-123508).
+    if (urlFolderId && !isEmpty(folders) && !folders.some(({ id }) => id === Number(urlFolderId))) {
       const organizationSlug = (yield select(urlOrganizationSlugSelector)) as string;
       const projectSlug = (yield select(urlProjectSlugSelector)) as string;
       const location = (yield select(locationSelector)) as { query?: Record<string, string> };
