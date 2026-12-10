@@ -28,6 +28,7 @@ import {
 
 import { createClassnames, getStorageItem } from 'common/utils';
 import { buildFolderFilterParams } from 'pages/inside/common/testCaseList/filterSidePanel/utils';
+import { buildFolderSearchParams } from 'pages/inside/common/testCaseList/filterSidePanel/searchConditions/utils';
 import {
   transformedFoldersSelector,
   areFoldersLoadingSelector,
@@ -124,18 +125,26 @@ export const TestCaseFolders = () => {
       filterPriorities: query?.filterPriorities,
       filterTags: query?.filterTags,
       filterRequirements: query?.filterRequirements,
+      filterSearch: query?.filterSearch,
     }),
     [query, savedLimit],
   );
 
   const searchExtraFilters = useMemo(
-    () =>
-      buildFolderFilterParams(
+    () => ({
+      ...buildFolderFilterParams(
         queryParams.filterPriorities,
         queryParams.filterTags,
         queryParams.filterRequirements,
       ),
-    [queryParams.filterPriorities, queryParams.filterTags, queryParams.filterRequirements],
+      ...buildFolderSearchParams(queryParams.filterSearch),
+    }),
+    [
+      queryParams.filterPriorities,
+      queryParams.filterTags,
+      queryParams.filterRequirements,
+      queryParams.filterSearch,
+    ],
   );
 
   const currentQueryKey = useMemo(
@@ -148,6 +157,7 @@ export const TestCaseFolders = () => {
         queryParams.filterPriorities ?? '',
         queryParams.filterTags ?? '',
         queryParams.filterRequirements ?? '',
+        queryParams.filterSearch ?? '',
       ].join('|'),
     [
       urlFolderId,
@@ -157,6 +167,7 @@ export const TestCaseFolders = () => {
       queryParams.filterPriorities,
       queryParams.filterTags,
       queryParams.filterRequirements,
+      queryParams.filterSearch,
     ],
   );
   const [loadedQueryKey, setLoadedQueryKey] = useState<string | null>(null);
@@ -183,6 +194,7 @@ export const TestCaseFolders = () => {
         ...(query?.filterPriorities && { filterPriorities: query.filterPriorities }),
         ...(query?.filterTags && { filterTags: query.filterTags }),
         ...(query?.filterRequirements && { filterRequirements: query.filterRequirements }),
+        ...(query?.filterSearch && { filterSearch: query.filterSearch }),
       },
     });
   }, [
@@ -193,6 +205,7 @@ export const TestCaseFolders = () => {
     query?.filterPriorities,
     query?.filterTags,
     query?.filterRequirements,
+    query?.filterSearch,
   ]);
 
   useEffect(() => {
@@ -232,6 +245,7 @@ export const TestCaseFolders = () => {
     queryParams.filterPriorities,
     queryParams.filterTags,
     queryParams.filterRequirements,
+    queryParams.filterSearch,
   ]);
 
   const handleFolderClick = (id: number) => {

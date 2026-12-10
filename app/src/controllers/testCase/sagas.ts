@@ -47,6 +47,10 @@ import {
 import { FETCH_PROJECT_SUCCESS, projectKeySelector } from 'controllers/project';
 import { SPINNER_DEBOUNCE } from 'pages/inside/common/constants';
 import { buildTestCaseFilterParams } from 'pages/inside/common/testCaseList/filterSidePanel/utils';
+import {
+  addSearchValue,
+  buildTestCaseSearchParams,
+} from 'pages/inside/common/testCaseList/filterSidePanel/searchConditions/utils';
 import { hideModalAction } from 'controllers/modal';
 import {
   GET_FOLDERS,
@@ -122,17 +126,25 @@ function* getTestCasesByFolderId(action: GetTestCasesByFolderIdAction): Generato
       filterPriorities,
       filterTags,
       filterRequirements,
+      filterSearch,
     } = action.payload;
     const projectKey = (yield select(projectKeySelector)) as string;
     const result = (yield call(
       fetch,
-      URLS.testCases(projectKey, {
-        'filter.eq.testFolderId': folderId,
-        'filter.cnt.name': testCasesSearchParams,
-        ...buildTestCaseFilterParams(filterPriorities, filterTags, filterRequirements),
-        offset,
-        limit,
-      }),
+      URLS.testCases(
+        projectKey,
+        addSearchValue(
+          {
+            'filter.eq.testFolderId': folderId,
+            ...buildTestCaseFilterParams(filterPriorities, filterTags, filterRequirements),
+            ...buildTestCaseSearchParams(filterSearch),
+            offset,
+            limit,
+          },
+          'filter.cnt.name',
+          testCasesSearchParams,
+        ),
+      ),
       { signal: controller.signal },
     )) as {
       content: TestCase[];
@@ -245,16 +257,24 @@ function* getAllTestCases(action: GetAllTestCasesAction): Generator {
       filterPriorities,
       filterTags,
       filterRequirements,
+      filterSearch,
     } = action.payload;
     const projectKey = (yield select(projectKeySelector)) as string;
     const result = (yield call(
       fetch,
-      URLS.testCases(projectKey, {
-        offset,
-        limit,
-        'filter.cnt.name': testCasesSearchParams,
-        ...buildTestCaseFilterParams(filterPriorities, filterTags, filterRequirements),
-      }),
+      URLS.testCases(
+        projectKey,
+        addSearchValue(
+          {
+            offset,
+            limit,
+            ...buildTestCaseFilterParams(filterPriorities, filterTags, filterRequirements),
+            ...buildTestCaseSearchParams(filterSearch),
+          },
+          'filter.cnt.name',
+          testCasesSearchParams,
+        ),
+      ),
       { signal: controller.signal },
     )) as {
       content: TestCase[];
@@ -494,10 +514,11 @@ function* getFilteredFolders(action: GetFilteredFoldersAction) {
   try {
     yield put(startLoadingFilteredFoldersAction());
 
-    const filters: Record<string, string | number | string[]> = { ...extraFilters };
-    if (searchQuery) {
-      filters[MANUAL_LAUNCH_FOLDER_SEARCH_FILTER_KEY] = searchQuery;
-    }
+    const filters = addSearchValue<Record<string, string | number | string[]>>(
+      { ...extraFilters },
+      MANUAL_LAUNCH_FOLDER_SEARCH_FILTER_KEY,
+      searchQuery,
+    );
 
     const folders = (yield call(fetchAllFolders, {
       projectKey,

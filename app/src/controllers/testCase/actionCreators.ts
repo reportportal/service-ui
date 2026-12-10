@@ -60,6 +60,7 @@ export interface GetTestCasesByFolderIdParams {
   filterPriorities?: string;
   filterTags?: string;
   filterRequirements?: string;
+  filterSearch?: string;
 }
 
 export interface GetAllTestCases {
@@ -69,6 +70,7 @@ export interface GetAllTestCases {
   filterPriorities?: string;
   filterTags?: string;
   filterRequirements?: string;
+  filterSearch?: string;
 }
 
 export interface CreateFolderParams {

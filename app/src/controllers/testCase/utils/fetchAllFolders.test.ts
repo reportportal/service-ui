@@ -144,6 +144,31 @@ describe('fetchAllFolders', () => {
     ]);
   });
 
+  test('sends the search conditions and one name criterion per value', async () => {
+    mockFetch.mockResolvedValue(page([], 0));
+
+    await fetchAllFolders({
+      projectKey: 'demo',
+      filters: {
+        'filter.cnt.testCaseName': ['api', 'payment'],
+        'filter.cnt.testCaseDescription': 'smoke',
+        'filter.cnt.testCasePrecondition': 'authorized',
+        'filter.cnt.testCaseInstructions': 'card NUMBER',
+        'filter.cnt.testCaseExpectedResult': 'PAYMENT ID',
+      },
+    });
+
+    const [, params] = mockFetch.mock.calls[0] as FetchCall;
+    expect(params.data.search_criteria).toEqual([
+      { filter_key: 'test_case_name', operation: 'CNT', value: 'api' },
+      { filter_key: 'test_case_name', operation: 'CNT', value: 'payment' },
+      { filter_key: 'test_case_description', operation: 'CNT', value: 'smoke' },
+      { filter_key: 'test_case_precondition', operation: 'CNT', value: 'authorized' },
+      { filter_key: 'test_case_instructions', operation: 'CNT', value: 'card NUMBER' },
+      { filter_key: 'test_case_expected_result', operation: 'CNT', value: 'PAYMENT ID' },
+    ]);
+  });
+
   test('rejects a filter that the search endpoint does not support', async () => {
     await expect(
       fetchAllFolders({ projectKey: 'demo', filters: { 'filter.eq.unknown': 1 } }),

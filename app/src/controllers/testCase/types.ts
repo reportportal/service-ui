@@ -58,6 +58,7 @@ export interface GetAllTestCases {
   filterPriorities?: string;
   filterTags?: string;
   filterRequirements?: string;
+  filterSearch?: string;
 }
 
 export interface GetTestCasesByFolderIdParams extends GetAllTestCases {

@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { useEffect, useState, useCallback, useRef } from 'react';
+import { useEffect, useState, useCallback, useRef, useMemo } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { useIntl } from 'react-intl';
 import { useTracking } from 'react-tracking';
@@ -66,6 +66,10 @@ import {
   parseRequirementsFromQuery,
   serializeRequirements,
 } from 'pages/inside/common/testCaseList/filterSidePanel/utils';
+import {
+  parseSearchConditionsFromQuery,
+  serializeSearchConditions,
+} from 'pages/inside/common/testCaseList/filterSidePanel/searchConditions/utils';
 import { messages as testCaseListMessages } from 'pages/inside/common/testCaseList/messages';
 
 import { TestCaseFolders } from './testCaseFolders';
@@ -118,6 +122,11 @@ export const TestCaseLibraryPage = () => {
     location?.query?.filterRequirements,
   ]);
 
+  const selectedSearchConditions = useMemo(
+    () => parseSearchConditionsFromQuery(location?.query?.filterSearch),
+    [location?.query?.filterSearch],
+  );
+
   const { canManageTestCases } = useUserPermissions();
   const projectLink = { type: PROJECT_DASHBOARD_PAGE, payload: { organizationSlug, projectSlug } };
   const hasFolders = !isEmpty(folders);
@@ -140,7 +149,8 @@ export const TestCaseLibraryPage = () => {
   const activeFiltersCount =
     (isEmpty(selectedPriorities) ? 0 : 1) +
     (isEmpty(selectedTags) ? 0 : 1) +
-    (isEmpty(selectedRequirements) ? 0 : 1);
+    (isEmpty(selectedRequirements) ? 0 : 1) +
+    (isEmpty(selectedSearchConditions) ? 0 : 1);
   const hasActiveFilters = activeFiltersCount > 0;
 
   const handleFilterChange = useCallback(
@@ -171,7 +181,12 @@ export const TestCaseLibraryPage = () => {
     setIsFilterSidePanelVisible(true);
   };
 
-  const handleApplyFilters = ({ priorities, tags, requirements }: FilterApplyPayload) => {
+  const handleApplyFilters = ({
+    priorities,
+    tags,
+    requirements,
+    searchConditions = [],
+  }: FilterApplyPayload) => {
     const hasPriorities = !isEmpty(priorities);
     const hasTags = !isEmpty(tags);
     const filterPriorities = hasPriorities ? toBackendPriority(priorities) : undefined;
@@ -195,6 +210,7 @@ export const TestCaseLibraryPage = () => {
         filterPriorities,
         filterTags,
         filterRequirements: serializeRequirements(requirements),
+        filterSearch: serializeSearchConditions(searchConditions),
         ...TestCasePageDefaultValues,
       }),
     );
@@ -208,7 +224,8 @@ export const TestCaseLibraryPage = () => {
     !!location?.query?.testCasesSearchParams ||
     !!location?.query?.filterPriorities ||
     !!location?.query?.filterTags ||
-    !!location?.query?.filterRequirements;
+    !!location?.query?.filterRequirements ||
+    selectedSearchConditions.length > 0;
 
   const showEmptyState = !areFoldersLoading && !hasFolders && !hasActiveSearchOrFilters;
 
@@ -317,6 +334,8 @@ export const TestCaseLibraryPage = () => {
             selectedTags={selectedTags}
             selectedRequirements={selectedRequirements}
             showRequirements
+            selectedSearchConditions={selectedSearchConditions}
+            showSearchConditions
             onPrioritiesChange={setSelectedPriorities}
             onTagsChange={setSelectedTags}
             onApply={handleApplyFilters}

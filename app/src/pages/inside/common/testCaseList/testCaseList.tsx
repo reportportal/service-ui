@@ -40,6 +40,7 @@ import { EXTERNAL_TREE_DROP_TYPE } from 'pages/inside/common/expandedOptions/con
 import { DraggableTestCaseNameCell } from './draggableTestCaseNameCell';
 import { TestCaseExecutionCell } from './testCaseExecutionCell';
 import { TestCaseSidePanel } from './testCaseSidePanel';
+import { hasSearchConditions } from './filterSidePanel/searchConditions/utils';
 import { messages } from './messages';
 
 import styles from './testCaseList.scss';
@@ -186,7 +187,8 @@ export const TestCaseList = memo(
       !!location?.query?.testCasesSearchParams ||
       !!location?.query?.filterPriorities ||
       !!location?.query?.filterTags ||
-      !!location?.query?.filterRequirements;
+      !!location?.query?.filterRequirements ||
+      hasSearchConditions(location?.query?.filterSearch);
 
     return (
       <div className={cx('test-case-list')}>

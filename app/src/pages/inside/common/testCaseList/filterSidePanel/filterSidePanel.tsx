@@ -38,6 +38,11 @@ import { STATUS_TYPES } from '../constants';
 import { messages } from './messages';
 import { ensureArray, normalizeRequirements, normalizeSelection } from './utils';
 import { useTagOptions } from './useTagOptions';
+import {
+  SearchConditions,
+  normalizeSearchConditions,
+  type SearchCondition,
+} from './searchConditions';
 import type { FilterApplyPayload } from './types';
 
 import styles from './filterSidePanel.scss';
@@ -83,6 +88,8 @@ const EMPTY_REQUIREMENTS: string[] = [];
 /** The Requirements block always shows at least one field. */
 const toRequirementFields = (values: string[]) => (values.length ? values : ['']);
 
+const EMPTY_SEARCH_CONDITIONS: SearchCondition[] = [];
+
 const PRIORITY_VALUES: readonly DropdownValue[] = Object.values(STATUS_TYPES);
 
 const isTestCasePriority = (value: DropdownValue): value is TestCasePriority =>
@@ -104,6 +111,8 @@ interface FilterSidePanelProps {
   selectedStatuses?: string[];
   showStatusFilter?: boolean;
   showRequirements?: boolean;
+  selectedSearchConditions?: SearchCondition[];
+  showSearchConditions?: boolean;
   onPrioritiesChange: (priorities: string[]) => void;
   onTagsChange: (tags: string[]) => void;
   onApply: (payload: FilterApplyPayload) => void;
@@ -118,6 +127,8 @@ const FilterSidePanelComponent = ({
   selectedStatuses = EMPTY_STATUSES,
   showStatusFilter = false,
   showRequirements = false,
+  selectedSearchConditions = EMPTY_SEARCH_CONDITIONS,
+  showSearchConditions = false,
   onPrioritiesChange,
   onTagsChange,
   onApply,
@@ -135,6 +146,8 @@ const FilterSidePanelComponent = ({
   );
   const requirementInputRefs = useRef<(HTMLInputElement | null)[]>([]);
   const focusRequirementIndexRef = useRef<number | null>(null);
+  const [localSearchConditions, setLocalSearchConditions] =
+    useState<SearchCondition[]>(selectedSearchConditions);
 
   useEffect(() => {
     if (isVisible && !wasVisibleRef.current) {
@@ -142,6 +155,7 @@ const FilterSidePanelComponent = ({
       setLocalSelectedTags(selectedTags);
       setLocalSelectedStatuses(selectedStatuses);
       setLocalRequirements(toRequirementFields(selectedRequirements));
+      setLocalSearchConditions(selectedSearchConditions);
       fetchTagOptions();
     }
 
@@ -152,6 +166,7 @@ const FilterSidePanelComponent = ({
     selectedTags,
     selectedStatuses,
     selectedRequirements,
+    selectedSearchConditions,
     fetchTagOptions,
   ]);
 
@@ -161,6 +176,14 @@ const FilterSidePanelComponent = ({
       focusRequirementIndexRef.current = null;
     }
   }, [localRequirements]);
+
+  const pendingSearchConditions = useMemo(
+    () =>
+      showSearchConditions
+        ? normalizeSearchConditions(localSearchConditions)
+        : EMPTY_SEARCH_CONDITIONS,
+    [showSearchConditions, localSearchConditions],
+  );
 
   const priorityOptions = useMemo(
     () => [
@@ -207,6 +230,7 @@ const FilterSidePanelComponent = ({
     setLocalSelectedTags([]);
     setLocalSelectedStatuses([]);
     setLocalRequirements(['']);
+    setLocalSearchConditions([]);
   };
 
   const handleApplyFilters = () => {
@@ -215,6 +239,7 @@ const FilterSidePanelComponent = ({
       tags: localSelectedTags,
       requirements: pendingRequirements,
       statuses: showStatusFilter ? localSelectedStatuses : [],
+      searchConditions: pendingSearchConditions,
     };
 
     onPrioritiesChange(payload.priorities);
@@ -263,7 +288,8 @@ const FilterSidePanelComponent = ({
     !isEmpty(localSelectedPriorities) ||
     !isEmpty(localSelectedTags) ||
     !isEmpty(pendingStatuses) ||
-    localRequirements.some((value) => value.trim());
+    localRequirements.some((value) => value.trim()) ||
+    localSearchConditions.length > 0;
 
   const hasChanges = useMemo(() => {
     const applied = {
@@ -271,12 +297,16 @@ const FilterSidePanelComponent = ({
       tags: normalizeSelection(selectedTags),
       statuses: normalizeSelection(appliedStatuses),
       requirements: showRequirements ? normalizeRequirements(selectedRequirements) : [],
+      searchConditions: showSearchConditions
+        ? normalizeSearchConditions(selectedSearchConditions)
+        : EMPTY_SEARCH_CONDITIONS,
     };
     const pending = {
       priorities: normalizeSelection(localSelectedPriorities),
       tags: normalizeSelection(localSelectedTags),
       statuses: normalizeSelection(pendingStatuses),
       requirements: pendingRequirements,
+      searchConditions: pendingSearchConditions,
     };
 
     return !isEqual(applied, pending);
@@ -290,6 +320,9 @@ const FilterSidePanelComponent = ({
     selectedRequirements,
     pendingRequirements,
     showRequirements,
+    selectedSearchConditions,
+    pendingSearchConditions,
+    showSearchConditions,
   ]);
 
   const titleComponent = (
@@ -298,6 +331,9 @@ const FilterSidePanelComponent = ({
 
   const contentComponent = (
     <div className={cx('filter-content')}>
+      {showSearchConditions && (
+        <SearchConditions conditions={localSearchConditions} onChange={setLocalSearchConditions} />
+      )}
       {showStatusFilter && (
         <div className={cx('filter-section')}>
           <div className={cx('filter-label')}>{formatMessage(messages.status)}</div>

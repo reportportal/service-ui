@@ -71,6 +71,7 @@ export const useNavigateToFolder = () => {
             filterPriorities: query?.filterPriorities,
             filterTags: query?.filterTags,
             filterRequirements: query?.filterRequirements,
+            filterSearch: query?.filterSearch,
           }),
         );
       } else {
@@ -86,6 +87,7 @@ export const useNavigateToFolder = () => {
             ...(query?.filterPriorities && { filterPriorities: query.filterPriorities }),
             ...(query?.filterTags && { filterTags: query.filterTags }),
             ...(query?.filterRequirements && { filterRequirements: query.filterRequirements }),
+            ...(query?.filterSearch && { filterSearch: query.filterSearch }),
           },
         });
       }
