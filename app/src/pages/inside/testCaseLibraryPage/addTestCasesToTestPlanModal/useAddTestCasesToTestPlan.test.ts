@@ -18,9 +18,12 @@ import { act, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 
 import { URLS } from 'common/urls';
+import { hideModalAction } from 'controllers/modal';
 import type { TestPlanDto } from 'controllers/testPlan/types';
+import { buildMilestone } from 'pages/inside/common/testUtils/milestoneFixtures';
 
 import { useAddTestCasesToTestPlan } from './useAddTestCasesToTestPlan';
+import { useCreateTestPlanWithTestCases } from './useCreateTestPlanWithTestCases';
 import { AddTestCasesToTestPlanModalData } from './types';
 
 const mockDispatch = jest.fn();
@@ -75,37 +78,39 @@ const TEST_PLAN_ID = 11;
 const FOLDER_ID = 4;
 const testPlan = { id: TEST_PLAN_ID, name: 'Plan' } as TestPlanDto;
 
-const Probe = ({
-  data,
-  onRender,
-}: {
-  data: AddTestCasesToTestPlanModalData;
-  onRender: (result: HookResult) => void;
-}) => {
-  onRender(useAddTestCasesToTestPlan({ ...data, change: jest.fn() }));
+const Probe = <R>({ useHook, onRender }: { useHook: () => R; onRender: (result: R) => void }) => {
+  onRender(useHook());
   return null;
+};
+
+const renderHook = <R>(root: Root, useHook: () => R) => {
+  let result = {} as R;
+
+  act(() => {
+    root.render(
+      createElement(Probe<R>, {
+        useHook,
+        onRender: (value) => {
+          result = value;
+        },
+      }),
+    );
+  });
+
+  return () => result;
 };
 
 describe('useAddTestCasesToTestPlan', () => {
   let root: Root;
-  let hook: HookResult;
+  let getHook: () => HookResult;
 
   const render = (data: AddTestCasesToTestPlanModalData) => {
-    act(() => {
-      root.render(
-        createElement(Probe, {
-          data,
-          onRender: (result) => {
-            hook = result;
-          },
-        }),
-      );
-    });
+    getHook = renderHook(root, () => useAddTestCasesToTestPlan({ ...data, change: jest.fn() }));
   };
 
   const submit = async () => {
     await act(async () => {
-      await hook.addTestCasesToTestPlan({ selectedTestPlan: testPlan });
+      await getHook().addTestCasesToTestPlan({ selectedTestPlan: testPlan });
     });
   };
 
@@ -221,5 +226,92 @@ describe('useAddTestCasesToTestPlan', () => {
       method: 'post',
       data: { testCaseIds: [7, 8] },
     });
+  });
+});
+
+describe('useCreateTestPlanWithTestCases', () => {
+  const milestone = buildMilestone(3, ['Smoke']);
+  const newTestPlan = { name: 'Sprint <5>', description: 'Notes', attributes: [], milestone };
+  let root: Root;
+
+  const submit = async (data: AddTestCasesToTestPlanModalData) => {
+    const getHook = renderHook(root, () => useCreateTestPlanWithTestCases(data));
+
+    await act(async () => {
+      await getHook().createTestPlanWithTestCases({ newTestPlan });
+    });
+  };
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    root = createRoot(document.createElement('div'));
+  });
+
+  afterEach(() => {
+    act(() => root.unmount());
+  });
+
+  test.each([
+    {
+      source: 'selected test cases',
+      data: { selectedTestCaseIds: [7, 8] },
+      testCases: { testCaseIds: [7, 8] },
+    },
+    {
+      source: 'a folder',
+      data: { folderId: FOLDER_ID, itemCount: 2 },
+      testCases: { folderIds: [FOLDER_ID] },
+    },
+  ])(
+    'creates the plan with $source in one request and names it in the alert',
+    async ({ data, testCases }) => {
+      mockFetch.mockResolvedValueOnce({
+        id: 90,
+        name: newTestPlan.name,
+        addTestCasesStatistic: { successCount: 2 },
+      });
+
+      await submit(data);
+
+      expect(mockFetch).toHaveBeenCalledTimes(1);
+      expect(mockFetch).toHaveBeenCalledWith(URLS.testPlan('demo'), {
+        method: 'post',
+        data: {
+          name: newTestPlan.name,
+          description: newTestPlan.description,
+          attributes: [],
+          milestoneId: milestone.id,
+          ...testCases,
+        },
+      });
+      expect(mockDispatch).toHaveBeenCalledWith(hideModalAction());
+      expect(mockShowSuccessNotification).toHaveBeenCalledWith({
+        messageId: 'testPlanWithTestCasesCreatedSuccess',
+        values: { name: 'Sprint &lt;5&gt;', count: 2 },
+      });
+    },
+  );
+
+  test('keeps the modal open with the server error when nothing could be created', async () => {
+    mockFetch.mockRejectedValueOnce({ errorCode: 4041, message: 'Test cases [8] not found' });
+
+    await submit({ selectedTestCaseIds: [7, 8] });
+
+    expect(mockDispatch).not.toHaveBeenCalledWith(hideModalAction());
+    expect(mockShowSuccessNotification).not.toHaveBeenCalled();
+    expect(mockShowErrorNotification).toHaveBeenCalledWith({
+      message: 'Test cases [8] not found',
+      messageId: undefined,
+    });
+  });
+
+  test.each([
+    { case: 'above the plan limit', itemCount: PLAN_LIMIT + 1, notified: true },
+    { case: 'without test cases', itemCount: 0, notified: false },
+  ])('sends nothing for a folder $case', async ({ itemCount, notified }) => {
+    await submit({ folderId: FOLDER_ID, itemCount });
+
+    expect(mockFetch).not.toHaveBeenCalled();
+    expect(mockShowErrorNotification).toHaveBeenCalledTimes(notified ? 1 : 0);
   });
 });

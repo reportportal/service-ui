@@ -477,6 +477,11 @@ export const notificationMessages = defineMessages({
     id: 'MilestonesPage.testPlanCreatedSuccess',
     defaultMessage: 'Test Plan has been created successfully.',
   },
+  testPlanWithTestCasesCreatedSuccess: {
+    id: 'TestCaseLibraryPage.testPlanWithTestCasesCreatedSuccess',
+    defaultMessage:
+      'Test plan "{name}" has been created. {count, plural, one {# test case} other {# test cases}} added.',
+  },
   testPlanCreatedButNotLinkedToMilestone: {
     id: 'MilestonesPage.testPlanCreatedButNotLinkedToMilestone',
     defaultMessage:

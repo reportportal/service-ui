@@ -1,5 +1,8 @@
 import type { TmsMilestoneRS } from 'controllers/milestone';
 import type { TestPlanDto } from 'controllers/testPlan/types';
+import type { TestPlanFormValues } from 'pages/inside/testPlansPage/testPlanModals/testPlanModal';
+
+import type { AddToTestPlanMode } from './constants';
 
 export interface AddTestCasesToTestPlanModalData {
   folderId?: number;
@@ -14,6 +17,16 @@ export interface AddTestCasesToTestPlanModalProps {
 }
 
 export interface AddTestCasesToTestPlanFormData {
+  /** "Create new test plan" (default) or "Add to existing test plan". */
+  mode?: AddToTestPlanMode;
+  /** Add to existing test plan: the Milestone, then its Test Plan. */
   milestone?: TmsMilestoneRS | null;
   selectedTestPlan: TestPlanDto;
+  /** Create new test plan: its own Milestone and the Create Test Plan fields. */
+  newTestPlan?: Partial<TestPlanFormValues>;
+}
+
+/** Response of creating a Test Plan together with its Test Cases. */
+export interface CreatedTestPlanWithTestCases extends TestPlanDto {
+  addTestCasesStatistic?: { successCount: number };
 }

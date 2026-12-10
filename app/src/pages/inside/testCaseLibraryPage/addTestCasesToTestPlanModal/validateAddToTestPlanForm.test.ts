@@ -13,26 +13,62 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-
 import type { TestPlanDto } from 'controllers/testPlan/types';
 import { buildMilestone } from 'pages/inside/common/testUtils/milestoneFixtures';
 
 import { validateAddToTestPlanForm } from './addTestCasesToTestPlanModal';
+import { AddToTestPlanMode } from './constants';
 
 const milestone = buildMilestone(1, ['Smoke']);
 const testPlan = { id: 100, name: 'Smoke' } as TestPlanDto;
+
+const getInvalidFields = (errors: object): string[] =>
+  Object.entries(errors).flatMap(([field, error]) => {
+    if (error && typeof error === 'object') {
+      return getInvalidFields(error as object).map((nested) => `${field}.${nested}`);
+    }
+    return error ? [field] : [];
+  });
 
 describe('validateAddToTestPlanForm', () => {
   test.each([
     { case: 'nothing', values: {}, invalid: ['milestone', 'selectedTestPlan'] },
     { case: 'only a Milestone', values: { milestone }, invalid: ['selectedTestPlan'] },
     { case: 'both fields', values: { milestone, selectedTestPlan: testPlan }, invalid: [] },
-  ])('requires both fields: $case', ({ values, invalid }) => {
-    const errors = validateAddToTestPlanForm(values);
-    const invalidFields = Object.entries(errors)
-      .filter(([, error]) => Boolean(error))
-      .map(([field]) => field);
+  ])('Add to existing test plan requires both fields: $case', ({ values, invalid }) => {
+    const errors = validateAddToTestPlanForm({ ...values, mode: AddToTestPlanMode.EXISTING });
 
-    expect(invalidFields).toEqual(invalid);
+    expect(getInvalidFields(errors)).toEqual(invalid);
+  });
+
+  test.each([
+    { case: 'nothing', newTestPlan: {}, invalid: ['newTestPlan.name', 'newTestPlan.milestone'] },
+    { case: 'only a Name', newTestPlan: { name: 'Nightly' }, invalid: ['newTestPlan.milestone'] },
+    { case: 'Milestone and Name', newTestPlan: { name: 'Nightly', milestone }, invalid: [] },
+    {
+      case: 'a Name used in the Milestone',
+      newTestPlan: { name: ' smoke ', milestone },
+      invalid: ['newTestPlan.name'],
+    },
+    {
+      case: 'an incomplete attribute',
+      newTestPlan: { name: 'Nightly', milestone, attributes: [{ key: 'k', value: '', new: true }] },
+      invalid: ['newTestPlan.attributes'],
+    },
+  ])('Create new test plan needs a Milestone and a Name: $case', ({ newTestPlan, invalid }) => {
+    const errors = validateAddToTestPlanForm({ mode: AddToTestPlanMode.CREATE, newTestPlan });
+
+    expect(getInvalidFields(errors)).toEqual(invalid);
+  });
+
+  test('a Name used in the Milestone gets its own hint', () => {
+    const errors = validateAddToTestPlanForm({
+      mode: AddToTestPlanMode.CREATE,
+      newTestPlan: { name: 'Smoke', milestone },
+    });
+
+    expect(errors).toEqual({
+      newTestPlan: expect.objectContaining({ name: 'testPlanNameExistsHint' }),
+    });
   });
 });

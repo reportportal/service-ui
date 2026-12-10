@@ -21,3 +21,13 @@
 .selected-test-cases {
   font-family: $FONT-ROBOTO-BOLD;
 }
+
+.mode {
+  margin-bottom: 16px;
+}
+
+.fields {
+  display: flex;
+  flex-direction: column;
+  row-gap: 16px;
+}
