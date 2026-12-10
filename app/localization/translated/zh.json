@@ -1887,6 +1887,8 @@
   "MilestoneTestPlanPicker.noMilestonesCreatedYet": "尚未创建里程碑",
   "MilestoneTestPlanPicker.noTestPlansInMilestone": "此里程碑中没有测试计划",
   "MilestoneTestPlanPicker.selectMilestonePlaceholder": "选择里程碑",
+  "MilestonesTable.showAllTestPlans": "Show All {count}",
+  "MilestonesTable.showLessTestPlans": "Show Less",
   "MostConsuming.table.header.duration": "时长",
   "MostConsuming.table.header.startTime": "开始时间",
   "MostConsuming.table.header.status": "状态",

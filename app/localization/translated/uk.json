@@ -1912,6 +1912,8 @@
   "MilestoneTestPlanPicker.noMilestonesCreatedYet": "Віхи ще не створено",
   "MilestoneTestPlanPicker.noTestPlansInMilestone": "Ця віха не має тестових планів",
   "MilestoneTestPlanPicker.selectMilestonePlaceholder": "Виберіть віху",
+  "MilestonesTable.showAllTestPlans": "Show All {count}",
+  "MilestonesTable.showLessTestPlans": "Show Less",
   "MostConsuming.table.header.duration": "Тривалість",
   "MostConsuming.table.header.startTime": "Час Запуску",
   "MostConsuming.table.header.status": "Статус",

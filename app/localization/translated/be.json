@@ -1911,6 +1911,8 @@
   "MilestoneTestPlanPicker.noMilestonesCreatedYet": "Вехі яшчэ не створаны",
   "MilestoneTestPlanPicker.noTestPlansInMilestone": "Гэтая веха не мае тэставых планаў",
   "MilestoneTestPlanPicker.selectMilestonePlaceholder": "Выберыце веху",
+  "MilestonesTable.showAllTestPlans": "Show All {count}",
+  "MilestonesTable.showLessTestPlans": "Show Less",
   "MostConsuming.table.header.duration": "Працягласць",
   "MostConsuming.table.header.startTime": "Час запуску",
   "MostConsuming.table.header.status": "Статус",

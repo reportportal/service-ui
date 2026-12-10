@@ -40,6 +40,7 @@ import { EXTERNAL_TREE_DROP_TYPE } from 'pages/inside/common/expandedOptions/con
 import { DraggableTestCaseNameCell } from './draggableTestCaseNameCell';
 import { TestCaseExecutionCell } from './testCaseExecutionCell';
 import { TestCaseSidePanel } from './testCaseSidePanel';
+import { hasSearchConditions } from './filterSidePanel/searchConditions/utils';
 import { messages } from './messages';
 
 import styles from './testCaseList.scss';
@@ -139,19 +140,16 @@ export const TestCaseList = memo(
       name: {
         content: testCase.name,
         component: (
-          <button
-            type="button"
-            className={cx('cell-wrapper', { selected: testCase.id === selectedTestCaseId })}
-            onClick={() => handleRowOpen(testCase.id)}
-          >
+          <div className={cx('cell-wrapper', { selected: testCase.id === selectedTestCaseId })}>
             <DraggableTestCaseNameCell
               testCase={testCase}
               priority={testCase.priority?.toLowerCase() as TestCasePriority}
               name={testCase.name}
               tags={testCase?.attributes?.map(({ key }) => key)}
               searchQuery={searchQuery}
+              onOpen={() => handleRowOpen(testCase.id)}
             />
-          </button>
+          </div>
         ),
       },
       lastExecution: {
@@ -185,7 +183,9 @@ export const TestCaseList = memo(
     const hasActiveSearchOrFilters =
       !!location?.query?.testCasesSearchParams ||
       !!location?.query?.filterPriorities ||
-      !!location?.query?.filterTags;
+      !!location?.query?.filterTags ||
+      !!location?.query?.filterRequirements ||
+      hasSearchConditions(location?.query?.filterSearch);
 
     return (
       <div className={cx('test-case-list')}>
