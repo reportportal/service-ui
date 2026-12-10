@@ -959,9 +959,14 @@ function* updateManualLaunchExecutionStatus(
     const trimmedComment = isString(comment) ? comment.trim() : '';
     const hasNewAttachments = !isEmpty(uploadedAttachments);
 
+    // Play and Run Test send no comment data: the PATCH then changes only the status. An
+    // executionComment with an empty comment would overwrite the saved comment on the server.
+    const isStatusOnlyChange =
+      isUndefined(comment) && isEmpty(attachments) && isUndefined(removedServerAttachmentIds);
+
     if (statusUpper === MANUAL_LAUNCH_TO_RUN_STATUS_QUERY_VALUE) {
       applyToRunCommentClearIfNeeded(requestData, clearExecutionCommentAndBts);
-    } else {
+    } else if (!isStatusOnlyChange) {
       const activeExecution = (yield select(
         activeManualLaunchExecutionSelector,
       )) as TestCaseExecution | null;

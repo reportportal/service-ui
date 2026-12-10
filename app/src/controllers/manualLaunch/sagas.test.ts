@@ -110,6 +110,11 @@ const dispatchToRunStatusChanges = (
   });
 };
 
+const getPatchBody = () =>
+  (mockedFetch.mock.calls as Array<[string, { method?: string; data?: unknown }?]>).find(
+    ([, options]) => options?.method === 'PATCH',
+  )?.[1]?.data;
+
 const twoExecutionsListState = {
   data: { content: [{ id: 1 }, { id: 2 }], page: { totalElements: 2 } },
 };
@@ -476,18 +481,47 @@ describe('controllers/manualLaunch/sagas', () => {
         launchId: 10,
         executionId: 2,
         status: 'PASSED',
+        comment: '',
         preserveExistingCommentIfFormSkipped: true,
       }),
     );
     await flush();
 
-    const patch = (
-      mockedFetch.mock.calls as Array<[string, { method?: string; data?: unknown }?]>
-    ).find(([, options]) => options?.method === 'PATCH');
-    const body = patch?.[1]?.data as { executionComment: { comment: string } };
+    const body = getPatchBody() as { executionComment: { comment: string } };
     expect(body.executionComment.comment).toBe('comment of B');
     expect(JSON.stringify(body)).toContain('B-1');
     expect(JSON.stringify(body)).not.toContain('A-1');
+  });
+
+  // Play on the list row and Run Test in the side panel send no comment: the PATCH changes only the
+  // status, so the saved comment, its attachments and the BTS tickets stay on the server.
+  test('a status change without comment data sends only the status', async () => {
+    mockedFetch.mockImplementation(() => Promise.resolve({ id: 2, status: 'IN_PROGRESS' }));
+    const savedExecution = {
+      id: 2,
+      executionComment: { comment: 'saved comment', attachments: [{ id: 7 }] },
+      btsTickets: [{ ticketId: 'B-1' }],
+    };
+    const { store } = setupStore({
+      project: { info: { projectKey: 'demo' } },
+      location: { type: 'MANUAL_LAUNCH_DETAILS_PAGE', payload: { launchId: 10 } },
+      activeManualLaunchExecution: { data: savedExecution },
+      manualLaunchTestCaseExecutions: {
+        data: { content: [savedExecution], page: { totalElements: 1 } },
+      },
+    });
+
+    store.dispatch(
+      updateManualLaunchExecutionStatusAction({
+        projectKey: 'demo',
+        launchId: 10,
+        executionId: 2,
+        status: 'IN_PROGRESS',
+      }),
+    );
+    await flush();
+
+    expect(getPatchBody()).toEqual({ status: 'IN_PROGRESS' });
   });
 
   describe('launch load errors', () => {
