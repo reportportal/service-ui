@@ -34,6 +34,7 @@ interface HookProps {
   totalCount?: number;
   totalPages?: number;
   scopeKey?: string;
+  keepRowsAcrossPages?: boolean;
 }
 
 /**
@@ -49,9 +50,18 @@ const renderSelection = (initial: HookProps) => {
     totalCount = 7,
     totalPages = 3,
     scopeKey = 'folder-4',
+    keepRowsAcrossPages,
   }: HookProps) => {
     capture(
-      useBulkSelection({ pageItems, toRow, totalCount, totalPages, filter: FILTER, scopeKey }),
+      useBulkSelection({
+        pageItems,
+        toRow,
+        totalCount,
+        totalPages,
+        filter: FILTER,
+        scopeKey,
+        keepRowsAcrossPages,
+      }),
     );
     return null;
   };
@@ -153,5 +163,30 @@ describe('useBulkSelection', () => {
 
     expect(hook.current().selectedCount).toBe(0);
     expect(hook.current().selection).toBeUndefined();
+  });
+
+  test('without keepRowsAcrossPages, rows checked one by one leave with their page', () => {
+    const hook = renderSelection({ pageItems: page(1, 2, 3), keepRowsAcrossPages: false });
+
+    hook.run((current) => current.handleSelectedRows([{ id: 1 }, { id: 2 }]));
+    hook.rerender({ pageItems: page(2, 4), keepRowsAcrossPages: false });
+
+    expect(hook.current().selectedRowIds).toEqual([2]);
+
+    // "Select all" is not pruned
+    hook.run((current) => current.selectAll());
+    hook.rerender({ pageItems: page(5, 6), keepRowsAcrossPages: false });
+
+    expect(hook.current().selectedCount).toBe(7);
+  });
+
+  test('replaceSelection selects exactly the given rows, also after "Select all"', () => {
+    const hook = renderSelection({ pageItems: page(1, 2, 3) });
+
+    hook.run((current) => current.selectAll());
+    hook.run((current) => current.replaceSelection([{ id: 3 }]));
+
+    expect(hook.current().selection).toBeUndefined();
+    expect(hook.current().selectedRowIds).toEqual([3]);
   });
 });

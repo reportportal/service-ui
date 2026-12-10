@@ -112,4 +112,29 @@ describe('useDeleteExecution', () => {
       }),
     );
   });
+
+  test('"Select all" sends the selection and reports the selected count', async () => {
+    mockedFetch.mockResolvedValue({ totalCount: 40, successCount: 40, failureCount: 0 });
+    const onClearSelection = jest.fn();
+    const selection = { selectAll: true as const, filter: {}, excludedIds: [12] };
+    const deleteExecutions = renderHook();
+
+    await act(async () => {
+      await deleteExecutions({
+        type: 'batch',
+        launchId: 7,
+        executionIds: [11],
+        selection,
+        count: 40,
+        onClearSelection,
+      });
+    });
+
+    expect(mockedFetch).toHaveBeenCalledWith(expect.any(String), {
+      method: 'DELETE',
+      data: { selection },
+    });
+    expect(onClearSelection).toHaveBeenCalled();
+    expect(notificationTypes()).toContain(NOTIFICATION_TYPES.SUCCESS);
+  });
 });
