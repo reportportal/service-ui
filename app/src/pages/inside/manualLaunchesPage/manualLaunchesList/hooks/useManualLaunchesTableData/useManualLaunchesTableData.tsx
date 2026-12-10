@@ -214,7 +214,7 @@ export const useManualLaunchesTableData = (
             },
             testRunStatus: {
               content: testsToRun,
-              // the bar's tooltip wrapper is the tab stop; click and Enter bubble up to the cell
+              // the bar is the tab stop; click and Enter bubble up to the cell
               component: hasLaunchStatusBar(statusCounts) ? (
                 <div className={baseCellProps.className} {...openSidePanelHandlers}>
                   <LaunchStatusBar

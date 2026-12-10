@@ -15,7 +15,7 @@
  */
 
 import { useIntl } from 'react-intl';
-import { Tooltip } from '@reportportal/ui-kit';
+import { Popover } from '@reportportal/ui-kit';
 
 import { SegmentStatus, SegmentedStatusBar } from 'components/statusBar';
 import { createClassnames } from 'common/utils';
@@ -24,6 +24,7 @@ import { COMMON_LOCALE_KEYS } from 'common/constants/localization';
 import { ExecutionStatusBadge } from '../../executionStatusBadge';
 import { messages } from '../../messages';
 import { getLaunchStatusSummary, type LaunchStatusCounts } from './utils';
+import { useRestingHoverTooltip } from './useRestingHoverTooltip';
 
 import styles from './launchStatusTooltip.scss';
 
@@ -34,13 +35,18 @@ interface LaunchStatusBarProps {
   className?: string;
 }
 
+// same colour as --rp-ui-base-tooltip-bg: an SVG fill attribute cannot use a CSS variable
+const TOOLTIP_ARROW_COLOR = 'rgba(34, 34, 34, 0.91)';
+
 /**
  * The progress bar of a launch with a tooltip of its status counts, centred above the whole bar.
- * The tooltip wrapper is the only tab stop: keyboard focus on the bar shows the tooltip too.
+ * The bar is the only tab stop of its cell. The tooltip is rendered in a portal, so the sticky
+ * page header does not cover it on the first rows, and it flips below the bar at the top of the window.
  */
 export const LaunchStatusBar = ({ counts, className }: LaunchStatusBarProps) => {
   const { formatMessage } = useIntl();
   const { total, notExecuted, shares } = getLaunchStatusSummary(counts);
+  const { isOpened, onOpenedChange, triggerProps } = useRestingHoverTooltip();
 
   const content = (
     <div className={cx('launch-status-tooltip')}>
@@ -65,22 +71,32 @@ export const LaunchStatusBar = ({ counts, className }: LaunchStatusBarProps) => 
   );
 
   return (
-    <Tooltip
-      content={content}
-      placement="top"
-      dynamicWidth
-      wrapperClassName={cx('launch-status-bar')}
-    >
-      <SegmentedStatusBar
-        data={[
-          { status: SegmentStatus.Passed, value: counts.successTests ?? 0 },
-          { status: SegmentStatus.Failed, value: counts.failedTests ?? 0 },
-          { status: SegmentStatus.Skipped, value: counts.skippedTests ?? 0 },
-          { status: SegmentStatus.InProgress, value: counts.inProgressTests ?? 0 },
-          { status: SegmentStatus.ToRun, value: counts.testsToRun ?? 0 },
-        ]}
-        className={className}
-      />
-    </Tooltip>
+    <div className={cx('launch-status-bar-container')}>
+      <Popover
+        content={content}
+        placement="top"
+        fallbackPlacements={['bottom']}
+        isOpened={isOpened}
+        setIsOpened={onOpenedChange}
+        shouldUsePortal
+        isFocusDisabled
+        arrowColor={TOOLTIP_ARROW_COLOR}
+        className={cx('launch-status-popover')}
+      >
+        {/* Enter and click bubble up to the cell, which opens the side panel */}
+        <div className={cx('launch-status-bar')} role="button" tabIndex={0} {...triggerProps}>
+          <SegmentedStatusBar
+            data={[
+              { status: SegmentStatus.Passed, value: counts.successTests ?? 0 },
+              { status: SegmentStatus.Failed, value: counts.failedTests ?? 0 },
+              { status: SegmentStatus.Skipped, value: counts.skippedTests ?? 0 },
+              { status: SegmentStatus.InProgress, value: counts.inProgressTests ?? 0 },
+              { status: SegmentStatus.ToRun, value: counts.testsToRun ?? 0 },
+            ]}
+            className={className}
+          />
+        </div>
+      </Popover>
+    </div>
   );
 };

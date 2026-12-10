@@ -14,6 +14,16 @@
  * limitations under the License.
  */
 
+// the ui-kit Popover wrapper takes no class and shrinks to its content: stretch it to the cell
+.launch-status-bar-container {
+  width: 100%;
+
+  > :global([class*='popover-wrapper']) {
+    display: block;
+    width: 100%;
+  }
+}
+
 // the bar is 4 px high: the wrapper adds vertical space so it is easy to hover
 .launch-status-bar {
   display: flex;
@@ -26,6 +36,21 @@
     outline: 2px solid var(--rp-ui-base-topaz-focused);
     outline-offset: -2px;
   }
+}
+
+// the ui-kit Popover restyled as the ui-kit Tooltip; doubled class to win over the Popover's own
+.launch-status-popover.launch-status-popover {
+  z-index: $Z-INDEX-HINT;
+  min-height: 0;
+  padding: 16px;
+  border-radius: 8px;
+  box-shadow: none;
+  background-color: var(--rp-ui-base-tooltip-bg);
+  color: var(--rp-ui-base-bg-000);
+  font-family: var(--rp-ui-base-font-family);
+  font-size: 11px;
+  font-weight: var(--rp-ui-base-fw-medium);
+  line-height: 16px;
 }
 
 .launch-status-tooltip {
