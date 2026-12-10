@@ -30,8 +30,8 @@ import { messages as launchFormMessages } from 'pages/inside/common/launchFormFi
 import { LaunchFormData } from 'pages/inside/common/launchFormFields/types';
 
 /**
- * Creates a Manual Launch from the Manual Launches list. No test cases are sent:
- * the backend adds the test cases of the selected Test Plan to the new launch.
+ * Creates an empty Manual Launch from the Manual Launches list: no test cases and no Test Plan
+ * are sent. Test cases are added to the launch later.
  */
 export const useCreateManualLaunchFromList = (onSuccess?: VoidFn) => {
   const [isLoading, setIsLoading] = useState(false);
@@ -47,7 +47,6 @@ export const useCreateManualLaunchFromList = (onSuccess?: VoidFn) => {
         const launchData = buildCreateManualLaunchDto({
           formValues: { ...formValues, description: formValues.description?.trim() || '' },
           testCaseIds: [],
-          testPlanId: formValues.testPlan?.id,
         });
 
         await createNewManualLaunch(projectKey, launchData);

@@ -66,7 +66,6 @@ describe('useCreateManualLaunchFromList', () => {
     name: 'it2 launch',
     description: '  Regression run  ',
     attributes: [{ key: 'os', value: 'linux' }],
-    testPlan: { id: 17, name: 'it2 plan' },
   };
 
   beforeAll(() => {
@@ -92,7 +91,7 @@ describe('useCreateManualLaunchFromList', () => {
     act(() => root.unmount());
   });
 
-  it('creates the launch with the selected Test Plan and no test cases', async () => {
+  it('creates an empty launch without a Test Plan', async () => {
     mockCreateNewManualLaunch.mockResolvedValue(undefined);
 
     await act(() => hook.handleSubmit(formValues));
@@ -103,7 +102,6 @@ describe('useCreateManualLaunchFromList', () => {
         name: 'it2 launch',
         description: 'Regression run',
         testCaseIds: [],
-        testPlan: { id: 17 },
         attributes: [{ key: 'os', value: 'linux' }],
       }),
     );
@@ -114,16 +112,9 @@ describe('useCreateManualLaunchFromList', () => {
       }),
     );
     expect(mockDispatch).toHaveBeenCalledWith({ type: 'hideModal' });
+    expect(mockCreateNewManualLaunch.mock.calls[0][1]).not.toHaveProperty('testPlan');
     expect(onSuccess).toHaveBeenCalledTimes(1);
     expect(hook.isLoading).toBe(false);
-  });
-
-  it('sends no Test Plan when none is selected', async () => {
-    mockCreateNewManualLaunch.mockResolvedValue(undefined);
-
-    await act(() => hook.handleSubmit({ ...formValues, testPlan: undefined }));
-
-    expect(mockCreateNewManualLaunch.mock.calls[0][1]).not.toHaveProperty('testPlan');
   });
 
   it('keeps the modal open and shows the server error when creation fails', async () => {

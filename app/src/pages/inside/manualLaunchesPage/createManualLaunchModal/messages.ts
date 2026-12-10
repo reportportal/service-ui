@@ -25,13 +25,4 @@ export const messages = defineMessages({
     id: 'CreateManualLaunchModal.descriptionPlaceholder',
     defaultMessage: 'Provide details about the launch (optional)',
   },
-  testPlanPlaceholder: {
-    id: 'CreateManualLaunchModal.testPlanPlaceholder',
-    defaultMessage: 'Select the Test Plan',
-  },
-  testPlanHint: {
-    id: 'CreateManualLaunchModal.testPlanHint',
-    defaultMessage:
-      'All test executions in this Launch will automatically be included in the selected Test Plan, and the test results here will impact its coverage.',
-  },
 });

@@ -65,7 +65,6 @@ import { useCreateManualLaunchModal, createManualLaunchMessages } from './create
 import { commonMessages } from '../testPlansPage/commonMessages';
 import { ITEMS_PER_PAGE_OPTIONS } from './manualLaunchesList/contants';
 import { useURLBoundPagination } from '../common/testCaseList/useURLBoundPagination';
-import { DEFAULT_CURRENT_PAGE } from '../common/testCaseList/configUtils';
 import { BetaBadge } from '../common/betaBadge';
 import { PageHeaderWithBreadcrumbsAndActions } from '../common/pageHeaderWithBreadcrumbsAndActions';
 import {
@@ -177,7 +176,7 @@ export const ManualLaunchesPage = () => {
     [debouncedUpdateSearch],
   );
 
-  const { activePage, pageSize, setPageNumber, setPageSize, resetToFirstPage, totalPages, captions } =
+  const { activePage, pageSize, setPageNumber, setPageSize, totalPages, captions } =
     useURLBoundPagination({
       pageData: pageInfo,
       defaultQueryParams: defaultManualLaunchesQueryParams,
@@ -226,14 +225,18 @@ export const ManualLaunchesPage = () => {
   }, [dispatch, store]);
 
   // The list is sorted newest first: after Create Launch show page 1, where the new launch is.
-  // On another page only the URL changes; the route reloads the list.
+  // The modal keeps this callback from the moment it opened, so the page is read from the store:
+  // a search typed before the modal opened may have changed the URL since then.
+  // On another page only the offset changes; the route reloads the list with the current query.
   const handleLaunchCreated = useCallback(() => {
-    if (activePage === DEFAULT_CURRENT_PAGE) {
-      handleRefresh();
+    const { offset } = getManualLaunchesFetchParams(store.getState());
+
+    if (Number(offset) > 0) {
+      dispatch(updatePagePropertiesAction({ offset: 0 }));
     } else {
-      resetToFirstPage();
+      handleRefresh();
     }
-  }, [activePage, handleRefresh, resetToFirstPage]);
+  }, [dispatch, handleRefresh, store]);
 
   const { openModal: openCreateLaunchModal } = useCreateManualLaunchModal(handleLaunchCreated);
   const handleOpenCreateLaunchModal = useCallback(
@@ -243,11 +246,11 @@ export const ManualLaunchesPage = () => {
 
   const hasListToolbar = Boolean(
     !isEmpty(content) ||
-      appliedSearchQuery ||
-      searchValue ||
-      isLoading ||
-      isLoadFailed ||
-      hasActiveFilters,
+    appliedSearchQuery ||
+    searchValue ||
+    isLoading ||
+    isLoadFailed ||
+    hasActiveFilters,
   );
 
   const createLaunchButton = canCreateManualLaunch ? (

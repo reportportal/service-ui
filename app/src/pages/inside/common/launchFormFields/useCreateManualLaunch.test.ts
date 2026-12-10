@@ -182,7 +182,7 @@ const newLaunchFormValues: LaunchFormData = {
 };
 
 describe('buildCreateManualLaunchDto', () => {
-  it('sends the Test Plan and no test cases when a launch is created from the list', () => {
+  it('sends the Test Plan when one is given and no test cases', () => {
     const dto = buildCreateManualLaunchDto({ formValues: newLaunchFormValues, testCaseIds: [], testPlanId: 17 });
 
     expect(dto).toMatchObject({
