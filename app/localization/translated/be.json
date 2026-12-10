@@ -1908,7 +1908,7 @@
   "MethodTypes.test": "Тэст-клас",
   "MilestoneTestPlanPicker.milestoneLabel": "Веха",
   "MilestoneTestPlanPicker.noMilestonesCreatedYet": "Вехі яшчэ не створаны",
-  "MilestoneTestPlanPicker.noTestPlansInMilestone": "У гэтай вехі няма тэставых планаў",
+  "MilestoneTestPlanPicker.noTestPlansInMilestone": "Гэтая веха не мае тэставых планаў",
   "MilestoneTestPlanPicker.selectMilestonePlaceholder": "Выберыце веху",
   "MostConsuming.table.header.duration": "Працягласць",
   "MostConsuming.table.header.startTime": "Час запуску",

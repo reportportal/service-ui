@@ -1909,7 +1909,7 @@
   "MethodTypes.test": "Тестовий клас",
   "MilestoneTestPlanPicker.milestoneLabel": "Віха",
   "MilestoneTestPlanPicker.noMilestonesCreatedYet": "Віхи ще не створено",
-  "MilestoneTestPlanPicker.noTestPlansInMilestone": "У цій віхі немає тестових планів",
+  "MilestoneTestPlanPicker.noTestPlansInMilestone": "Ця віха не має тестових планів",
   "MilestoneTestPlanPicker.selectMilestonePlaceholder": "Виберіть віху",
   "MostConsuming.table.header.duration": "Тривалість",
   "MostConsuming.table.header.startTime": "Час Запуску",
