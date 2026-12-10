@@ -92,8 +92,10 @@ export const VirtualFolderTree = ({
   const scrollRef = useRef<HTMLDivElement>(null);
   const flatFolders = useFlattenedTree(folders, expandedIds, searchQuery, isFlatView);
   const flatFoldersRef = useRef(flatFolders);
+  // While the filtered folders of a search or filter load, the tree area shows a loader; the tree
+  // itself stays on screen (EPMRPP-123508).
   const isTreeContentHidden =
-    Boolean(pageSearchQuery && isSearchFilteredLoading) ||
+    isSearchFilteredLoading ||
     Boolean(pageSearchQuery && !hasSearchFilteredFolders) ||
     Boolean(searchQuery && !hasAnyMatch);
 
@@ -139,7 +141,7 @@ export const VirtualFolderTree = ({
     }
   }, [activeFolderId, scrollToActiveFolder]);
 
-  if (pageSearchQuery && isSearchFilteredLoading) {
+  if (isSearchFilteredLoading) {
     return <BubblesLoader />;
   }
 

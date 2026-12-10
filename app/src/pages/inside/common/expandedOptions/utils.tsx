@@ -78,6 +78,17 @@ export const getExpandableFolderIds = (
   return result;
 };
 
+/**
+ * Returns a copy of the folder tree with every counter set to 0.
+ * Used when a search or filter matches nothing: the tree stays and shows the filtered counts.
+ */
+export const resetFolderTestsCount = (folders: TransformedFolder[]): TransformedFolder[] =>
+  folders.map((folder) => ({
+    ...folder,
+    testsCount: 0,
+    folders: resetFolderTestsCount(folder.folders ?? []),
+  }));
+
 interface GetHiddenActiveFolderIndicatorIdParams {
   folders: TransformedFolder[];
   activeFolderId: number | null;

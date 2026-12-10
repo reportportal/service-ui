@@ -233,6 +233,8 @@ const LevelAttributeAutocomplete = ({
       dropdownMatchInputWidth
       useFixedPositioning={false}
       shouldShowEmptyListMessage={false}
+      withMenuFlip
+      adaptiveOptionsHeight
       inputProps={{
         clearable: true,
         startIcon,
