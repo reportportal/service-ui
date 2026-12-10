@@ -46,6 +46,11 @@ import {
   splitTmsUserSettings,
   USER_SETTINGS_KEY_SUFFIX,
 } from './utils';
+import {
+  addUnsavedTmsUserSettings,
+  getUnsavedTmsUserSettings,
+  removeSavedTmsUserSettings,
+} from './unsavedTmsUserSettings';
 
 function* isAnotherProjectActive(projectKey: string): Generator<unknown, boolean, unknown> {
   const activeProjectKey = (yield select(activeProjectKeySelector)) as string | undefined;
@@ -58,6 +63,8 @@ function* isAnotherProjectActive(projectKey: string): Generator<unknown, boolean
  * storage, where the lists read them. Local values that this browser never copied to the server
  * and that the server does not have yet are copied once (existing values from before the
  * server storage, or a setting that is stored on the server since a later release).
+ * Local changes the server has not confirmed yet (waiting, in flight or failed) win over the
+ * fetched values and are sent again.
  * Never fails: without the server settings (older API, network error) the lists keep using
  * local storage.
  */
@@ -91,7 +98,17 @@ export function* syncTmsUserSettings(projectKey: string): Generator {
       return;
     }
 
-    applyTmsUserSettingsToStorage(userId, { ...serverSettings, ...settingsToMigrate });
+    const unsavedSettings = getUnsavedTmsUserSettings(projectKey);
+
+    applyTmsUserSettingsToStorage(userId, {
+      ...serverSettings,
+      ...settingsToMigrate,
+      ...unsavedSettings,
+    });
+
+    if (!isEmpty(unsavedSettings)) {
+      yield put(updateTmsUserSettingsAction(projectKey, unsavedSettings));
+    }
   } catch {
     // Server settings are optional: local storage stays the source.
   }
@@ -115,9 +132,9 @@ export function* updateTmsUserSettings({ payload }: UpdateTmsUserSettingsAction)
       method: 'put',
       data: { settings: payload.settings },
     });
+    removeSavedTmsUserSettings(payload.projectKey, payload.settings);
   } catch {
-    // Not retried: the value stays in local storage until the next sync replaces it with the
-    // server value.
+    // The change stays unsaved: the next sync of the project keeps it and sends it again.
   }
 }
 
@@ -213,6 +230,7 @@ export function* watchLocalTmsUserSettingsChanges(): Generator {
       )) as ChangedTmsUserSettings | null;
 
       if (changed) {
+        addUnsavedTmsUserSettings(changed.projectKey, changed.settings);
         pending = {
           ...pending,
           [changed.projectKey]: { ...pending[changed.projectKey], ...changed.settings },

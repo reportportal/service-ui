@@ -35,6 +35,11 @@ import {
   tmsUserSettingsSagas,
   updateTmsUserSettings,
 } from './sagas';
+import {
+  addUnsavedTmsUserSettings,
+  getUnsavedTmsUserSettings,
+  resetUnsavedTmsUserSettings,
+} from './unsavedTmsUserSettings';
 
 jest.mock('common/utils/fetch', () => ({
   fetch: jest.fn(),
@@ -61,6 +66,7 @@ describe('controllers/tmsUserSettings/sagas', () => {
   beforeEach(() => {
     localStorage.clear();
     fetchMock.mockReset();
+    resetUnsavedTmsUserSettings();
   });
 
   test('puts the server settings of the project into local storage', async () => {
@@ -242,6 +248,60 @@ describe('controllers/tmsUserSettings/sagas', () => {
     expect(fetchMock).toHaveBeenCalledWith(URLS.tmsUserSettings(PROJECT_KEY), {
       method: 'put',
       data: { settings: { testCaseListPageSize: 100 } },
+    });
+  });
+
+  describe('local changes the server has not saved yet', () => {
+    const runUpdate = (settings: Record<string, unknown>) =>
+      runSaga(
+        { dispatch: () => {}, getState: () => state },
+        updateTmsUserSettings,
+        updateTmsUserSettingsAction(PROJECT_KEY, settings),
+      ).done;
+
+    test('a sync keeps an unsaved local value over the server value and sends it again', async () => {
+      localStorage.setItem(
+        SETTINGS_KEY,
+        JSON.stringify({ testCaseListPageSize: 50, [TMS_USER_SETTINGS_MIGRATED_KEY]: MIGRATED }),
+      );
+      addUnsavedTmsUserSettings(PROJECT_KEY, { testCaseListPageSize: 50 });
+      fetchMock.mockResolvedValue({ settings: { testCaseListPageSize: 20 } });
+      const dispatched: unknown[] = [];
+
+      await runSaga(
+        { dispatch: (action) => dispatched.push(action), getState: () => state },
+        syncTmsUserSettings,
+        PROJECT_KEY,
+      ).done;
+
+      expect(readSettings().testCaseListPageSize).toBe(50);
+      expect(dispatched).toEqual([
+        updateTmsUserSettingsAction(PROJECT_KEY, { testCaseListPageSize: 50 }),
+      ]);
+    });
+
+    test('a failed save stays unsaved and a successful one is forgotten', async () => {
+      addUnsavedTmsUserSettings(PROJECT_KEY, { testCaseListPageSize: 50 });
+      fetchMock.mockRejectedValueOnce(new Error('network'));
+
+      await runUpdate({ testCaseListPageSize: 50 });
+
+      expect(getUnsavedTmsUserSettings(PROJECT_KEY)).toEqual({ testCaseListPageSize: 50 });
+
+      fetchMock.mockResolvedValueOnce({});
+      await runUpdate({ testCaseListPageSize: 50 });
+
+      expect(getUnsavedTmsUserSettings(PROJECT_KEY)).toEqual({});
+    });
+
+    test('a save does not forget a value that changed again while it was sent', async () => {
+      addUnsavedTmsUserSettings(PROJECT_KEY, { testCaseListPageSize: 50 });
+      addUnsavedTmsUserSettings(PROJECT_KEY, { testCaseListPageSize: 100 });
+      fetchMock.mockResolvedValue({});
+
+      await runUpdate({ testCaseListPageSize: 50 });
+
+      expect(getUnsavedTmsUserSettings(PROJECT_KEY)).toEqual({ testCaseListPageSize: 100 });
     });
   });
 
