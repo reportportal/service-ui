@@ -67,7 +67,8 @@ export const ADD_EXTENSION_MANIFEST = 'addExtensionManifest';
 // plugin types
 export const PLUGIN_TYPE_REMOTE = 'REMOTE';
 export const PLUGIN_TYPE_EXTENSION = 'EXTENSION';
-export const PLUGIN_TYPE_BUILTIN = 'BUILTIN';
+// service-api's PluginTypeEnum spells it with an underscore; Email Server is the one shipped with it
+export const PLUGIN_TYPE_BUILTIN = 'BUILT_IN';
 
 // manifest overrides
 export const MANIFEST_OVERRIDES_KEY = 'overrides';
