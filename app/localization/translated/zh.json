@@ -2864,6 +2864,7 @@
   "dashboardControl.dashboardName": "我的第一个报告面板",
   "dashboardControl.title": "在报告面板上保存小部件",
   "entityInputConditional.defaultPlaceholder": "请输入名称",
+  "expandedOptions.resizeFolderTree": "调整文件夹树大小",
   "flakyTests.flakyTestsMatrixTooltip": "{statusNumber} {statusChange} 来自于 {possibleNumber} {possibleTimes}",
   "flakyTests.flakyTestsMatrixTooltipChange": "状态改变",
   "flakyTests.flakyTestsMatrixTooltipChanges": "状态改变",

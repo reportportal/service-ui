@@ -2917,6 +2917,7 @@
   "dashboardControl.dashboardName": "Моя первая панель управления",
   "dashboardControl.title": "Сохранить виджет на панели управления",
   "entityInputConditional.defaultPlaceholder": "Введите имя",
+  "expandedOptions.resizeFolderTree": "Изменить размер дерева папок",
   "flakyTests.flakyTestsMatrixTooltip": "{statusNumber} {statusChange} из {possibleNumber} {possibleTimes}",
   "flakyTests.flakyTestsMatrixTooltipChange": "изменение статуса",
   "flakyTests.flakyTestsMatrixTooltipChanges": "изменения статуса",
