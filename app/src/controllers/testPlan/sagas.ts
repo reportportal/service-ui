@@ -34,7 +34,6 @@ import { locationSelector, PROJECT_MILESTONES_PAGE } from 'controllers/pages';
 import { LocationInfo } from 'controllers/pages/typed-selectors';
 import { LOGOUT } from 'controllers/auth';
 import type { Folder } from 'controllers/testCase/types';
-import { fetchAllFolders } from 'controllers/testCase/utils/fetchAllFolders';
 
 import {
   GET_TEST_PLANS,
@@ -48,6 +47,7 @@ import {
 } from './constants';
 import { GetTestPlansParams, GetTestPlanParams } from './actionCreators';
 import { activeTestPlanSelector } from './selectors';
+import { fetchAllTestPlanFolders } from './utils/fetchAllTestPlanFolders';
 import type { TestPlanDto, TestPlanTestCaseDto } from './types';
 import { Page } from '../../types/common';
 
@@ -157,9 +157,9 @@ export function* getTestPlan(action: GetTestPlanAction): Generator {
       const data = (yield call(fetch, URLS.testPlanById(projectKey, testPlanId), {
         signal: controller.signal,
       })) as TestPlanDto;
-      const planFolders = (yield call(fetchAllFolders, {
+      const planFolders = (yield call(fetchAllTestPlanFolders, {
         projectKey,
-        filters: { 'filter.eq.testPlanId': testPlanId },
+        testPlanId,
         signal: controller.signal,
       })) as Folder[];
 

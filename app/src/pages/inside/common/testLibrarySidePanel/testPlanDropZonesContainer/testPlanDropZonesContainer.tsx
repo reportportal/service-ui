@@ -44,6 +44,7 @@ import {
   ADD_TEST_CASES_TO_LAUNCH_MODAL_KEY,
 } from 'pages/inside/testPlansPage/testPlanDetailsPage/testPlanFolders/allTestCasesPage';
 
+import { usePanelActions } from '../testLibraryPanelContext';
 import { TestPlanDropZones } from '../testPlanDropZones';
 import { messages } from '../messages';
 import { LARGE_FOLDER_ADD_THRESHOLD } from '../utils/countFolderTestCases';
@@ -65,6 +66,7 @@ export const TestPlanDropZonesContainer = ({
   const { formatMessage } = useIntl();
   const dispatch = useDispatch();
   const { showErrorNotification } = useNotification();
+  const { getFolderAddRequest } = usePanelActions();
   const addToPlanLimit = useSelector(addByFolderPlanLimitSelector);
   const launchLimit = useSelector(addByFolderLaunchLimitSelector);
   // "Add and create launch" adds the folders to the plan first, so both limits apply.
@@ -163,7 +165,8 @@ export const TestPlanDropZonesContainer = ({
   );
 
   // Dropped folders are sent as folder ids: the server adds their whole subtrees (test cases already
-  // in the plan count as added), so no test case is downloaded here.
+  // in the plan count as added), so no test case is downloaded here. During a search a folder kept
+  // only for its matches adds just the test cases it shows (getFolderAddRequest).
   const addFolder = useCallback(
     async (folders: TransformedFolder[]) => {
       const count = countFolderTestCases(folders);
@@ -176,7 +179,7 @@ export const TestPlanDropZonesContainer = ({
       setIsAddToTestPlanLoading(true);
 
       try {
-        const isSuccess = await onAddTestCases({ folderIds: folders.map(({ id }) => id) });
+        const isSuccess = await onAddTestCases(getFolderAddRequest(folders));
 
         if (isSuccess) {
           trackDropSuccess(DND_DROP_TARGET.PLAN_LIST, count);
@@ -187,7 +190,7 @@ export const TestPlanDropZonesContainer = ({
         setIsAddInFlight(false);
       }
     },
-    [isAddInFlight, onAddTestCases, onClose, trackDropSuccess],
+    [getFolderAddRequest, isAddInFlight, onAddTestCases, onClose, trackDropSuccess],
   );
 
   const addFolderAndCreateLaunch = useCallback(
@@ -202,7 +205,7 @@ export const TestPlanDropZonesContainer = ({
       setIsAddToLaunchLoading(true);
 
       try {
-        const addedTestCaseIds = await onAddTestCases({ folderIds: folders.map(({ id }) => id) });
+        const addedTestCaseIds = await onAddTestCases(getFolderAddRequest(folders));
 
         if (addedTestCaseIds) {
           trackDropSuccess(DND_DROP_TARGET.ADD_AND_CREATE_LAUNCH, count);
@@ -228,7 +231,15 @@ export const TestPlanDropZonesContainer = ({
         setIsAddInFlight(false);
       }
     },
-    [isAddInFlight, onAddTestCases, onClose, openAddToLaunchModal, testPlanId, trackDropSuccess],
+    [
+      getFolderAddRequest,
+      isAddInFlight,
+      onAddTestCases,
+      onClose,
+      openAddToLaunchModal,
+      testPlanId,
+      trackDropSuccess,
+    ],
   );
 
   // Above the API limit nothing is sent and the limit message is shown.
