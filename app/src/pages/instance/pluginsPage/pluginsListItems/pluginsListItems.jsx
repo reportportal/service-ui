@@ -34,13 +34,14 @@ import { PluginsItem } from './pluginsItem/index';
 const cx = classNames.bind(styles);
 
 const pluginTitle = defineMessages({
+  // the catalogue's two group headings, as the design names them ("Installed 7", "Available 3")
   [AVAILABLE_PLUGINS_TYPE]: {
-    id: 'PluginsList.availableToInstall',
-    defaultMessage: 'Available to install',
+    id: 'PluginsList.availableGroup',
+    defaultMessage: 'Available',
   },
   [ALL_GROUP_TYPE]: {
-    id: 'PluginsList.all',
-    defaultMessage: 'Installed plugins',
+    id: 'PluginsList.installedGroup',
+    defaultMessage: 'Installed',
   },
   [BTS_GROUP_TYPE]: {
     id: 'PluginsList.bts',
@@ -65,13 +66,6 @@ const pluginTitle = defineMessages({
   [OTHER_GROUP_TYPE]: {
     id: 'PluginsList.other',
     defaultMessage: 'Other',
-  },
-});
-
-const messages = defineMessages({
-  groupCount: {
-    id: 'PluginsList.groupCount',
-    defaultMessage: '({count})',
   },
 });
 
@@ -114,7 +108,7 @@ export class PluginsListItems extends Component {
         <h2 className={cx('plugins-content-title')}>
           {formatMessage(pluginTitle[title])}{' '}
           <span className={cx('plugins-content-count')} data-automation-id="pluginsGroupCount">
-            {formatMessage(messages.groupCount, { count: items.length })}
+            {items.length}
           </span>
         </h2>
         {filterMobileBlock}

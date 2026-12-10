@@ -14,18 +14,15 @@
  * limitations under the License.
  */
 
-import { URLS } from 'common/urls';
-import { MILESTONE_LINKED_PLANS_FILTER } from 'controllers/testPlan/constants';
+import { defineMessages } from 'react-intl';
 
-const TEST_PLANS_PAGE_SIZE = 50;
-// The API reads the `sort` query parameter and sorts by the TmsTestPlan criterion name.
-const TEST_PLANS_SORT = 'createdAt,desc';
-
-export const getTestPlansSearchUri = (projectKey: string, search: string) =>
-  URLS.testPlan(projectKey, {
-    ...MILESTONE_LINKED_PLANS_FILTER,
-    ...(search ? { 'filter.cnt.name': search } : {}),
-    limit: TEST_PLANS_PAGE_SIZE,
-    offset: 0,
-    sort: TEST_PLANS_SORT,
-  });
+export const messages = defineMessages({
+  creationDate: {
+    id: 'TestCaseLibraryPage.sorting.creationDate',
+    defaultMessage: 'Creation date',
+  },
+  name: {
+    id: 'TestCaseLibraryPage.sorting.name',
+    defaultMessage: 'Name',
+  },
+});

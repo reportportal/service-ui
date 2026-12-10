@@ -16,12 +16,90 @@
 
 import catalogue from 'controllers/plugins/__fixtures__/catalogue.json';
 import { PLUGIN_TIERS, PLUGIN_TRUST_TIERS } from 'common/constants/pluginTiers';
-import { getRowIncompatibility, toAvailableRow, toInstalledRow } from './utils';
+import {
+  PLUGIN_TYPE_BUILTIN,
+  PLUGIN_TYPE_EXTENSION,
+  PLUGIN_TYPE_REMOTE,
+} from 'controllers/plugins/uiExtensions/constants';
+import {
+  getRowIncompatibility,
+  getRowState,
+  isBuiltInPlugin,
+  mergeInstalledRows,
+  ROW_STATES,
+  toAvailableRow,
+  toInstalledRow,
+} from './utils';
 
 const availableEntry = (id) => catalogue.available.find((entry) => entry.id === id);
 const slack = availableEntry('plugin-notify-slack');
 const azure = availableEntry('plugin-bts-azure');
 const jira = catalogue.installed.find((row) => row.name === 'jira');
+
+describe('where an installed plugin came from', () => {
+  // the registry answered and has no entry for this plugin
+  const unmatched = undefined;
+
+  test('a plugin the registry does not know was uploaded by hand', () => {
+    expect(toInstalledRow({ name: 'custom', pluginType: 'EXTENSION' }, unmatched).handInstalled).toBe(
+      true,
+    );
+  });
+
+  // EPMRPP-124277: Email Server is bundled with ReportPortal, so it is missing from the registry
+  // too, and that absence does not mean anybody uploaded it
+  test('a plugin bundled with ReportPortal is never called hand-installed', () => {
+    const email = { name: 'email', pluginType: PLUGIN_TYPE_BUILTIN };
+
+    expect(toInstalledRow(email, unmatched).handInstalled).toBe(false);
+  });
+
+  test('the bundled type is the one service-api sends', () => {
+    expect(PLUGIN_TYPE_BUILTIN).toBe('BUILT_IN');
+    expect(isBuiltInPlugin({ pluginType: 'BUILT_IN' })).toBe(true);
+    expect(isBuiltInPlugin({ pluginType: 'EXTENSION' })).toBe(false);
+    expect(isBuiltInPlugin({ pluginType: 'REMOTE' })).toBe(false);
+    expect(isBuiltInPlugin(undefined)).toBe(false);
+  });
+});
+
+describe('whether an installed plugin is configured', () => {
+  const stateOf = (plugin, configuredPlugins = []) =>
+    getRowState(mergeInstalledRows([{ enabled: true, ...plugin }], [], true, configuredPlugins)[0]);
+
+  test('a plugin that takes integrations and has none is not configured', () => {
+    expect(stateOf({ name: 'jira', pluginType: PLUGIN_TYPE_EXTENSION })).toBe(
+      ROW_STATES.NOT_CONFIGURED,
+    );
+    expect(stateOf({ name: 'email', pluginType: PLUGIN_TYPE_BUILTIN })).toBe(
+      ROW_STATES.NOT_CONFIGURED,
+    );
+  });
+
+  test('a plugin with an integration set up says nothing', () => {
+    expect(stateOf({ name: 'jira', pluginType: PLUGIN_TYPE_EXTENSION }, ['jira'])).toBeNull();
+  });
+
+  // EPMRPP-124278: a plugin that declares no integrations has nothing to configure on this page
+  test('a plugin whose manifest allows no integrations is never called unconfigured', () => {
+    const notificationPlugin = {
+      name: 'slack',
+      pluginType: PLUGIN_TYPE_EXTENSION,
+      details: { metadata: { isIntegrationsAllowed: false } },
+    };
+
+    expect(stateOf(notificationPlugin)).toBeNull();
+    expect(mergeInstalledRows([notificationPlugin], [], true, [])[0].configured).toBeUndefined();
+  });
+
+  test('a remote plugin takes no integrations, so it is never called unconfigured', () => {
+    expect(stateOf({ name: 'remote-extension', pluginType: PLUGIN_TYPE_REMOTE })).toBeNull();
+  });
+
+  test('an unknown list of configured plugins still claims nothing', () => {
+    expect(stateOf({ name: 'jira', pluginType: PLUGIN_TYPE_EXTENSION }, null)).toBeNull();
+  });
+});
 
 describe('the two axes the registry publishes', () => {
   // The wire carries `tier` (who wrote it) and `access` (what it costs), and the row used to
