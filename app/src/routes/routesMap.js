@@ -109,7 +109,7 @@ import {
 } from 'common/constants/userProfileRoutes';
 import { parseQueryToFilterEntityAction } from 'controllers/filter/actionCreators';
 import { fetchFilteredOrganizationsAction } from 'controllers/instance/organizations';
-import { fetchProjectAction } from 'controllers/project';
+import { fetchProjectAction, projectKeySelector } from 'controllers/project';
 import {
   prepareActiveOrganizationProjectsAction,
   prepareActiveOrganizationSettingsAction,
@@ -137,26 +137,21 @@ import {
   defaultMilestoneQueryParams,
 } from 'controllers/milestone';
 import {
-  MANUAL_LAUNCHES_NAMESPACE,
-  defaultManualLaunchesQueryParams,
   getManualLaunchesAction,
   getManualLaunchAction,
   getManualLaunchFoldersAction,
   getManualLaunchTestCaseExecutionsAction,
   getManualLaunchExecutionAction,
+  buildGetManualLaunchFoldersParams,
   buildGetManualLaunchTestCaseExecutionsParams,
   getManualLaunchDetailsFetchParams,
+  getManualLaunchesFetchParams,
 } from 'controllers/manualLaunch';
-import {
-  MANUAL_LAUNCHES_FILTER_URL_KEYS,
-  resolveFilterCompositeAttributeForApi,
-  resolveFilterRetentionPolicyForApi,
-} from 'common/manualLaunches/manualLaunchesFilterUrl';
 import { getRouterParams } from 'common/utils';
-import { importantLaunchesEnabledSelector } from 'controllers/appInfo';
 
 const redirectRoute = (path, createNewAction, onRedirect = () => {}) => ({
   path,
+  isRedirectOnly: true,
   thunk: (dispatch, getState) => {
     const { location } = getState();
     const newAction = createNewAction(location.payload, getState);
@@ -168,10 +163,19 @@ const redirectRoute = (path, createNewAction, onRedirect = () => {}) => ({
 const getLastPathRoute = (userId) => {
   const userSettings = getUserSettingsFromStorage(userId);
   if (userSettings?.lastPath) {
-    return pathToAction(userSettings.lastPath, routesMap, qs);
+    const lastPathAction = pathToAction(userSettings.lastPath, routesMap, qs);
+    // a stale path that no longer resolves must not send the user to "page not found"
+    return lastPathAction.type === NOT_FOUND ? null : lastPathAction;
   }
   return null;
 };
+
+// Pages that make no sense as a place to return to after login / when opening /login.
+const shouldStoreLastPath = (pageType) =>
+  pageType !== NOT_FOUND &&
+  pageType !== OAUTH_SUCCESS &&
+  pageType !== PROJECT_DASHBOARD_PRINT_PAGE &&
+  !routesMap[pageType]?.isRedirectOnly;
 
 /*
  * Define the correct redirect route based on user assignments.
@@ -294,9 +298,7 @@ const routesMap = {
       const hasAccess = canSeeActivityOption({ userRole: state.user.info.userRole });
 
       if (!hasAccess) {
-        return dispatch({
-          type: ORGANIZATIONS_PAGE,
-        });
+        return dispatch(redirect({ type: ORGANIZATIONS_PAGE }));
       }
 
       const {
@@ -340,7 +342,10 @@ const routesMap = {
       const {
         location: { payload },
       } = getState();
-      dispatch(prepareActiveOrganizationSettingsAction(payload));
+      // Organization settings are shown on the General tab only.
+      if (payload.settingsTab === GENERAL) {
+        dispatch(prepareActiveOrganizationSettingsAction(payload));
+      }
     },
   },
 
@@ -392,42 +397,7 @@ const routesMap = {
   [MANUAL_LAUNCHES_PAGE]: {
     path: '/organizations/:organizationSlug/projects/:projectSlug/manualLaunches',
     thunk: (dispatch, getState) => {
-      const state = getState();
-      const { offset, limit } = getRouterParams({
-        namespace: MANUAL_LAUNCHES_NAMESPACE,
-        defaultParams: defaultManualLaunchesQueryParams,
-        state,
-      });
-
-      const { searchQuery, ...query } = state.location?.query ?? {};
-
-      const rawStatuses = query[MANUAL_LAUNCHES_FILTER_URL_KEYS.STATUSES];
-      const filterStatuses = rawStatuses ? rawStatuses.split(',').filter(Boolean) : undefined;
-
-      const rawStartTimeFrom = query[MANUAL_LAUNCHES_FILTER_URL_KEYS.START_TIME_FROM];
-      const filterStartTimeFrom = rawStartTimeFrom ? Number(rawStartTimeFrom) : undefined;
-
-      const rawStartTimeTo = query[MANUAL_LAUNCHES_FILTER_URL_KEYS.START_TIME_TO];
-      const filterEndTimeTo = rawStartTimeTo ? Number(rawStartTimeTo) : undefined;
-
-      dispatch(
-        getManualLaunchesAction({
-          offset,
-          limit,
-          searchQuery,
-          filterStatuses,
-          filterCompletion: query[MANUAL_LAUNCHES_FILTER_URL_KEYS.COMPLETION] || undefined,
-          filterRetentionPolicy: importantLaunchesEnabledSelector(state)
-            ? resolveFilterRetentionPolicyForApi(query)
-            : undefined,
-          filterStartTimeFrom: Number.isFinite(filterStartTimeFrom)
-            ? filterStartTimeFrom
-            : undefined,
-          filterEndTimeTo: Number.isFinite(filterEndTimeTo) ? filterEndTimeTo : undefined,
-          filterTestPlan: query[MANUAL_LAUNCHES_FILTER_URL_KEYS.TEST_PLAN] || undefined,
-          filterCompositeAttribute: resolveFilterCompositeAttributeForApi(query),
-        }),
-      );
+      dispatch(getManualLaunchesAction(getManualLaunchesFetchParams(getState())));
     },
   },
   [MANUAL_LAUNCH_EXECUTION_PAGE]: {
@@ -448,22 +418,11 @@ const routesMap = {
     thunk: (dispatch, getState) => {
       const state = getState();
       const params = getManualLaunchDetailsFetchParams(state);
-      const { launchId, filterPriorities, filterTags, statusFilter } = params;
+      const { launchId } = params;
 
       if (launchId) {
         dispatch(getManualLaunchAction({ launchId }));
-
-        // Load folders
-        dispatch(
-          getManualLaunchFoldersAction({
-            launchId,
-            offset: 0,
-            limit: 100,
-            ...(filterPriorities && { filterPriorities }),
-            ...(filterTags && { filterTags }),
-            ...(statusFilter && { statusFilter }),
-          }),
-        );
+        dispatch(getManualLaunchFoldersAction(buildGetManualLaunchFoldersParams(params, launchId)));
 
         const executionsParams = buildGetManualLaunchTestCaseExecutionsParams(params);
 
@@ -545,11 +504,17 @@ const routesMap = {
     thunk: (dispatch, getState) => {
       const state = getState();
       const {
-        location: { payload },
+        location: { payload, prev },
       } = state;
-      dispatch(prepareActiveOrganizationSettingsAction(payload));
+      // Organization settings are shown on the General tab only.
+      if (payload.settingsTab === GENERAL) {
+        dispatch(prepareActiveOrganizationSettingsAction(payload));
+      }
       const projectKey = activeProjectKeySelector(state);
-      if (projectKey) {
+      // A tab switch inside Settings keeps the loaded project; entering Settings refreshes it,
+      // so values changed elsewhere (another tab, another user) are not shown stale.
+      const isTabSwitch = prev?.type === PROJECT_SETTINGS_TAB_PAGE;
+      if (projectKey && (projectKey !== projectKeySelector(state) || !isTabSwitch)) {
         dispatch(fetchProjectAction(projectKey, true));
       }
     },
@@ -563,8 +528,7 @@ const routesMap = {
     },
   },
   [PLUGIN_UI_EXTENSION_ADMIN_PAGE]: '/plugin/:pluginPage/:pluginRoute*',
-  [ORGANIZATION_PLUGIN_PAGE]:
-    '/organizations/:organizationSlug/plugin/:pluginPage/:pluginRoute*',
+  [ORGANIZATION_PLUGIN_PAGE]: '/organizations/:organizationSlug/plugin/:pluginPage/:pluginRoute*',
   [PROJECT_PLUGIN_PAGE]:
     '/organizations/:organizationSlug/projects/:projectSlug/plugin/:pluginPage/:pluginRoute*',
   [TEST_CASE_LIBRARY_PAGE]: {
@@ -664,7 +628,8 @@ export const onBeforeRouteChange = (dispatch, getState, { action }) => {
   const page = pageRendering[nextPageType];
   const redirectPath = actionToPath(action, routesMap, qs);
 
-  if (redirectPath) {
+  // the OAuth callback URL carries the access token
+  if (redirectPath && nextPageType !== OAUTH_SUCCESS) {
     setSessionItem(LAST_VISITED_PATH_STORAGE_KEY, redirectPath);
   }
 
@@ -673,7 +638,8 @@ export const onBeforeRouteChange = (dispatch, getState, { action }) => {
 
     switch (access) {
       case ANONYMOUS_ACCESS:
-        if (authorized) {
+        // a new OAuth login replaces the current session (handled by the auth saga)
+        if (authorized && nextPageType !== OAUTH_SUCCESS) {
           const redirectRoute = getLastPathRoute(userId) || getRedirectRoute(user);
           dispatch(redirect(redirectRoute));
         }
@@ -692,7 +658,7 @@ export const onBeforeRouteChange = (dispatch, getState, { action }) => {
               type: LOGIN_PAGE,
             }),
           );
-        } else {
+        } else if (shouldStoreLastPath(nextPageType)) {
           updateStorageItem(`${userId}_settings`, {
             lastPath: redirectPath,
           });
@@ -709,7 +675,7 @@ export const onBeforeRouteChange = (dispatch, getState, { action }) => {
               },
             }),
           );
-        } else {
+        } else if (shouldStoreLastPath(nextPageType)) {
           updateStorageItem(`${userId}_settings`, {
             lastPath: redirectPath,
           });

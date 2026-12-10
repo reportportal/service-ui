@@ -66,6 +66,12 @@ export interface PanelStateContextValue {
   shouldHideAddedTestCases: boolean;
   testPlanCountByFolderId: Map<number, number>;
   selectedTestCases: TestCase[];
+  // Folders shown in the panel: the library tree, or the search results while a search is on.
+  folders: TransformedFolder[];
+  searchQuery: string;
+  isSearchLoading: boolean;
+  // Folders kept by a search only for what matches inside them (EPMRPP-116273).
+  searchPartialFolderIds: NumberSet;
 }
 
 const PanelActionsContext = createContext<PanelActionsContextValue | null>(null);

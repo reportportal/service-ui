@@ -15,7 +15,7 @@
  */
 
 import { takeEvery, call, all, put, cancelled } from 'redux-saga/effects';
-import { fetch } from 'common/utils/fetch';
+import { fetch, ERROR_CANCELED, ERROR_UNAUTHORIZED } from 'common/utils/fetch';
 import { showDefaultErrorNotification } from 'controllers/notification';
 import {
   FETCH_DATA,
@@ -70,23 +70,48 @@ function* prependFetchData({ payload, meta }) {
   yield* commonFetchData({ payload, meta }, prependFetchSuccessAction);
 }
 
-function* fetchData({ payload, meta }) {
+const PARALLEL_FETCH_METHODS = ['put', 'patch', 'delete'];
+
+const latestFetchRequests = new Map();
+
+// meta.parallel: FETCH_DATA requests that are writes and must all complete (no latest-wins)
+const isLatestWinsRequest = (meta, options = {}) =>
+  !meta.parallel &&
+  !PARALLEL_FETCH_METHODS.includes(String(options.method || 'get').toLowerCase());
+
+export function* fetchData({ payload, meta }) {
   const namespace = meta.namespace;
-  let cancelRequest = () => {};
+  const options = payload.options || {};
+  const latestWins = isLatestWinsRequest(meta, options);
+  const request = { cancel: () => {} };
+  if (latestWins) {
+    // A newer request for the same namespace supersedes the previous one: abort it and drop its result.
+    latestFetchRequests.get(namespace)?.cancel();
+    latestFetchRequests.set(namespace, request);
+  }
+  const isCurrent = () => !latestWins || latestFetchRequests.get(namespace) === request;
   try {
     yield put(fetchStartAction(namespace, payload));
     const response = yield call(fetch, payload.url, {
-      ...payload.options,
+      ...options,
       abort: (cancelFunc) => {
-        cancelRequest = cancelFunc;
+        request.cancel = cancelFunc;
+        options.abort?.(cancelFunc);
       },
     });
-    yield put(fetchSuccessAction(namespace, response));
+    if (isCurrent()) {
+      yield put(fetchSuccessAction(namespace, response));
+    }
   } catch (err) {
-    yield put(fetchErrorAction(namespace, err, meta.silent));
+    if (isCurrent()) {
+      yield put(fetchErrorAction(namespace, err, meta.silent));
+    }
   } finally {
+    if (latestWins && isCurrent()) {
+      latestFetchRequests.delete(namespace);
+    }
     if (yield cancelled()) {
-      cancelRequest();
+      request.cancel();
     }
   }
 }
@@ -107,8 +132,13 @@ function* watchFetchData() {
   yield takeEvery(FETCH_DATA, fetchData);
 }
 
+const SILENT_ERROR_MESSAGES = [ERROR_UNAUTHORIZED, ERROR_CANCELED];
+
+// Session expiry is reported by the logout flow; cancelled requests are intentional.
+export const isSilentError = (payload) => SILENT_ERROR_MESSAGES.includes(payload?.message);
+
 export function* handleError({ payload, meta: { silent } = {} }) {
-  if (silent) {
+  if (silent || isSilentError(payload)) {
     return;
   }
   yield put(showDefaultErrorNotification(payload));

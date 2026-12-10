@@ -43,8 +43,8 @@ import { AdaptiveTagList } from 'pages/inside/productVersionPage/linkedTestCases
 import type { TestCasePriority } from 'types/testCase';
 import {
   MANUAL_LAUNCH_TEST_CASE_EXECUTIONS_NAMESPACE,
-  MANUAL_LAUNCH_TO_RUN_STATUS_QUERY_VALUE,
   defaultManualLaunchesQueryParams,
+  normalizeExecutionStatusFilter,
 } from 'controllers/manualLaunch';
 import type { TestCaseExecution } from 'controllers/manualLaunch';
 import { MANUAL_LAUNCHES_PAGE_EVENTS } from 'components/main/analytics/events/ga4Events/manualLaunchesPageEvents';
@@ -56,6 +56,7 @@ import { ExecutionSidePanel } from './executionSidePanel';
 import { ITEMS_PER_PAGE_OPTIONS } from './constants';
 import { useDeleteExecutionModal } from './deleteExecutionModal';
 import { messages } from './messages';
+import { usePruneSelectionToRows } from '../../usePruneSelectionToRows';
 
 import styles from './manualLaunchExecutions.scss';
 
@@ -79,6 +80,8 @@ export const ManualLaunchExecutions = ({
   const isAnyRowSelected = !isEmpty(selectedRowIds);
   const [selectedExecutionId, setSelectedExecutionId] = useState<number | null>(null);
 
+  const keepVisibleSelection = usePruneSelectionToRows(executions, setSelectedRowIds);
+
   const { activePage, pageSize, setPageNumber, setPageSize, totalPages, captions } =
     useURLBoundPagination({
       pageData: pageInfo,
@@ -95,7 +98,7 @@ export const ManualLaunchExecutions = ({
       !!searchQuery ||
       !!query?.filterPriorities ||
       !!query?.filterTags ||
-      query?.statusFilter === MANUAL_LAUNCH_TO_RUN_STATUS_QUERY_VALUE
+      !!normalizeExecutionStatusFilter(query?.statusFilter)
     );
   }, [searchQuery, location?.query]);
 
@@ -142,9 +145,17 @@ export const ManualLaunchExecutions = ({
         executionIds: selectedRowIds,
         launchId,
         onClearSelection,
+        onKeepSelection: keepVisibleSelection,
       });
     }
-  }, [selectedRowIds, launchId, openDeleteExecutionModal, onClearSelection, trackEvent]);
+  }, [
+    selectedRowIds,
+    launchId,
+    openDeleteExecutionModal,
+    onClearSelection,
+    keepVisibleSelection,
+    trackEvent,
+  ]);
 
   const getPopoverItems = (executionId: number): PopoverItem[] => {
     if (!canManageTestCases) {
@@ -335,7 +346,7 @@ export const ManualLaunchExecutions = ({
     return (
       <div className={cx('manual-launch-executions__empty')}>
         <EmptyPageState
-          emptyIcon={NoResultsIcon as unknown as string}
+          emptyIcon={NoResultsIcon}
           label={formatMessage(messages.noExecutions)}
         />
       </div>
@@ -353,15 +364,13 @@ export const ManualLaunchExecutions = ({
           isAnyRowSelected ? 'manual-launch-executions--with-panel' : '',
         )}
       >
-        {!hasNoMatchingResults && (
-          <div className={cx('controls')}>
-            <div className={cx('controls-title')}>{formatMessage(messages.allTestExecutions)}</div>
-          </div>
-        )}
+        <div className={cx('controls')}>
+          <div className={cx('controls-title')}>{formatMessage(messages.allTestExecutions)}</div>
+        </div>
         {hasNoMatchingResults ? (
           <div className={cx('executions-table-wrapper', 'executions-table-wrapper--empty')}>
             <EmptyPageState
-              emptyIcon={NoResultsIcon as unknown as string}
+              emptyIcon={NoResultsIcon}
               label={formatMessage(COMMON_LOCALE_KEYS.NO_RESULTS)}
               description={formatMessage(messages.noResultsDescription)}
             />

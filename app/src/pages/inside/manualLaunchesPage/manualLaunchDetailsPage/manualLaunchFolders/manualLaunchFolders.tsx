@@ -27,15 +27,17 @@ import {
   urlManualLaunchFolderIdSelector,
   expandManualLaunchFoldersToLevelAction,
   defaultManualLaunchesQueryParams,
+  normalizeExecutionStatusFilter,
 } from 'controllers/manualLaunch';
 import { MANUAL_LAUNCH_DETAILS_PAGE, locationSelector } from 'controllers/pages';
-import { ExecutionStatus } from 'types/testCase';
 import { useManualLaunchId, useProjectDetails } from 'hooks/useTypedSelector';
 import { TMS_INSTANCE_KEY } from 'pages/inside/common/constants';
 import { transformFoldersToDisplay, filterEmptyFolders } from 'common/utils/folderUtils';
 import { ExpandedOptions } from '../../../common/expandedOptions';
+import { resetFolderTestsCount } from '../../../common/expandedOptions/utils';
 import { ManualLaunchExecutions } from '../manualLaunchExecutions';
 import { useManualLaunchSearchFilteredFolders } from './useManualLaunchSearchFilteredFolders';
+import { useUnfilteredLaunchFolders } from './useUnfilteredLaunchFolders';
 
 export const ManualLaunchFolders = () => {
   const dispatch = useDispatch();
@@ -51,33 +53,43 @@ export const ManualLaunchFolders = () => {
     searchQuery,
     filterPriorities,
     filterTags,
-    statusFilter,
+    statusFilter: queryStatusFilter,
     limit: queryLimit,
   } = useSelector(locationSelector)?.query ?? {};
+  const statusFilter = normalizeExecutionStatusFilter(queryStatusFilter);
 
   const urlFolderId = useSelector(urlManualLaunchFolderIdSelector);
   const urlFolderIdNumber = urlFolderId ? Number(urlFolderId) : null;
 
+  // The folder list is requested with the execution filters: when it comes back empty, the tree
+  // shows the launch folders without filters and with zero counters (EPMRPP-123508).
+  const hasExecutionFilters = !!(filterPriorities || filterTags || statusFilter);
+  const hasNoFilteredFolders = hasExecutionFilters && !isLoadingFolders && isEmpty(folders);
+  const { folders: unfilteredFolders, isLoading: isLoadingUnfilteredFolders } =
+    useUnfilteredLaunchFolders({ launchId, isEnabled: hasNoFilteredFolders });
+  const treeFolders = hasNoFilteredFolders ? unfilteredFolders : folders;
+
   const activeFolder = useMemo(
-    () => folders.find(({ id }) => id === urlFolderIdNumber),
-    [urlFolderIdNumber, folders],
+    () => treeFolders.find(({ id }) => id === urlFolderIdNumber),
+    [urlFolderIdNumber, treeFolders],
   );
 
-  const transformedFolders = useMemo(
-    () => filterEmptyFolders(transformFoldersToDisplay(folders)),
-    [folders],
-  );
+  const transformedFolders = useMemo(() => {
+    const displayFolders = filterEmptyFolders(transformFoldersToDisplay(treeFolders));
+
+    return hasNoFilteredFolders ? resetFolderTestsCount(displayFolders) : displayFolders;
+  }, [treeFolders, hasNoFilteredFolders]);
 
   useEffect(() => {
-    if (urlFolderIdNumber && !isEmpty(folders)) {
+    if (urlFolderIdNumber && !isEmpty(treeFolders)) {
       dispatch(
         expandManualLaunchFoldersToLevelAction({
           folderId: urlFolderIdNumber,
-          folders,
+          folders: treeFolders,
         }),
       );
     }
-  }, [urlFolderIdNumber, folders, dispatch]);
+  }, [urlFolderIdNumber, treeFolders, dispatch]);
 
   const {
     searchFilteredFolders,
@@ -93,7 +105,7 @@ export const ManualLaunchFolders = () => {
     launchId,
     filterPriorities,
     filterTags,
-    statusFilter: statusFilter as ExecutionStatus | undefined,
+    statusFilter,
   });
 
   const navigateToFolder = useCallback(
@@ -143,13 +155,14 @@ export const ManualLaunchFolders = () => {
   }, [navigateToFolder]);
 
   useEffect(() => {
-    if (urlFolderId && !activeFolder && !isLoadingFolders) {
+    if (urlFolderId && !activeFolder && !isLoadingFolders && !isLoadingUnfilteredFolders) {
       navigateToFolder();
     }
   }, [
     urlFolderId,
     activeFolder,
     isLoadingFolders,
+    isLoadingUnfilteredFolders,
     navigateToFolder,
     dispatch,
     filterPriorities,
@@ -180,18 +193,6 @@ export const ManualLaunchFolders = () => {
     ],
   );
 
-  const hasExecutionFilters = !!(filterPriorities || filterTags);
-  const hasFetchedExecutions = pageInfo !== undefined && pageInfo !== null;
-  const executionTotal = pageInfo?.totalElements ?? 0;
-  const hideFolderSidebar =
-    hasExecutionFilters &&
-    hasFetchedExecutions &&
-    !isLoadingExecutions &&
-    !isLoadingFolders &&
-    isEmpty(executions) &&
-    executionTotal === 0 &&
-    isEmpty(transformedFolders);
-
   return (
     <ExpandedOptions
       activeFolderId={urlFolderIdNumber}
@@ -199,9 +200,8 @@ export const ManualLaunchFolders = () => {
       instanceKey={TMS_INSTANCE_KEY.MANUAL_LAUNCH}
       flatViewScopeId={launchId}
       searchQuery={searchQuery}
-      searchAllFolders={folders}
+      searchAllFolders={treeFolders}
       searchFilteredData={searchFilteredData}
-      hideFolderSidebar={hideFolderSidebar}
       setAllTestCases={handleAllExecutionsClick}
       onFolderClick={handleFolderClick}
     >

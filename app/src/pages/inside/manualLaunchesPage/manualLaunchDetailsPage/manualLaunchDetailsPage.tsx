@@ -41,16 +41,15 @@ import {
   isLoadingManualLaunchTestCaseExecutionsSelector,
   isLoadingManualLaunchFilteredFoldersSelector,
   defaultManualLaunchesQueryParams,
+  buildGetManualLaunchFoldersParams,
   buildGetManualLaunchTestCaseExecutionsParams,
   getManualLaunchDetailsFetchParams,
-  MANUAL_LAUNCH_TO_RUN_STATUS_QUERY_VALUE,
+  activeManualLaunchLoadFailedSelector,
+  parseExecutionStatusFilter,
+  serializeExecutionStatusFilter,
 } from 'controllers/manualLaunch';
-import {
-  showNotification,
-  NOTIFICATION_TYPES,
-  NOTIFICATION_TYPOGRAPHY_COLOR_TYPES,
-  WARNING_NOTIFICATION_DURATION,
-} from 'controllers/notification';
+import NoResultsIcon from 'common/img/newIcons/no-results-icon-inline.svg';
+import { EmptyPageState } from 'pages/common';
 import {
   useProjectDetails,
   useManualLaunchId,
@@ -67,7 +66,6 @@ import {
   toBackendPriority,
 } from 'pages/inside/common/testCaseList/filterSidePanel/utils';
 import { messages as testCaseListMessages } from 'pages/inside/common/testCaseList/messages';
-import { ExecutionStatus } from 'types/testCase';
 import { MANUAL_LAUNCHES_PAGE_EVENTS } from 'components/main/analytics/events/ga4Events/manualLaunchesPageEvents';
 import { PAGE_VIEW_CONTENT_TYPE } from 'components/main/analytics/events/common/ga4Utils';
 
@@ -93,6 +91,7 @@ export const ManualLaunchDetailsPage = () => {
   const launchId = useManualLaunchId();
   const launch = useManualLaunchById(launchId);
   const isLoading = useActiveManualLaunchLoading();
+  const isLaunchLoadFailed = useSelector(activeManualLaunchLoadFailedSelector);
   const folders = useSelector(manualLaunchFoldersSelector);
   const executions = useSelector(manualLaunchTestCaseExecutionsSelector);
   const isLoadingFolders = useSelector(isLoadingManualLaunchFoldersSelector);
@@ -137,23 +136,22 @@ export const ManualLaunchDetailsPage = () => {
     );
   }, [isLoading, launch, trackEvent]);
 
-  const selectedToRunOnly =
-    queryStatusFilter === MANUAL_LAUNCH_TO_RUN_STATUS_QUERY_VALUE;
+  const selectedStatuses: string[] = useMemo(
+    () => parseExecutionStatusFilter(queryStatusFilter),
+    [queryStatusFilter],
+  );
 
   const activeFiltersCount = useMemo(() => {
     const priorities = parsePrioritiesFromQuery(queryFilterPriorities);
     const tags = parseTagsFromQuery(queryFilterTags);
-    const toRun = queryStatusFilter === MANUAL_LAUNCH_TO_RUN_STATUS_QUERY_VALUE;
 
-    return (isEmpty(priorities) ? 0 : 1) + (isEmpty(tags) ? 0 : 1) + (toRun ? 1 : 0);
-  }, [queryFilterPriorities, queryFilterTags, queryStatusFilter]);
+    return [priorities, tags, selectedStatuses].filter((group) => !isEmpty(group)).length;
+  }, [queryFilterPriorities, queryFilterTags, selectedStatuses]);
 
   const hasActiveFilters = activeFiltersCount > 0;
 
   const isSearchLoading =
-    searchValue !== appliedSearchQuery ||
-    isLoadingExecutions ||
-    isLoadingFilteredFolders;
+    searchValue !== appliedSearchQuery || isLoadingExecutions || isLoadingFilteredFolders;
 
   const handleFilterChange = useCallback(
     // eslint-disable-next-line react-hooks/use-memo
@@ -161,7 +159,8 @@ export const ManualLaunchDetailsPage = () => {
       dispatch(
         updatePagePropertiesAction({
           searchQuery: value,
-          ...defaultManualLaunchesQueryParams,
+          // Back to the first page; the user's page size stays in the URL.
+          offset: defaultManualLaunchesQueryParams.offset,
         }),
       );
     }, SEARCH_DELAY),
@@ -169,46 +168,38 @@ export const ManualLaunchDetailsPage = () => {
   );
 
   useEffect(() => {
-    if (!isLoading && isEmpty(launch) && launchId) {
-      dispatch(
-        showNotification({
-          type: NOTIFICATION_TYPES.WARNING,
-          message: formatMessage(messages.manualLaunchNotFoundRedirect),
-          typographyColor: NOTIFICATION_TYPOGRAPHY_COLOR_TYPES.BLACK,
-          duration: WARNING_NOTIFICATION_DURATION,
-        }),
-      );
-
+    if (!isLoading && !isLaunchLoadFailed && isEmpty(launch) && launchId) {
       dispatch({
         type: MANUAL_LAUNCHES_PAGE,
         payload: { organizationSlug, projectSlug },
       });
     }
-  }, [isLoading, launch, launchId, dispatch, organizationSlug, projectSlug, formatMessage]);
+  }, [isLoading, isLaunchLoadFailed, launch, launchId, dispatch, organizationSlug, projectSlug]);
 
-  const handleRefresh = useCallback(() => {
-    const params = getManualLaunchDetailsFetchParams(store.getState());
+  const reloadPage = useCallback(
+    (force: boolean) => {
+      const params = getManualLaunchDetailsFetchParams(store.getState());
 
-    if (!params.launchId) {
-      return;
-    }
+      if (!params.launchId) {
+        return;
+      }
 
-    dispatch(getManualLaunchAction({ launchId: params.launchId }));
-    dispatch(
-      getManualLaunchFoldersAction({
-        launchId: params.launchId,
-        offset: 0,
-        limit: 100,
-        ...(params.filterPriorities && { filterPriorities: params.filterPriorities }),
-        ...(params.filterTags && { filterTags: params.filterTags }),
-      }),
-    );
-    const executionsParams = buildGetManualLaunchTestCaseExecutionsParams(params);
+      dispatch(getManualLaunchAction({ launchId: params.launchId, force }));
+      dispatch(
+        getManualLaunchFoldersAction(buildGetManualLaunchFoldersParams(params, params.launchId)),
+      );
+      const executionsParams = buildGetManualLaunchTestCaseExecutionsParams(params);
 
-    if (executionsParams) {
-      dispatch(getManualLaunchTestCaseExecutionsAction(executionsParams));
-    }
-  }, [dispatch, store]);
+      if (executionsParams) {
+        dispatch(getManualLaunchTestCaseExecutionsAction(executionsParams));
+      }
+    },
+    [dispatch, store],
+  );
+
+  // Refresh reloads the shown launch in place; Retry after a failed load shows the page loader.
+  const handleRefresh = useCallback(() => reloadPage(true), [reloadPage]);
+  const handleRetry = useCallback(() => reloadPage(false), [reloadPage]);
 
   const handleCloseFilterSidePanel = () => {
     setIsFilterSidePanelVisible(false);
@@ -218,10 +209,10 @@ export const ManualLaunchDetailsPage = () => {
     setIsFilterSidePanelVisible(true);
   };
 
-  const handleApplyFilters = ({ priorities, tags, toRunOnly }: FilterApplyPayload) => {
+  const handleApplyFilters = ({ priorities, tags, statuses }: FilterApplyPayload) => {
     const filterPriorities = isEmpty(priorities) ? undefined : toBackendPriority(priorities);
     const filterTags = isEmpty(tags) ? undefined : tags.join(',');
-    const statusFilter = toRunOnly ? ExecutionStatus.TO_RUN : undefined;
+    const statusFilter = serializeExecutionStatusFilter(statuses);
 
     trackEvent(MANUAL_LAUNCHES_PAGE_EVENTS.CLICK_APPLY_EXECUTIONS_FILTER);
 
@@ -230,7 +221,7 @@ export const ManualLaunchDetailsPage = () => {
         filterPriorities,
         filterTags,
         statusFilter,
-        ...defaultManualLaunchesQueryParams,
+        offset: defaultManualLaunchesQueryParams.offset,
       }),
     );
   };
@@ -265,7 +256,9 @@ export const ManualLaunchDetailsPage = () => {
         {hasActiveFilters ? (
           <>
             <FilterFilledIcon />
-            <span className={cx('manual-launch-details-page__filter-count')}>{activeFiltersCount}</span>
+            <span className={cx('manual-launch-details-page__filter-count')}>
+              {activeFiltersCount}
+            </span>
           </>
         ) : (
           <FilterOutlineIcon />
@@ -291,11 +284,25 @@ export const ManualLaunchDetailsPage = () => {
     );
   }
 
+  if (isLaunchLoadFailed && isEmpty(launch)) {
+    return (
+      <SettingsLayout>
+        <EmptyPageState
+          emptyIcon={NoResultsIcon}
+          label={formatMessage(manualLaunchesMessages.launchLoadFailed)}
+          hasPermission
+          buttonTitle={formatMessage(manualLaunchesMessages.retry)}
+          onClick={handleRetry}
+        />
+      </SettingsLayout>
+    );
+  }
+
   const hasActiveSearchOrFilters =
     !!appliedSearchQuery ||
     !!queryFilterPriorities ||
     !!queryFilterTags ||
-    queryStatusFilter === MANUAL_LAUNCH_TO_RUN_STATUS_QUERY_VALUE;
+    !isEmpty(selectedStatuses);
 
   const renderContent = () => {
     const hasData = !isEmpty(folders) || !isEmpty(executions);
@@ -327,8 +334,8 @@ export const ManualLaunchDetailsPage = () => {
             onClose={handleCloseFilterSidePanel}
             selectedPriorities={selectedPriorities}
             selectedTags={selectedTags}
-            selectedToRunOnly={selectedToRunOnly}
-            showToRunOnly
+            selectedStatuses={selectedStatuses}
+            showStatusFilter
             onPrioritiesChange={setSelectedPriorities}
             onTagsChange={setSelectedTags}
             onApply={handleApplyFilters}
