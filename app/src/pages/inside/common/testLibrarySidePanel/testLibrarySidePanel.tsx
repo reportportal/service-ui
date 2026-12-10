@@ -41,6 +41,7 @@ import { useModal, useOnClickOutside } from 'common/hooks';
 import OutlineSearchIcon from 'common/img/search-outline-icon-inline.svg';
 import FilledSearchIcon from 'common/img/search-filled-icon-inline.svg';
 import { useUserPermissions } from 'hooks/useUserPermissions';
+import type { BatchAddTestCasesRQ } from 'controllers/testPlan/types';
 import { commonMessages } from 'pages/inside/common/common-messages';
 import {
   AddTestCasesToLaunchModalProps,
@@ -63,7 +64,7 @@ interface TestLibrarySidePanelProps {
   isOpen: boolean;
   isAddingToTestPlan?: boolean;
   onClose: VoidFn;
-  onAddTestCases: (testCaseIds: number[]) => Promise<boolean>;
+  onAddTestCases: (request: BatchAddTestCasesRQ) => Promise<number[] | null>;
 }
 
 export const TestLibrarySidePanel = ({

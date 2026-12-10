@@ -18,8 +18,8 @@ import { createContext, useContext, Dispatch, SetStateAction, ReactNode, RefObje
 import { TestCase } from 'types/testCase';
 import { TransformedFolder } from 'controllers/testCase';
 import { Page } from 'types/common';
+import type { BatchAddTestCasesRQ } from 'controllers/testPlan/types';
 
-export type GetFolderTestCaseIds = (folder: TransformedFolder) => Promise<number[]>;
 export type NumberSet = Set<number>;
 export type SetState<T> = Dispatch<SetStateAction<T>>;
 
@@ -51,7 +51,8 @@ export interface PanelActionsContextValue {
   toggleFolder: (folder: TransformedFolder) => void;
   batchSelectFolder: (folder: TransformedFolder) => Promise<void>;
   batchDeselectFolder: (folder: TransformedFolder) => void;
-  getFolderTestCaseIds: GetFolderTestCaseIds;
+  // What dropped folders add to the plan: during a search only what they show (EPMRPP-116273).
+  getFolderAddRequest: (folders: TransformedFolder[]) => BatchAddTestCasesRQ;
 }
 
 export interface PanelStateContextValue {

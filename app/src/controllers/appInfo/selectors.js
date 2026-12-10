@@ -31,6 +31,7 @@ import {
   PASSWORD_MAX_ALLOWED_LENGTH,
   PASSWORD_MIN_ALLOWED_LENGTH,
 } from 'common/constants/validation';
+import { ADD_BY_FOLDER_FALLBACK_LIMIT } from 'common/constants/tms';
 import { isHostedInstanceType } from './isHostedInstanceType';
 import {
   ANALYTICS_INSTANCE_KEY,
@@ -47,6 +48,8 @@ import {
   PERSONAL_ORGANIZATIONS_KEY,
   TMS_ENABLED_KEY,
   PASSWORD_MIN_LENGTH_KEY,
+  TMS_ADD_BY_FOLDER_PLAN_LIMIT_KEY,
+  TMS_ADD_BY_FOLDER_LAUNCH_LIMIT_KEY,
 } from './constants';
 
 export const appInfoSelector = (state) => state.appInfo || {};
@@ -89,6 +92,22 @@ export const passwordMinLengthSelector = (state) => {
   const normalized = Math.trunc(raw);
   return Math.max(PASSWORD_MIN_ALLOWED_LENGTH, Math.min(normalized, PASSWORD_MAX_ALLOWED_LENGTH));
 };
+// The server publishes the limits as integers (a numeric string is accepted too); a server that does
+// not publish them, or a value that is not a positive number, falls back to the old single limit.
+const toAddByFolderLimit = (raw) => {
+  const isNumeric = typeof raw === 'number' || (typeof raw === 'string' && raw.trim() !== '');
+  const limit = isNumeric ? Math.trunc(Number(raw)) : NaN;
+
+  return Number.isFinite(limit) && limit > 0 ? limit : ADD_BY_FOLDER_FALLBACK_LIMIT;
+};
+const addByFolderLimitSelector = (key) => (state) =>
+  toAddByFolderLimit(extensionsConfigSelector(state)[key]);
+export const addByFolderPlanLimitSelector = addByFolderLimitSelector(
+  TMS_ADD_BY_FOLDER_PLAN_LIMIT_KEY,
+);
+export const addByFolderLaunchLimitSelector = addByFolderLimitSelector(
+  TMS_ADD_BY_FOLDER_LAUNCH_LIMIT_KEY,
+);
 const isSidebarLink = (link) => typeof link?.name === 'string' && typeof link?.url === 'string';
 
 // The setting is free text on the server: a malformed value must not break every page.

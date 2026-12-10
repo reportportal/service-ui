@@ -69,7 +69,6 @@ describe('useSearchFolderSelection', () => {
   const selection = () => captureSelection.mock.calls[captureSelection.mock.calls.length - 1][0];
   const batchSelectFolder = jest.fn(() => Promise.resolve());
   const batchDeselectFolder = jest.fn();
-  const getFolderTestCaseIds = jest.fn(() => Promise.resolve([31, 32]));
 
   const Harness = ({ withTree }: { withTree: boolean }) => {
     captureSelection(
@@ -78,7 +77,6 @@ describe('useSearchFolderSelection', () => {
         setSelectedTestCasesIds: setSelectedIds,
         batchSelectFolder,
         batchDeselectFolder,
-        getFolderTestCaseIds,
       }),
     );
 
@@ -120,10 +118,19 @@ describe('useSearchFolderSelection', () => {
     expect(batchDeselectFolder).toHaveBeenCalledWith(matchingFolder);
   });
 
-  test('a dragged folder carries only what it shows', async () => {
+  test('a dragged folder carries only what it shows: matching test cases and whole folders', () => {
     renderHarness(true);
 
-    await expect(selection().getFolderTestCaseIds(tree.folders[0])).resolves.toEqual([21, 31, 32]);
+    expect(selection().getFolderAddRequest([tree.folders[0]])).toEqual({
+      testCaseIds: [21],
+      folderIds: [matchingFolder.id],
+    });
+  });
+
+  test('without a search a dragged folder goes as its folder id', () => {
+    renderHarness(false);
+
+    expect(selection().getFolderAddRequest([root])).toEqual({ folderIds: [root.id] });
   });
 
   test('without a search the library selection is used as is', async () => {

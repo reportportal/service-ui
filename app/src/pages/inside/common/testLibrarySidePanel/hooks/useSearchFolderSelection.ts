@@ -17,8 +17,9 @@
 import { useCallback } from 'react';
 
 import { TransformedFolder } from 'controllers/testCase';
+import type { BatchAddTestCasesRQ } from 'controllers/testPlan/types';
 
-import { GetFolderTestCaseIds, NumberSet, SetState } from '../testLibraryPanelContext';
+import { NumberSet, SetState } from '../testLibraryPanelContext';
 import type { SearchTree } from '../utils/buildSearchTree';
 import { addToSet, removeFromSet } from '../utils';
 
@@ -27,7 +28,6 @@ interface UseSearchFolderSelectionParams {
   setSelectedTestCasesIds: SetState<NumberSet>;
   batchSelectFolder: (folder: TransformedFolder) => Promise<void>;
   batchDeselectFolder: (folder: TransformedFolder) => void;
-  getFolderTestCaseIds: GetFolderTestCaseIds;
 }
 
 export const getVisibleTestCaseIds = (tree: SearchTree, folderId: number): number[] => {
@@ -36,6 +36,36 @@ export const getVisibleTestCaseIds = (tree: SearchTree, folderId: number): numbe
   return (entry?.testCases ?? [])
     .filter(({ id }) => !entry?.addedToTestPlanIds?.has(id))
     .map(({ id }) => id);
+};
+
+/**
+ * What dropped folders add to the plan. A folder shown whole goes as a folder id: the server adds
+ * its subtree, so nothing is downloaded. During a search, a folder kept only for its matches adds
+ * the matching test cases it shows, and its subfolders the same way.
+ */
+export const getFolderAddRequest = (
+  tree: SearchTree | null,
+  folders: TransformedFolder[],
+): BatchAddTestCasesRQ => {
+  const testCaseIds: number[] = [];
+  const folderIds: number[] = [];
+  const collect = (node: TransformedFolder) => {
+    if (!tree?.partialFolderIds.has(node.id)) {
+      folderIds.push(node.id);
+
+      return;
+    }
+
+    testCaseIds.push(...getVisibleTestCaseIds(tree, node.id));
+    node.folders.forEach(collect);
+  };
+
+  folders.forEach(collect);
+
+  return {
+    ...(testCaseIds.length > 0 && { testCaseIds }),
+    ...(folderIds.length > 0 && { folderIds }),
+  };
 };
 
 /**
@@ -48,7 +78,6 @@ export const useSearchFolderSelection = ({
   setSelectedTestCasesIds,
   batchSelectFolder,
   batchDeselectFolder,
-  getFolderTestCaseIds,
 }: UseSearchFolderSelectionParams) => {
   const selectFolder = useCallback(
     async (folder: TransformedFolder): Promise<void> => {
@@ -89,26 +118,14 @@ export const useSearchFolderSelection = ({
     [tree, batchDeselectFolder, setSelectedTestCasesIds],
   );
 
-  const getVisibleFolderTestCaseIds = useCallback(
-    (folder: TransformedFolder): Promise<number[]> => {
-      const collect = async (node: TransformedFolder): Promise<number[]> => {
-        if (!tree?.partialFolderIds.has(node.id)) {
-          return getFolderTestCaseIds(node);
-        }
-
-        const childIds = await Promise.all(node.folders.map(collect));
-
-        return [...getVisibleTestCaseIds(tree, node.id), ...childIds.flat()];
-      };
-
-      return collect(folder);
-    },
-    [tree, getFolderTestCaseIds],
+  const getFolderAddRequestOfTree = useCallback(
+    (folders: TransformedFolder[]) => getFolderAddRequest(tree, folders),
+    [tree],
   );
 
   return {
     batchSelectFolder: selectFolder,
     batchDeselectFolder: deselectFolder,
-    getFolderTestCaseIds: getVisibleFolderTestCaseIds,
+    getFolderAddRequest: getFolderAddRequestOfTree,
   };
 };
