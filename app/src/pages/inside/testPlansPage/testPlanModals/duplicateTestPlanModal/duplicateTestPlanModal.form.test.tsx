@@ -19,7 +19,9 @@ import { createRoot, type Root } from 'react-dom/client';
 import { IntlProvider } from 'react-intl';
 import { Provider } from 'react-redux';
 import { combineReducers, createStore } from 'redux';
-import { reducer as formReducer } from 'redux-form';
+import { change, formValueSelector, reducer as formReducer } from 'redux-form';
+
+import type { TmsMilestoneRS } from 'controllers/milestone';
 
 import {
   mockCommonUtilsFetch,
@@ -38,6 +40,8 @@ interface ModalStubProps {
 }
 
 const mockFetch = jest.fn<Promise<unknown>, [string, { data?: unknown }?]>();
+// the target Milestone field, as the form hands it to the picker
+let mockChooseMilestone: (milestone: TmsMilestoneRS | null) => void = () => {};
 
 jest.mock('@reportportal/ui-kit', () => ({
   ...jest.requireActual<object>('@reportportal/ui-kit'),
@@ -57,7 +61,12 @@ jest.mock('components/fields', () => ({
   FieldErrorHint: () => null,
 }));
 
-jest.mock('pages/inside/common/milestoneTestPlanPicker', () => ({ MilestoneField: () => null }));
+jest.mock('pages/inside/common/milestoneTestPlanPicker', () => ({
+  MilestoneField: ({ onChange }: { onChange: typeof mockChooseMilestone }) => {
+    mockChooseMilestone = onChange;
+    return null;
+  },
+}));
 
 jest.mock('common/hooks', () => mockSubmitHooks());
 
@@ -81,9 +90,22 @@ describe('DuplicateTestPlanModal form', () => {
     act(() => root.unmount());
   });
 
-  test('opens ready to submit and untouched once the preselected Milestone is loaded', async () => {
-    mockFetch.mockResolvedValue(buildMilestone(1, ['Regression']));
-    const store = createStore(
+  let store: ReturnType<typeof createStore>;
+
+  const nameValue = () =>
+    formValueSelector('duplicate-test-plan-modal-form')(store.getState(), 'name') as string;
+  const typeName = (name: string) =>
+    act(() => {
+      store.dispatch(change('duplicate-test-plan-modal-form', 'name', name));
+    });
+  const chooseMilestone = (milestone: TmsMilestoneRS) =>
+    act(() => {
+      mockChooseMilestone(milestone);
+    });
+
+  const renderModal = async () => {
+    mockFetch.mockResolvedValue(buildMilestone(1, ['Regression', 'Regression (Copy 1)']));
+    store = createStore(
       combineReducers({
         form: formReducer,
         project: () => ({ info: { projectKey: 'project' } }),
@@ -100,8 +122,27 @@ describe('DuplicateTestPlanModal form', () => {
       );
       await Promise.resolve();
     });
+  };
 
+  test('opens ready to submit and untouched once the preselected Milestone is loaded', async () => {
+    await renderModal();
+
+    expect(nameValue()).toBe('Regression (Copy 2)');
     expect(duplicateButton()?.disabled).toBe(false);
     expect(closesOutside()).toBe('true');
+  });
+
+  test('the generated name follows the Milestone until the user types a name', async () => {
+    await renderModal();
+    chooseMilestone(buildMilestone(2));
+
+    expect(nameValue()).toBe('Regression (Copy 1)');
+
+    typeName('Custom');
+    chooseMilestone(buildMilestone(3));
+    typeName('Regression (Copy 1)');
+    chooseMilestone(buildMilestone(4, ['Regression (Copy 1)']));
+
+    expect(nameValue()).toBe('Regression (Copy 1)');
   });
 });

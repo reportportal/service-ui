@@ -14,11 +14,11 @@
  * limitations under the License.
  */
 
-import { memo, useRef, useMemo, useState, useEffect } from 'react';
+import { memo, useRef, useMemo, useState, useEffect, type ChangeEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { useIntl } from 'react-intl';
 import isEqual from 'fast-deep-equal';
-import { Button, SidePanel, Dropdown } from '@reportportal/ui-kit';
+import { Button, SidePanel, Dropdown, FieldText, CloseIcon, PlusIcon } from '@reportportal/ui-kit';
 import type {
   DropdownOptionProps,
   DropdownValue,
@@ -36,8 +36,13 @@ import { messages as priorityMessages } from 'pages/inside/testCaseLibraryPage/c
 
 import { STATUS_TYPES } from '../constants';
 import { messages } from './messages';
-import { ensureArray, normalizeSelection } from './utils';
+import { ensureArray, normalizeRequirements, normalizeSelection } from './utils';
 import { useTagOptions } from './useTagOptions';
+import {
+  SearchConditions,
+  normalizeSearchConditions,
+  type SearchCondition,
+} from './searchConditions';
 import type { FilterApplyPayload } from './types';
 
 import styles from './filterSidePanel.scss';
@@ -78,6 +83,13 @@ const renderStatusOption = ({ option }: DropdownOptionProps) => {
   );
 };
 
+const EMPTY_REQUIREMENTS: string[] = [];
+
+/** The Requirements block always shows at least one field. */
+const toRequirementFields = (values: string[]) => (values.length ? values : ['']);
+
+const EMPTY_SEARCH_CONDITIONS: SearchCondition[] = [];
+
 const PRIORITY_VALUES: readonly DropdownValue[] = Object.values(STATUS_TYPES);
 
 const isTestCasePriority = (value: DropdownValue): value is TestCasePriority =>
@@ -95,8 +107,12 @@ interface FilterSidePanelProps {
   onClose: () => void;
   selectedPriorities: string[];
   selectedTags: string[];
+  selectedRequirements?: string[];
   selectedStatuses?: string[];
   showStatusFilter?: boolean;
+  showRequirements?: boolean;
+  selectedSearchConditions?: SearchCondition[];
+  showSearchConditions?: boolean;
   onPrioritiesChange: (priorities: string[]) => void;
   onTagsChange: (tags: string[]) => void;
   onApply: (payload: FilterApplyPayload) => void;
@@ -107,8 +123,12 @@ const FilterSidePanelComponent = ({
   onClose,
   selectedPriorities,
   selectedTags,
+  selectedRequirements = EMPTY_REQUIREMENTS,
   selectedStatuses = EMPTY_STATUSES,
   showStatusFilter = false,
+  showRequirements = false,
+  selectedSearchConditions = EMPTY_SEARCH_CONDITIONS,
+  showSearchConditions = false,
   onPrioritiesChange,
   onTagsChange,
   onApply,
@@ -121,17 +141,49 @@ const FilterSidePanelComponent = ({
     useState<string[]>(selectedPriorities);
   const [localSelectedTags, setLocalSelectedTags] = useState<string[]>(selectedTags);
   const [localSelectedStatuses, setLocalSelectedStatuses] = useState<string[]>(selectedStatuses);
+  const [localRequirements, setLocalRequirements] = useState<string[]>(() =>
+    toRequirementFields(selectedRequirements),
+  );
+  const requirementInputRefs = useRef<(HTMLInputElement | null)[]>([]);
+  const focusRequirementIndexRef = useRef<number | null>(null);
+  const [localSearchConditions, setLocalSearchConditions] =
+    useState<SearchCondition[]>(selectedSearchConditions);
 
   useEffect(() => {
     if (isVisible && !wasVisibleRef.current) {
       setLocalSelectedPriorities(selectedPriorities);
       setLocalSelectedTags(selectedTags);
       setLocalSelectedStatuses(selectedStatuses);
+      setLocalRequirements(toRequirementFields(selectedRequirements));
+      setLocalSearchConditions(selectedSearchConditions);
       fetchTagOptions();
     }
 
     wasVisibleRef.current = isVisible;
-  }, [isVisible, selectedPriorities, selectedTags, selectedStatuses, fetchTagOptions]);
+  }, [
+    isVisible,
+    selectedPriorities,
+    selectedTags,
+    selectedStatuses,
+    selectedRequirements,
+    selectedSearchConditions,
+    fetchTagOptions,
+  ]);
+
+  useEffect(() => {
+    if (focusRequirementIndexRef.current !== null) {
+      requirementInputRefs.current[focusRequirementIndexRef.current]?.focus();
+      focusRequirementIndexRef.current = null;
+    }
+  }, [localRequirements]);
+
+  const pendingSearchConditions = useMemo(
+    () =>
+      showSearchConditions
+        ? normalizeSearchConditions(localSearchConditions)
+        : EMPTY_SEARCH_CONDITIONS,
+    [showSearchConditions, localSearchConditions],
+  );
 
   const priorityOptions = useMemo(
     () => [
@@ -168,17 +220,26 @@ const FilterSidePanelComponent = ({
     return Array.from(byValue.values());
   }, [tagOptions, localSelectedTags]);
 
+  const pendingRequirements = useMemo(
+    () => (showRequirements ? normalizeRequirements(localRequirements) : EMPTY_REQUIREMENTS),
+    [showRequirements, localRequirements],
+  );
+
   const handleClearAllFilters = () => {
     setLocalSelectedPriorities([]);
     setLocalSelectedTags([]);
     setLocalSelectedStatuses([]);
+    setLocalRequirements(['']);
+    setLocalSearchConditions([]);
   };
 
   const handleApplyFilters = () => {
     const payload: FilterApplyPayload = {
       priorities: localSelectedPriorities,
       tags: localSelectedTags,
+      requirements: pendingRequirements,
       statuses: showStatusFilter ? localSelectedStatuses : [],
+      searchConditions: pendingSearchConditions,
     };
 
     onPrioritiesChange(payload.priorities);
@@ -203,21 +264,49 @@ const FilterSidePanelComponent = ({
     setLocalSelectedStatuses(ensureArray(value));
   };
 
+  const handleRequirementChange = (index: number) => (event: ChangeEvent<HTMLInputElement>) => {
+    const { value } = event.target;
+    setLocalRequirements((prev) => prev.map((item, i) => (i === index ? value : item)));
+  };
+
+  const handleRemoveRequirement = (index: number) => {
+    if (localRequirements.length > 1) {
+      // The removed row may hold the focused button: move the focus to a remaining field.
+      focusRequirementIndexRef.current = Math.min(index, localRequirements.length - 2);
+    }
+    setLocalRequirements((prev) => (prev.length > 1 ? prev.filter((_, i) => i !== index) : ['']));
+  };
+
+  const handleAddRequirement = () => {
+    focusRequirementIndexRef.current = localRequirements.length;
+    setLocalRequirements((prev) => [...prev, '']);
+  };
+
   const appliedStatuses = showStatusFilter ? selectedStatuses : EMPTY_STATUSES;
   const pendingStatuses = showStatusFilter ? localSelectedStatuses : EMPTY_STATUSES;
   const hasActiveFilters =
-    !isEmpty(localSelectedPriorities) || !isEmpty(localSelectedTags) || !isEmpty(pendingStatuses);
+    !isEmpty(localSelectedPriorities) ||
+    !isEmpty(localSelectedTags) ||
+    !isEmpty(pendingStatuses) ||
+    localRequirements.some((value) => value.trim()) ||
+    localSearchConditions.length > 0;
 
   const hasChanges = useMemo(() => {
     const applied = {
       priorities: normalizeSelection(selectedPriorities),
       tags: normalizeSelection(selectedTags),
       statuses: normalizeSelection(appliedStatuses),
+      requirements: showRequirements ? normalizeRequirements(selectedRequirements) : [],
+      searchConditions: showSearchConditions
+        ? normalizeSearchConditions(selectedSearchConditions)
+        : EMPTY_SEARCH_CONDITIONS,
     };
     const pending = {
       priorities: normalizeSelection(localSelectedPriorities),
       tags: normalizeSelection(localSelectedTags),
       statuses: normalizeSelection(pendingStatuses),
+      requirements: pendingRequirements,
+      searchConditions: pendingSearchConditions,
     };
 
     return !isEqual(applied, pending);
@@ -228,6 +317,12 @@ const FilterSidePanelComponent = ({
     selectedTags,
     appliedStatuses,
     pendingStatuses,
+    selectedRequirements,
+    pendingRequirements,
+    showRequirements,
+    selectedSearchConditions,
+    pendingSearchConditions,
+    showSearchConditions,
   ]);
 
   const titleComponent = (
@@ -236,6 +331,9 @@ const FilterSidePanelComponent = ({
 
   const contentComponent = (
     <div className={cx('filter-content')}>
+      {showSearchConditions && (
+        <SearchConditions conditions={localSearchConditions} onChange={setLocalSearchConditions} />
+      )}
       {showStatusFilter && (
         <div className={cx('filter-section')}>
           <div className={cx('filter-label')}>{formatMessage(messages.status)}</div>
@@ -274,6 +372,53 @@ const FilterSidePanelComponent = ({
           clearable
         />
       </div>
+      {showRequirements && (
+        <div className={cx('filter-section')}>
+          <div className={cx('requirements-header')}>
+            <div className={cx('filter-label')}>{formatMessage(messages.requirements)}</div>
+            <div className={cx('requirements-help-text')}>
+              {formatMessage(messages.requirementsHelpText)}
+            </div>
+          </div>
+          <div className={cx('requirements-fields')}>
+            {localRequirements.map((value, index) => (
+              // eslint-disable-next-line react/no-array-index-key -- the fields have no stable id
+              <div key={index} className={cx('requirement-row')}>
+                <FieldText
+                  ref={(element: HTMLInputElement | null) => {
+                    requirementInputRefs.current[index] = element;
+                  }}
+                  className={cx('requirement-field')}
+                  value={value}
+                  onChange={handleRequirementChange(index)}
+                  placeholder={formatMessage(messages.requirementPlaceholder)}
+                  aria-label={formatMessage(messages.requirementFieldLabel, { number: index + 1 })}
+                  title={value}
+                  defaultWidth={false}
+                />
+                <Button
+                  variant="ghost"
+                  adjustWidthOn="content"
+                  className={cx('requirement-remove')}
+                  onClick={() => handleRemoveRequirement(index)}
+                  aria-label={formatMessage(messages.removeRequirement)}
+                >
+                  <CloseIcon />
+                </Button>
+              </div>
+            ))}
+          </div>
+          <Button
+            variant="text"
+            adjustWidthOn="content"
+            icon={<PlusIcon />}
+            onClick={handleAddRequirement}
+            className={cx('add-requirement')}
+          >
+            {formatMessage(messages.addRequirement)}
+          </Button>
+        </div>
+      )}
     </div>
   );
 

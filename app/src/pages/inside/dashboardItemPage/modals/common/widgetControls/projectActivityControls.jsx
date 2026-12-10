@@ -22,7 +22,7 @@ import { FieldErrorHint } from 'components/fields';
 import { injectIntl, defineMessages } from 'react-intl';
 import { URLS } from 'common/urls';
 import { arrayRemoveDoubles } from 'common/utils/arrayRemoveDoubles';
-import { validate, bindMessageToValidator, commonValidators } from 'common/utils/validation';
+import { commonValidators } from 'common/utils/validation';
 import { GROUP_TO_ACTION_MAP, ACTION_TO_GROUP_MAP } from 'common/constants/actionTypes';
 import { COMMON_LOCALE_KEYS } from 'common/constants/localization';
 import { projectKeySelector } from 'controllers/project';
@@ -58,13 +58,7 @@ const messages = defineMessages({
     id: 'ProjectActivityControls.ItemsValidationError',
     defaultMessage: 'Items count should have value from 1 to 600',
   },
-  ActionTypesValidationError: {
-    id: 'ProjectActivityControls.ActionTypesValidationError',
-    defaultMessage: 'You must select at least one item',
-  },
 });
-
-const actionTypeValidator = (message) => bindMessageToValidator(validate.isNotEmptyArray, message);
 
 @injectIntl
 @connect((state) => ({
@@ -149,15 +143,20 @@ export class ProjectActivityControls extends Component {
           name="contentParameters.widgetOptions.actionType"
           format={this.formatActionTypes}
           parse={this.parseActionTypes}
-          validate={actionTypeValidator(formatMessage(messages.ActionTypesValidationError))}
+          validate={commonValidators.createWidgetContentFieldsValidator('requiredFieldHint')}
         >
-          <Dropdown
-            label={formatMessage(messages.CriteriaFieldLabel)}
-            multiSelect
-            isOptionAllVisible
-            options={this.criteria}
-            disabled={isMainControlsDisabled}
-          />
+          <FieldErrorHint provideHint={false}>
+            <Dropdown
+              label={formatMessage(messages.CriteriaFieldLabel)}
+              isRequired
+              multiSelect
+              isOptionAllVisible
+              options={this.criteria}
+              disabled={isMainControlsDisabled}
+              menuPortalRoot={document.getElementById('tooltip-root') || document.body}
+              menuMatchTriggerWidth
+            />
+          </FieldErrorHint>
         </FieldProvider>
         <FieldProvider
           name="contentParameters.itemsCount"
@@ -194,6 +193,8 @@ export class ProjectActivityControls extends Component {
             disabled={isMainControlsDisabled}
             useFixedPositioning
             dropdownMatchInputWidth
+            withMenuFlip
+            adaptiveOptionsHeight
             inputProps={{
               label: formatMessage(messages.UsernameControlText),
               clearable: true,

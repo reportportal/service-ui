@@ -14,4 +14,17 @@
  * limitations under the License.
  */
 
-export { RequiredDropdownControl } from './requiredDropdownControl';
+import { formatExecutionStatusForNotification } from './utils';
+
+describe('formatExecutionStatusForNotification', () => {
+  test.each([
+    ['IN_PROGRESS', 'In progress'],
+    ['TO_RUN', 'To run'],
+    ['PASSED', 'Passed'],
+    ['FAILED', 'Failed'],
+    ['SKIPPED', 'Skipped'],
+    ['in_progress', 'In progress'],
+  ])('shows %s as "%s"', (status, expected) => {
+    expect(formatExecutionStatusForNotification(status)).toBe(expected);
+  });
+});
