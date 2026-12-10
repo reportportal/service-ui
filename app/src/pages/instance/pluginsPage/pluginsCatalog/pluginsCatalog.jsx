@@ -45,6 +45,10 @@ const messages = defineMessages({
     defaultMessage:
       "Your search or filter criteria didn't match any results. Please try different keywords or adjust your filter settings.",
   },
+  loadingPlugins: {
+    id: 'PluginsCatalog.loadingPlugins',
+    defaultMessage: 'Loading plugins…',
+  },
   updating: {
     id: 'PluginsCatalog.updating',
     defaultMessage: 'Updating…',
@@ -131,8 +135,17 @@ export const PluginsCatalog = ({
         aria-busy={busy}
       >
         {firstLoad ? (
-          <div className={cx('plugins-catalog-loader')} data-automation-id="catalogLoader">
+          // Catalog. List. Loading (27023:9524): the kit's dots loader with its caption, centred
+          // under the chips, which render straight away with the header
+          <div
+            className={cx('plugins-catalog-loader')}
+            data-automation-id="catalogLoader"
+            role="status"
+          >
             <BubblesLoader />
+            <span className={cx('plugins-catalog-loader-caption')}>
+              {formatMessage(messages.loadingPlugins)}
+            </span>
           </div>
         ) : (
           <>
