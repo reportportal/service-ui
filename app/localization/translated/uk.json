@@ -572,6 +572,8 @@
   "ClipboardButton.copyToClipboard": "Скопійовано у буфер обміну",
   "ClipboardButton.copy": "Скопіювати у буфер обміну",
   "CreateInvitationLink": "створив посилання на запрошення",
+  "CreateManualLaunchModal.createLaunch": "Створити запуск",
+  "CreateManualLaunchModal.descriptionPlaceholder": "Надайте відомості про запуск (необовʼязково)",
   "CreatePatternAnalysisModal.createPatternModalCondition": "Умова патерну",
   "CreatePatternAnalysisModal.createPatternModalDescription": "Створіть патерн, вказавши умову для загальної причини відмови",
   "CreatePatternAnalysisModal.createPatternModalHeader": "Створити Правило Патерну",
