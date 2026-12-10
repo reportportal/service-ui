@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { useDispatch, useSelector } from 'react-redux';
+import { useDispatch, useSelector, useStore } from 'react-redux';
 import { useTracking } from 'react-tracking';
 import { isNotNil } from 'es-toolkit';
 
@@ -24,7 +24,8 @@ import { fetch } from 'common/utils';
 import { getApiErrorMessage } from 'common/utils/apiResponse';
 import { useDebouncedSpinner, useQueryParams } from 'common/hooks';
 import { projectKeySelector } from 'controllers/project';
-import { PROJECT_TEST_PLAN_DETAILS_PAGE } from 'controllers/pages';
+import { PROJECT_TEST_PLAN_DETAILS_PAGE, locationSelector } from 'controllers/pages';
+import type { LocationInfo } from 'controllers/pages/typed-selectors';
 import { useProjectDetails } from 'hooks/useTypedSelector';
 import { hideModalAction } from 'controllers/modal';
 import { showSuccessNotification, showErrorNotification } from 'controllers/notification';
@@ -40,6 +41,7 @@ import type { CreateTestPlanModalData } from './types';
 export const useCreateTestPlan = ({ milestoneId }: CreateTestPlanModalData = {}) => {
   const { isLoading, showSpinner, hideSpinner } = useDebouncedSpinner();
   const dispatch = useDispatch();
+  const store = useStore<{ location: LocationInfo }>();
   const { trackEvent } = useTracking();
   const projectKey = useSelector(projectKeySelector);
   const { organizationSlug, projectSlug } = useProjectDetails();
@@ -53,6 +55,8 @@ export const useCreateTestPlan = ({ milestoneId }: CreateTestPlanModalData = {})
   };
 
   const submitTestPlan = async (payload: TestPlanFormValues) => {
+    const originLocation = locationSelector(store.getState());
+
     try {
       showSpinner();
 
@@ -94,10 +98,12 @@ export const useCreateTestPlan = ({ milestoneId }: CreateTestPlanModalData = {})
       if (isNotNil(milestoneId)) {
         dispatch(getMilestonesAction());
         resetHasTestPlansCache();
-        dispatch({
-          type: PROJECT_TEST_PLAN_DETAILS_PAGE,
-          payload: { organizationSlug, projectSlug, testPlanId: String(created.id) },
-        });
+        if (locationSelector(store.getState()) === originLocation) {
+          dispatch({
+            type: PROJECT_TEST_PLAN_DETAILS_PAGE,
+            payload: { organizationSlug, projectSlug, testPlanId: String(created.id) },
+          });
+        }
       }
     } catch (error) {
       dispatch(
