@@ -22,15 +22,16 @@
 
   // The copy button is out of the flex flow, so it takes no space in the header row. It stays
   // focusable while hidden (opacity, not display: none) and shows on hover or keyboard focus.
+  // It sits flush with the ID (spacing is its own padding), so the pointer never leaves the
+  // hovered item on the way to the button.
   &__copy {
     position: absolute;
     top: 50%;
     left: 100%;
-    margin-left: 4px;
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 2px;
+    padding: 4px;
     border: none;
     border-radius: 2px;
     background-color: var(--rp-ui-base-bg-000);
