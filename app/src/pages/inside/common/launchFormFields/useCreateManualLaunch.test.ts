@@ -431,19 +431,24 @@ describe('useCreateManualLaunch: add folders', () => {
     });
 
     describe('when the folder is missing from the loaded tree', () => {
-      const foldersUrl = URLS.testFolders('demo', { offset: 0, limit: 1000, sort: 'id,ASC' });
+      const foldersUrl = URLS.testFolderSearches('demo');
       const fetchedTree = () =>
         Promise.resolve({
-          content: [
+          items: [
             {
               id: FOLDER_ID,
               name: 'Root',
-              countOfTestCases: FOLDER_COUNT - 1,
-              parentFolderId: null,
+              count_of_test_cases: FOLDER_COUNT - 1,
+              parent_folder_id: null,
             },
-            { id: SUBFOLDER_ID, name: 'Child', countOfTestCases: 1, parentFolderId: FOLDER_ID },
+            {
+              id: SUBFOLDER_ID,
+              name: 'Child',
+              count_of_test_cases: 1,
+              parent_folder_id: FOLDER_ID,
+            },
           ],
-          page: { number: 1, size: 1000, totalElements: 2, totalPages: 1 },
+          total_count: 2,
         });
 
       beforeEach(() => {
