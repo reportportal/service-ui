@@ -21,7 +21,11 @@ import { Provider } from 'react-redux';
 import { createStore } from 'redux';
 
 import { TMS_INSTANCE_KEY } from 'pages/inside/common/constants';
-import { DEFAULT_TEST_CASE_SORTING } from 'controllers/testCase/sorting';
+import {
+  DEFAULT_FOLDER_TEST_CASE_SORTING,
+  DEFAULT_TEST_CASE_SORTING,
+  TestCaseSorting,
+} from 'controllers/testCase/sorting';
 import { SelectedTestCaseRow } from 'pages/inside/common/testCaseList/types';
 import { TestCase } from 'types/testCase';
 import { Page } from 'types/common';
@@ -31,6 +35,7 @@ import { AllTestCasesPage } from './allTestCasesPage';
 interface TestCaseListStubProps {
   selectedRowIds: number[];
   handleSelectedRows: (rows: SelectedTestCaseRow[]) => void;
+  onReorder?: () => void;
 }
 
 let testCaseListProps: TestCaseListStubProps;
@@ -118,7 +123,10 @@ let container: HTMLDivElement;
 let root: Root;
 let store: ReturnType<typeof createTestStore>;
 
-const renderPage = (isSubfoldersList: boolean) => {
+const renderPage = (
+  isSubfoldersList: boolean,
+  sorting: TestCaseSorting = DEFAULT_TEST_CASE_SORTING,
+) => {
   act(() => {
     root.render(
       <Provider store={store}>
@@ -129,7 +137,7 @@ const renderPage = (isSubfoldersList: boolean) => {
             isLoading={false}
             instanceKey={TMS_INSTANCE_KEY.TEST_CASE}
             isSubfoldersList={isSubfoldersList}
-            sorting={DEFAULT_TEST_CASE_SORTING}
+            sorting={sorting}
             onSortingChange={jest.fn()}
           />
         </IntlProvider>
@@ -246,5 +254,47 @@ describe('AllTestCasesPage selection', () => {
     });
 
     expect(testCaseListProps.selectedRowIds).toEqual([]);
+  });
+});
+
+describe('AllTestCasesPage reordering (Custom order)', () => {
+  beforeAll(() => {
+    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  });
+
+  beforeEach(() => {
+    container = document.createElement('div');
+    document.body.appendChild(container);
+    root = createRoot(container);
+  });
+
+  afterEach(() => {
+    act(() => root.unmount());
+    container.remove();
+  });
+
+  test('is on in a folder sorted by Custom order', () => {
+    store = createTestStore(folderLocation);
+    renderPage(false, DEFAULT_FOLDER_TEST_CASE_SORTING);
+
+    expect(testCaseListProps.onReorder).toEqual(expect.any(Function));
+  });
+
+  test('is off in the list of a folder with its subfolders', () => {
+    store = createTestStore(folderLocation);
+    renderPage(true, DEFAULT_FOLDER_TEST_CASE_SORTING);
+
+    expect(testCaseListProps.onReorder).toBeUndefined();
+  });
+
+  test.each([
+    ['a requirement filter', { filterRequirements: 'REQ-1' }],
+    ['a search condition', { filterSearch: JSON.stringify({ description: 'checkout' }) }],
+    ['a tag filter', { filterTags: 'smoke' }],
+  ])('is off while %s is applied', (_, filterQuery) => {
+    store = createTestStore({ ...folderLocation, query: { limit: '20', ...filterQuery } });
+    renderPage(false, DEFAULT_FOLDER_TEST_CASE_SORTING);
+
+    expect(testCaseListProps.onReorder).toBeUndefined();
   });
 });

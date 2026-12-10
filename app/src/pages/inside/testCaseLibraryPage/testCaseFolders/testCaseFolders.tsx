@@ -137,7 +137,11 @@ export const TestCaseFolders = () => {
   const [savedSorting, setSavedSorting] = useState<TestCaseSorting | null>(() =>
     getSavedTestCaseSorting(userId),
   );
-  const sorting = resolveTestCaseSorting(savedSorting, Boolean(urlFolderId));
+  // The subfolders list is sorted like "All test cases": Custom order belongs to one folder only
+  const sorting = resolveTestCaseSorting(
+    savedSorting,
+    Boolean(urlFolderId) && !isSubfoldersViewMode,
+  );
   const sortParam = getTestCaseSortParam(sorting);
 
   const handleSortingChange = useCallback(

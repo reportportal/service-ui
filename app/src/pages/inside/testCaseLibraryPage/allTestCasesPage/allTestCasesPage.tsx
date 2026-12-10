@@ -154,9 +154,15 @@ export const AllTestCasesPage = ({
   const { hasTestPlans } = useHasTestPlans();
 
   const { reorderTestCases } = useReorderTestCases();
-  const isFolder = Boolean(folderId);
+  // Custom order belongs to one folder: the list of a folder with its subfolders is sorted like
+  // "All test cases"
+  const isFolder = Boolean(folderId) && !isSubfoldersList;
   const hasSearchOrFilters = Boolean(
-    query?.testCasesSearchParams || query?.filterPriorities || query?.filterTags,
+    query?.testCasesSearchParams ||
+      query?.filterPriorities ||
+      query?.filterTags ||
+      query?.filterRequirements ||
+      hasSearchConditions(query?.filterSearch),
   );
   // Reordering: Custom order in a folder, Editors only, not while a search or a filter is active
   const canReorder =
