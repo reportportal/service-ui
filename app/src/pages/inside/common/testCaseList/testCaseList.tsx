@@ -14,8 +14,9 @@
  * limitations under the License.
  */
 
-import { memo, ReactNode, useState } from 'react';
+import { memo, ReactNode, useCallback, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useDragLayer } from 'react-dnd';
 import { useIntl } from 'react-intl';
 import { useSelector } from 'react-redux';
 import { useTracking } from 'react-tracking';
@@ -37,7 +38,12 @@ import { COMMON_LOCALE_KEYS } from 'common/constants/localization';
 import NoResultsIcon from 'common/img/newIcons/no-results-icon-inline.svg';
 
 import { EXTERNAL_TREE_DROP_TYPE } from 'pages/inside/common/expandedOptions/constants';
-import { DraggableTestCaseNameCell } from './draggableTestCaseNameCell';
+import {
+  DraggableTestCaseNameCell,
+  ExternalTreeDropItem,
+  RowDropPlacement,
+  TestCaseRowReorder,
+} from './draggableTestCaseNameCell';
 import { TestCaseExecutionCell } from './testCaseExecutionCell';
 import { TestCaseSidePanel } from './testCaseSidePanel';
 import { hasSearchConditions } from './filterSidePanel/searchConditions/utils';
@@ -57,6 +63,12 @@ interface TestCaseListProps {
   instanceKey: TMS_INSTANCE_KEY;
   handleSelectedRows: (rows: SelectedTestCaseRow[]) => void;
   headerControls?: ReactNode;
+  // Set when the list can be reordered by drag and drop (Custom order in a folder, Editors only)
+  onReorder?: (params: {
+    testCaseIds: number[];
+    anchorTestCaseId: number;
+    placement: RowDropPlacement;
+  }) => void;
 }
 
 export const TestCaseList = memo(
@@ -70,6 +82,7 @@ export const TestCaseList = memo(
     instanceKey,
     handleSelectedRows,
     headerControls,
+    onReorder,
   }: TestCaseListProps) => {
     const { formatMessage } = useIntl();
     const { trackEvent } = useTracking();
@@ -135,6 +148,56 @@ export const TestCaseList = memo(
       handleSelectedRows(newSelectedRows);
     };
 
+    // Dragging a selected test case moves all selected test cases of this page as one block
+    const selectedTestCases = useMemo(
+      () => testCases.filter(({ id }) => selectedRowIds.includes(id)),
+      [selectedRowIds, testCases],
+    );
+
+    const getMovedTestCaseIds = useCallback(
+      (draggedTestCaseId: number): number[] =>
+        selectedRowIds.includes(draggedTestCaseId)
+          ? selectedTestCases.map(({ id }) => id)
+          : [draggedTestCaseId],
+      [selectedRowIds, selectedTestCases],
+    );
+
+    // While a block is dragged, all its rows fade
+    const draggedItem = useDragLayer((monitor) =>
+      monitor.isDragging() && monitor.getItemType() === EXTERNAL_TREE_DROP_TYPE
+        ? monitor.getItem<ExternalTreeDropItem | null>()
+        : null,
+    );
+    const draggedTestCaseIds = useMemo(
+      () => new Set(draggedItem?.testCases?.map(({ id }) => id) ?? []),
+      [draggedItem],
+    );
+
+    // After a drop on a tree folder the moved test cases leave the selection
+    const handleTestCasesMoved = useCallback(
+      (movedTestCaseIds: number[]) =>
+        handleSelectedRows(selectedRows.filter(({ id }) => !movedTestCaseIds.includes(id))),
+      [handleSelectedRows, selectedRows],
+    );
+
+    const reorder: TestCaseRowReorder | undefined = useMemo(() => {
+      if (!onReorder) {
+        return undefined;
+      }
+
+      return {
+        canDrop: (draggedTestCaseId, targetTestCaseId) =>
+          testCases.some(({ id }) => id === draggedTestCaseId) &&
+          !getMovedTestCaseIds(draggedTestCaseId).includes(targetTestCaseId),
+        onDrop: (draggedTestCaseId, targetTestCaseId, placement) =>
+          onReorder({
+            testCaseIds: getMovedTestCaseIds(draggedTestCaseId),
+            anchorTestCaseId: targetTestCaseId,
+            placement,
+          }),
+      };
+    }, [onReorder, getMovedTestCaseIds, testCases]);
+
     const selectedTestPlan = testCases.find((testCase) => testCase.id === selectedTestCaseId);
 
     const tableData = testCases.map((testCase) => ({
@@ -150,6 +213,10 @@ export const TestCaseList = memo(
               tags={testCase?.attributes?.map(({ key }) => key)}
               searchQuery={searchQuery}
               onOpen={() => handleRowOpen(testCase.id)}
+              reorder={reorder}
+              selectedTestCases={selectedTestCases}
+              isInDraggedBlock={draggedTestCaseIds.has(testCase.id)}
+              onTestCasesMoved={handleTestCasesMoved}
             />
           </div>
         ),
@@ -224,12 +291,22 @@ export const TestCaseList = memo(
                 <DragLayer
                   type={EXTERNAL_TREE_DROP_TYPE}
                   previewClassName={cx('test-case-drag-preview')}
-                  renderPreview={(item: { id: number | string; testCase?: ExtendedTestCase }) => {
+                  renderPreview={(item: {
+                    id: number | string;
+                    testCase?: ExtendedTestCase;
+                    testCases?: ExtendedTestCase[];
+                  }) => {
                     const draggedTestCase =
                       item.testCase ?? testCases.find((testCase) => testCase.id === item.id);
+                    const movedCount = item.testCases?.length ?? 1;
+
                     return (
                       <span className={cx('test-case-drag-preview__text')}>
-                        {draggedTestCase?.name}
+                        {movedCount > 1
+                          ? formatMessage(messages.selectedTestCasesDragPreview, {
+                              count: movedCount,
+                            })
+                          : draggedTestCase?.name}
                       </span>
                     );
                   }}

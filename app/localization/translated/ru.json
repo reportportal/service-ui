@@ -2656,6 +2656,8 @@
   "TestCaseLibraryPage.sorting.name": "Название",
   "TestCaseLibraryPage.sorting.priority": "Приоритет",
   "TestCaseLibraryPage.sorting.lastExecutionDate": "Дата последнего выполнения",
+  "TestCaseLibraryPage.sorting.customOrder": "Пользовательский порядок",
+  "TestCaseList.selectedTestCasesDragPreview": "{count, plural, one {# выбранный тест-кейс} few {# выбранных тест-кейса} other {# выбранных тест-кейсов}}",
   "TestCaseSearch.loadedItemsWithDisplayedLaunches": "Загруженные тесты сгрупированы под запусками из-за активного переключателя «Отображение запусков».",
   "TestCasesGrowthTrendControls.ItemsFieldLabel": "Элементы",
   "TestCasesGrowthTrendControls.ItemsValidationError": "Количество элементов принимает значения от '1' до '600'",

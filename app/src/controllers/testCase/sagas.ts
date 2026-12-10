@@ -126,10 +126,10 @@ import {
 import { MANUAL_LAUNCH_FOLDER_SEARCH_FILTER_KEY } from 'controllers/manualLaunch/constants';
 import { getTestCaseSortParam, getTestCaseSorting } from './sorting';
 
-function* selectTestCaseSortParam(): Generator<unknown, string, unknown> {
+function* selectTestCaseSortParam(isFolder: boolean): Generator<unknown, string, unknown> {
   const userId = (yield select(userIdSelector)) as string | undefined;
 
-  return getTestCaseSortParam(getTestCaseSorting(userId));
+  return getTestCaseSortParam(getTestCaseSorting(userId, isFolder));
 }
 
 function* getTestCasesByFolderId(action: GetTestCasesByFolderIdAction): Generator {
@@ -151,7 +151,11 @@ function* getTestCasesByFolderId(action: GetTestCasesByFolderIdAction): Generato
     const userId = (yield select(userIdSelector)) as string | undefined;
     const viewMode = getFolderTreeViewMode(userId, FolderTreeViewModeScope.TEST_CASE_LIBRARY);
     const folderFilter = getFolderFilterForViewMode(folderId, viewMode);
-    const sort = (yield call(selectTestCaseSortParam)) as string;
+    // The subfolders list is sorted like "All test cases": Custom order belongs to one folder only
+    const sort = (yield call(
+      selectTestCaseSortParam,
+      viewMode !== FolderTreeViewMode.SUBFOLDERS,
+    )) as string;
     const result = (yield call(
       fetch,
       URLS.testCases(
@@ -284,7 +288,7 @@ function* getAllTestCases(action: GetAllTestCasesAction): Generator {
       filterSearch,
     } = action.payload;
     const projectKey = (yield select(projectKeySelector)) as string;
-    const sort = (yield call(selectTestCaseSortParam)) as string;
+    const sort = (yield call(selectTestCaseSortParam, false)) as string;
     const result = (yield call(
       fetch,
       URLS.testCases(

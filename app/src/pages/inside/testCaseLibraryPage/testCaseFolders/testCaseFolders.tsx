@@ -20,6 +20,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { useTracking } from 'react-tracking';
 import { Button, PlusIcon } from '@reportportal/ui-kit';
 import { noop, omit } from 'es-toolkit';
+import { countBy } from 'es-toolkit/compat';
 
 import {
   TEST_CASE_LIBRARY_EVENTS,
@@ -40,8 +41,9 @@ import {
   testCasesPageSelector,
   FolderWithFullPath,
   TestCaseSorting,
-  getTestCaseSorting,
+  getSavedTestCaseSorting,
   getTestCaseSortParam,
+  resolveTestCaseSorting,
   saveTestCaseSorting,
   getUserSettingsKey,
   clearUnsavedTestCaseSorting,
@@ -66,6 +68,8 @@ import { TMS_INSTANCE_KEY } from 'pages/inside/common/constants';
 import { TestCasePageDefaultValues } from 'pages/inside/common/testCaseList/constants';
 import { userIdSelector } from 'controllers/user';
 import { ExtendedTestCase } from 'types/testCase';
+import type { TestCaseFolderActionOptions } from 'pages/inside/common/expandedOptions/types';
+import { getTestCasesOutsideFolder } from 'pages/inside/common/expandedOptions/utils';
 import { findFolderById } from 'pages/inside/common/hooks';
 
 import { ExpandedOptions } from '../../common/expandedOptions';
@@ -104,7 +108,7 @@ export const TestCaseFolders = () => {
   const urlFolderId = useSelector(urlFolderIdSelector);
   const { moveFolder } = useMoveFolder();
   const { duplicateFolder } = useDuplicateFolder();
-  const { patchTestCase } = useTestCase();
+  const { patchTestCase, batchMove } = useTestCase();
   const { batchDuplicateTestCases } = useBatchDuplicateTestCases({ onSuccess: noop });
   const isLoadingTestCases = useSelector(isLoadingTestCasesSelector);
   const testCases = useSelector(testCasesSelector);
@@ -130,13 +134,20 @@ export const TestCaseFolders = () => {
   );
   const userSettings = getStorageItem(`${userId}_settings`) as Record<string, unknown> | undefined;
   const savedLimit = userSettings?.testCaseListPageSize as number;
-  const [sorting, setSorting] = useState<TestCaseSorting>(() => getTestCaseSorting(userId));
+  const [savedSorting, setSavedSorting] = useState<TestCaseSorting | null>(() =>
+    getSavedTestCaseSorting(userId),
+  );
+  // The subfolders list is sorted like "All test cases": Custom order belongs to one folder only
+  const sorting = resolveTestCaseSorting(
+    savedSorting,
+    Boolean(urlFolderId) && !isSubfoldersViewMode,
+  );
   const sortParam = getTestCaseSortParam(sorting);
 
   const handleSortingChange = useCallback(
     (nextSorting: TestCaseSorting) => {
       saveTestCaseSorting(userId, nextSorting);
-      setSorting(nextSorting);
+      setSavedSorting(nextSorting);
     },
     [userId],
   );
@@ -146,7 +157,7 @@ export const TestCaseFolders = () => {
     const handleStorageChange = ({ key }: StorageEvent) => {
       if (key === null || key === getUserSettingsKey(userId)) {
         clearUnsavedTestCaseSorting();
-        setSorting(getTestCaseSorting(userId));
+        setSavedSorting(getSavedTestCaseSorting(userId));
       }
     };
 
@@ -371,7 +382,11 @@ export const TestCaseFolders = () => {
   });
 
   const handleMoveTestCase = useCallback(
-    async (testCase: ExtendedTestCase, targetFolderId: number) => {
+    async (
+      testCase: ExtendedTestCase,
+      targetFolderId: number,
+      { testCases = [testCase], onMoved }: TestCaseFolderActionOptions = {},
+    ) => {
       const destinationFolder = findFolderById(folders, targetFolderId);
 
       if (!destinationFolder) return;
@@ -382,26 +397,58 @@ export const TestCaseFolders = () => {
         description: destinationFolder.description ?? '',
         fullPath: '',
       };
+      // A drop of a selected block moves all its test cases; those already there stay in place
+      const movedTestCases = getTestCasesOutsideFolder(testCases, targetFolderId);
+
+      if (movedTestCases.length > 1) {
+        await batchMove({
+          testCaseIds: movedTestCases.map(({ id }) => id),
+          destinationFolder: destinationFolderPayload,
+          sourceFolderDeltasMap: countBy(movedTestCases, ({ testFolder }) =>
+            String(testFolder?.id),
+          ),
+          onSuccess: onMoved,
+        });
+
+        return;
+      }
+
+      const [movedTestCase = testCase] = movedTestCases;
 
       await patchTestCase({
-        testCaseId: testCase.id,
-        testCasesSourceFolderId: testCase.testFolder?.id,
+        testCaseId: movedTestCase.id,
+        testCasesSourceFolderId: movedTestCase.testFolder?.id,
         destinationFolder: destinationFolderPayload,
         successMessageId: 'testCaseMovedSuccessWithDetails',
         successMessageValues: {
-          testCaseName: testCase.name,
+          testCaseName: movedTestCase.name,
           folderName: destinationFolder.name,
         },
+        onSuccess: onMoved,
       });
     },
-    [folders, patchTestCase],
+    [folders, patchTestCase, batchMove],
   );
 
   const handleDuplicateTestCase = useCallback(
-    async (testCase: ExtendedTestCase, targetFolderId: number) => {
+    async (
+      testCase: ExtendedTestCase,
+      targetFolderId: number,
+      { testCases = [testCase] }: TestCaseFolderActionOptions = {},
+    ) => {
       const destinationFolder = findFolderById(folders, targetFolderId);
 
       if (!destinationFolder) return;
+
+      // A drop of a selected block copies all its test cases
+      if (testCases.length > 1) {
+        await batchDuplicateTestCases({
+          testCaseIds: testCases.map(({ id }) => id),
+          testFolderId: destinationFolder.id,
+        });
+
+        return;
+      }
 
       await batchDuplicateTestCases({
         testCaseIds: [testCase.id],

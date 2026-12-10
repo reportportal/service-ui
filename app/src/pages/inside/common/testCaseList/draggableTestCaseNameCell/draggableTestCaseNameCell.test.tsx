@@ -19,9 +19,26 @@ import { createRoot, type Root } from 'react-dom/client';
 
 import type { ExtendedTestCase } from 'types/testCase';
 
-import { DraggableTestCaseNameCell } from './draggableTestCaseNameCell';
+import { DraggableTestCaseNameCell, TestCaseRowReorder } from './draggableTestCaseNameCell';
 
 const mockDragHandleMouseDown = jest.fn();
+
+interface DropSpec {
+  canDrop: (item: { id: number }) => boolean;
+  drop: (item: { id: number }, monitor: { getClientOffset: () => null }) => void;
+}
+
+let mockDropSpec: DropSpec | null = null;
+const mockDropRef = jest.fn();
+
+// the rows of a Custom order list are drop targets for reordering
+jest.mock('react-dnd', () => ({
+  useDrop: (createSpec: () => DropSpec) => {
+    mockDropSpec = createSpec();
+
+    return [{ isOver: false }, mockDropRef];
+  },
+}));
 
 jest.mock('components/main/draggableTableRow', () => ({
   useDraggableRow: () => ({
@@ -60,16 +77,19 @@ const onOpen = jest.fn();
 let container: HTMLDivElement;
 let root: Root;
 
-const renderCell = () => {
+const renderCell = (reorder?: TestCaseRowReorder) => {
   act(() => {
     root.render(
-      <DraggableTestCaseNameCell
-        testCase={TEST_CASE}
-        priority="high"
-        name={TEST_CASE.name}
-        tags={['smoke', 'login']}
-        onOpen={onOpen}
-      />,
+      <div className="test-case-table-row-global">
+        <DraggableTestCaseNameCell
+          testCase={TEST_CASE}
+          priority="high"
+          name={TEST_CASE.name}
+          tags={['smoke', 'login']}
+          onOpen={onOpen}
+          reorder={reorder}
+        />
+      </div>,
     );
   });
 };
@@ -138,5 +158,50 @@ describe('DraggableTestCaseNameCell', () => {
     });
 
     expect(mockDragHandleMouseDown).toHaveBeenCalledTimes(1);
+  });
+
+  describe('in a list that can be reordered (Custom order)', () => {
+    const reorder = { canDrop: jest.fn(() => true), onDrop: jest.fn() };
+
+    beforeEach(() => {
+      renderCell(reorder);
+    });
+
+    test('makes the row a drop target', () => {
+      expect(mockDropRef).toHaveBeenLastCalledWith(
+        container.querySelector('.test-case-table-row-global'),
+      );
+    });
+
+    test('still opens the test case on a click on the name line', () => {
+      click('.test-name');
+
+      expect(onOpen).toHaveBeenCalledTimes(1);
+    });
+
+    test('does not open the test case on a press and a click on the drag handle', () => {
+      act(() => {
+        container
+          .querySelector('.drag-handle')
+          ?.dispatchEvent(new window.MouseEvent('mousedown', { bubbles: true }));
+      });
+      click('.drag-handle');
+
+      expect(mockDragHandleMouseDown).toHaveBeenCalledTimes(1);
+      expect(onOpen).not.toHaveBeenCalled();
+    });
+
+    test('reorders on a drop on the row without opening the test case', () => {
+      act(() => {
+        mockDropSpec?.drop({ id: 5 }, { getClientOffset: () => null });
+      });
+
+      expect(reorder.onDrop).toHaveBeenCalledWith(5, TEST_CASE.id, 'after');
+      expect(onOpen).not.toHaveBeenCalled();
+    });
+  });
+
+  test('does not make the row a drop target without reordering', () => {
+    expect(mockDropRef).toHaveBeenLastCalledWith(null);
   });
 });
