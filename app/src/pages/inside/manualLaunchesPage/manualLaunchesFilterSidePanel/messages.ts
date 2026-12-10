@@ -99,6 +99,6 @@ export const messages = defineMessages({
   },
   clearAllFiltersAriaLabel: {
     id: 'ManualLaunchesFilterSidePanel.clearAllFiltersAriaLabel',
-    defaultMessage: 'Clear all filters',
+    defaultMessage: 'Clear All Filters',
   },
 });
