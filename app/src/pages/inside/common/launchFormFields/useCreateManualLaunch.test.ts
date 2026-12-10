@@ -22,7 +22,7 @@ import { fetch } from 'common/utils';
 import { NOTIFICATION_TYPES } from 'controllers/notification';
 import { hideModalAction } from 'controllers/modal';
 import { ExtendedTestCase } from 'types/testCase';
-import { useCreateManualLaunch } from './useCreateManualLaunch';
+import { buildCreateManualLaunchDto, useCreateManualLaunch } from './useCreateManualLaunch';
 import { LaunchFormData, LaunchMode } from './types';
 
 const mockDispatch = jest.fn();
@@ -601,5 +601,47 @@ describe('useCreateManualLaunch: add folders', () => {
       }),
     );
     expect(onSubmitSuccess).not.toHaveBeenCalled();
+  });
+});
+
+const newLaunchFormValues: LaunchFormData = {
+  name: 'it2 launch',
+  description: 'Regression run',
+  attributes: [
+    { key: 'os', value: 'linux' },
+    { key: 'browser', value: '' },
+    { value: 'no-key' },
+  ],
+};
+
+describe('buildCreateManualLaunchDto', () => {
+  it('sends the Test Plan when one is given and no test cases', () => {
+    const dto = buildCreateManualLaunchDto({ formValues: newLaunchFormValues, testCaseIds: [], testPlanId: 17 });
+
+    expect(dto).toMatchObject({
+      name: 'it2 launch',
+      description: 'Regression run',
+      mode: 'DEFAULT',
+      testCaseIds: [],
+      testPlan: { id: 17 },
+      attributes: [{ key: 'os', value: 'linux' }],
+    });
+    expect(dto.uuid).toEqual(expect.any(String));
+    expect(Number.isNaN(Date.parse(dto.startTime))).toBe(false);
+  });
+
+  it('omits the Test Plan when none is selected', () => {
+    const dto = buildCreateManualLaunchDto({ formValues: newLaunchFormValues, testCaseIds: [], testPlanId: undefined });
+
+    expect(dto).not.toHaveProperty('testPlan');
+  });
+
+  it('sends an empty name when the name is not a string', () => {
+    const dto = buildCreateManualLaunchDto({
+      formValues: { ...newLaunchFormValues, name: { id: 1, name: 'existing' } },
+      testCaseIds: [1],
+    });
+
+    expect(dto.name).toBe('');
   });
 });

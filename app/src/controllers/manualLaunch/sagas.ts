@@ -81,6 +81,8 @@ import {
   MANUAL_LAUNCH_TEST_PLAN_ID_FILTER_KEY,
   MANUAL_LAUNCH_COMPOSITE_ATTRIBUTE_FILTER_KEY,
   defaultManualLaunchesQueryParams,
+  MANUAL_LAUNCHES_SORT_KEY,
+  MANUAL_LAUNCHES_DEFAULT_SORT,
   MANUAL_LAUNCH_TO_RUN_STATUS_QUERY_VALUE,
 } from './constants';
 import {
@@ -195,6 +197,8 @@ export function* getManualLaunches(action: GetManualLaunchesAction): Generator {
     } else {
       params = { ...defaultManualLaunchesQueryParams };
     }
+
+    params[MANUAL_LAUNCHES_SORT_KEY] = MANUAL_LAUNCHES_DEFAULT_SORT;
 
     const data = (yield call(
       fetch,
