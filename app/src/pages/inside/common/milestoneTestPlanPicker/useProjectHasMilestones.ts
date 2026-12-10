@@ -29,27 +29,25 @@ import type { TmsMilestonePageRS } from 'controllers/milestone';
  */
 export const useProjectHasMilestones = (): boolean | null => {
   const projectKey = useSelector(projectKeySelector);
-  const [hasMilestones, setHasMilestones] = useState<boolean | null>(null);
+  // The answer is kept with its project, so another project never sees it while its own loads.
+  const [result, setResult] = useState<{ projectKey: string; hasMilestones: boolean } | null>(null);
 
   useEffect(() => {
     let isActual = true;
+    const setHasMilestones = (hasMilestones: boolean) => {
+      if (isActual) {
+        setResult({ projectKey, hasMilestones });
+      }
+    };
 
     fetch<TmsMilestonePageRS>(URLS.tmsMilestone(projectKey, { limit: 1, offset: 0 }))
-      .then((response) => {
-        if (isActual) {
-          setHasMilestones(response.page.totalElements > 0);
-        }
-      })
-      .catch(() => {
-        if (isActual) {
-          setHasMilestones(true);
-        }
-      });
+      .then((response) => setHasMilestones(response.page.totalElements > 0))
+      .catch(() => setHasMilestones(true));
 
     return () => {
       isActual = false;
     };
   }, [projectKey]);
 
-  return hasMilestones;
+  return result?.projectKey === projectKey ? result.hasMilestones : null;
 };

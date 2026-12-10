@@ -14,19 +14,27 @@
  * limitations under the License.
  */
 
+import { useRef } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { change, Field, formValueSelector, WrappedFieldProps } from 'redux-form';
+import {
+  change,
+  Field,
+  formValueSelector,
+  getFormInitialValues,
+  WrappedFieldProps,
+} from 'redux-form';
 
 import type { TmsMilestoneRS } from 'controllers/milestone';
 import { MilestoneField } from 'pages/inside/common/milestoneTestPlanPicker';
 
 import { NAME_FIELD } from '../constants';
-import { getNameForTargetMilestone } from './utils';
+import { getNextCopyName } from './utils';
 
 export const DUPLICATE_TEST_PLAN_FORM = 'duplicate-test-plan-modal-form';
 export const TARGET_MILESTONE_FIELD = 'milestone';
 
 const selectFormValue = formValueSelector(DUPLICATE_TEST_PLAN_FORM);
+const selectInitialValues = getFormInitialValues(DUPLICATE_TEST_PLAN_FORM);
 
 interface TargetMilestoneInputProps extends WrappedFieldProps {
   sourceName: string;
@@ -35,13 +43,27 @@ interface TargetMilestoneInputProps extends WrappedFieldProps {
 const TargetMilestoneInput = ({ input, sourceName }: TargetMilestoneInputProps) => {
   const dispatch = useDispatch();
   const currentName = useSelector((state) => selectFormValue(state, NAME_FIELD) as string);
+  const initialName = useSelector(
+    (state) => (selectInitialValues(state) as { name?: string } | undefined)?.name ?? '',
+  );
+  // The last name written here; until the first Milestone change it is the prefilled name. Once the
+  // Name differs from it at a Milestone change, the user owns the Name and it is never replaced.
+  const lastGeneratedNameRef = useRef<string | null>(null);
+  const isNameEditedRef = useRef(false);
   const milestone = (input.value || null) as TmsMilestoneRS | null;
 
   const handleChange = (nextMilestone: TmsMilestoneRS | null) => {
-    const nextName = getNameForTargetMilestone(currentName, sourceName, milestone, nextMilestone);
+    const lastGeneratedName = lastGeneratedNameRef.current ?? initialName;
 
-    if (nextName !== currentName) {
-      dispatch(change(DUPLICATE_TEST_PLAN_FORM, NAME_FIELD, nextName));
+    isNameEditedRef.current ||= currentName !== lastGeneratedName;
+
+    if (!isNameEditedRef.current) {
+      const nextName = getNextCopyName(sourceName, nextMilestone);
+
+      lastGeneratedNameRef.current = nextName;
+      if (nextName !== currentName) {
+        dispatch(change(DUPLICATE_TEST_PLAN_FORM, NAME_FIELD, nextName));
+      }
     }
     input.onChange(nextMilestone);
   };

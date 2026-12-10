@@ -15,6 +15,7 @@
  */
 
 import { useCallback } from 'react';
+import { isEmpty } from 'es-toolkit/compat';
 import { useDispatch, useSelector } from 'react-redux';
 
 import { fetch } from 'common/utils';
@@ -36,12 +37,14 @@ export const useAddTestCasesToCurrentTestPlan = () => {
   const { isLoading, showSpinner, hideSpinner } = useDebouncedSpinner();
   const reloadActiveTestPlan = useReloadActiveTestPlan();
 
+  // Resolves to the ids of the requested test cases the plan holds after the add (also those that
+  // were already in it), or null when the add failed or was partial.
   const addTestCasesToCurrentTestPlan = useCallback(
-    async (request: BatchAddTestCasesRQ) => {
+    async (request: BatchAddTestCasesRQ): Promise<number[] | null> => {
       const numericTestPlanId = Number(testPlanId);
 
       if (!numericTestPlanId) {
-        return false;
+        return null;
       }
 
       try {
@@ -62,7 +65,7 @@ export const useAddTestCasesToCurrentTestPlan = () => {
           // keep the library panel open so the user sees what was not added
           dispatch(batchPartialFailureNotification(batchResult));
 
-          return false;
+          return null;
         }
 
         showSuccessNotification({
@@ -70,7 +73,9 @@ export const useAddTestCasesToCurrentTestPlan = () => {
           values: { count: batchResult.successCount },
         });
 
-        return true;
+        return isEmpty(batchResult.successIds)
+          ? (request.testCaseIds ?? [])
+          : batchResult.successIds.map(Number);
       } catch (error) {
         const message = getApiErrorMessage(error);
 
@@ -80,7 +85,7 @@ export const useAddTestCasesToCurrentTestPlan = () => {
         });
         console.error(error);
 
-        return false;
+        return null;
       } finally {
         hideSpinner();
       }

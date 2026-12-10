@@ -25,12 +25,20 @@
   flex-direction: column;
   width: 100%;
 
+  &__fieldset {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
   &__tooltip {
     display: block;
     width: 100%;
 
-    // a disabled input gets no hover events, so the wrapper shows the tooltip instead
-    input {
+    // disabled controls get no hover events, so the wrapper shows the tooltip instead
+    input,
+    button {
       pointer-events: none;
     }
   }

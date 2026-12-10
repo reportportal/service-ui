@@ -44,6 +44,7 @@ import {
   ADD_TEST_CASES_TO_LAUNCH_MODAL_KEY,
 } from 'pages/inside/testPlansPage/testPlanDetailsPage/testPlanFolders/allTestCasesPage';
 
+import { usePanelActions } from '../testLibraryPanelContext';
 import { TestPlanDropZones } from '../testPlanDropZones';
 import { messages } from '../messages';
 import { LARGE_FOLDER_ADD_THRESHOLD } from '../utils/countFolderTestCases';
@@ -51,7 +52,8 @@ import { VoidFn } from '@reportportal/ui-kit/common';
 
 interface TestPlanDropZonesContainerProps {
   testPlanId: number | null;
-  onAddTestCases: (request: BatchAddTestCasesRQ) => Promise<boolean>;
+  // Resolves to the ids of the test cases the plan holds after the add, or null when it failed.
+  onAddTestCases: (request: BatchAddTestCasesRQ) => Promise<number[] | null>;
   onClose: VoidFn;
 }
 
@@ -64,6 +66,7 @@ export const TestPlanDropZonesContainer = ({
   const { formatMessage } = useIntl();
   const dispatch = useDispatch();
   const { showErrorNotification } = useNotification();
+  const { getFolderAddRequest } = usePanelActions();
   const addToPlanLimit = useSelector(addByFolderPlanLimitSelector);
   const launchLimit = useSelector(addByFolderLaunchLimitSelector);
   // "Add and create launch" adds the folders to the plan first, so both limits apply.
@@ -94,8 +97,6 @@ export const TestPlanDropZonesContainer = ({
       <AddTestCasesToLaunchModal
         selectedRowsIds={data.selectedRowsIds}
         testCases={data.testCases}
-        folderIds={data.folderIds}
-        itemCount={data.itemCount}
         testPlanId={data.testPlanId}
         source={data.source}
         place={data.place}
@@ -164,7 +165,8 @@ export const TestPlanDropZonesContainer = ({
   );
 
   // Dropped folders are sent as folder ids: the server adds their whole subtrees (test cases already
-  // in the plan count as added), so no test case is downloaded here.
+  // in the plan count as added), so no test case is downloaded here. During a search a folder kept
+  // only for its matches adds just the test cases it shows (getFolderAddRequest).
   const addFolder = useCallback(
     async (folders: TransformedFolder[]) => {
       const count = countFolderTestCases(folders);
@@ -177,7 +179,7 @@ export const TestPlanDropZonesContainer = ({
       setIsAddToTestPlanLoading(true);
 
       try {
-        const isSuccess = await onAddTestCases({ folderIds: folders.map(({ id }) => id) });
+        const isSuccess = await onAddTestCases(getFolderAddRequest(folders));
 
         if (isSuccess) {
           trackDropSuccess(DND_DROP_TARGET.PLAN_LIST, count);
@@ -188,7 +190,7 @@ export const TestPlanDropZonesContainer = ({
         setIsAddInFlight(false);
       }
     },
-    [isAddInFlight, onAddTestCases, onClose, trackDropSuccess],
+    [getFolderAddRequest, isAddInFlight, onAddTestCases, onClose, trackDropSuccess],
   );
 
   const addFolderAndCreateLaunch = useCallback(
@@ -203,20 +205,24 @@ export const TestPlanDropZonesContainer = ({
       setIsAddToLaunchLoading(true);
 
       try {
-        const folderIds = folders.map(({ id }) => id);
-        const isSuccess = await onAddTestCases({ folderIds });
+        const addedTestCaseIds = await onAddTestCases(getFolderAddRequest(folders));
 
-        if (isSuccess) {
+        if (addedTestCaseIds) {
           trackDropSuccess(DND_DROP_TARGET.ADD_AND_CREATE_LAUNCH, count);
           onClose();
+        }
+
+        // The launch gets the test cases the plan accepted, not the folders again: a folder can
+        // change before the launch is submitted, and the launch must match what the plan got.
+        if (addedTestCaseIds && addedTestCaseIds.length > 0) {
           openAddToLaunchModal({
-            selectedRowsIds: [],
+            selectedRowsIds: addedTestCaseIds,
             testCases: [],
-            folderIds,
-            itemCount: count,
             testPlanId: String(testPlanId),
             source:
-              count >= BULK_ADD_TO_LAUNCH_MIN_SELECTION ? ACTION_SOURCE.BULK : ACTION_SOURCE.SINGLE,
+              addedTestCaseIds.length >= BULK_ADD_TO_LAUNCH_MIN_SELECTION
+                ? ACTION_SOURCE.BULK
+                : ACTION_SOURCE.SINGLE,
             place: PLACE_TEST_CASE_LIBRARY_SIDE_PANEL,
           });
         }
@@ -225,7 +231,15 @@ export const TestPlanDropZonesContainer = ({
         setIsAddInFlight(false);
       }
     },
-    [isAddInFlight, onAddTestCases, onClose, openAddToLaunchModal, testPlanId, trackDropSuccess],
+    [
+      getFolderAddRequest,
+      isAddInFlight,
+      onAddTestCases,
+      onClose,
+      openAddToLaunchModal,
+      testPlanId,
+      trackDropSuccess,
+    ],
   );
 
   // Above the API limit nothing is sent and the limit message is shown.
@@ -260,7 +274,8 @@ export const TestPlanDropZonesContainer = ({
   const addFolderWithinLimit = (folders: TransformedFolder[]) => {
     if (
       isWithinFolderCountLimit(folders) &&
-      isWithinAddByFolderLimit(countFolderTestCases(folders), addToPlanLimit)) {
+      isWithinAddByFolderLimit(countFolderTestCases(folders), addToPlanLimit)
+    ) {
       addFolder(folders);
     }
   };
