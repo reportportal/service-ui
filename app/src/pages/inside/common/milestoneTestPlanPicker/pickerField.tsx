@@ -19,6 +19,7 @@ import { noop } from 'es-toolkit';
 import { FieldLabel, SingleAutocomplete, Tooltip } from '@reportportal/ui-kit';
 
 import { createClassnames } from 'common/utils';
+import { MODAL_POPUP_Z_INDEX } from 'common/constants/zIndex';
 import { AsyncAutocompleteV2 } from 'componentLibrary/autocompletes/asyncAutocompleteV2';
 import { keepTestPlanOnBlur } from 'pages/inside/common/launchFormFields/testPlanFieldState';
 
@@ -65,6 +66,7 @@ export const PickerField = <T extends PickerOption>({
   notice,
 }: PickerFieldProps<T>) => {
   const isLeavingFieldRef = useRef(false);
+  // the menu and the tooltip are drawn above the modal, so the modal does not clip them
   const menuPortalRoot = document.getElementById('tooltip-root') || document.body;
 
   const handleBlur = () => {
@@ -121,6 +123,8 @@ export const PickerField = <T extends PickerOption>({
           content={disabledTooltip}
           placement="top"
           wrapperClassName={cx('picker-field__tooltip')}
+          zIndex={MODAL_POPUP_Z_INDEX}
+          portalRoot={menuPortalRoot}
         >
           {autocomplete}
         </Tooltip>
