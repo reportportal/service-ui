@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { FormEvent, MouseEvent } from 'react';
+import { FormEvent, MouseEvent, ReactNode } from 'react';
 import { useIntl } from 'react-intl';
 import { useDispatch } from 'react-redux';
 import { InjectedFormProps, reduxForm } from 'redux-form';
@@ -28,6 +28,7 @@ import { FieldErrorHint, FieldProvider } from 'components/fields';
 import { ModalLoadingOverlay } from 'components/modalLoadingOverlay';
 import { LoadingSubmitButton } from 'components/loadingSubmitButton';
 import { commonMessages } from 'pages/inside/common/common-messages';
+import type { TmsMilestoneRS } from 'controllers/milestone';
 
 import { TestPlanAttributes } from './testPlanAttributes';
 import { messages } from './messages';
@@ -54,6 +55,7 @@ export interface TestPlanFormValues {
   name: string;
   description: string;
   attributes: Attribute[];
+  milestone?: TmsMilestoneRS | null;
 }
 
 const isEmptyAttributeField = (value?: string) => !value?.trim();
@@ -64,13 +66,6 @@ const hasInvalidEditableAttributes = (attributes: Attribute[] = []) =>
       (edited || isNew) && (isEmptyAttributeField(key) || isEmptyAttributeField(value)),
   );
 
-const validateTestPlanForm = ({ name, attributes }: TestPlanFormValues) => ({
-  name: commonValidators.requiredField(name),
-  attributes: hasInvalidEditableAttributes(attributes)
-    ? commonValidators.requiredField('')
-    : undefined,
-});
-
 interface TestPlanModalProps {
   title: string;
   submitButtonText: string;
@@ -78,8 +73,21 @@ interface TestPlanModalProps {
   requiresChanges?: boolean;
   formName: string; // eslint-disable-line react/no-unused-prop-types
   initialValues?: Partial<TestPlanFormValues>; // eslint-disable-line react/no-unused-prop-types
+  /** A required Milestone field shown before the Name, bound to the `milestone` form value. */
+  milestoneField?: ReactNode;
   onSubmit: (values: TestPlanFormValues) => Promise<void>;
 }
+
+export const validateTestPlanForm = (
+  { name, attributes, milestone }: TestPlanFormValues,
+  { milestoneField }: Pick<TestPlanModalProps, 'milestoneField'>,
+) => ({
+  name: commonValidators.requiredField(name),
+  attributes: hasInvalidEditableAttributes(attributes)
+    ? commonValidators.requiredField('')
+    : undefined,
+  milestone: milestoneField ? commonValidators.requiredField(milestone) : undefined,
+});
 
 export const initialValues: Partial<TestPlanFormValues> = {
   name: '',
@@ -93,6 +101,7 @@ const TestPlanModalComponent = ({
   isLoading,
   onSubmit,
   requiresChanges,
+  milestoneField,
   dirty,
   invalid,
   handleSubmit,
@@ -126,6 +135,7 @@ const TestPlanModalComponent = ({
       <div className={cx('test-plan-modal__content-wrapper')}>
         <form onSubmit={handleSubmit(onSubmit) as (event: FormEvent) => void}>
           <div className={cx('test-plan-modal__container')}>
+            {milestoneField}
             <FieldProvider
               name={NAME_FIELD}
               placeholder={formatMessage(messages.enterTestPlanName)}
