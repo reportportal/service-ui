@@ -2245,6 +2245,7 @@
   "Plugins.disabled.import": "Actualmente no hay ningún plugin {name} habilitado/cargado en la instancia. <a>Documentación</a>",
   "Plugins.disabled.notification": "no se mostrará en la configuración del proyecto. Los usuarios no podrán recibir notificaciones sobre las ejecuciones completadas ni enviar invitaciones",
   "Plugins.disabled.other": "no se mostrará en la configuración del proyecto",
+  "PluginsCatalog.noResultsDescription": "Tus criterios de búsqueda o filtro no coinciden con ningún resultado. Prueba con otras palabras clave o ajusta la configuración del filtro.",
   "PluginsFilter.all": "Todos",
   "PluginsFilter.auth": "Autorización",
   "PluginsFilter.bts": "Sistema de seguimiento de defectos",
