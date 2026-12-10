@@ -54,6 +54,7 @@ export interface BatchResult {
   errors: BatchItemError[];
   // Adding test cases to a test plan or a launch only: those already there, neither added nor failed.
   skippedCount?: number;
+  skippedIds?: Array<number | string>;
 }
 
 const toError = (raw: unknown): BatchItemError => {
@@ -97,5 +98,8 @@ export const readBatchResult = (response: unknown, requestedCount = 0): BatchRes
     totalCount,
     errors,
     ...(typeof rs.skippedCount === 'number' && { skippedCount: rs.skippedCount }),
+    ...(Array.isArray(rs.skippedTestCaseIds) && {
+      skippedIds: rs.skippedTestCaseIds as Array<number | string>,
+    }),
   };
 };
