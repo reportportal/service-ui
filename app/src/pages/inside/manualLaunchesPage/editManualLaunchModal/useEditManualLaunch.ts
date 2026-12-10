@@ -25,7 +25,11 @@ import { projectKeySelector } from 'controllers/project';
 import { hideModalAction } from 'controllers/modal';
 import { showSuccessNotification, showErrorNotification } from 'controllers/notification';
 import { LaunchFormData } from 'pages/inside/common/launchFormFields/types';
-import { getTestPlanLinkRQ } from 'pages/inside/common/launchFormFields/testPlanLink';
+import {
+  getTestPlanLinkRQ,
+  isNewTestPlanRQ,
+} from 'pages/inside/common/launchFormFields/testPlanLink';
+import { resetHasTestPlansCache } from 'hooks/useHasTestPlans';
 
 import { EditManualLaunchDto, UseEditManualLaunchParams } from './types';
 import { messages } from './messages';
@@ -55,6 +59,11 @@ export const useEditManualLaunch = ({ launchId, onSuccess }: UseEditManualLaunch
           method: 'PATCH',
           data: launchData,
         });
+
+        if (isNewTestPlanRQ(launchData.testPlan)) {
+          // "Add to Test Plan" checks whether a plan in a Milestone exists
+          resetHasTestPlansCache();
+        }
 
         dispatch(
           showSuccessNotification({

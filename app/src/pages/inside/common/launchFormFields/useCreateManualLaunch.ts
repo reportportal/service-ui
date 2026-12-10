@@ -39,6 +39,7 @@ import { fetchAllFolders } from 'controllers/testCase/utils/fetchAllFolders';
 import type { BatchAddTestCasesRQ } from 'controllers/testPlan/types';
 import { countSubtreeTestCases } from 'common/utils/folderUtils';
 import { addByFolderLaunchLimitSelector, addByFolderPlanLimitSelector } from 'controllers/appInfo';
+import { resetHasTestPlansCache } from 'hooks/useHasTestPlans';
 
 import { getIsManualCovered } from 'pages/inside/common/testCaseList/utils';
 import { CreateManualLaunchDto, isLaunchObject, LaunchFormData, LaunchMode } from './types';
@@ -376,6 +377,11 @@ export const useCreateManualLaunch = (
           });
 
           await createNewManualLaunch(projectKey, launchData);
+
+          if (isNewTestPlanRQ(launchData.testPlan)) {
+            // "Add to Test Plan" checks whether a plan in a Milestone exists
+            resetHasTestPlansCache();
+          }
 
           dispatch(
             showSuccessNotification({

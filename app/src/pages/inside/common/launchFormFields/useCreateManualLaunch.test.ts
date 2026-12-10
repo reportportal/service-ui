@@ -51,6 +51,15 @@ jest.mock('react-redux', () => ({
   useSelector: (selector: (state: unknown) => unknown) => selector(mockState),
 }));
 
+const mockResetHasTestPlansCache = jest.fn();
+
+jest.mock('hooks/useHasTestPlans', () => ({
+  ...jest.requireActual<Record<string, unknown>>('hooks/useHasTestPlans'),
+  resetHasTestPlansCache: () => {
+    mockResetHasTestPlansCache();
+  },
+}));
+
 jest.mock('common/utils', () => ({
   ...jest.requireActual<Record<string, unknown>>('common/utils'),
   fetch: jest.fn(),
@@ -605,7 +614,10 @@ describe('useCreateManualLaunch: Test plan block of a new launch', () => {
     newTestPlan: {
       name: ' Sprint plan ',
       description: 'Plan of the sprint',
-      attributes: [{ key: 'team', value: 'qa' }, { value: '', edited: true }],
+      attributes: [
+        { key: 'team', value: 'qa' },
+        { value: '', edited: true },
+      ],
     },
   };
 
@@ -617,6 +629,7 @@ describe('useCreateManualLaunch: Test plan block of a new launch', () => {
 
   beforeEach(() => {
     mockDispatch.mockClear();
+    mockResetHasTestPlansCache.mockClear();
     mockedFetch.mockReset();
     mockFetchByUrl({ [URLS.manualLaunch('demo')]: () => Promise.resolve({ id: LAUNCH_ID }) });
   });
@@ -627,12 +640,14 @@ describe('useCreateManualLaunch: Test plan block of a new launch', () => {
       link: { linkToTestPlan: false, testPlanMode: TestPlanLinkMode.NEW },
       testPlan: undefined,
       message: 'Launch "New launch" has been created successfully',
+      isNewPlan: false,
     },
     {
       case: 'an existing Test Plan is chosen',
       link: { linkToTestPlan: true, testPlanMode: TestPlanLinkMode.EXISTING },
       testPlan: { id: TEST_PLAN_ID },
       message: 'Launch "New launch" has been created successfully',
+      isNewPlan: false,
     },
     {
       case: 'a new Test Plan is created with the launch',
@@ -644,8 +659,9 @@ describe('useCreateManualLaunch: Test plan block of a new launch', () => {
         attributes: [{ key: 'team', value: 'qa' }],
       },
       message: 'Launch "New launch" and test plan "Sprint plan" have been created.',
+      isNewPlan: true,
     },
-  ])('sends only the visible fields when $case', async ({ link, testPlan, message }) => {
+  ])('sends only the visible fields when $case', async ({ link, testPlan, message, isNewPlan }) => {
     const handleSubmit = renderHook(jest.fn(), { mode: LaunchMode.NEW, selectedTestCaseIds: [1] });
 
     await act(async () => {
@@ -656,5 +672,7 @@ describe('useCreateManualLaunch: Test plan block of a new launch', () => {
     expect(data.testCaseIds).toEqual([1]);
     expect(data.testPlan).toEqual(testPlan);
     expect(successMessages()).toEqual([message]);
+    // "Add to Test Plan" checks again whether a plan in a Milestone exists
+    expect(mockResetHasTestPlansCache).toHaveBeenCalledTimes(isNewPlan ? 1 : 0);
   });
 });

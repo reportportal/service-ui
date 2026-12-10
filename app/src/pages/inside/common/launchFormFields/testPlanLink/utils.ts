@@ -113,9 +113,8 @@ export const getTestPlanLinkRQ = (values: TestPlanLinkValues): ManualLaunchTestP
   };
 };
 
-export const isNewTestPlanRQ = (
-  testPlan: ManualLaunchTestPlanRQ | null | undefined,
-): testPlan is NewTestPlanRQ => !!testPlan && 'name' in testPlan;
+export const isNewTestPlanRQ = (testPlan: object | null | undefined): testPlan is NewTestPlanRQ =>
+  !!testPlan && 'name' in testPlan;
 
 /**
  * The warning of Edit Launch. Turning the link off removes the Test Plan; another Test Plan, or a new
