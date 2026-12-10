@@ -46,6 +46,7 @@ import { ExtendedTestCase } from 'types/testCase';
 import { ManualLaunchItem } from 'pages/inside/manualLaunchesPage/types';
 import { generateUUID } from './utils';
 import { messages } from './messages';
+import { getTestPlanLinkRQ, isNewTestPlanRQ } from './testPlanLink';
 import { fetchAllTestPlanTestCases } from '../testLibrarySidePanel/utils';
 
 const resolveTestCaseIds = ({
@@ -86,17 +87,22 @@ const buildCreateManualLaunchDto = ({
   testCaseIds: number[];
   folderIds?: number[];
   testPlanId?: number | null;
-}): CreateManualLaunchDto => ({
-  name: isString(formValues.name) ? formValues.name : '',
-  uuid: generateUUID(),
-  startTime: new Date().toISOString(),
-  mode: 'DEFAULT',
-  testCaseIds,
-  ...(!isEmpty(folderIds) && { folderIds }),
-  attributes: (formValues.attributes || []).filter((attr) => attr.key && attr.value),
-  description: formValues.description || '',
-  ...(isNumber(testPlanId) && { testPlan: { id: testPlanId } }),
-});
+}): CreateManualLaunchDto => {
+  // A launch created from a Test Plan belongs to it; otherwise the Test plan block decides.
+  const testPlan = isNumber(testPlanId) ? { id: testPlanId } : getTestPlanLinkRQ(formValues);
+
+  return {
+    name: isString(formValues.name) ? formValues.name : '',
+    uuid: generateUUID(),
+    startTime: new Date().toISOString(),
+    mode: 'DEFAULT',
+    testCaseIds,
+    ...(!isEmpty(folderIds) && { folderIds }),
+    attributes: (formValues.attributes || []).filter((attr) => attr.key && attr.value),
+    description: formValues.description || '',
+    ...(testPlan && { testPlan }),
+  };
+};
 
 const createNewManualLaunch = async (
   projectKey: string,
@@ -226,7 +232,9 @@ export const useCreateManualLaunch = (
     async (formValues: LaunchFormData) => {
       setIsLoading(true);
 
-      const resolvedTestPlanId = testPlanId ?? formValues.testPlan?.id;
+      const linkedTestPlan = getTestPlanLinkRQ(formValues);
+      const resolvedTestPlanId =
+        testPlanId ?? (isNewTestPlanRQ(linkedTestPlan) ? undefined : linkedTestPlan?.id);
       const isWholeTestPlanSubmit =
         isNumber(resolvedTestPlanId) && !isFolderSubmit && !selectedTestCaseIds?.length;
       const shouldCreateWholePlan =
@@ -364,16 +372,19 @@ export const useCreateManualLaunch = (
             formValues,
             testCaseIds,
             folderIds,
-            testPlanId: resolvedTestPlanId,
+            testPlanId,
           });
 
           await createNewManualLaunch(projectKey, launchData);
 
           dispatch(
             showSuccessNotification({
-              message: formatMessage(messages.launchCreatedSuccess, {
-                launchName: launchData.name,
-              }),
+              message: isNewTestPlanRQ(launchData.testPlan)
+                ? formatMessage(messages.launchAndTestPlanCreatedSuccess, {
+                    launchName: launchData.name,
+                    testPlanName: launchData.testPlan.name,
+                  })
+                : formatMessage(messages.launchCreatedSuccess, { launchName: launchData.name }),
             }),
           );
         } else {

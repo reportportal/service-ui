@@ -25,6 +25,7 @@ import { projectKeySelector } from 'controllers/project';
 import { hideModalAction } from 'controllers/modal';
 import { showSuccessNotification, showErrorNotification } from 'controllers/notification';
 import { LaunchFormData } from 'pages/inside/common/launchFormFields/types';
+import { getTestPlanLinkRQ } from 'pages/inside/common/launchFormFields/testPlanLink';
 
 import { EditManualLaunchDto, UseEditManualLaunchParams } from './types';
 import { messages } from './messages';
@@ -40,14 +41,14 @@ export const useEditManualLaunch = ({ launchId, onSuccess }: UseEditManualLaunch
       setIsLoading(true);
 
       try {
-        const { name, description, testPlan, attributes } = formValues;
+        const { name, description, attributes } = formValues;
         const launchName = isString(name) ? name : '';
 
         const launchData: EditManualLaunchDto = {
           name: launchName,
           description: description?.trim() || '',
           attributes: attributes?.filter((attr) => attr.key && attr.value) || [],
-          testPlan: testPlan?.id ? { id: testPlan.id } : {},
+          testPlan: getTestPlanLinkRQ(formValues) ?? {},
         };
 
         await fetch(URLS.manualLaunchById(projectKey, launchId), {

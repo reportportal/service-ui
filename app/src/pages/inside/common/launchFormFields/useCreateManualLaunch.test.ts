@@ -22,8 +22,10 @@ import { fetch } from 'common/utils';
 import { NOTIFICATION_TYPES } from 'controllers/notification';
 import { hideModalAction } from 'controllers/modal';
 import { ExtendedTestCase } from 'types/testCase';
+import { buildMilestone } from 'pages/inside/common/testUtils/milestoneFixtures';
 import { useCreateManualLaunch } from './useCreateManualLaunch';
 import { LaunchFormData, LaunchMode } from './types';
+import { TestPlanLinkMode } from './testPlanLink';
 
 const mockDispatch = jest.fn();
 const PLAN_LIMIT = 50000;
@@ -553,6 +555,7 @@ describe('useCreateManualLaunch: add folders', () => {
         await handleSubmit({
           name: 'New launch',
           attributes: [],
+          linkToTestPlan: true,
           testPlan: { id: TEST_PLAN_ID, name: 'plan' },
         });
       });
@@ -591,5 +594,67 @@ describe('useCreateManualLaunch: add folders', () => {
       }),
     );
     expect(onSubmitSuccess).not.toHaveBeenCalled();
+  });
+});
+
+describe('useCreateManualLaunch: Test plan block of a new launch', () => {
+  const MILESTONE = buildMilestone(4, ['Smoke']);
+  const keptValues = {
+    milestone: MILESTONE,
+    testPlan: { id: TEST_PLAN_ID, name: 'Smoke' },
+    newTestPlan: {
+      name: ' Sprint plan ',
+      description: 'Plan of the sprint',
+      attributes: [{ key: 'team', value: 'qa' }, { value: '', edited: true }],
+    },
+  };
+
+  const successMessages = () =>
+    mockDispatch.mock.calls
+      .map(([action]: [{ payload?: { type?: string; message?: string } }]) => action.payload)
+      .filter((payload) => payload?.type === NOTIFICATION_TYPES.SUCCESS)
+      .map((payload) => payload?.message);
+
+  beforeEach(() => {
+    mockDispatch.mockClear();
+    mockedFetch.mockReset();
+    mockFetchByUrl({ [URLS.manualLaunch('demo')]: () => Promise.resolve({ id: LAUNCH_ID }) });
+  });
+
+  test.each([
+    {
+      case: 'the toggle is off, although values were entered',
+      link: { linkToTestPlan: false, testPlanMode: TestPlanLinkMode.NEW },
+      testPlan: undefined,
+      message: 'Launch "New launch" has been created successfully',
+    },
+    {
+      case: 'an existing Test Plan is chosen',
+      link: { linkToTestPlan: true, testPlanMode: TestPlanLinkMode.EXISTING },
+      testPlan: { id: TEST_PLAN_ID },
+      message: 'Launch "New launch" has been created successfully',
+    },
+    {
+      case: 'a new Test Plan is created with the launch',
+      link: { linkToTestPlan: true, testPlanMode: TestPlanLinkMode.NEW },
+      testPlan: {
+        name: 'Sprint plan',
+        description: 'Plan of the sprint',
+        milestoneId: MILESTONE.id,
+        attributes: [{ key: 'team', value: 'qa' }],
+      },
+      message: 'Launch "New launch" and test plan "Sprint plan" have been created.',
+    },
+  ])('sends only the visible fields when $case', async ({ link, testPlan, message }) => {
+    const handleSubmit = renderHook(jest.fn(), { mode: LaunchMode.NEW, selectedTestCaseIds: [1] });
+
+    await act(async () => {
+      await handleSubmit({ name: 'New launch', attributes: [], ...keptValues, ...link });
+    });
+
+    const [, { data }] = mockedFetch.mock.calls[0] as [string, { data: Record<string, unknown> }];
+    expect(data.testCaseIds).toEqual([1]);
+    expect(data.testPlan).toEqual(testPlan);
+    expect(successMessages()).toEqual([message]);
   });
 });

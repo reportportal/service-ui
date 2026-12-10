@@ -17,19 +17,25 @@
 import { VoidFn } from '@reportportal/ui-kit/common';
 
 import { Attribute, TestPlanOption } from 'pages/inside/common/launchFormFields/types';
+import type { ManualLaunchTestPlanRQ } from 'pages/inside/common/launchFormFields/testPlanLink';
+
+export interface ManualLaunchTestPlan extends TestPlanOption {
+  milestone?: { id: number; name: string } | null;
+}
 
 export interface ManualLaunchData {
   id: number;
   name: string;
   description?: string;
-  testPlan?: TestPlanOption | null;
+  testPlan?: ManualLaunchTestPlan | null;
   attributes: Attribute[];
 }
 
 export interface EditManualLaunchDto {
   name: string;
   description?: string;
-  testPlan?: { id: number } | Record<string, never>;
+  // An empty object unlinks the launch from its Test Plan.
+  testPlan?: ManualLaunchTestPlanRQ | Record<string, never>;
   attributes: Attribute[];
 }
 
