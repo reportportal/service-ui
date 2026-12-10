@@ -143,8 +143,6 @@ const addTestCasesToExistingLaunch = async (
   projectKey: string,
   launchId: number,
   request: BatchAddTestCasesRQ,
-  // The launch, when it was already loaded for the folder limit check.
-  loadedLaunchDetail?: ManualLaunchItem,
 ): Promise<AddToExistingLaunchResult> => {
   const response: unknown = await fetch(URLS.batchAddTestCasesToLaunch(projectKey, launchId), {
     method: 'POST',
@@ -158,7 +156,8 @@ const addTestCasesToExistingLaunch = async (
   }
 
   try {
-    const launchDetail = loadedLaunchDetail ?? (await fetchLaunchDetail(projectKey, launchId));
+    // The link is read after the add: the plan may have changed since the folder limit check.
+    const launchDetail = await fetchLaunchDetail(projectKey, launchId);
     const linkedTestPlanId = launchDetail?.testPlan?.id;
 
     if (isNumber(linkedTestPlanId)) {
@@ -236,8 +235,6 @@ export const useCreateManualLaunch = (
         const existingLaunchId = isLaunchObject(formValues.name)
           ? formValues.name.id
           : selectedLaunchId;
-        let loadedLaunchDetail: ManualLaunchItem | undefined;
-
         if (isFolderSubmit) {
           let folderTestCasesCount = countSubtreeTestCases(folderIds ?? [], folders);
           const isFolderTreeLoaded = (folderIds ?? []).every((folderId) =>
@@ -262,9 +259,9 @@ export const useCreateManualLaunch = (
             : addByFolderPlanLimit < addByFolderLaunchLimit;
 
           if (activeMode === LaunchMode.EXISTING && existingLaunchId && canPlanLimitDecide) {
-            loadedLaunchDetail = await fetchLaunchDetail(projectKey, existingLaunchId);
+            const launchDetail = await fetchLaunchDetail(projectKey, existingLaunchId);
 
-            if (isNumber(loadedLaunchDetail?.testPlan?.id)) {
+            if (isNumber(launchDetail?.testPlan?.id)) {
               folderLimit = addByFolderPlanLimit;
 
               // The server checks only the launch limit when it adds to the launch, so the count is
@@ -276,6 +273,14 @@ export const useCreateManualLaunch = (
                 );
               }
             }
+          }
+
+          // The loaded tree can be out of date: count again from the server before rejecting.
+          if (isFolderTreeLoaded && folderTestCasesCount > folderLimit) {
+            folderTestCasesCount = countSubtreeTestCases(
+              folderIds ?? [],
+              await fetchAllFolders({ projectKey }),
+            );
           }
 
           if (folderTestCasesCount > folderLimit) {
@@ -327,7 +332,6 @@ export const useCreateManualLaunch = (
             projectKey,
             existingLaunchId,
             isFolderSubmit ? { folderIds } : { testCaseIds },
-            loadedLaunchDetail,
           );
 
           if (result.failureCount > 0) {
@@ -336,7 +340,8 @@ export const useCreateManualLaunch = (
             dispatch(
               showSuccessNotification({
                 message:
-                  isFolderSubmit || testCaseIds.length > 1
+                  // a single test case is named only when its name is known
+                  isFolderSubmit || testCaseIds.length > 1 || !primaryTestCaseName
                     ? formatMessage(messages.testCasesAddedSuccess)
                     : formatMessage(messages.testCaseAddedSuccess, {
                         testCaseName: primaryTestCaseName,
