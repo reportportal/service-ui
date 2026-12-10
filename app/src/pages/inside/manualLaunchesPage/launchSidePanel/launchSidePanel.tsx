@@ -92,7 +92,9 @@ export const LaunchSidePanel = memo(
         id,
         name,
         description,
-        testPlan: testPlan ? { id: testPlan.id, name: testPlan.name } : null,
+        testPlan: testPlan
+          ? { id: testPlan.id, name: testPlan.name, milestone: testPlan.milestone }
+          : null,
         attributes: attributes || [],
       };
 
