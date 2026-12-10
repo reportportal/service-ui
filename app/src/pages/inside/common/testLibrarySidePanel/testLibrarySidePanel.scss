@@ -32,6 +32,47 @@
     color: var(--rp-ui-base-almost-black);
   }
 
+  &__title-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  &__search-toggle {
+    display: flex;
+  }
+
+  &__search-button {
+    height: 16px;
+
+    svg {
+      width: 16px;
+      height: 16px;
+    }
+
+    svg path {
+      fill: var(--rp-ui-base-e-300);
+    }
+
+    &--open svg path,
+    &--has-query svg path {
+      fill: var(--rp-ui-base-topaz-hover);
+    }
+
+    &:hover:not(&--open, &--has-query) svg path {
+      fill: var(--rp-ui-base-e-400);
+    }
+  }
+
+  &__search-field {
+    flex-shrink: 0;
+    // Full panel width right under the header, as in the mockup: cancels the content padding.
+    margin: -25px -24px 0;
+    padding: 8px 24px;
+    background-color: var(--rp-ui-base-bg-200);
+  }
+
   &__content {
     height: 100%;
     display: flex;

@@ -18,7 +18,6 @@ import { useMemo, ReactNode, useCallback } from 'react';
 import { useIntl } from 'react-intl';
 import { InjectedFormProps, reduxForm } from 'redux-form';
 import { useTracking } from 'react-tracking';
-import { isEmpty } from 'es-toolkit/compat';
 
 import { createClassnames } from 'common/utils';
 import { COMMON_LOCALE_KEYS } from 'common/constants/localization';
@@ -29,10 +28,7 @@ import {
   INITIAL_LAUNCH_FORM_VALUES,
   LaunchMode,
 } from 'pages/inside/common/launchFormFields';
-import {
-  TEST_PLANS_PAGE_EVENTS,
-  ADD_TO_LAUNCH_STATUS,
-} from 'analyticsEvents/testPlansPageEvents';
+import { TEST_PLANS_PAGE_EVENTS, ADD_TO_LAUNCH_STATUS } from 'analyticsEvents/testPlansPageEvents';
 
 import { AddTestCasesToLaunchModalProps } from './types';
 import { messages } from './messages';
@@ -55,8 +51,6 @@ const AddTestCasesToLaunchModalComponent = ({
   selectedRowsIds,
   testCases: allTestCases,
   testPlanId,
-  folderIds,
-  itemCount,
   onClearSelection,
   source,
   place,
@@ -69,20 +63,21 @@ const AddTestCasesToLaunchModalComponent = ({
     return allTestCases.filter((testCase) => selectedRowsIds.includes(testCase.id));
   }, [allTestCases, selectedRowsIds]);
 
-  const isFromFolders = !isEmpty(folderIds);
-
   const descriptionText = useMemo(() => {
-    // Switch description text based on the number of selected test cases
-    return isFromFolders || testCases.length !== 1
-      ? formatMessage(messages.addSelectedTestCases, {
-          count: isFromFolders ? (itemCount ?? 0) : testCases.length,
+    // The ids can come without their test cases (a dropped folder), so they give the count, and a
+    // single test case is named only when it is known.
+    const count = selectedRowsIds.length;
+
+    return count === 1 && testCases[0]
+      ? formatMessage(messages.addSelectedTestCase, {
+          testCaseName: testCases[0].name,
           bold: BoldTestCasesCount,
         })
-      : formatMessage(messages.addSelectedTestCase, {
-          testCaseName: testCases[0]?.name,
+      : formatMessage(messages.addSelectedTestCases, {
+          count,
           bold: BoldTestCasesCount,
         });
-  }, [isFromFolders, itemCount, testCases, formatMessage]);
+  }, [selectedRowsIds, testCases, formatMessage]);
 
   const handleSubmitSuccess = useCallback(
     (mode: LaunchMode) => {
@@ -107,8 +102,7 @@ const AddTestCasesToLaunchModalComponent = ({
     <BaseLaunchModal
       {...reduxFormProps}
       testCases={testCases}
-      selectedTestCaseIds={isFromFolders ? undefined : selectedRowsIds}
-      folderIds={isFromFolders ? folderIds : undefined}
+      selectedTestCaseIds={selectedRowsIds}
       testPlanId={Number(testPlanId)}
       linkedLaunchesTestPlanId={toNumericId(testPlanId)}
       modalTitle={formatMessage(messages.addToLaunch)}
