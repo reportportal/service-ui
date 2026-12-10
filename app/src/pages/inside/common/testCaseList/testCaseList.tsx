@@ -186,15 +186,12 @@ export const TestCaseList = memo(
       !!location?.query?.testCasesSearchParams ||
       !!location?.query?.filterPriorities ||
       !!location?.query?.filterTags;
-    const showNoSearchResults = !isLoading && isEmpty(testCases) && hasActiveSearchOrFilters;
 
     return (
       <div className={cx('test-case-list')}>
-        {!showNoSearchResults && (
-          <div className={cx('controls')}>
-            <div className={cx('controls-title')}>{folderTitle}</div>
-          </div>
-        )}
+        <div className={cx('controls')}>
+          <div className={cx('controls-title')}>{folderTitle}</div>
+        </div>
         {isLoading ? (
           <div className={cx('test-case-list', 'loading')}>
             <BubblesLoader />
@@ -212,7 +209,7 @@ export const TestCaseList = memo(
                     <EmptyPageState
                       label={formatMessage(COMMON_LOCALE_KEYS.NO_RESULTS)}
                       description={formatMessage(messages.noResultsDescription)}
-                      emptyIcon={NoResultsIcon as unknown as string}
+                      emptyIcon={NoResultsIcon}
                     />
                   ) : (
                     formatMessage(messages.noResultsEmptyMessage)
