@@ -51,20 +51,36 @@ const SEARCH_CRITERIA_BY_FILTER: Record<string, Omit<SearchCriterion, 'value'>> 
   [MANUAL_LAUNCH_FOLDER_SEARCH_FILTER_KEY]: { filter_key: 'test_case_name', operation: 'CNT' },
   [FOLDER_FILTER_KEYS.priority]: { filter_key: 'test_case_priority', operation: 'IN' },
   [FOLDER_FILTER_KEYS.attributeKey]: { filter_key: 'test_case_attribute_keys', operation: 'HAS' },
+  'filter.cnt.testCaseDescription': { filter_key: 'test_case_description', operation: 'CNT' },
+  'filter.cnt.testCasePrecondition': { filter_key: 'test_case_precondition', operation: 'CNT' },
+  'filter.cnt.testCaseInstructions': { filter_key: 'test_case_instructions', operation: 'CNT' },
+  'filter.cnt.testCaseExpectedResult': {
+    filter_key: 'test_case_expected_result',
+    operation: 'CNT',
+  },
 };
 
-const toSearchCriteria = (filters: Record<string, string | number>): SearchCriterion[] =>
-  Object.entries(filters)
-    .filter(([, value]) => value !== undefined && value !== '')
-    .map(([filter, value]) => {
-      const criterion = SEARCH_CRITERIA_BY_FILTER[filter];
+type FolderFilterValue = string | number | string[];
 
-      if (!criterion) {
-        throw new Error(`Unsupported test folder filter: ${filter}`);
-      }
+// An array value is sent as one criterion per value: the API joins repeated criteria of one key.
+const toSearchCriteria = (filters: Record<string, FolderFilterValue>): SearchCriterion[] =>
+  Object.entries(filters).flatMap(([filter, value]) => {
+    const values = (Array.isArray(value) ? value : [value]).filter(
+      (item) => item !== undefined && item !== '',
+    );
 
-      return { ...criterion, value: String(value) };
-    });
+    if (!values.length) {
+      return [];
+    }
+
+    const criterion = SEARCH_CRITERIA_BY_FILTER[filter];
+
+    if (!criterion) {
+      throw new Error(`Unsupported test folder filter: ${filter}`);
+    }
+
+    return values.map((item) => ({ ...criterion, value: String(item) }));
+  });
 
 const toFolder = (folder: TestFolderDto): Folder => ({
   id: folder.id,
@@ -81,7 +97,7 @@ export const fetchAllFolders = async ({
   signal,
 }: {
   projectKey: string;
-  filters?: Record<string, string | number>;
+  filters?: Record<string, FolderFilterValue>;
   signal?: AbortSignal;
 }): Promise<Folder[]> => {
   const searchCriteria = toSearchCriteria(filters);

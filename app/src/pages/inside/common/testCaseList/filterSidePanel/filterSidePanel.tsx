@@ -38,6 +38,11 @@ import { STATUS_TYPES } from '../constants';
 import { messages } from './messages';
 import { ensureArray, normalizeSelection } from './utils';
 import { useTagOptions } from './useTagOptions';
+import {
+  SearchConditions,
+  normalizeSearchConditions,
+  type SearchCondition,
+} from './searchConditions';
 import type { FilterApplyPayload } from './types';
 
 import styles from './filterSidePanel.scss';
@@ -78,6 +83,8 @@ const renderStatusOption = ({ option }: DropdownOptionProps) => {
   );
 };
 
+const EMPTY_SEARCH_CONDITIONS: SearchCondition[] = [];
+
 const PRIORITY_VALUES: readonly DropdownValue[] = Object.values(STATUS_TYPES);
 
 const isTestCasePriority = (value: DropdownValue): value is TestCasePriority =>
@@ -97,6 +104,8 @@ interface FilterSidePanelProps {
   selectedTags: string[];
   selectedStatuses?: string[];
   showStatusFilter?: boolean;
+  selectedSearchConditions?: SearchCondition[];
+  showSearchConditions?: boolean;
   onPrioritiesChange: (priorities: string[]) => void;
   onTagsChange: (tags: string[]) => void;
   onApply: (payload: FilterApplyPayload) => void;
@@ -109,6 +118,8 @@ const FilterSidePanelComponent = ({
   selectedTags,
   selectedStatuses = EMPTY_STATUSES,
   showStatusFilter = false,
+  selectedSearchConditions = EMPTY_SEARCH_CONDITIONS,
+  showSearchConditions = false,
   onPrioritiesChange,
   onTagsChange,
   onApply,
@@ -121,17 +132,35 @@ const FilterSidePanelComponent = ({
     useState<string[]>(selectedPriorities);
   const [localSelectedTags, setLocalSelectedTags] = useState<string[]>(selectedTags);
   const [localSelectedStatuses, setLocalSelectedStatuses] = useState<string[]>(selectedStatuses);
+  const [localSearchConditions, setLocalSearchConditions] =
+    useState<SearchCondition[]>(selectedSearchConditions);
 
   useEffect(() => {
     if (isVisible && !wasVisibleRef.current) {
       setLocalSelectedPriorities(selectedPriorities);
       setLocalSelectedTags(selectedTags);
       setLocalSelectedStatuses(selectedStatuses);
+      setLocalSearchConditions(selectedSearchConditions);
       fetchTagOptions();
     }
 
     wasVisibleRef.current = isVisible;
-  }, [isVisible, selectedPriorities, selectedTags, selectedStatuses, fetchTagOptions]);
+  }, [
+    isVisible,
+    selectedPriorities,
+    selectedTags,
+    selectedStatuses,
+    selectedSearchConditions,
+    fetchTagOptions,
+  ]);
+
+  const pendingSearchConditions = useMemo(
+    () =>
+      showSearchConditions
+        ? normalizeSearchConditions(localSearchConditions)
+        : EMPTY_SEARCH_CONDITIONS,
+    [showSearchConditions, localSearchConditions],
+  );
 
   const priorityOptions = useMemo(
     () => [
@@ -172,6 +201,7 @@ const FilterSidePanelComponent = ({
     setLocalSelectedPriorities([]);
     setLocalSelectedTags([]);
     setLocalSelectedStatuses([]);
+    setLocalSearchConditions([]);
   };
 
   const handleApplyFilters = () => {
@@ -179,6 +209,7 @@ const FilterSidePanelComponent = ({
       priorities: localSelectedPriorities,
       tags: localSelectedTags,
       statuses: showStatusFilter ? localSelectedStatuses : [],
+      searchConditions: pendingSearchConditions,
     };
 
     onPrioritiesChange(payload.priorities);
@@ -206,18 +237,25 @@ const FilterSidePanelComponent = ({
   const appliedStatuses = showStatusFilter ? selectedStatuses : EMPTY_STATUSES;
   const pendingStatuses = showStatusFilter ? localSelectedStatuses : EMPTY_STATUSES;
   const hasActiveFilters =
-    !isEmpty(localSelectedPriorities) || !isEmpty(localSelectedTags) || !isEmpty(pendingStatuses);
+    !isEmpty(localSelectedPriorities) ||
+    !isEmpty(localSelectedTags) ||
+    !isEmpty(pendingStatuses) ||
+    localSearchConditions.length > 0;
 
   const hasChanges = useMemo(() => {
     const applied = {
       priorities: normalizeSelection(selectedPriorities),
       tags: normalizeSelection(selectedTags),
       statuses: normalizeSelection(appliedStatuses),
+      searchConditions: showSearchConditions
+        ? normalizeSearchConditions(selectedSearchConditions)
+        : EMPTY_SEARCH_CONDITIONS,
     };
     const pending = {
       priorities: normalizeSelection(localSelectedPriorities),
       tags: normalizeSelection(localSelectedTags),
       statuses: normalizeSelection(pendingStatuses),
+      searchConditions: pendingSearchConditions,
     };
 
     return !isEqual(applied, pending);
@@ -228,6 +266,9 @@ const FilterSidePanelComponent = ({
     selectedTags,
     appliedStatuses,
     pendingStatuses,
+    selectedSearchConditions,
+    pendingSearchConditions,
+    showSearchConditions,
   ]);
 
   const titleComponent = (
@@ -236,6 +277,9 @@ const FilterSidePanelComponent = ({
 
   const contentComponent = (
     <div className={cx('filter-content')}>
+      {showSearchConditions && (
+        <SearchConditions conditions={localSearchConditions} onChange={setLocalSearchConditions} />
+      )}
       {showStatusFilter && (
         <div className={cx('filter-section')}>
           <div className={cx('filter-label')}>{formatMessage(messages.status)}</div>
