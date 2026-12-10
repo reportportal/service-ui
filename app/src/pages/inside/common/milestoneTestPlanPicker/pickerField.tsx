@@ -46,6 +46,8 @@ export interface PickerFieldProps<T extends PickerOption> {
   disabledTooltip?: string;
   /** Shown under the field. */
   notice?: ReactNode;
+  /** Shown in the open list when it has no options. */
+  emptyListMessage?: string;
 }
 
 const makeOptions = <T,>(response: { content: T[] }) => response.content;
@@ -64,6 +66,7 @@ export const PickerField = <T extends PickerOption>({
   disabled = false,
   disabledTooltip,
   notice,
+  emptyListMessage,
 }: PickerFieldProps<T>) => {
   const isLeavingFieldRef = useRef(false);
   // the menu and the tooltip are drawn above the modal, so the modal does not clip them
@@ -110,6 +113,7 @@ export const PickerField = <T extends PickerOption>({
       dropdownMatchInputWidth
       menuPortalRoot={menuPortalRoot}
       menuClassName={cx('picker-field__menu')}
+      customEmptyListMessage={emptyListMessage}
       error={undefined}
       touched={false}
     />
