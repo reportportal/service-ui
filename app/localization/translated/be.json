@@ -1906,6 +1906,7 @@
   "MethodTypes.beforeTest": "Перад-тэст",
   "MethodTypes.step": "Тэст",
   "MethodTypes.test": "Тэст-клас",
+  "MilestonesTable.daysOverdueLabel": "Дзён пратэрмінавана",
   "MostConsuming.table.header.duration": "Працягласць",
   "MostConsuming.table.header.startTime": "Час запуску",
   "MostConsuming.table.header.status": "Статус",

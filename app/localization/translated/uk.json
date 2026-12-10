@@ -1907,6 +1907,7 @@
   "MethodTypes.beforeTest": "Перед-тест",
   "MethodTypes.step": "Тест",
   "MethodTypes.test": "Тестовий клас",
+  "MilestonesTable.daysOverdueLabel": "Днів прострочено",
   "MostConsuming.table.header.duration": "Тривалість",
   "MostConsuming.table.header.startTime": "Час Запуску",
   "MostConsuming.table.header.status": "Статус",
