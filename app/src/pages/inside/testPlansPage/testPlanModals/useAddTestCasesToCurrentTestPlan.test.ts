@@ -27,7 +27,12 @@ const mockReloadActiveTestPlan = jest.fn();
 
 jest.mock('react-redux', () => ({
   useDispatch: () => mockDispatch,
-  useSelector: () => 'project_key',
+  useSelector: (selector: unknown) =>
+    selector === 'activeTestPlanSelector' ? { name: 'Regression' } : 'project_key',
+}));
+
+jest.mock('controllers/testPlan', () => ({
+  activeTestPlanSelector: 'activeTestPlanSelector',
 }));
 
 jest.mock('common/utils', () => ({
@@ -117,18 +122,35 @@ describe('useAddTestCasesToCurrentTestPlan', () => {
     );
   });
 
-  test('reports the number of added test cases from the response', async () => {
-    mockFetch.mockResolvedValueOnce({ totalCount: 2, successCount: 2, failureCount: 0 });
+  test.each`
+    successCount | skippedCount | type         | messageId
+    ${2}         | ${0}         | ${'success'} | ${'testCasesAddedTo'}
+    ${0}         | ${2}         | ${'info'}    | ${'testCasesAlreadyExistIn'}
+  `(
+    'shows the $messageId result alert with the test plan name',
+    async ({ successCount, skippedCount, type, messageId }) => {
+      mockFetch.mockResolvedValueOnce({
+        totalCount: 2,
+        successCount,
+        skippedCount,
+        failureCount: 0,
+      });
 
-    const result = await hook.addTestCasesToCurrentTestPlan([1, 2]);
+      const result = await hook.addTestCasesToCurrentTestPlan([1, 2]);
 
-    expect(result).toBe(true);
-    expect(mockReloadActiveTestPlan).toHaveBeenCalledTimes(1);
-    expect(mockShowSuccessNotification).toHaveBeenCalledWith({
-      messageId: 'testCasesAddedToTestPlanFromLibrarySuccess',
-      values: { count: 2 },
-    });
-  });
+      expect(result).toBe(true);
+      expect(mockReloadActiveTestPlan).toHaveBeenCalledTimes(1);
+      expect(mockDispatch).toHaveBeenCalledWith(
+        expect.objectContaining({
+          payload: expect.objectContaining({
+            type,
+            messageId,
+            values: { name: 'Regression', addedCount: successCount, skippedCount },
+          }) as unknown,
+        }),
+      );
+    },
+  );
 
   test('shows the backend error message', async () => {
     jest.spyOn(console, 'error').mockImplementation(() => {});

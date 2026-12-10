@@ -35,6 +35,7 @@ import {
   showWarningNotification,
 } from 'controllers/notification';
 import { foldersSelector } from 'controllers/testCase';
+import { addTestCasesResultNotification } from 'controllers/testPlan/batchResult';
 import { getAllSubfolderIds } from 'common/utils/folderUtils';
 
 import { getIsManualCovered } from 'pages/inside/common/testCaseList/utils';
@@ -129,7 +130,7 @@ const addTestCasesToExistingLaunch = async (
 
   if (!isEmpty(result.successIds)) {
     addedTestCaseIds = result.successIds.map(Number);
-  } else if (failedTestCaseIds.length === result.failureCount) {
+  } else if (result.successCount > 0 && failedTestCaseIds.length === result.failureCount) {
     addedTestCaseIds = testCaseIds.filter((id) => !failedTestCaseIds.includes(id));
   }
 
@@ -225,7 +226,6 @@ export const useCreateManualLaunch = (
 
       try {
         let testCaseIds: number[] = [];
-        let primaryTestCaseName: string | undefined;
 
         if (!shouldCreateWholePlan) {
           const submitTestCases = await getTestCasesForSubmit();
@@ -246,14 +246,11 @@ export const useCreateManualLaunch = (
 
             return;
           }
-
-          primaryTestCaseName = submitTestCases.find(
-            (testCase) => testCase.id === testCaseIds[0],
-          )?.name;
         }
 
         if (activeMode === LaunchMode.EXISTING) {
           const launchId = isLaunchObject(formValues.name) ? formValues.name.id : selectedLaunchId;
+          const launchName = isLaunchObject(formValues.name) ? formValues.name.name : '';
 
           if (!launchId) {
             return;
@@ -268,16 +265,7 @@ export const useCreateManualLaunch = (
           if (result.failureCount > 0) {
             dispatch(batchPartialFailureNotificationAction(result));
           } else {
-            dispatch(
-              showSuccessNotification({
-                message:
-                  testCaseIds.length > 1
-                    ? formatMessage(messages.testCasesAddedSuccess)
-                    : formatMessage(messages.testCaseAddedSuccess, {
-                        testCaseName: primaryTestCaseName,
-                      }),
-              }),
-            );
+            dispatch(addTestCasesResultNotification(result, launchName));
           }
 
           if (planSyncError) {
@@ -290,8 +278,9 @@ export const useCreateManualLaunch = (
             );
           }
 
-          if (result.successCount === 0) {
-            // Nothing was added: keep the modal open so the user can change the selection.
+          if (result.successCount === 0 && result.failureCount > 0) {
+            // Nothing was added because of errors: keep the modal open so the user can change the
+            // selection. Test cases already in the launch are not errors: the add is complete.
             return;
           }
         } else if (activeMode === LaunchMode.NEW) {

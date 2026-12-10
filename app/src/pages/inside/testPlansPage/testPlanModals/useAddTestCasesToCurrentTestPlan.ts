@@ -22,7 +22,11 @@ import { getApiErrorMessage, readBatchResult } from 'common/utils/apiResponse';
 import { URLS } from 'common/urls';
 import { useDebouncedSpinner, useNotification } from 'common/hooks';
 import { projectKeySelector } from 'controllers/project';
-import { batchPartialFailureNotification } from 'controllers/testPlan/batchResult';
+import {
+  addTestCasesResultNotification,
+  batchPartialFailureNotification,
+} from 'controllers/testPlan/batchResult';
+import { activeTestPlanSelector } from 'controllers/testPlan';
 import { useTestPlanId } from 'hooks/useTypedSelector';
 
 import { useReloadActiveTestPlan } from './useReloadActiveTestPlan';
@@ -31,7 +35,8 @@ export const useAddTestCasesToCurrentTestPlan = () => {
   const dispatch = useDispatch();
   const projectKey = useSelector(projectKeySelector);
   const testPlanId = useTestPlanId();
-  const { showSuccessNotification, showErrorNotification } = useNotification();
+  const testPlanName = useSelector(activeTestPlanSelector)?.name ?? '';
+  const { showErrorNotification } = useNotification();
   const { isLoading, showSpinner, hideSpinner } = useDebouncedSpinner();
   const reloadActiveTestPlan = useReloadActiveTestPlan();
 
@@ -66,10 +71,7 @@ export const useAddTestCasesToCurrentTestPlan = () => {
           return false;
         }
 
-        showSuccessNotification({
-          messageId: 'testCasesAddedToTestPlanFromLibrarySuccess',
-          values: { count: batchResult.successCount },
-        });
+        dispatch(addTestCasesResultNotification(batchResult, testPlanName));
 
         return true;
       } catch (error) {
@@ -93,7 +95,7 @@ export const useAddTestCasesToCurrentTestPlan = () => {
       reloadActiveTestPlan,
       showSpinner,
       hideSpinner,
-      showSuccessNotification,
+      testPlanName,
       showErrorNotification,
     ],
   );

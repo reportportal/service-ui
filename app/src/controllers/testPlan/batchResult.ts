@@ -17,7 +17,11 @@
 import { uniq } from 'es-toolkit';
 
 import type { BatchResult } from 'common/utils/apiResponse';
-import { showWarningNotification } from 'controllers/notification';
+import {
+  showInfoNotification,
+  showSuccessNotification,
+  showWarningNotification,
+} from 'controllers/notification';
 
 const MAX_LISTED_ERRORS = 3;
 
@@ -39,3 +43,30 @@ export const batchPartialFailureNotification = ({
         .join(' '),
     },
   });
+
+// Result alert of adding test cases to a test plan or a launch (name is its name). Test cases
+// already there are skipped, so the alert tells whether all, none or part of them were added.
+// A result with failures is reported by batchPartialFailureNotification instead.
+export const addTestCasesResultNotification = (
+  { totalCount, successCount, skippedCount = 0 }: BatchResult,
+  name: string,
+) => {
+  const isSingle = totalCount === 1;
+  const values = { name, addedCount: successCount, skippedCount };
+
+  if (!skippedCount) {
+    return showSuccessNotification({
+      messageId: isSingle ? 'testCaseAddedTo' : 'testCasesAddedTo',
+      values,
+    });
+  }
+
+  if (!successCount) {
+    return showInfoNotification({
+      messageId: isSingle ? 'testCaseAlreadyExistsIn' : 'testCasesAlreadyExistIn',
+      values,
+    });
+  }
+
+  return showSuccessNotification({ messageId: 'testCasesPartiallyAddedTo', values });
+};

@@ -31,7 +31,10 @@ import { useDebouncedSpinner, useNotification } from 'common/hooks';
 import { URLS } from 'common/urls';
 import { hideModalAction } from 'controllers/modal';
 import type { TestPlanDto } from 'controllers/testPlan/types';
-import { batchPartialFailureNotification } from 'controllers/testPlan/batchResult';
+import {
+  addTestCasesResultNotification,
+  batchPartialFailureNotification,
+} from 'controllers/testPlan/batchResult';
 import { foldersSelector } from 'controllers/testCase';
 import { getAllSubfolderIds } from 'common/utils/folderUtils';
 
@@ -62,7 +65,7 @@ export const useAddTestCasesToTestPlan = ({
   const { trackEvent } = useTracking();
   const projectKey = useSelector(projectKeySelector);
   const folders = useSelector(foldersSelector);
-  const { showSuccessNotification, showErrorNotification } = useNotification();
+  const { showErrorNotification } = useNotification();
   const [isFetchingTestCases, setIsFetchingTestCases] = useState(false);
 
   const autompleteInputRef = useRef<HTMLInputElement>(null);
@@ -161,12 +164,7 @@ export const useAddTestCasesToTestPlan = ({
         }
 
         dispatch(hideModalAction());
-        showSuccessNotification({
-          messageId:
-            batchResult.successCount === 1
-              ? 'testCaseAddingToTestPlanSuccess'
-              : 'testCasesAddingToTestPlanSuccess',
-        });
+        dispatch(addTestCasesResultNotification(batchResult, testPlan.name));
       })
       .catch((error) => {
         const message = getApiErrorMessage(error);
