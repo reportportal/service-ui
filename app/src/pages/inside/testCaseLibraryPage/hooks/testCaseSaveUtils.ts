@@ -121,7 +121,7 @@ export const saveTestCaseWithRequirementRetry = async <T, D extends TestCaseRequ
   testCaseId,
 }: {
   url: string;
-  method: 'POST' | 'PUT';
+  method: 'POST' | 'PATCH';
   data: D;
   projectKey: string;
   testCaseId?: number;
@@ -136,7 +136,7 @@ export const saveTestCaseWithRequirementRetry = async <T, D extends TestCaseRequ
     }
 
     const persistedIds =
-      method === 'PUT' ? await getPersistedRequirementIds(projectKey, testCaseId) : new Set();
+      method === 'PATCH' ? await getPersistedRequirementIds(projectKey, testCaseId) : new Set();
     const regenerated = requirements.map((requirement) =>
       persistedIds.has(String(requirement.id)) ? requirement : { ...requirement, id: uniqueId() },
     );

@@ -121,7 +121,7 @@ export const useTestCaseMutations = (testCaseId?: number) => {
       payload: CreateTestCaseFormData,
       options: {
         url: string;
-        method: 'POST' | 'PUT';
+        method: 'POST' | 'PATCH';
         successMessageId: NotificationMessageKey;
         errorMessageId: NotificationMessageKey;
         currentFolderId?: number;
@@ -144,7 +144,7 @@ export const useTestCaseMutations = (testCaseId?: number) => {
           method: options.method,
           data: buildTestCaseData(payload, manualScenario, updatedAttributes),
           projectKey,
-          testCaseId: options.method === 'PUT' ? testCaseId : undefined,
+          testCaseId: options.method === 'PATCH' ? testCaseId : undefined,
         });
 
         const refreshedTestCaseId = response?.id ?? testCaseId;
@@ -250,7 +250,7 @@ export const useTestCaseMutations = (testCaseId?: number) => {
 
       return handleTestCaseCreation(payload, {
         url: URLS.testCaseDetails(projectKey, testCaseId.toString()),
-        method: 'PUT',
+        method: 'PATCH',
         successMessageId: 'testCaseUpdatedSuccess',
         errorMessageId: 'testCaseUpdateFailed',
         currentFolderId,

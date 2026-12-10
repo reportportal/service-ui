@@ -127,7 +127,7 @@ describe('testCaseSaveUtils', () => {
 
       const response = await saveTestCaseWithRequirementRetry({
         url: '/test-case/7',
-        method: 'PUT',
+        method: 'PATCH',
         data,
         projectKey: 'demo',
         testCaseId: 7,
