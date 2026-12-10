@@ -46,6 +46,7 @@ export const BaseLaunchModal = ({
   change,
   testCases,
   selectedTestCaseIds,
+  selection,
   folderId,
   testPlanId,
   modalTitle,
@@ -80,12 +81,12 @@ export const BaseLaunchModal = ({
     onClearSelection,
     onSubmitSuccess,
     selectedTestCaseIds,
+    selection,
   );
 
   const areAllTestCasesCovered = useMemo(
     () =>
-      testCases.length > 0 &&
-      testCases.every((tc) => getIsManualCovered(tc.lastExecution?.status)),
+      testCases.length > 0 && testCases.every((tc) => getIsManualCovered(tc.lastExecution?.status)),
     [testCases],
   );
 
@@ -109,9 +110,9 @@ export const BaseLaunchModal = ({
     [activeMode, change],
   );
 
-  const trackedSubmit = handleSubmit((values: LaunchFormData) =>
-    handleCreateLaunch(values),
-  ) as (event?: FormEvent | MouseEvent<HTMLButtonElement>) => void;
+  const trackedSubmit = handleSubmit((values: LaunchFormData) => handleCreateLaunch(values)) as (
+    event?: FormEvent | MouseEvent<HTMLButtonElement>,
+  ) => void;
 
   const handleOkClick = (event: MouseEvent<HTMLButtonElement>) => {
     trackedSubmit(event);

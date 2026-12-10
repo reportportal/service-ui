@@ -35,6 +35,8 @@ import { batchPartialFailureNotification } from 'controllers/testPlan/batchResul
 import { foldersSelector } from 'controllers/testCase';
 import { getAllSubfolderIds } from 'common/utils/folderUtils';
 
+import { getTestCasesPayload } from 'pages/inside/common/bulkSelection';
+
 import { fetchAllTestCasesByFolderIds } from '../../common/testLibrarySidePanel/utils';
 import {
   AddTestCasesToTestPlanFormData,
@@ -47,6 +49,8 @@ export const useAddTestCasesToTestPlan = ({
   folderId,
   itemCount,
   selectedTestCaseIds,
+  selection,
+  selectedCount,
   change,
 }: AddTestCasesToTestPlanModalData &
   Pick<
@@ -112,7 +116,7 @@ export const useAddTestCasesToTestPlan = ({
 
     return {
       testCaseIds: selectedTestCaseIds || [],
-      count: selectedTestCaseIds?.length || 0,
+      count: selectedCount ?? selectedTestCaseIds?.length ?? 0,
     };
   };
 
@@ -126,7 +130,7 @@ export const useAddTestCasesToTestPlan = ({
 
     const { testCaseIds, count } = testCases;
 
-    if (isEmpty(testCaseIds)) {
+    if (isEmpty(testCaseIds) && !selection) {
       return;
     }
 
@@ -144,12 +148,10 @@ export const useAddTestCasesToTestPlan = ({
 
     fetch(fetchPath, {
       method: 'post',
-      data: {
-        testCaseIds,
-      },
+      data: getTestCasesPayload(testCaseIds, selection),
     })
       .then((response: unknown) => {
-        const batchResult = readBatchResult(response, testCaseIds.length);
+        const batchResult = readBatchResult(response, count);
 
         trackEvent(TEST_CASE_LIBRARY_EVENTS.submitAddToTestPlan(addToTestPlanCondition));
 

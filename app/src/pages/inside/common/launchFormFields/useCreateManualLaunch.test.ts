@@ -24,6 +24,7 @@ import { hideModalAction } from 'controllers/modal';
 import { ExtendedTestCase } from 'types/testCase';
 import { useCreateManualLaunch } from './useCreateManualLaunch';
 import { LaunchFormData, LaunchMode } from './types';
+import type { BatchSelection } from '../bulkSelection';
 
 const mockDispatch = jest.fn();
 const mockState = { project: { info: { projectKey: 'demo' } } };
@@ -47,7 +48,7 @@ const formValues: LaunchFormData = { name: { id: LAUNCH_ID, name: 'launch' }, at
 
 type HandleSubmit = ReturnType<typeof useCreateManualLaunch>['handleSubmit'];
 
-const renderHook = (onSubmitSuccess: jest.Mock) => {
+const renderHook = (onSubmitSuccess: jest.Mock, selection?: BatchSelection) => {
   let handleSubmit: HandleSubmit | null = null;
   const capture = (result: ReturnType<typeof useCreateManualLaunch>) => {
     handleSubmit = result.handleSubmit;
@@ -63,6 +64,7 @@ const renderHook = (onSubmitSuccess: jest.Mock) => {
         undefined,
         onSubmitSuccess,
         [1, 2, 3],
+        selection,
       ),
     );
     return null;
@@ -114,6 +116,41 @@ describe('useCreateManualLaunch: add to existing launch', () => {
     expect(notificationTypes()).toContain(NOTIFICATION_TYPES.WARNING);
     expect(notificationTypes()).not.toContain(NOTIFICATION_TYPES.SUCCESS);
     expect(onSubmitSuccess).toHaveBeenCalled();
+  });
+
+  test('"Select all" sends the selection and syncs the added test cases to the test plan', async () => {
+    const selection: BatchSelection = {
+      selectAll: true,
+      filter: { 'filter.eq.testFolderId': ['4'] },
+      excludedIds: [2],
+    };
+    mockFetchByUrl({
+      [URLS.batchAddTestCasesToLaunch('demo', LAUNCH_ID)]: () =>
+        Promise.resolve({
+          totalCount: 2,
+          successCount: 2,
+          failureCount: 0,
+          successTestCaseIds: [1, 7],
+        }),
+      [URLS.manualLaunchById('demo', LAUNCH_ID)]: () =>
+        Promise.resolve({ id: LAUNCH_ID, testPlan: { id: TEST_PLAN_ID } }),
+      [URLS.testPlanTestCasesBatch('demo', TEST_PLAN_ID)]: () => Promise.resolve({}),
+    });
+    const handleSubmit = renderHook(jest.fn(), selection);
+
+    await act(async () => {
+      await handleSubmit(formValues);
+    });
+
+    expect(mockedFetch).toHaveBeenCalledWith(URLS.batchAddTestCasesToLaunch('demo', LAUNCH_ID), {
+      method: 'POST',
+      data: { selection },
+    });
+    expect(mockedFetch).toHaveBeenCalledWith(URLS.testPlanTestCasesBatch('demo', TEST_PLAN_ID), {
+      method: 'POST',
+      data: { testCaseIds: [1, 7] },
+    });
+    expect(notificationTypes()).toEqual([NOTIFICATION_TYPES.SUCCESS]);
   });
 
   test('a failed test plan sync is a warning, not a failure of the launch update', async () => {

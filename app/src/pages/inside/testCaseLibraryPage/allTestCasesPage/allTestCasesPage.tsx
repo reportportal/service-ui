@@ -14,12 +14,12 @@
  * limitations under the License.
  */
 
-import { useState, useCallback, useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useIntl } from 'react-intl';
 import { useTracking } from 'react-tracking';
 import { isEmpty, noop, countBy } from 'es-toolkit/compat';
-import { Button, MeatballMenuIcon, Pagination, Selection, Tooltip } from '@reportportal/ui-kit';
+import { Button, MeatballMenuIcon, Pagination, Tooltip } from '@reportportal/ui-kit';
 
 import {
   TEST_CASE_BULK_OPERATION_ELEMENT_NAME,
@@ -36,7 +36,7 @@ import {
 import { TestCase } from 'types/testCase';
 import { Page } from 'types/common';
 import { TMS_INSTANCE_KEY } from 'pages/inside/common/constants';
-import { SelectedTestCaseRow } from 'pages/inside/common/testCaseList/types';
+import { BulkSelectionPanel } from 'pages/inside/common/bulkSelection';
 import { PopoverControl, PopoverItem } from 'pages/common/popoverControl/popoverControl';
 import { showModalAction } from 'controllers/modal';
 import { locationQuerySelector, payloadSelector, urlFolderIdSelector } from 'controllers/pages';
@@ -58,6 +58,7 @@ import { useBatchDeleteTestCasesModal } from './batchDeleteTestCasesModal';
 import { useMoveTestCaseModal } from '../moveTestCaseModal';
 import { useBatchEditTagsModal } from './batchEditTagsModal';
 import { useAddToLaunchModal } from '../addToLaunchModal';
+import { useTestCaseListSelection } from './useTestCaseListSelection';
 
 import styles from './allTestCasesPage.scss';
 
@@ -89,22 +90,18 @@ export const AllTestCasesPage = ({
       shouldSaveUserPreferences: true,
       baseUrl: `/organizations/${organizationSlug}/projects/${projectSlug}/testLibrary${payload.testCasePageRoute ? '/' + payload.testCasePageRoute : ''}`,
     });
-  const [selectedRows, setSelectedRows] = useState<SelectedTestCaseRow[]>([]);
+  const {
+    selectedRows,
+    selectedRowIds,
+    selectedCount,
+    selection,
+    isAnyRowSelected,
+    canSelectAll,
+    handleSelectedRows,
+    selectAll,
+    clearSelection: onClearSelection,
+  } = useTestCaseListSelection({ testCases, testCasesPageData, totalPages });
   const folderId = useSelector(urlFolderIdSelector);
-  // The selection survives paging but not a change of folder, search or filters, so a bulk action
-  // never applies to test cases that are no longer in the list on screen.
-  const selectionScopeKey = [
-    folderId,
-    query?.testCasesSearchParams,
-    query?.filterPriorities,
-    query?.filterTags,
-  ].join('|');
-  const [selectionScope, setSelectionScope] = useState(selectionScopeKey);
-
-  if (selectionScope !== selectionScopeKey) {
-    setSelectionScope(selectionScopeKey);
-    setSelectedRows([]);
-  }
   const folders = useSelector(foldersSelector);
   const dispatch = useDispatch();
   const { openModal: openAddToTestPlanModal } = useAddTestCasesToTestPlanModal();
@@ -116,10 +113,12 @@ export const AllTestCasesPage = ({
   const { canManageTestCases } = useUserPermissions();
   const { hasTestPlans } = useHasTestPlans();
 
-  const isAnyRowSelected = !isEmpty(selectedRows);
-  const selectedRowIds = useMemo(() => selectedRows.map((row) => row.id), [selectedRows]);
-
   const isAddToLaunchDisabled = useMemo(() => {
+    // After "Select all" most selected test cases are not loaded, so the scenarios are unknown
+    if (selection) {
+      return false;
+    }
+
     const loadedSelectedTestCases = selectedRowIds
       .map((id) => testCases.find((testCase) => testCase.id === id))
       .filter((testCase): testCase is TestCase => Boolean(testCase));
@@ -131,7 +130,7 @@ export const AllTestCasesPage = ({
     return loadedSelectedTestCases.every((testCase) =>
       isManualScenarioEmpty(testCase.manualScenario),
     );
-  }, [selectedRowIds, testCases]);
+  }, [selectedRowIds, selection, testCases]);
 
   const trackBulkOperation = useCallback(
     (elementName: TestCaseBulkOperationElementName) => {
@@ -139,10 +138,6 @@ export const AllTestCasesPage = ({
     },
     [trackEvent],
   );
-
-  const onClearSelection = useCallback(() => setSelectedRows([]), []);
-
-  const handleSelectedRows = (rows: SelectedTestCaseRow[]) => setSelectedRows(rows);
 
   const folderTitle = useMemo(() => {
     const selectedFolder = folders.find((folder) => String(folder.id) === String(folderId));
@@ -158,7 +153,8 @@ export const AllTestCasesPage = ({
             trackBulkOperation(TEST_CASE_BULK_OPERATION_ELEMENT_NAME.DUPLICATE);
             openBatchDuplicateToFolderModal({
               selectedTestCaseIds: selectedRowIds,
-              count: selectedRowIds.length,
+              selection,
+              count: selectedCount,
               onClearSelection,
             });
           },
@@ -173,6 +169,7 @@ export const AllTestCasesPage = ({
                 data: {
                   priority: 'unspecified',
                   selectedRowIds,
+                  selection,
                   onClearSelection,
                 },
               }),
@@ -185,7 +182,8 @@ export const AllTestCasesPage = ({
             trackBulkOperation(TEST_CASE_BULK_OPERATION_ELEMENT_NAME.EDIT_TAG);
             openBatchEditTagsModal({
               selectedTestCaseIds: selectedRowIds,
-              count: selectedRowIds.length,
+              selection,
+              count: selectedCount,
               onClearSelection,
             });
           },
@@ -199,6 +197,8 @@ export const AllTestCasesPage = ({
 
             openBatchDeleteTestCasesModal({
               selectedTestCaseIds: selectedRowIds,
+              selection,
+              count: selectedCount,
               folderDeltasMap,
               onClearSelection,
             });
@@ -209,17 +209,26 @@ export const AllTestCasesPage = ({
 
   const handleOpenAddToTestPlanModal = useCallback(() => {
     trackBulkOperation(TEST_CASE_BULK_OPERATION_ELEMENT_NAME.ADD_TO_TEST_PLAN);
-    openAddToTestPlanModal({ selectedTestCaseIds: selectedRowIds });
-  }, [selectedRowIds, openAddToTestPlanModal, trackBulkOperation]);
+    openAddToTestPlanModal({ selectedTestCaseIds: selectedRowIds, selection, selectedCount });
+  }, [selectedRowIds, selection, selectedCount, openAddToTestPlanModal, trackBulkOperation]);
 
   const handleOpenAddToLaunchModal = useCallback(() => {
     trackBulkOperation(TEST_CASE_BULK_OPERATION_ELEMENT_NAME.ADD_TO_LAUNCH);
     openAddToLaunchModal({
       selectedTestCaseIds: selectedRowIds,
+      selection,
+      selectedCount,
       onClearSelection,
       isUncoveredTestsCheckboxAvailable: false,
     });
-  }, [openAddToLaunchModal, onClearSelection, selectedRowIds, trackBulkOperation]);
+  }, [
+    openAddToLaunchModal,
+    onClearSelection,
+    selectedRowIds,
+    selection,
+    selectedCount,
+    trackBulkOperation,
+  ]);
 
   const handleOpenMoveTestCaseModal = useCallback(() => {
     trackBulkOperation(TEST_CASE_BULK_OPERATION_ELEMENT_NAME.MOVE_TO_FOLDER);
@@ -228,10 +237,20 @@ export const AllTestCasesPage = ({
 
     openMoveTestCaseModal({
       selectedTestCaseIds: selectedRowIds,
+      selection,
+      selectedCount,
       sourceFolderDeltasMap,
       onClearSelection,
     });
-  }, [trackBulkOperation, selectedRows, openMoveTestCaseModal, selectedRowIds, onClearSelection]);
+  }, [
+    trackBulkOperation,
+    selectedRows,
+    openMoveTestCaseModal,
+    selectedRowIds,
+    selection,
+    selectedCount,
+    onClearSelection,
+  ]);
 
   if (
     isEmpty(testCases) &&
@@ -277,7 +296,12 @@ export const AllTestCasesPage = ({
       )}
       {isAnyRowSelected && (
         <div className={cx('selection')}>
-          <Selection selectedCount={selectedRowIds.length} onClearSelection={onClearSelection} />
+          <BulkSelectionPanel
+            selectedCount={selectedCount}
+            onClearSelection={onClearSelection}
+            totalCount={testCasesPageData?.totalElements}
+            onSelectAll={canSelectAll ? selectAll : undefined}
+          />
           <div className={cx('selection-controls')}>
             <PopoverControl items={popoverItems} placement="bottom-end">
               <Button

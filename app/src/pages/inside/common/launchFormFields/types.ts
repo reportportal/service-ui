@@ -19,6 +19,7 @@ import { MessageDescriptor } from 'react-intl';
 import { isPlainObject } from 'es-toolkit';
 
 import { ExtendedTestCase } from 'types/testCase';
+import type { BatchSelection } from 'pages/inside/common/bulkSelection';
 
 export enum LaunchMode {
   NEW = 'new',
@@ -64,7 +65,8 @@ export interface CreateManualLaunchDto {
   uuid: string;
   startTime: string;
   mode: string;
-  testCaseIds: number[];
+  testCaseIds?: number[];
+  selection?: BatchSelection;
   attributes: Attribute[];
   description?: string;
   testPlan?: { id: number };
@@ -121,6 +123,8 @@ export interface NewLaunchFieldsProps {
 export interface BaseLaunchModalProps {
   testCases: ExtendedTestCase[];
   selectedTestCaseIds?: number[];
+  /** "Select all": the test cases of the Test Case Library list instead of the IDs. */
+  selection?: BatchSelection;
   folderId?: number;
   testPlanId?: number;
   modalTitle: string;

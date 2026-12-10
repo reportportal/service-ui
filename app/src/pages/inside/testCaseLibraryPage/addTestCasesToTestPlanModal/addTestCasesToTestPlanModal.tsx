@@ -56,7 +56,7 @@ export const ADD_TO_TEST_PLAN_MODAL_KEY = 'addToTestPlanModalKey';
 export const AddTestCasesToTestPlanModal = ({
   change,
   handleSubmit,
-  data: { folderId, itemCount, selectedTestCaseIds },
+  data: { folderId, itemCount, selectedTestCaseIds, selection, selectedCount },
   invalid,
 }: AddTestCasesToTestPlanModalProps &
   InjectedFormProps<AddTestCasesToTestPlanFormData, AddTestCasesToTestPlanModalProps>) => {
@@ -64,11 +64,12 @@ export const AddTestCasesToTestPlanModal = ({
   const dispatch = useDispatch();
   const projectKey = useSelector(projectKeySelector);
   const [testPlanSearchInput, setTestPlanSearchInput] = useState('');
-  const { launchTestPlans, isLaunchTestPlansLoading } =
-    useLaunchTestPlansForAddModal(projectKey);
+  const { launchTestPlans, isLaunchTestPlansLoading } = useLaunchTestPlansForAddModal(projectKey);
 
   const isFromFolder = folderId && !selectedTestCaseIds;
-  const testCaseCount = isFromFolder ? itemCount : selectedTestCaseIds?.length || 0;
+  const testCaseCount = isFromFolder
+    ? itemCount
+    : (selectedCount ?? selectedTestCaseIds?.length ?? 0);
 
   const {
     isAddTestCasesToTestPlanLoading,
@@ -80,6 +81,8 @@ export const AddTestCasesToTestPlanModal = ({
     folderId,
     itemCount,
     selectedTestCaseIds,
+    selection,
+    selectedCount,
     change,
   });
 
@@ -142,7 +145,10 @@ export const AddTestCasesToTestPlanModal = ({
               onChange={setSelectedTestPlan}
               refFunction={inputRefFunction}
               isDropdownMode
-              inputProps={{ clearable: !!selectedTestPlan, onClear: () => setSelectedTestPlan(null) }}
+              inputProps={{
+                clearable: !!selectedTestPlan,
+                onClear: () => setSelectedTestPlan(null),
+              }}
               parseValueToString={(value: TestPlanDto | null) => value?.name ?? ''}
               getUniqKey={(value: TestPlanDto) => String(value?.id)}
               createWithoutConfirmation

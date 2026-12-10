@@ -38,6 +38,11 @@ import { foldersSelector } from 'controllers/testCase';
 import { getAllSubfolderIds } from 'common/utils/folderUtils';
 
 import { getIsManualCovered } from 'pages/inside/common/testCaseList/utils';
+import {
+  BatchSelection,
+  getTestCasesPayload,
+  isPluralTarget,
+} from 'pages/inside/common/bulkSelection';
 import { CreateManualLaunchDto, isLaunchObject, LaunchFormData, LaunchMode } from './types';
 import { ExtendedTestCase } from 'types/testCase';
 import { ManualLaunchItem } from 'pages/inside/manualLaunchesPage/types';
@@ -81,17 +86,19 @@ const resolveTestCaseIds = ({
 const buildCreateManualLaunchDto = ({
   formValues,
   testCaseIds,
+  selection,
   testPlanId,
 }: {
   formValues: LaunchFormData;
   testCaseIds: number[];
+  selection?: BatchSelection;
   testPlanId?: number | null;
 }): CreateManualLaunchDto => ({
   name: isString(formValues.name) ? formValues.name : '',
   uuid: generateUUID(),
   startTime: new Date().toISOString(),
   mode: 'DEFAULT',
-  testCaseIds,
+  ...getTestCasesPayload(testCaseIds, selection),
   attributes: (formValues.attributes || []).filter((attr) => attr.key && attr.value),
   description: formValues.description || '',
   ...(isNumber(testPlanId) && { testPlan: { id: testPlanId } }),
@@ -117,10 +124,11 @@ const addTestCasesToExistingLaunch = async (
   projectKey: string,
   launchId: number,
   testCaseIds: number[],
+  selection?: BatchSelection,
 ): Promise<AddToExistingLaunchResult> => {
   const response: unknown = await fetch(URLS.batchAddTestCasesToLaunch(projectKey, launchId), {
     method: 'POST',
-    data: { testCaseIds },
+    data: getTestCasesPayload(testCaseIds, selection),
   });
   const result = readBatchResult(response, testCaseIds.length);
   // Only the test cases that really landed in the launch go to its test plan.
@@ -163,6 +171,7 @@ export const useCreateManualLaunch = (
   onClearSelection?: () => void,
   onSubmitSuccess?: (mode: LaunchMode) => void,
   selectedTestCaseIds?: number[],
+  selection?: BatchSelection,
 ) => {
   const [isLoading, setIsLoading] = useState(false);
   const dispatch = useDispatch();
@@ -219,7 +228,7 @@ export const useCreateManualLaunch = (
 
       const resolvedTestPlanId = testPlanId ?? formValues.testPlan?.id;
       const isWholeTestPlanSubmit =
-        isNumber(resolvedTestPlanId) && !folderId && !selectedTestCaseIds?.length;
+        isNumber(resolvedTestPlanId) && !folderId && !selectedTestCaseIds?.length && !selection;
       const shouldCreateWholePlan =
         activeMode === LaunchMode.NEW && isWholeTestPlanSubmit && !formValues.uncoveredTestsOnly;
 
@@ -227,7 +236,8 @@ export const useCreateManualLaunch = (
         let testCaseIds: number[] = [];
         let primaryTestCaseName: string | undefined;
 
-        if (!shouldCreateWholePlan) {
+        // After "Select all" the server resolves the test cases of the list
+        if (!shouldCreateWholePlan && !selection) {
           const submitTestCases = await getTestCasesForSubmit();
 
           if (!submitTestCases) {
@@ -263,6 +273,7 @@ export const useCreateManualLaunch = (
             projectKey,
             launchId,
             testCaseIds,
+            selection,
           );
 
           if (result.failureCount > 0) {
@@ -270,12 +281,11 @@ export const useCreateManualLaunch = (
           } else {
             dispatch(
               showSuccessNotification({
-                message:
-                  testCaseIds.length > 1
-                    ? formatMessage(messages.testCasesAddedSuccess)
-                    : formatMessage(messages.testCaseAddedSuccess, {
-                        testCaseName: primaryTestCaseName,
-                      }),
+                message: isPluralTarget(testCaseIds, selection)
+                  ? formatMessage(messages.testCasesAddedSuccess)
+                  : formatMessage(messages.testCaseAddedSuccess, {
+                      testCaseName: primaryTestCaseName,
+                    }),
               }),
             );
           }
@@ -298,6 +308,7 @@ export const useCreateManualLaunch = (
           const launchData = buildCreateManualLaunchDto({
             formValues,
             testCaseIds,
+            selection,
             testPlanId: resolvedTestPlanId,
           });
 
@@ -332,6 +343,7 @@ export const useCreateManualLaunch = (
       getTestCasesForSubmit,
       folderId,
       selectedTestCaseIds,
+      selection,
       selectedLaunchId,
       activeMode,
       finishSuccessfully,

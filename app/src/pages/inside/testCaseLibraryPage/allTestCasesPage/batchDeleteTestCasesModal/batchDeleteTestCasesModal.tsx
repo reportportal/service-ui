@@ -26,6 +26,8 @@ import { withModal, hideModalAction } from 'controllers/modal';
 import { COMMON_LOCALE_KEYS } from 'common/constants/localization';
 import { ModalLoadingOverlay } from 'components/modalLoadingOverlay';
 
+import { BatchSelection } from 'pages/inside/common/bulkSelection';
+
 import { useBatchDeleteTestCases } from './useBatchDeleteTestCases';
 import { messages } from './messages';
 
@@ -37,6 +39,9 @@ export const BATCH_DELETE_TEST_CASES_MODAL_KEY = 'batchDeleteTestCasesModalKey';
 
 export interface BatchDeleteTestCasesModalData {
   selectedTestCaseIds: number[];
+  selection?: BatchSelection;
+  // Number of test cases to delete; the IDs only cover the loaded ones after "Select all"
+  count?: number;
   folderDeltasMap: Record<string, number>;
   onClearSelection?: () => void;
 }
@@ -46,6 +51,8 @@ type BatchDeleteTestCasesModalProps = UseModalData<BatchDeleteTestCasesModalData
 const BatchDeleteTestCasesModal = ({
   data: {
     selectedTestCaseIds = [],
+    selection,
+    count = selectedTestCaseIds.length,
     folderDeltasMap = {},
     onClearSelection = noop,
   } = {} as BatchDeleteTestCasesModalData,
@@ -57,7 +64,8 @@ const BatchDeleteTestCasesModal = ({
       dispatch(hideModalAction());
       onClearSelection();
     },
-    testCasesToDelete: selectedTestCaseIds.length,
+    testCasesToDelete: count,
+    selection,
   });
 
   const hideModal = () => dispatch(hideModalAction());
@@ -93,7 +101,7 @@ const BatchDeleteTestCasesModal = ({
     >
       <div>
         {formatMessage(messages.batchDeleteDescription, {
-          count: selectedTestCaseIds.length,
+          count,
           b: (text) => <span className={cx('batch-delete-modal__text--bold')}>{text}</span>,
         })}
         <ModalLoadingOverlay isVisible={isLoading} />

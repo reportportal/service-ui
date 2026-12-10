@@ -63,15 +63,15 @@ const resolveSelectedTestCases = ({
     testCasesById.set(testCaseDetails.id, testCaseDetails);
   }
 
-  return selectedTestCaseIds.map(
-    (id) => testCasesById.get(id) ?? ({ id } as ExtendedTestCase),
-  );
+  return selectedTestCaseIds.map((id) => testCasesById.get(id) ?? ({ id } as ExtendedTestCase));
 };
 
 const AddToLaunchModalComponent = ({
   folderId,
   itemCount,
   selectedTestCaseIds,
+  selection,
+  selectedCount,
   onClearSelection,
   isUncoveredTestsCheckboxAvailable,
   place,
@@ -96,7 +96,7 @@ const AddToLaunchModalComponent = ({
     [allTestCases, isFromFolder, selectedTestCaseIds, testCaseDetails],
   );
 
-  const count = isFromFolder ? (itemCount ?? 0) : selectedTestCaseIds.length;
+  const count = isFromFolder ? (itemCount ?? 0) : (selectedCount ?? selectedTestCaseIds.length);
   const isBulk = count > 1;
 
   const descriptionText = useMemo(
@@ -139,6 +139,7 @@ const AddToLaunchModalComponent = ({
       {...reduxFormProps}
       testCases={testCases}
       selectedTestCaseIds={isFromFolder ? undefined : selectedTestCaseIds}
+      selection={selection}
       folderId={folderId}
       modalTitle={formatMessage(messages.addToLaunch)}
       okButtonText={COMMON_LOCALE_KEYS.ADD}

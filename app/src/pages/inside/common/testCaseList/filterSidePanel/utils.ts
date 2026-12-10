@@ -69,8 +69,7 @@ const buildFilterParams = (
 export const parsePrioritiesFromQuery = (raw?: string): string[] =>
   raw ? raw.split(',').map((p) => p.toLowerCase()) : [];
 
-export const parseTagsFromQuery = (raw?: string): string[] =>
-  raw ? raw.split(',') : [];
+export const parseTagsFromQuery = (raw?: string): string[] => (raw ? raw.split(',') : []);
 
 export const buildTestCaseFilterParams = (filterPriorities?: string, filterTags?: string) =>
   buildFilterParams(
@@ -79,6 +78,26 @@ export const buildTestCaseFilterParams = (filterPriorities?: string, filterTags?
     filterTags,
   );
 
+/**
+ * Filter parameters of the Test Case Library list request. "Select all" sends the same
+ * parameters, so the server selects the test cases the list shows.
+ */
+export const buildTestCaseListFilterParams = ({
+  folderId,
+  testCasesSearchParams,
+  filterPriorities,
+  filterTags,
+}: {
+  folderId?: number;
+  testCasesSearchParams?: string;
+  filterPriorities?: string;
+  filterTags?: string;
+}) => ({
+  'filter.eq.testFolderId': folderId,
+  'filter.cnt.name': testCasesSearchParams,
+  ...buildTestCaseFilterParams(filterPriorities, filterTags),
+});
+
 export const buildFolderFilterParams = (filterPriorities?: string, filterTags?: string) =>
   buildFilterParams(
     FOLDER_FILTER_KEYS,
@@ -86,7 +105,9 @@ export const buildFolderFilterParams = (filterPriorities?: string, filterTags?: 
     filterTags,
   );
 
-export const normalizePrioritiesForExecutionApi = (filterPriorities?: string): string | undefined => {
+export const normalizePrioritiesForExecutionApi = (
+  filterPriorities?: string,
+): string | undefined => {
   if (!filterPriorities?.trim()) {
     return undefined;
   }

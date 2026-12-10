@@ -46,7 +46,7 @@ import {
 } from 'controllers/notification';
 import { FETCH_PROJECT_SUCCESS, projectKeySelector } from 'controllers/project';
 import { SPINNER_DEBOUNCE } from 'pages/inside/common/constants';
-import { buildTestCaseFilterParams } from 'pages/inside/common/testCaseList/filterSidePanel/utils';
+import { buildTestCaseListFilterParams } from 'pages/inside/common/testCaseList/filterSidePanel/utils';
 import { hideModalAction } from 'controllers/modal';
 import {
   GET_FOLDERS,
@@ -120,9 +120,12 @@ function* getTestCasesByFolderId(action: GetTestCasesByFolderIdAction): Generato
     const result = (yield call(
       fetch,
       URLS.testCases(projectKey, {
-        'filter.eq.testFolderId': folderId,
-        'filter.cnt.name': testCasesSearchParams,
-        ...buildTestCaseFilterParams(filterPriorities, filterTags),
+        ...buildTestCaseListFilterParams({
+          folderId,
+          testCasesSearchParams,
+          filterPriorities,
+          filterTags,
+        }),
         offset,
         limit,
       }),
@@ -238,8 +241,7 @@ function* getAllTestCases(action: GetAllTestCasesAction): Generator {
       URLS.testCases(projectKey, {
         offset,
         limit,
-        'filter.cnt.name': testCasesSearchParams,
-        ...buildTestCaseFilterParams(filterPriorities, filterTags),
+        ...buildTestCaseListFilterParams({ testCasesSearchParams, filterPriorities, filterTags }),
       }),
       { signal: controller.signal },
     )) as {

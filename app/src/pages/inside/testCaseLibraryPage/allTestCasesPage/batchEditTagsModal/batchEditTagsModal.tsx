@@ -30,6 +30,7 @@ import { COMMON_LOCALE_KEYS } from 'common/constants/localization';
 import { ModalLoadingOverlay } from 'components/modalLoadingOverlay';
 import { useModalButtons } from 'hooks/useModalButtons';
 import { Attribute } from 'types/testCase';
+import { BatchSelection } from 'pages/inside/common/bulkSelection';
 
 import { messages } from './messages';
 import { EditableTagsSection } from '../../editableTagsSection';
@@ -50,6 +51,7 @@ const BATCH_EDIT_TAGS_FORM_NAMES = {
 
 export interface BatchEditTagsModalData {
   selectedTestCaseIds: number[];
+  selection?: BatchSelection;
   count: number;
   onClearSelection: () => void;
 }
@@ -65,7 +67,7 @@ const BatchEditTagsModal = reduxForm<BatchEditTagsModalFormValues, BatchEditTags
 })(({
   dirty,
   pristine,
-  data: { selectedTestCaseIds = [], count = 0, onClearSelection },
+  data: { selectedTestCaseIds = [], selection, count = 0, onClearSelection },
   handleSubmit,
   change,
 }: BatchEditTagsModalProps &
@@ -75,6 +77,7 @@ const BatchEditTagsModal = reduxForm<BatchEditTagsModalFormValues, BatchEditTags
   const [tagsList, setTagsList] = useState<Attribute[]>([]);
   const { getTags, updateTags, isLoadingTagsUpdating, isLoadingTags } = useBatchEditTags({
     onSuccess: onClearSelection,
+    selection,
   });
   const tagsToRemove = useFormFieldValue({
     formName: BATCH_EDIT_TAGS_FORM_NAMES.form,
