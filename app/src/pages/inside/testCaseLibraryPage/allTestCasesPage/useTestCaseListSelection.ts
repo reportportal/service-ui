@@ -17,11 +17,12 @@
 import { useMemo } from 'react';
 import { useSelector } from 'react-redux';
 
+import { FolderTreeViewMode, getFolderFilterForViewMode } from 'common/utils/folderUtils';
 import { locationQuerySelector, urlFolderIdSelector } from 'controllers/pages';
 import { TestCase } from 'types/testCase';
 import { Page } from 'types/common';
 import { SelectedTestCaseRow } from 'pages/inside/common/testCaseList/types';
-import { buildTestCaseListFilterParams } from 'pages/inside/common/testCaseList/filterSidePanel/utils';
+import { buildTestCaseListFilterParams } from 'pages/inside/common/testCaseList/listFilterParams';
 import { toSelectionFilter, useBulkSelection } from 'pages/inside/common/bulkSelection';
 
 const toSelectedRow = (testCase: TestCase): SelectedTestCaseRow => ({
@@ -31,34 +32,53 @@ const toSelectedRow = (testCase: TestCase): SelectedTestCaseRow => ({
 });
 
 /**
- * Selection of the Test Case Library list. It is cleared when the folder, the search or the
- * filters change, so a bulk action never applies to test cases that left the list on screen.
- * "Select all" covers the test cases the list request matches.
+ * Selection of the Test Case Library list. It is cleared when the folder, the subfolders list
+ * mode, the search or the filters change, so a bulk action never applies to test cases that left
+ * the list on screen. "Select all" covers the test cases the list request matches: the same
+ * folder filter, filters and search conditions as the saga sends.
  */
 export const useTestCaseListSelection = ({
   testCases,
   testCasesPageData,
   totalPages,
+  isSubfoldersList = false,
 }: {
   testCases: TestCase[];
   testCasesPageData: Page;
   totalPages: number;
+  isSubfoldersList?: boolean;
 }) => {
   const query = useSelector(locationQuerySelector);
   const folderId = useSelector(urlFolderIdSelector);
-  const { testCasesSearchParams, filterPriorities, filterTags } = query ?? {};
+  const { testCasesSearchParams, filterPriorities, filterTags, filterRequirements, filterSearch } =
+    query ?? {};
 
   const filter = useMemo(
     () =>
       toSelectionFilter(
         buildTestCaseListFilterParams({
-          folderId: folderId ? Number(folderId) : undefined,
+          folderFilter: folderId
+            ? getFolderFilterForViewMode(
+                folderId,
+                isSubfoldersList ? FolderTreeViewMode.SUBFOLDERS : FolderTreeViewMode.TREE,
+              )
+            : undefined,
           testCasesSearchParams,
           filterPriorities,
           filterTags,
+          filterRequirements,
+          filterSearch,
         }),
       ),
-    [folderId, testCasesSearchParams, filterPriorities, filterTags],
+    [
+      folderId,
+      isSubfoldersList,
+      testCasesSearchParams,
+      filterPriorities,
+      filterTags,
+      filterRequirements,
+      filterSearch,
+    ],
   );
 
   return useBulkSelection({
@@ -67,6 +87,14 @@ export const useTestCaseListSelection = ({
     totalCount: testCasesPageData?.totalElements ?? 0,
     totalPages,
     filter,
-    scopeKey: [folderId, testCasesSearchParams, filterPriorities, filterTags].join('|'),
+    scopeKey: [
+      folderId,
+      isSubfoldersList,
+      testCasesSearchParams,
+      filterPriorities,
+      filterTags,
+      filterRequirements,
+      filterSearch,
+    ].join('|'),
   });
 };

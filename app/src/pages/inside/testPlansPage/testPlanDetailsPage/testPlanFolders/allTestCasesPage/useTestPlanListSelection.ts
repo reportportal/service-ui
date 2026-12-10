@@ -17,7 +17,13 @@
 import { useMemo } from 'react';
 import { useSelector } from 'react-redux';
 
+import {
+  FolderTreeViewModeScope,
+  getFolderFilterForViewMode,
+  getFolderTreeViewMode,
+} from 'common/utils/folderUtils';
 import { locationQuerySelector } from 'controllers/pages';
+import { userIdSelector } from 'controllers/user';
 import { buildTestPlanTestCasesFilterParams } from 'controllers/testPlan/fetchParams';
 import { TestCase } from 'types/testCase';
 import { SelectedTestCaseRow } from 'pages/inside/common/testCaseList/types';
@@ -32,8 +38,9 @@ const toSelectedRow = (testCase: TestCase): SelectedTestCaseRow => ({
 
 /**
  * Selection of the test case list of a Test Plan. "Select all" covers the test cases of the plan
- * that the list request matches (folder and search); the selection carries the plan, so that Add
- * to Launch resolves the same list. It is cleared when the folder or the search changes.
+ * that the list request matches (folder, as the tree view mode of the plan sends it, and search);
+ * the selection carries the plan, so that Add to Launch resolves the same list. It is cleared
+ * when the folder, the view mode or the search changes.
  */
 export const useTestPlanListSelection = ({
   testCases,
@@ -49,16 +56,22 @@ export const useTestPlanListSelection = ({
   const query = useSelector(locationQuerySelector);
   const { activeFolderId } = useTestPlanActiveFolders();
   const testCasesSearchParams = query?.testCasesSearchParams;
+  const userId = useSelector(userIdSelector) as string | undefined;
+  // Read like the saga does when it loads the list: the mode is stored as soon as it changes
+  const viewMode = getFolderTreeViewMode(userId, FolderTreeViewModeScope.TEST_PLAN, testPlanId);
 
   const filter = useMemo(
     () =>
       toSelectionFilter(
         buildTestPlanTestCasesFilterParams({
-          folderId: activeFolderId ?? undefined,
+          folderFilter:
+            activeFolderId === null
+              ? undefined
+              : getFolderFilterForViewMode(activeFolderId, viewMode),
           testCasesSearchParams,
         }),
       ),
-    [activeFolderId, testCasesSearchParams],
+    [activeFolderId, viewMode, testCasesSearchParams],
   );
 
   const bulkSelection = useBulkSelection({
@@ -67,7 +80,7 @@ export const useTestPlanListSelection = ({
     totalCount,
     totalPages,
     filter,
-    scopeKey: [testPlanId, activeFolderId, testCasesSearchParams].join('|'),
+    scopeKey: [testPlanId, activeFolderId, viewMode, testCasesSearchParams].join('|'),
   });
   const { selection } = bulkSelection;
   const planSelection = useMemo(

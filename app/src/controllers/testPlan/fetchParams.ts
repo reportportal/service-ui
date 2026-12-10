@@ -56,9 +56,12 @@ export const getTestPlanDetailsFetchParams = (
  * parameters, so the server selects the test cases the list shows.
  */
 export const buildTestPlanTestCasesFilterParams = ({
-  folderId,
+  folderFilter,
   testCasesSearchParams,
-}: Pick<GetTestPlanParams, 'folderId' | 'testCasesSearchParams'>) => ({
-  ...(folderId ? { 'filter.eq.testFolderId': folderId } : {}),
+}: Pick<GetTestPlanParams, 'testCasesSearchParams'> & {
+  // The folder as the tree view mode of the plan sends it (getFolderFilterForViewMode)
+  folderFilter?: Record<string, string | number>;
+}) => ({
+  ...folderFilter,
   'filter.cnt.name': testCasesSearchParams || undefined,
 });

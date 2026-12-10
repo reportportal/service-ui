@@ -77,7 +77,12 @@ export const useBulkSelection = <T, R extends SelectableRow>({
     );
   }
 
-  const pageRows = useMemo(() => pageItems.map(toRow), [pageItems, toRow]);
+  // Needed after "Select all" only: rows selected one by one are kept as they were given
+  const isAllSelected = state.mode === 'all';
+  const pageRows = useMemo(
+    () => (isAllSelected ? pageItems.map(toRow) : []),
+    [isAllSelected, pageItems, toRow],
+  );
 
   const selectedRows = useMemo(() => {
     if (state.mode === 'rows') {
@@ -135,6 +140,18 @@ export const useBulkSelection = <T, R extends SelectableRow>({
   // could not change)
   const replaceSelection = useCallback((rows: R[]) => setState({ mode: 'rows', rows }), []);
 
+  // Drops rows selected one by one (for example, of a deleted folder). An updater, so a reset in
+  // the same render is kept. "Select all" is resolved by the server and is not affected.
+  const removeRows = useCallback(
+    (isRemoved: (row: R) => boolean) =>
+      setState((current) =>
+        current.mode === 'rows'
+          ? { mode: 'rows', rows: current.rows.filter((row) => !isRemoved(row)) }
+          : current,
+      ),
+    [],
+  );
+
   return {
     selectedRows,
     selectedRowIds,
@@ -147,5 +164,6 @@ export const useBulkSelection = <T, R extends SelectableRow>({
     selectAll,
     clearSelection,
     replaceSelection,
+    removeRows,
   };
 };

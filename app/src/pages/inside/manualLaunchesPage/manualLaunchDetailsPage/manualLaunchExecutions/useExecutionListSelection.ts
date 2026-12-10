@@ -17,7 +17,13 @@
 import { useMemo } from 'react';
 import { useSelector } from 'react-redux';
 
+import {
+  FolderTreeViewModeScope,
+  getFolderFilterForViewMode,
+  getFolderTreeViewMode,
+} from 'common/utils/folderUtils';
 import { locationSelector } from 'controllers/pages';
+import { userIdSelector } from 'controllers/user';
 import {
   buildManualLaunchExecutionFilterParams,
   normalizeExecutionStatusFilter,
@@ -49,6 +55,9 @@ export const useExecutionListSelection = ({
     string | undefined
   >;
   const folderId = manualLaunchPageRoute?.split('/')[1] || undefined;
+  const userId = useSelector(userIdSelector) as string | undefined;
+  // Read like the saga does when it loads the list: the mode is stored as soon as it changes
+  const viewMode = getFolderTreeViewMode(userId, FolderTreeViewModeScope.MANUAL_LAUNCH, launchId);
   const statusFilter = normalizeExecutionStatusFilter(query.statusFilter);
   const { searchQuery, filterPriorities, filterTags } = query;
 
@@ -56,14 +65,14 @@ export const useExecutionListSelection = ({
     () =>
       toSelectionFilter(
         buildManualLaunchExecutionFilterParams({
-          folderId,
+          folderFilter: folderId ? getFolderFilterForViewMode(folderId, viewMode) : undefined,
           searchQuery,
           statusFilter,
           filterPriorities,
           filterTags,
         }),
       ),
-    [folderId, searchQuery, statusFilter, filterPriorities, filterTags],
+    [folderId, viewMode, searchQuery, statusFilter, filterPriorities, filterTags],
   );
 
   return useBulkSelection({
@@ -72,9 +81,15 @@ export const useExecutionListSelection = ({
     totalCount,
     totalPages,
     filter,
-    scopeKey: [launchId, folderId, searchQuery, statusFilter, filterPriorities, filterTags].join(
-      '|',
-    ),
+    scopeKey: [
+      launchId,
+      folderId,
+      viewMode,
+      searchQuery,
+      statusFilter,
+      filterPriorities,
+      filterTags,
+    ].join('|'),
     keepRowsAcrossPages: false,
   });
 };

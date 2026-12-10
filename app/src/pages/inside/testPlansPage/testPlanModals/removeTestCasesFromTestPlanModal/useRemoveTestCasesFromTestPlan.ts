@@ -31,7 +31,7 @@ import {
   defaultTestPlanTestCasesQueryParams,
   TEST_PLAN_FOLDERS_NAMESPACE,
 } from 'controllers/testPlan';
-import { fetchAllFolders } from 'controllers/testCase/utils/fetchAllFolders';
+import { fetchAllTestPlanFolders } from 'controllers/testPlan/utils/fetchAllTestPlanFolders';
 import { PROJECT_TEST_PLAN_DETAILS_PAGE } from 'controllers/pages';
 import { LocationInfo } from 'controllers/pages/typed-selectors';
 import { useTestPlanId } from 'hooks/useTypedSelector';
@@ -72,9 +72,9 @@ export const useRemoveTestCasesFromTestPlan = ({
           },
         );
 
-        const updatedFolders = await fetchAllFolders({
+        const updatedFolders = await fetchAllTestPlanFolders({
           projectKey,
-          filters: { 'filter.eq.testPlanId': numericTestPlanId },
+          testPlanId: numericTestPlanId,
         });
 
         dispatch(fetchSuccessAction(TEST_PLAN_FOLDERS_NAMESPACE, { content: updatedFolders }));

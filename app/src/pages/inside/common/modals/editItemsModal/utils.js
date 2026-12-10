@@ -14,4 +14,12 @@
  * limitations under the License.
  */
 
-export { RequiredDropdownControl } from './requiredDropdownControl';
+export const DESCRIPTION_LEAVE = 'LEAVE';
+export const DESCRIPTION_UPDATE = 'UPDATE';
+export const DESCRIPTION_CREATE = 'CREATE';
+
+// "Add" appends the text to the existing description on a new line, "replace" stores it as is.
+export const getDescriptionPayload = (descriptionAction, description) => ({
+  action: descriptionAction,
+  comment: `${descriptionAction === DESCRIPTION_UPDATE ? '\n' : ''}${description || ''}`,
+});

@@ -65,17 +65,18 @@ const AddTestCasesToLaunchModalComponent = ({
     return allTestCases.filter((testCase) => selectedRowsIds.includes(testCase.id));
   }, [allTestCases, selectedRowsIds]);
 
-  const count = selectedCount ?? testCases.length;
+  // The ids can come without their test cases (a dropped folder), so they give the count, and a
+  // single test case is named only when it is known. After "Select all", the selection does.
+  const count = selectedCount ?? selectedRowsIds.length;
 
   const descriptionText = useMemo(() => {
-    // Switch description text based on the number of selected test cases
-    return count !== 1
-      ? formatMessage(messages.addSelectedTestCases, {
-          count,
+    return count === 1 && testCases[0]
+      ? formatMessage(messages.addSelectedTestCase, {
+          testCaseName: testCases[0].name,
           bold: BoldTestCasesCount,
         })
-      : formatMessage(messages.addSelectedTestCase, {
-          testCaseName: testCases[0]?.name,
+      : formatMessage(messages.addSelectedTestCases, {
+          count,
           bold: BoldTestCasesCount,
         });
   }, [count, testCases, formatMessage]);
