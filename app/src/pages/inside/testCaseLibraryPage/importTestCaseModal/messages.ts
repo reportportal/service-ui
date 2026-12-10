@@ -8,7 +8,7 @@ export const messages = defineMessages({
   },
   downloadTemplate: {
     id: 'ImportTestCaseModal.downloadTemplate',
-    defaultMessage: 'Download template',
+    defaultMessage: 'Download Template',
   },
   importFolderNameLabel: {
     id: 'ImportTestCaseModal.importFolderNameLabel',
