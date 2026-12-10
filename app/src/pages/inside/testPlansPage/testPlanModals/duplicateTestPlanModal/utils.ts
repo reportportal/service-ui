@@ -48,17 +48,3 @@ export const getNextCopyName = (
 
   return getCandidate(takenNames.size + 1);
 };
-
-/**
- * The Name after the target Milestone changes: the generated name follows the Milestone, a name the
- * user typed is kept.
- */
-export const getNameForTargetMilestone = (
-  currentName: string,
-  sourceName: string,
-  previousMilestone: TmsMilestoneRS | null | undefined,
-  nextMilestone: TmsMilestoneRS | null | undefined,
-): string =>
-  currentName === getNextCopyName(sourceName, previousMilestone)
-    ? getNextCopyName(sourceName, nextMilestone)
-    : currentName;

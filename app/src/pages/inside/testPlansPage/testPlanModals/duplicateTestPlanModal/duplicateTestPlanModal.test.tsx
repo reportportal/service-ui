@@ -27,7 +27,7 @@ import { buildMilestone, buildTestPlan } from 'pages/inside/common/testUtils/mil
 
 import { validateTestPlanForm, type TestPlanFormValues } from '../testPlanModal/testPlanModal';
 import { DuplicateTestPlanModal } from './duplicateTestPlanModal';
-import { getNameForTargetMilestone, getNextCopyName } from './utils';
+import { getNextCopyName } from './utils';
 import type { TestCasesCopyValue } from './testCasesBlock';
 
 interface TestPlanModalStubProps {
@@ -99,21 +99,6 @@ describe('getNextCopyName', () => {
 
     expect(name).toHaveLength(255);
     expect(name.endsWith(' (Copy 1)')).toBe(true);
-  });
-});
-
-describe('getNameForTargetMilestone', () => {
-  test.each([
-    {
-      case: 'follows the Milestone',
-      current: 'Regression (Copy 2)',
-      expected: 'Regression (Copy 1)',
-    },
-    { case: 'keeps a typed name', current: 'My copy', expected: 'My copy' },
-  ])('generated name $case', ({ current, expected }) => {
-    expect(getNameForTargetMilestone(current, 'Regression', sourceMilestone, otherMilestone)).toBe(
-      expected,
-    );
   });
 });
 
