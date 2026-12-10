@@ -371,11 +371,22 @@ describe('useCreateManualLaunch: add folders', () => {
       limits['tms.add-by-folder.max-test-cases.launch'] = LAUNCH_LIMIT;
     });
 
-    test('rejects a folder above the plan limit for a launch linked to a test plan before adding anything', async () => {
-      mockFetchByUrl({
-        [URLS.manualLaunchById('demo', LAUNCH_ID)]: () =>
-          Promise.resolve({ id: LAUNCH_ID, testPlan: { id: TEST_PLAN_ID } }),
-      });
+    const launchUrl = URLS.manualLaunchById('demo', LAUNCH_ID);
+    const addToLaunchUrl = URLS.batchAddTestCasesToLaunch('demo', LAUNCH_ID);
+    const launchLinkedToPlan = () =>
+      Promise.resolve({ id: LAUNCH_ID, testPlan: { id: TEST_PLAN_ID } });
+    const launchWithoutPlanResponses = {
+      [launchUrl]: () => Promise.resolve({ id: LAUNCH_ID }),
+      [addToLaunchUrl]: () =>
+        Promise.resolve({
+          totalCount: FOLDER_COUNT,
+          successCount: FOLDER_COUNT,
+          failureCount: 0,
+          errors: [],
+        }),
+    };
+
+    const submitFolder = async () => {
       const onSubmitSuccess = jest.fn();
       const handleSubmit = renderHook(onSubmitSuccess, {
         folderIds: [FOLDER_ID],
@@ -386,7 +397,10 @@ describe('useCreateManualLaunch: add folders', () => {
         await handleSubmit(formValues);
       });
 
-      expect(requestedUrls()).toEqual([URLS.manualLaunchById('demo', LAUNCH_ID)]);
+      return onSubmitSuccess;
+    };
+
+    const expectRejectedAbovePlanLimit = (onSubmitSuccess: jest.Mock) => {
       expect(mockDispatch).toHaveBeenCalledWith(
         expect.objectContaining({
           payload: expect.objectContaining({
@@ -398,36 +412,28 @@ describe('useCreateManualLaunch: add folders', () => {
       );
       expect(notificationTypes()).toEqual([NOTIFICATION_TYPES.ERROR]);
       expect(onSubmitSuccess).not.toHaveBeenCalled();
+    };
+
+    const expectAddedToLaunch = (onSubmitSuccess: jest.Mock) => {
+      // The launch loaded for the limit check is reused, not requested again.
+      expect(requestedUrls()).toEqual([launchUrl, addToLaunchUrl]);
+      expect(notificationTypes()).toEqual([NOTIFICATION_TYPES.SUCCESS]);
+      expect(onSubmitSuccess).toHaveBeenCalledWith(LaunchMode.EXISTING);
+    };
+
+    test('rejects a folder above the plan limit for a launch linked to a test plan before adding anything', async () => {
+      mockFetchByUrl({ [launchUrl]: launchLinkedToPlan });
+
+      const onSubmitSuccess = await submitFolder();
+
+      expect(requestedUrls()).toEqual([launchUrl]);
+      expectRejectedAbovePlanLimit(onSubmitSuccess);
     });
 
     test('adds a folder within the launch limit to a launch without a test plan', async () => {
-      mockFetchByUrl({
-        [URLS.manualLaunchById('demo', LAUNCH_ID)]: () => Promise.resolve({ id: LAUNCH_ID }),
-        [URLS.batchAddTestCasesToLaunch('demo', LAUNCH_ID)]: () =>
-          Promise.resolve({
-            totalCount: FOLDER_COUNT,
-            successCount: FOLDER_COUNT,
-            failureCount: 0,
-            errors: [],
-          }),
-      });
-      const onSubmitSuccess = jest.fn();
-      const handleSubmit = renderHook(onSubmitSuccess, {
-        folderIds: [FOLDER_ID],
-        selectedTestCaseIds: undefined,
-      });
+      mockFetchByUrl(launchWithoutPlanResponses);
 
-      await act(async () => {
-        await handleSubmit(formValues);
-      });
-
-      // The launch loaded for the limit check is reused, not requested again.
-      expect(requestedUrls()).toEqual([
-        URLS.manualLaunchById('demo', LAUNCH_ID),
-        URLS.batchAddTestCasesToLaunch('demo', LAUNCH_ID),
-      ]);
-      expect(notificationTypes()).toEqual([NOTIFICATION_TYPES.SUCCESS]);
-      expect(onSubmitSuccess).toHaveBeenCalledWith(LaunchMode.EXISTING);
+      expectAddedToLaunch(await submitFolder());
     });
 
     describe('when the folder is missing from the loaded tree', () => {
@@ -456,62 +462,18 @@ describe('useCreateManualLaunch: add folders', () => {
       });
 
       test('counts the folder from the whole tree for a launch linked to a test plan and rejects it above the plan limit before adding anything', async () => {
-        mockFetchByUrl({
-          [URLS.manualLaunchById('demo', LAUNCH_ID)]: () =>
-            Promise.resolve({ id: LAUNCH_ID, testPlan: { id: TEST_PLAN_ID } }),
-          [foldersUrl]: fetchedTree,
-        });
-        const onSubmitSuccess = jest.fn();
-        const handleSubmit = renderHook(onSubmitSuccess, {
-          folderIds: [FOLDER_ID],
-          selectedTestCaseIds: undefined,
-        });
+        mockFetchByUrl({ [launchUrl]: launchLinkedToPlan, [foldersUrl]: fetchedTree });
 
-        await act(async () => {
-          await handleSubmit(formValues);
-        });
+        const onSubmitSuccess = await submitFolder();
 
-        expect(requestedUrls()).toEqual([URLS.manualLaunchById('demo', LAUNCH_ID), foldersUrl]);
-        expect(mockDispatch).toHaveBeenCalledWith(
-          expect.objectContaining({
-            payload: expect.objectContaining({
-              type: NOTIFICATION_TYPES.ERROR,
-              messageId: 'addByFolderLimitExceeded',
-              values: { count: FOLDER_COUNT, limit: LOWER_PLAN_LIMIT },
-            }) as unknown,
-          }),
-        );
-        expect(notificationTypes()).toEqual([NOTIFICATION_TYPES.ERROR]);
-        expect(onSubmitSuccess).not.toHaveBeenCalled();
+        expect(requestedUrls()).toEqual([launchUrl, foldersUrl]);
+        expectRejectedAbovePlanLimit(onSubmitSuccess);
       });
 
       test('adds the folder to a launch without a test plan without loading the folders: the server checks the launch limit', async () => {
-        mockFetchByUrl({
-          [URLS.manualLaunchById('demo', LAUNCH_ID)]: () => Promise.resolve({ id: LAUNCH_ID }),
-          [URLS.batchAddTestCasesToLaunch('demo', LAUNCH_ID)]: () =>
-            Promise.resolve({
-              totalCount: FOLDER_COUNT,
-              successCount: FOLDER_COUNT,
-              failureCount: 0,
-              errors: [],
-            }),
-        });
-        const onSubmitSuccess = jest.fn();
-        const handleSubmit = renderHook(onSubmitSuccess, {
-          folderIds: [FOLDER_ID],
-          selectedTestCaseIds: undefined,
-        });
+        mockFetchByUrl(launchWithoutPlanResponses);
 
-        await act(async () => {
-          await handleSubmit(formValues);
-        });
-
-        expect(requestedUrls()).toEqual([
-          URLS.manualLaunchById('demo', LAUNCH_ID),
-          URLS.batchAddTestCasesToLaunch('demo', LAUNCH_ID),
-        ]);
-        expect(notificationTypes()).toEqual([NOTIFICATION_TYPES.SUCCESS]);
-        expect(onSubmitSuccess).toHaveBeenCalledWith(LaunchMode.EXISTING);
+        expectAddedToLaunch(await submitFolder());
       });
     });
 
