@@ -187,6 +187,7 @@ export const TestCaseList = memo(
       !!location?.query?.testCasesSearchParams ||
       !!location?.query?.filterPriorities ||
       !!location?.query?.filterTags ||
+      !!location?.query?.filterRequirements ||
       hasSearchConditions(location?.query?.filterSearch);
 
     return (

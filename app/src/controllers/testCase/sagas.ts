@@ -137,6 +137,7 @@ function* getTestCasesByFolderId(action: GetTestCasesByFolderIdAction): Generato
       testCasesSearchParams,
       filterPriorities,
       filterTags,
+      filterRequirements,
       filterSearch,
     } = action.payload;
     const projectKey = (yield select(projectKeySelector)) as string;
@@ -150,7 +151,7 @@ function* getTestCasesByFolderId(action: GetTestCasesByFolderIdAction): Generato
         addSearchValue(
           {
             ...folderFilter,
-            ...buildTestCaseFilterParams(filterPriorities, filterTags),
+            ...buildTestCaseFilterParams(filterPriorities, filterTags, filterRequirements),
             ...buildTestCaseSearchParams(filterSearch),
             offset,
             limit,
@@ -264,8 +265,15 @@ function* getAllTestCases(action: GetAllTestCasesAction): Generator {
   yield put(startLoadingTestCasesAction());
 
   try {
-    const { offset, limit, testCasesSearchParams, filterPriorities, filterTags, filterSearch } =
-      action.payload;
+    const {
+      offset,
+      limit,
+      testCasesSearchParams,
+      filterPriorities,
+      filterTags,
+      filterRequirements,
+      filterSearch,
+    } = action.payload;
     const projectKey = (yield select(projectKeySelector)) as string;
     const result = (yield call(
       fetch,
@@ -275,7 +283,7 @@ function* getAllTestCases(action: GetAllTestCasesAction): Generator {
           {
             offset,
             limit,
-            ...buildTestCaseFilterParams(filterPriorities, filterTags),
+            ...buildTestCaseFilterParams(filterPriorities, filterTags, filterRequirements),
             ...buildTestCaseSearchParams(filterSearch),
           },
           'filter.cnt.name',
@@ -479,6 +487,7 @@ function* reloadSubfoldersList(folderId: number): Generator {
       testCasesSearchParams: query.testCasesSearchParams,
       filterPriorities: query.filterPriorities,
       filterTags: query.filterTags,
+      filterRequirements: query.filterRequirements,
       filterSearch: query.filterSearch,
     }),
   );

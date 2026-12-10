@@ -59,6 +59,7 @@ export interface GetTestCasesByFolderIdParams {
   testCasesSearchParams?: string;
   filterPriorities?: string;
   filterTags?: string;
+  filterRequirements?: string;
   filterSearch?: string;
 }
 
@@ -68,6 +69,7 @@ export interface GetAllTestCases {
   testCasesSearchParams?: string;
   filterPriorities?: string;
   filterTags?: string;
+  filterRequirements?: string;
   filterSearch?: string;
 }
 
@@ -246,7 +248,7 @@ export const setFoldersFetchedAction = () => ({
 
 export interface GetFilteredFoldersParams {
   searchQuery?: string;
-  extraFilters?: Record<string, string | number>;
+  extraFilters?: Record<string, string | number | string[]>;
 }
 
 export const getFilteredFoldersAction = (params: GetFilteredFoldersParams) => ({

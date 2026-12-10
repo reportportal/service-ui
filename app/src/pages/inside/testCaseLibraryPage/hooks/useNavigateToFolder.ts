@@ -70,6 +70,7 @@ export const useNavigateToFolder = () => {
             testCasesSearchParams: query?.testCasesSearchParams,
             filterPriorities: query?.filterPriorities,
             filterTags: query?.filterTags,
+            filterRequirements: query?.filterRequirements,
             filterSearch: query?.filterSearch,
           }),
         );
@@ -85,6 +86,7 @@ export const useNavigateToFolder = () => {
             ...(query?.testCasesSearchParams && { testCasesSearchParams: query.testCasesSearchParams }),
             ...(query?.filterPriorities && { filterPriorities: query.filterPriorities }),
             ...(query?.filterTags && { filterTags: query.filterTags }),
+            ...(query?.filterRequirements && { filterRequirements: query.filterRequirements }),
             ...(query?.filterSearch && { filterSearch: query.filterSearch }),
           },
         });

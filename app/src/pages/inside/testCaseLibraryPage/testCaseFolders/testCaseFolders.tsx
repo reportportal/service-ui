@@ -131,6 +131,7 @@ export const TestCaseFolders = () => {
       testCasesSearchParams: query?.testCasesSearchParams,
       filterPriorities: query?.filterPriorities,
       filterTags: query?.filterTags,
+      filterRequirements: query?.filterRequirements,
       filterSearch: query?.filterSearch,
     }),
     [query, savedLimit],
@@ -138,10 +139,19 @@ export const TestCaseFolders = () => {
 
   const searchExtraFilters = useMemo(
     () => ({
-      ...buildFolderFilterParams(queryParams.filterPriorities, queryParams.filterTags),
+      ...buildFolderFilterParams(
+        queryParams.filterPriorities,
+        queryParams.filterTags,
+        queryParams.filterRequirements,
+      ),
       ...buildFolderSearchParams(queryParams.filterSearch),
     }),
-    [queryParams.filterPriorities, queryParams.filterTags, queryParams.filterSearch],
+    [
+      queryParams.filterPriorities,
+      queryParams.filterTags,
+      queryParams.filterRequirements,
+      queryParams.filterSearch,
+    ],
   );
 
   const currentQueryKey = useMemo(
@@ -154,6 +164,7 @@ export const TestCaseFolders = () => {
         queryParams.testCasesSearchParams ?? '',
         queryParams.filterPriorities ?? '',
         queryParams.filterTags ?? '',
+        queryParams.filterRequirements ?? '',
         queryParams.filterSearch ?? '',
       ].join('|'),
     [
@@ -164,6 +175,7 @@ export const TestCaseFolders = () => {
       queryParams.testCasesSearchParams,
       queryParams.filterPriorities,
       queryParams.filterTags,
+      queryParams.filterRequirements,
       queryParams.filterSearch,
     ],
   );
@@ -190,6 +202,7 @@ export const TestCaseFolders = () => {
         ...(query?.testCasesSearchParams && { testCasesSearchParams: query.testCasesSearchParams }),
         ...(query?.filterPriorities && { filterPriorities: query.filterPriorities }),
         ...(query?.filterTags && { filterTags: query.filterTags }),
+        ...(query?.filterRequirements && { filterRequirements: query.filterRequirements }),
         ...(query?.filterSearch && { filterSearch: query.filterSearch }),
       },
     });
@@ -200,6 +213,7 @@ export const TestCaseFolders = () => {
     query?.testCasesSearchParams,
     query?.filterPriorities,
     query?.filterTags,
+    query?.filterRequirements,
     query?.filterSearch,
   ]);
 
@@ -240,6 +254,7 @@ export const TestCaseFolders = () => {
     queryParams.testCasesSearchParams,
     queryParams.filterPriorities,
     queryParams.filterTags,
+    queryParams.filterRequirements,
     queryParams.filterSearch,
   ]);
 

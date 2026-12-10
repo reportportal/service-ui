@@ -262,6 +262,7 @@ export const AllTestCasesPage = ({
     !query?.testCasesSearchParams &&
     !query?.filterPriorities &&
     !query?.filterTags &&
+    !query?.filterRequirements &&
     !hasSearchConditions(query?.filterSearch)
   ) {
     return <FolderEmptyState folderTitle={folderTitle} />;

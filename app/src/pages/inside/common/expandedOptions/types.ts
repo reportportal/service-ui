@@ -53,7 +53,7 @@ export interface ExpandedOptionsProps {
   viewModes?: FolderTreeViewMode[];
   onViewModeChange: (viewMode: FolderTreeViewMode) => void;
   searchQuery?: string;
-  searchExtraFilters?: Record<string, string | number>;
+  searchExtraFilters?: Record<string, string | number | string[]>;
   searchAllFolders?: Folder[];
   searchFilteredData?: SearchFilteredData;
   hideFolderSidebar?: boolean;

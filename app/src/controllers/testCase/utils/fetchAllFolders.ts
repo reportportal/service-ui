@@ -51,6 +51,7 @@ const SEARCH_CRITERIA_BY_FILTER: Record<string, Omit<SearchCriterion, 'value'>> 
   [MANUAL_LAUNCH_FOLDER_SEARCH_FILTER_KEY]: { filter_key: 'test_case_name', operation: 'CNT' },
   [FOLDER_FILTER_KEYS.priority]: { filter_key: 'test_case_priority', operation: 'IN' },
   [FOLDER_FILTER_KEYS.attributeKey]: { filter_key: 'test_case_attribute_keys', operation: 'HAS' },
+  'filter.cnt.testCaseRequirement': { filter_key: 'test_case_requirement', operation: 'CNT' },
   'filter.cnt.testCaseDescription': { filter_key: 'test_case_description', operation: 'CNT' },
   'filter.cnt.testCasePrecondition': { filter_key: 'test_case_precondition', operation: 'CNT' },
   'filter.cnt.testCaseInstructions': { filter_key: 'test_case_instructions', operation: 'CNT' },
