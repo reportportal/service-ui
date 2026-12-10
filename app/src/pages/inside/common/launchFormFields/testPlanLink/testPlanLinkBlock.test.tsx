@@ -83,9 +83,17 @@ const release = buildMilestone(2, ['Regression']);
 const planA = { id: 100, name: 'Smoke' };
 const planB = { id: 200, name: 'Regression' };
 
-const LinkForm = reduxForm<LaunchFormData, { initialLink?: InitialTestPlanLink | null }>({
+interface LinkFormProps {
+  initialLink?: InitialTestPlanLink | null;
+  // e.g. the "Add to existing launch" tab of Add to Launch, which has no Test plan block
+  isBlockHidden?: boolean;
+}
+
+const LinkForm = reduxForm<LaunchFormData, LinkFormProps>({
   form: FORM,
-})(({ initialLink }) => <TestPlanLinkBlock initialLink={initialLink} />);
+})(({ initialLink, isBlockHidden }) =>
+  isBlockHidden ? null : <TestPlanLinkBlock initialLink={initialLink} />,
+);
 
 describe('TestPlanLinkBlock', () => {
   let container: HTMLDivElement;
@@ -108,11 +116,16 @@ describe('TestPlanLinkBlock', () => {
   const render = async (
     initialValues: Partial<LaunchFormData> = {},
     initialLink: InitialTestPlanLink | null = null,
+    isBlockHidden = false,
   ) => {
     await run(() =>
       root.render(
         <Provider store={store}>
-          <LinkForm initialValues={initialValues} initialLink={initialLink} />
+          <LinkForm
+            initialValues={initialValues}
+            initialLink={initialLink}
+            isBlockHidden={isBlockHidden}
+          />
         </Provider>,
       ),
     );
@@ -178,6 +191,17 @@ describe('TestPlanLinkBlock', () => {
     await call('picker', 'onTestPlanChange', planA);
     expect(valid()).toBe(true);
     expect(prop('picker', 'testPlanError')).toBeUndefined();
+  });
+
+  test('a hidden block does not block the form, and keeps its values', async () => {
+    await render();
+    await run(() => toggle()?.click());
+    expect(valid()).toBe(false);
+
+    await render({}, null, true);
+
+    expect(valid()).toBe(true);
+    expect(values().linkToTestPlan).toBe(true);
   });
 
   test('New validates the name in the Milestone and keeps the values across modes and the toggle', async () => {

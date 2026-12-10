@@ -2708,7 +2708,7 @@
   "TestPlanLinkBlock.testPlanDescription": "Апісанне тэставага плана",
   "TestPlanLinkBlock.testPlanName": "Назва тэставага плана",
   "TestPlanLinkBlock.testPlanNameRequired": "Назва тэставага плана абавязковая",
-  "TestPlanLinkBlock.testPlanNameTaken": "Тэставы план з такой назвай ужо ёсць у гэтай вехе",
+  "TestPlanLinkBlock.testPlanNameTaken": "Гэтая веха ўжо мае тэставы план з такой назвай",
   "TestPlanLinkBlock.title": "Тэставы план",
   "TestStatuses.cancelled": "Адменены",
   "TestStatuses.failed": "Няўдалы",
