@@ -37,7 +37,7 @@ const getFlatFoldersIndex = (folders: TransformedFolder[]) => {
 };
 
 export const useSelectedRootFolders = () => {
-  const { checkboxStatesMap } = usePanelState();
+  const { checkboxStatesMap, searchPartialFolderIds } = usePanelState();
   const flatFolders = useSelector(transformedFoldersSelector);
 
   const flatFoldersMap = useMemo(() => getFlatFoldersIndex(flatFolders), [flatFolders]);
@@ -45,7 +45,11 @@ export const useSelectedRootFolders = () => {
   const selectedRootFolders = useMemo(() => {
     const checkedFolderIds = new Set(
       Array.from(checkboxStatesMap.entries())
-        .filter(([, state]) => state === CheckboxSelectionState.CHECKED)
+        // A folder kept by a search shows only some of its test cases: it is never a whole folder.
+        .filter(
+          ([id, state]) =>
+            state === CheckboxSelectionState.CHECKED && !searchPartialFolderIds.has(id),
+        )
         .map(([id]) => id),
     );
 
@@ -64,7 +68,7 @@ export const useSelectedRootFolders = () => {
     });
 
     return rootFolders;
-  }, [checkboxStatesMap, flatFoldersMap]);
+  }, [checkboxStatesMap, flatFoldersMap, searchPartialFolderIds]);
 
   const selectedRootFolderIds = useMemo(
     () => new Set(selectedRootFolders.map(({ id }) => id)),

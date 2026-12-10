@@ -187,15 +187,12 @@ export const TestCaseList = memo(
       !!location?.query?.filterPriorities ||
       !!location?.query?.filterTags ||
       !!location?.query?.filterRequirements;
-    const showNoSearchResults = !isLoading && isEmpty(testCases) && hasActiveSearchOrFilters;
 
     return (
       <div className={cx('test-case-list')}>
-        {!showNoSearchResults && (
-          <div className={cx('controls')}>
-            <div className={cx('controls-title')}>{folderTitle}</div>
-          </div>
-        )}
+        <div className={cx('controls')}>
+          <div className={cx('controls-title')}>{folderTitle}</div>
+        </div>
         {isLoading ? (
           <div className={cx('test-case-list', 'loading')}>
             <BubblesLoader />
