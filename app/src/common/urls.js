@@ -433,6 +433,8 @@ export const URLS = {
     `${urlBase}project/${projectKey}/tms/test-plan/${testPlanId}`,
   testPlanDuplicate: (projectKey, testPlanId) =>
     `${urlBase}project/${projectKey}/tms/test-plan/${testPlanId}/duplicate`,
+  testPlanTestCasesCountByPriority: (projectKey, testPlanId) =>
+    `${urlBase}project/${projectKey}/tms/test-plan/${testPlanId}/test-case/count-by-priority`,
   testFolders: (projectKey) => `${urlBase}project/${projectKey}/tms/folder`,
   testFolderSearches: (projectKey) =>
     `${urlCommonBase}projects/${projectKey}/test-folders/searches`,

@@ -28,12 +28,14 @@ import { buildMilestone, buildTestPlan } from 'pages/inside/common/testUtils/mil
 import { validateTestPlanForm, type TestPlanFormValues } from '../testPlanModal/testPlanModal';
 import { DuplicateTestPlanModal } from './duplicateTestPlanModal';
 import { getNameForTargetMilestone, getNextCopyName } from './utils';
+import type { TestCasesCopyValue } from './testCasesBlock';
 
 interface TestPlanModalStubProps {
   isLoading: boolean;
   formName: string;
   initialValues: Partial<TestPlanFormValues>;
   milestoneField?: ReactNode;
+  afterDescriptionFields?: ReactNode;
   onSubmit: (values: TestPlanFormValues) => Promise<void>;
 }
 
@@ -172,6 +174,8 @@ describe('DuplicateTestPlanModal', () => {
     expect(mockFetch.mock.calls[0][0]).toContain(`/tms/milestone/${SOURCE_MILESTONE_ID}`);
     expect(lastProps().isLoading).toBe(false);
     expect(lastProps().milestoneField).toBeTruthy();
+    // the Test cases block; its default is All test cases, so it is not an initial value
+    expect(lastProps().afterDescriptionFields).toBeTruthy();
     expect(lastProps().initialValues).toEqual({
       milestone: sourceMilestone,
       name: 'Regression (Copy 2)',
@@ -195,7 +199,19 @@ describe('DuplicateTestPlanModal', () => {
     expect(lastProps().initialValues.milestone).toBeNull();
   });
 
-  test('creates the copy in the chosen Milestone', async () => {
+  test.each<{ case: string; testCases?: TestCasesCopyValue; priorities?: string[] }>([
+    { case: 'all test cases', testCases: undefined, priorities: undefined },
+    {
+      case: 'nothing checked: an empty plan',
+      testCases: { mode: 'byPriority', priorities: [] },
+      priorities: [],
+    },
+    {
+      case: 'the checked priorities',
+      testCases: { mode: 'byPriority', priorities: ['blocker', 'critical'] },
+      priorities: ['BLOCKER', 'CRITICAL'],
+    },
+  ])('creates the copy in the chosen Milestone with $case', async ({ testCases, priorities }) => {
     mockFetch.mockResolvedValue(sourceMilestone);
     await render(sourcePlan);
     mockFetch.mockClear().mockResolvedValue({ id: 11 });
@@ -206,12 +222,16 @@ describe('DuplicateTestPlanModal', () => {
         description: 'Nightly',
         attributes: [],
         milestone: otherMilestone,
+        testCases,
       });
     });
 
     expect(mockFetch.mock.calls[0][0]).toContain(`/tms/test-plan/${sourcePlan.id}/duplicate`);
     expect(mockFetch.mock.calls[0][1]?.data).toEqual(
       expect.objectContaining({ name: 'Regression (Copy 1)', milestoneId: otherMilestone.id }),
+    );
+    expect((mockFetch.mock.calls[0][1]?.data as { priorities?: string[] }).priorities).toEqual(
+      priorities,
     );
   });
 });
