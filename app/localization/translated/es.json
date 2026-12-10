@@ -2854,6 +2854,7 @@
   "dashboardControl.dashboardName": "Mi primer panel de control",
   "dashboardControl.title": "Guardar widget en el panel de control",
   "entityInputConditional.defaultPlaceholder": "Ingrese nombre",
+  "expandedOptions.resizeFolderTree": "Cambiar el tamaño del árbol de carpetas",
   "flakyTests.flakyTestsMatrixTooltip": "{statusNumber} {statusChange} de {possibleNumber} {possibleTimes}",
   "flakyTests.flakyTestsMatrixTooltipChange": "cambio de estado",
   "flakyTests.flakyTestsMatrixTooltipChanges": "cambios de estado",

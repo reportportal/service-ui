@@ -2904,6 +2904,7 @@
   "dashboardControl.dashboardName": "Мая першая панэль кіравання",
   "dashboardControl.title": "Захаваць віджэт на панэлі кіравання",
   "entityInputConditional.defaultPlaceholder": "Увядзiце iмя",
+  "expandedOptions.resizeFolderTree": "Змяніць памер дрэва тэчак",
   "flakyTests.flakyTestsMatrixTooltip": "{statusNumber} {statusChange} з {possibleNumber} {possibleTimes}",
   "flakyTests.flakyTestsMatrixTooltipChange": "змяненне стану",
   "flakyTests.flakyTestsMatrixTooltipChanges": "змены стану",
