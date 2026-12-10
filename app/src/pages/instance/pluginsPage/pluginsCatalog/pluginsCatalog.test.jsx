@@ -30,6 +30,7 @@ import { getPluginsFilter, PLUGIN_FILTER_GROUP_VALUES } from 'common/constants/p
 import catalogue from 'controllers/plugins/__fixtures__/catalogue.json';
 import catalogueOffline from 'controllers/plugins/__fixtures__/catalogue-offline.json';
 import { PLUGIN_TIERS } from 'common/constants/pluginTiers';
+import { EmptyPageState } from 'pages/common/emptyPageState';
 import { PluginsCatalog } from './pluginsCatalog';
 import { ROW_ACTIONS } from './utils';
 
@@ -65,7 +66,6 @@ const defaultProps = {
   registryHost: null,
   activeCategory: ALL_GROUP_TYPE,
   query: '',
-  onQueryChange: () => {},
   onRowAction: () => {},
 };
 
@@ -451,6 +451,27 @@ describe('PluginsCatalog', () => {
       expect(groupNames(wrapper)).toEqual([]);
     });
 
+    // EPMRPP-124282: the design's loading state, the dots loader with its caption
+    test('the first load says what it is waiting for', () => {
+      const wrapper = render({ loading: true });
+      const loader = wrapper.find('[data-automation-id="catalogLoader"]').hostNodes();
+
+      expect(loader.find(BubblesLoader)).toHaveLength(1);
+      expect(loader.text()).toBe('Loading plugins…');
+      expect(loader.prop('role')).toBe('status');
+    });
+
+    // a search over rows already on screen keeps them, dimmed, rather than blanking the list
+    test('a refetch keeps the rows and shows no first-load caption', () => {
+      const wrapper = render({ loading: true, refreshing: true });
+
+      expect(wrapper.find('[data-automation-id="catalogLoader"]')).toHaveLength(0);
+      expect(wrapper.find('[data-automation-id="catalogRefreshLoader"]').hostNodes()).toHaveLength(
+        1,
+      );
+      expect(rowNames(wrapper).length).toBeGreaterThan(0);
+    });
+
     test('uses the ui-kit loader instead of a skeleton', () => {
       const wrapper = render({ loading: true });
 
@@ -627,31 +648,36 @@ describe('PluginsCatalog', () => {
   });
 
   describe('Catalog.List.No Search Results', () => {
-    test('hides both groups and offers to clear the search', () => {
-      const onQueryChange = jest.fn();
+    const NO_RESULTS_COPY =
+      "Your search or filter criteria didn't match any results. Please try different keywords or adjust your filter settings.";
+    const zeroState = (wrapper, id) => wrapper.find(`[data-automation-id="${id}"]`).hostNodes();
+
+    // EPMRPP-124281: the design's Zero Form — illustration, "No results found", one sentence
+    test('hides both groups and shows the design zero state', () => {
       // an empty result set from GET /api/v1/plugins?q=, and nothing installed matches either
-      const wrapper = render({
-        query: 'nothing matches this',
-        availablePlugins: [],
-        onQueryChange,
-      });
+      const wrapper = render({ query: 'nothing matches this', availablePlugins: [] });
+      const zero = zeroState(wrapper, 'noSearchResults');
 
       expect(groupNames(wrapper)).toEqual([]);
-      expect(wrapper.find('[data-automation-id="noSearchResults"]')).toHaveLength(1);
-
-      click(wrapper.find('[data-automation-id="clearSearch"]').last());
-      expect(onQueryChange).toHaveBeenCalledWith('');
+      expect(zero).toHaveLength(1);
+      expect(zero.find(EmptyPageState)).toHaveLength(1);
+      expect(zero.find(EmptyPageState).prop('emptyIcon')).toBeTruthy();
+      expect(zero.find('.label').text()).toBe('No results found');
+      expect(zero.find('.description').text()).toBe(NO_RESULTS_COPY);
     });
 
-    test('a query alone keeps its copy and offers only to clear the search', () => {
-      const wrapper = render({ query: 'nothing matches this', availablePlugins: [] });
-      const zero = wrapper.find('[data-automation-id="noSearchResults"]').last();
+    // as drawn: no buttons; the header search and the chips are the way to widen the view
+    test('offers no buttons', () => {
+      const wrapper = render({
+        activeCategory: BTS_GROUP_TYPE,
+        query: 'slack',
+        availablePlugins: [],
+      });
+      const zero = zeroState(wrapper, 'noSearchResults');
 
-      expect(zero.find('h3').text()).toBe('No plugins match “nothing matches this”');
-      expect(zero.find('p').text()).toBe(
-        'Try a shorter name, or clear the search to see the whole catalogue.',
-      );
-      expect(zero.find('[data-automation-id="showAllCategories"]')).toHaveLength(0);
+      expect(zero.find('button')).toHaveLength(0);
+      expect(wrapper.find('[data-automation-id="clearSearch"]')).toHaveLength(0);
+      expect(wrapper.find('[data-automation-id="showAllCategories"]')).toHaveLength(0);
     });
 
     test('an empty catalogue with no query is not a no-results state', () => {
@@ -664,44 +690,12 @@ describe('PluginsCatalog', () => {
     // a chip narrows the page as a query does: a chip that matches nothing must not leave a blank
     // area that reads as a failed load
     test('a category with nothing installed or offered gets the same zero state', () => {
-      const onCategoryReset = jest.fn();
-      const wrapper = render({
-        activeCategory: AUTHORIZATION_GROUP_TYPE,
-        availablePlugins: [],
-        onCategoryReset,
-      });
-      const zero = wrapper.find('[data-automation-id="noCategoryResults"]').last();
+      const wrapper = render({ activeCategory: AUTHORIZATION_GROUP_TYPE, availablePlugins: [] });
+      const zero = zeroState(wrapper, 'noCategoryResults');
 
       expect(groupNames(wrapper)).toEqual([]);
-      expect(zero.find('h3').text()).toBe('No plugins in Authorization');
-      expect(zero.find('[data-automation-id="clearSearch"]')).toHaveLength(0);
-
-      click(zero.find('[data-automation-id="showAllCategories"]').last());
-      expect(onCategoryReset).toHaveBeenCalled();
-    });
-
-    test('a category and a query that match nothing offer to widen either', () => {
-      const onQueryChange = jest.fn();
-      const onCategoryReset = jest.fn();
-      const wrapper = render({
-        activeCategory: BTS_GROUP_TYPE,
-        query: 'slack',
-        availablePlugins: [],
-        onQueryChange,
-        onCategoryReset,
-      });
-      const zero = wrapper.find('[data-automation-id="noSearchResults"]').last();
-
-      expect(groupNames(wrapper)).toEqual([]);
-      expect(zero.find('h3').text()).toBe('No plugins match “slack”');
-      expect(zero.find('p').text()).toBe(
-        'Try a shorter name, clear the search, or look across all categories.',
-      );
-
-      click(zero.find('[data-automation-id="clearSearch"]').last());
-      expect(onQueryChange).toHaveBeenCalledWith('');
-      click(zero.find('[data-automation-id="showAllCategories"]').last());
-      expect(onCategoryReset).toHaveBeenCalled();
+      expect(zero.find('.label').text()).toBe('No results found');
+      expect(zero.find('.description').text()).toBe(NO_RESULTS_COPY);
     });
 
     test('no zero state while the registry request is in flight', () => {
@@ -744,26 +738,18 @@ describe('PluginsCatalog', () => {
     });
 
     // offline the marketplace was not asked, so the zero state may not speak for it
-    test('offline, an empty category speaks only for this instance', () => {
-      const offlineEmpty = {
+    test('offline, the zero state claims nothing about the marketplace', () => {
+      const wrapper = render({
         offline: true,
         registryHost: catalogueOffline.registry.host,
         installedPlugins: catalogueOffline.installed.map(localPlugin),
         marketplaceInstalled: catalogueOffline.installed,
         availablePlugins: [],
-      };
-      const category = render({ ...offlineEmpty, activeCategory: AUTHORIZATION_GROUP_TYPE })
-        .find('[data-automation-id="noCategoryResults"]')
-        .last();
-      const search = render({ ...offlineEmpty, query: 'nothing matches this' })
-        .find('[data-automation-id="noSearchResults"]')
-        .last();
+        activeCategory: AUTHORIZATION_GROUP_TYPE,
+      });
+      const text = zeroState(wrapper, 'noCategoryResults').text();
 
-      expect(category.find('p').text()).toBe(
-        'Nothing in this category is installed on this instance. The marketplace could not be reached, so nothing else can be offered.',
-      );
-      expect(category.find('p').text()).not.toMatch(/offered by the marketplace/);
-      expect(search.find('p').text()).not.toMatch(/whole catalogue/);
+      expect(text).not.toMatch(/marketplace|catalogue/i);
     });
   });
 

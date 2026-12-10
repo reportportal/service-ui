@@ -197,7 +197,7 @@ describe('InstalledTab', () => {
   test('sends the query to the server, debounced, instead of filtering one fetch locally', () => {
     const { call, lastRequest } = render();
 
-    call(PluginsCatalog, 'onQueryChange', 'jir');
+    call(PluginsPageHeader, 'onQueryChange', 'jir');
 
     expect(lastRequest()).toEqual({ q: 'jir', category: null, debounced: true });
   });
@@ -205,7 +205,7 @@ describe('InstalledTab', () => {
   test('a blank query asks for the whole catalogue again', () => {
     const { call, lastRequest } = render();
 
-    call(PluginsCatalog, 'onQueryChange', '   ');
+    call(PluginsPageHeader, 'onQueryChange', '   ');
 
     expect(lastRequest()).toEqual({ q: null, category: null, debounced: true });
   });
@@ -213,7 +213,7 @@ describe('InstalledTab', () => {
   test('sends the category chip to the server without waiting, keeping the query on screen', () => {
     const { call, lastRequest } = render();
 
-    call(PluginsCatalog, 'onQueryChange', 'jir');
+    call(PluginsPageHeader, 'onQueryChange', 'jir');
     call(PluginsFilter, 'onFilterChange', BTS_GROUP_TYPE);
 
     expect(lastRequest()).toEqual({ q: 'jir', category: BTS_GROUP_TYPE, debounced: undefined });
@@ -232,16 +232,17 @@ describe('InstalledTab', () => {
     expect(lastRequest()).toEqual({ q: null, category: null, debounced: undefined });
   });
 
-  // the zero state's way out goes the same path as the All chip, query and all
-  test('showing all categories from the zero state is the All chip, keeping the query', () => {
-    const { wrapper, call, lastRequest } = render();
+  // EPMRPP-124282: only the list area waits; the header and the chips render straight away
+  test('the first load keeps the header and the chips on screen', () => {
+    const { wrapper } = render(
+      marketplaceState({ catalogueState: MARKETPLACE_CATALOGUE_STATE.LOADING }),
+    );
 
-    call(PluginsCatalog, 'onQueryChange', 'jir');
-    call(PluginsFilter, 'onFilterChange', BTS_GROUP_TYPE);
-    call(PluginsCatalog, 'onCategoryReset');
-
-    expect(lastRequest()).toEqual({ q: 'jir', category: null, debounced: undefined });
-    expect(wrapper.find(PluginsCatalog).first().prop('activeCategory')).toBe(ALL_GROUP_TYPE);
+    expect(wrapper.find(PluginsPageHeader)).toHaveLength(1);
+    expect(wrapper.find(PluginsFilter)).toHaveLength(1);
+    expect(wrapper.find('[data-automation-id="catalogLoader"]').hostNodes().text()).toBe(
+      'Loading plugins…',
+    );
   });
 
   // only a request over an answer already on screen keeps the rows; the first one has none
