@@ -34,6 +34,11 @@
     color: var(--rp-ui-base-e-400);
   }
 
+  // the ui-kit Toggle is 32px wide (the switch alone); the label next to it needs its own width
+  &__toggle {
+    width: fit-content;
+  }
+
   &__toggle-tooltip {
     display: inline-block;
   }
