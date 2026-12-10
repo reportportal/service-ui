@@ -18,6 +18,7 @@ import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { IntlProvider } from 'react-intl';
 
+import { FolderTreeViewMode } from 'common/utils/folderUtils';
 import { TMS_INSTANCE_KEY } from 'pages/inside/common/constants';
 import type { TransformedFolder } from 'controllers/testCase';
 
@@ -39,9 +40,6 @@ jest.mock('hooks/useStorageFolders', () => ({
     onToggleFolder: jest.fn(),
     setExpandedIds: jest.fn(),
   }),
-}));
-jest.mock('hooks/useFlatViewPreference', () => ({
-  useFlatViewPreference: () => ({ isFlatView: false, setIsFlatView: jest.fn() }),
 }));
 jest.mock('./useSearchFilteredFolders', () => ({
   useSearchFilteredFolders: () => ({}),
@@ -115,6 +113,8 @@ describe('ExpandedOptions', () => {
             searchFilteredData={searchFilteredData}
             setAllTestCases={jest.fn()}
             onFolderClick={jest.fn()}
+            viewMode={FolderTreeViewMode.TREE}
+            onViewModeChange={jest.fn()}
           >
             <div data-testid="list">list</div>
           </ExpandedOptions>
