@@ -55,6 +55,7 @@ import { ExecutionStatusChip } from './executionStatusChip';
 import { ExecutionSidePanel } from './executionSidePanel';
 import { ITEMS_PER_PAGE_OPTIONS } from './constants';
 import { useDeleteExecutionModal } from './deleteExecutionModal';
+import { ExecutionsBulkActions } from './executionsBulkActions';
 import { messages } from './messages';
 import { usePruneSelectionToRows } from '../../usePruneSelectionToRows';
 
@@ -345,10 +346,7 @@ export const ManualLaunchExecutions = ({
   if (isEmpty(executions) && !hasActiveSearchOrFilters) {
     return (
       <div className={cx('manual-launch-executions__empty')}>
-        <EmptyPageState
-          emptyIcon={NoResultsIcon}
-          label={formatMessage(messages.noExecutions)}
-        />
+        <EmptyPageState emptyIcon={NoResultsIcon} label={formatMessage(messages.noExecutions)} />
       </div>
     );
   }
@@ -422,6 +420,11 @@ export const ManualLaunchExecutions = ({
         <div className={cx('selection')}>
           <Selection selectedCount={selectedRowIds.length} onClearSelection={onClearSelection} />
           <div className={cx('selection-controls')}>
+            <ExecutionsBulkActions
+              executions={executions}
+              selectedExecutionIds={selectedRowIds}
+              onClearSelection={onClearSelection}
+            />
             <Button variant="danger" onClick={handleBatchDelete}>
               {formatMessage(COMMON_LOCALE_KEYS.DELETE)}
             </Button>

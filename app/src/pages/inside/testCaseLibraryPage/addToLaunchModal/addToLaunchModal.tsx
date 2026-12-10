@@ -63,9 +63,7 @@ const resolveSelectedTestCases = ({
     testCasesById.set(testCaseDetails.id, testCaseDetails);
   }
 
-  return selectedTestCaseIds.map(
-    (id) => testCasesById.get(id) ?? ({ id } as ExtendedTestCase),
-  );
+  return selectedTestCaseIds.map((id) => testCasesById.get(id) ?? ({ id } as ExtendedTestCase));
 };
 
 const AddToLaunchModalComponent = ({
@@ -75,6 +73,8 @@ const AddToLaunchModalComponent = ({
   onClearSelection,
   isUncoveredTestsCheckboxAvailable,
   place,
+  testCaseName,
+  infoMessage,
   ...reduxFormProps
 }: AddToLaunchModalProps & InjectedFormProps<LaunchFormData>) => {
   const { formatMessage } = useIntl();
@@ -107,10 +107,10 @@ const AddToLaunchModalComponent = ({
             bold: BoldTestCasesCount,
           })
         : formatMessage(messages.addSelectedTestCase, {
-            testCaseName: testCases?.[0]?.name,
+            testCaseName: testCases?.[0]?.name ?? testCaseName,
             bold: BoldTestCasesCount,
           }),
-    [count, isFromFolder, testCases, formatMessage],
+    [count, isFromFolder, testCases, testCaseName, formatMessage],
   );
 
   const handleSubmitSuccess = (mode: LaunchMode) => {
@@ -142,7 +142,16 @@ const AddToLaunchModalComponent = ({
       folderId={folderId}
       modalTitle={formatMessage(messages.addToLaunch)}
       okButtonText={COMMON_LOCALE_KEYS.ADD}
-      description={descriptionText}
+      description={
+        infoMessage ? (
+          <>
+            {descriptionText}
+            {infoMessage}
+          </>
+        ) : (
+          descriptionText
+        )
+      }
       className={cx('add-to-launch-modal')}
       onClearSelection={onClearSelection}
       isUncoveredTestsCheckboxAvailable={isUncoveredTestsCheckboxAvailable}

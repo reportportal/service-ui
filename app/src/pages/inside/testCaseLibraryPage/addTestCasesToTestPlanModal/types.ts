@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { TmsMilestoneRS } from 'controllers/milestone';
 import type { TestPlanDto } from 'controllers/testPlan/types';
 
@@ -7,6 +8,8 @@ export interface AddTestCasesToTestPlanModalData {
   selectedTestCaseIds?: number[];
   /** Name of the single Test Case being added, shown in the intro of the modal. */
   testCaseName?: string;
+  /** Shown under the intro, e.g. when the Test Cases come from a Manual Launch. */
+  infoMessage?: ReactNode;
 }
 
 export interface AddTestCasesToTestPlanModalProps {
