@@ -21,6 +21,9 @@ import { WithAsyncLoading } from './withAsyncLoading';
 
 // One pending request per call: the test settles them in any order.
 const mockRequests = [];
+// Whether cancelling a request rejects it, as the real fetch does. Off, a cancelled request can
+// still answer, like a response that was already on its way.
+const mockCancel = { rejects: true };
 
 jest.mock('common/utils', () => ({
   ...jest.requireActual('common/utils'),
@@ -36,7 +39,11 @@ jest.mock('common/utils', () => ({
       const request = {
         uri,
         resolve,
-        cancel: jest.fn(() => reject(new Error('REQUEST_CANCELED'))),
+        cancel: jest.fn(() => {
+          if (mockCancel.rejects) {
+            reject(new Error('REQUEST_CANCELED'));
+          }
+        }),
       };
       mockRequests.push(request);
       abort(request.cancel);
@@ -71,6 +78,7 @@ describe('WithAsyncLoading', () => {
   beforeEach(() => {
     globalThis.IS_REACT_ACT_ENVIRONMENT = true;
     mockRequests.length = 0;
+    mockCancel.rejects = true;
     document.body.innerHTML = '<div id="root"></div>';
     root = createRoot(document.getElementById('root'));
     act(() => {
@@ -99,6 +107,17 @@ describe('WithAsyncLoading', () => {
 
     await respond(2, ['abc']);
     await respond(1, ['ab']);
+
+    expect(shownOptions()).toEqual(['abc']);
+  });
+
+  test('an older response that arrives after the latest one does not replace it', async () => {
+    mockCancel.rejects = false;
+    await search('ab');
+    await search('abc');
+
+    await respond(1, ['abc']);
+    await respond(0, ['ab']);
 
     expect(shownOptions()).toEqual(['abc']);
   });
