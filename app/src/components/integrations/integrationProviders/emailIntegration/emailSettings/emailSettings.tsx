@@ -141,15 +141,16 @@ export function EmailSettings({
 
   const pluginName = data.integrationType?.name ?? query.subPage;
 
+  // A global integration is tested in the organization or project the page belongs to, so the
+  // server checks the caller's role there. The instance level (administrators) has neither.
   const testConnection = useMemo(
     () =>
       getTestIntegrationConnection({
         pluginName,
-        isGlobal,
-        isOrganizational,
-        context: { projectId, projectKey, organizationId },
+        isOrganizational: isOrganizational || pageLevel === APP_LEVEL.ORGANIZATION,
+        context: pageLevel === APP_LEVEL.INSTANCE ? {} : { projectId, projectKey, organizationId },
       }),
-    [pluginName, projectId, projectKey, organizationId, isGlobal, isOrganizational],
+    [pluginName, projectId, projectKey, organizationId, isOrganizational, pageLevel],
   );
 
   const integrationId = data.id;

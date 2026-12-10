@@ -14,8 +14,8 @@
  * limitations under the License.
  */
 
-import { put, takeEvery, take, all } from 'redux-saga/effects';
-import { fetchAppInfoAction, APP_INFO_NAMESPACE } from 'controllers/appInfo';
+import { put, takeEvery, take, all, call } from 'redux-saga/effects';
+import { fetchAppInfoAndWait } from 'controllers/appInfo';
 import { FETCH_USER_ERROR, FETCH_USER_SUCCESS, fetchUserAction } from 'controllers/user';
 import {
   DEFAULT_TOKEN,
@@ -29,12 +29,24 @@ import {
   fetchPluginsAction,
   fetchPublicPluginsAction,
 } from 'controllers/plugins';
-import { createFetchPredicate } from 'controllers/fetch';
 import { getStorageItem } from 'common/utils';
+import { clearLegacyTicketsCache } from 'common/utils/ticketsCache';
+import { ERROR_UNAUTHORIZED } from 'common/utils/fetch';
+import { ERROR_CODE_ACCESS_DENIED, ERROR_CODE_NOT_FOUND } from 'common/constants/apiErrorCodes';
 import { setInitialDataReadyAction, setServiceAvailabilityAction } from './actionCreators';
 import { FETCH_INITIAL_DATA } from './constants';
 
-function* fetchInitialData() {
+// The stored token cannot open a session: it is expired (401), its user has no access (403,
+// ErrorType.ACCESS_DENIED) or no longer exists (ErrorType.USER_NOT_FOUND from GET /users).
+// Any other failure (network, 5xx) may be temporary, so the token is kept.
+const isTokenUnusable = ({ payload, meta }) =>
+  payload === ERROR_UNAUTHORIZED ||
+  meta?.status === 403 ||
+  meta?.errorCode === ERROR_CODE_ACCESS_DENIED ||
+  meta?.errorCode === ERROR_CODE_NOT_FOUND;
+
+export function* fetchInitialData() {
+  clearLegacyTicketsCache();
   yield put(setTokenAction(getStorageItem(TOKEN_KEY) || DEFAULT_TOKEN));
   yield put(
     setServiceAvailabilityAction({
@@ -42,8 +54,8 @@ function* fetchInitialData() {
       apiUnavailable: false,
     }),
   );
-  yield put(fetchAppInfoAction());
-  const appInfoResult = yield take(createFetchPredicate(APP_INFO_NAMESPACE));
+  // anonymous: the login page needs it even when the restored token turns out to be stale
+  const appInfoResult = yield call(fetchAppInfoAndWait);
 
   if (appInfoResult.error) {
     yield put(setInitialDataReadyAction());
@@ -56,9 +68,18 @@ function* fetchInitialData() {
     yield put(authSuccessAction());
     yield put(fetchPluginsAction());
     yield put(fetchGlobalIntegrationsAction());
-  } else {
+    // the session is valid: replace the anonymous info with the full one before any signed-in page renders
+    const fullAppInfoResult = yield call(fetchAppInfoAndWait);
+    if (fullAppInfoResult.error) {
+      // signed-in pages must not run on the anonymous subset: show the unavailable screen instead
+      yield put(setServiceAvailabilityAction({ checked: true, apiUnavailable: true }));
+    }
+  } else if (isTokenUnusable(userResult)) {
     yield put(resetTokenAction());
     yield put(fetchPublicPluginsAction());
+  } else {
+    // the stored token may still be valid: keep it and show the unavailable screen
+    yield put(setServiceAvailabilityAction({ checked: true, apiUnavailable: true }));
   }
   yield put(setInitialDataReadyAction());
 }

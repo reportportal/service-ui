@@ -28,12 +28,28 @@ export interface CenterLabelGraphicOptions {
   small?: boolean;
   /** Vertical center (0-100, as a % of the chart area) — match the pie/donut's own `center`. */
   centerY?: number;
-  /** Vertical distance (in the same 0-100 % units as `centerY`) between the value/subtitle pair and their shared center. */
+  /** Distance in px between the value and the subtitle lines. */
   gap?: number;
   /** Overrides the `small`-derived font size for the value line. */
   valueFontSize?: number;
-  /** Overrides the `small`-derived font size for the subtitle line. */
+  /** Overrides the font size for the subtitle line. */
   subtitleFontSize?: number;
+  /** Line box height in px of the value. Design default: 28. */
+  valueLineHeight?: number;
+  /** Line box height in px of the subtitle. Design default: 18. */
+  subtitleLineHeight?: number;
+}
+
+interface CenterLabelGraphic {
+  type: 'rect';
+  silent: boolean;
+  z: number;
+  left: 'center';
+  top: string;
+  shape: { width: number; height: number };
+  style: { fill: string; stroke: string };
+  textContent: { style: Record<string, string | number> };
+  textConfig: { position: 'inside'; offset: [number, number] };
 }
 
 /**
@@ -50,42 +66,61 @@ export const buildCenterLabelGraphic = ({
   gap = 4,
   valueFontSize = small ? 15 : 24,
   subtitleFontSize = 13,
-}: CenterLabelGraphicOptions) => {
-  const graphics = [
+  valueLineHeight = small ? 24 : 28,
+  subtitleLineHeight = 18,
+}: CenterLabelGraphicOptions): CenterLabelGraphic[] => {
+  // Each line's center sits half of (the other line's box + gap) away from the donut center,
+  // so the whole block is centered and the gap between the two line boxes is exactly `gap` px.
+  const valueOffset = subtitle ? -(subtitleLineHeight + gap) / 2 : 0;
+  const subtitleOffset = (valueLineHeight + gap) / 2;
+
+  const graphics: CenterLabelGraphic[] = [
     {
-      type: 'text',
+      type: 'rect',
       silent: true,
       z: 10,
       left: 'center',
-      top: subtitle ? `${centerY - gap}%` : `${centerY}%`,
-      style: {
-        text: String(value),
-        fontFamily: FONT_FAMILY,
-        fontSize: valueFontSize,
-        fontWeight: FONT_WEIGHT,
-        fill: COLOR_ALMOST_BLACK,
-        align: 'center',
-        verticalAlign: 'middle',
+      top: `${centerY}%`,
+      shape: { width: 0, height: 0 },
+      style: { fill: 'none', stroke: 'none' },
+      textContent: {
+        style: {
+          text: String(value),
+          fontFamily: FONT_FAMILY,
+          fontSize: valueFontSize,
+          fontWeight: FONT_WEIGHT,
+          fill: COLOR_ALMOST_BLACK,
+          stroke: 'none',
+          align: 'center',
+          verticalAlign: 'middle',
+        },
       },
+      textConfig: { position: 'inside', offset: [0, valueOffset] },
     },
   ];
 
   if (subtitle) {
     graphics.push({
-      type: 'text',
+      type: 'rect',
       silent: true,
       z: 10,
       left: 'center',
-      top: `${centerY + gap}%`,
-      style: {
-        text: subtitle,
-        fontFamily: FONT_FAMILY,
-        fontSize: subtitleFontSize,
-        fontWeight: FONT_WEIGHT,
-        fill: COLOR_TEXT_SECONDARY,
-        align: 'center',
-        verticalAlign: 'middle',
+      top: `${centerY}%`,
+      shape: { width: 0, height: 0 },
+      style: { fill: 'none', stroke: 'none' },
+      textContent: {
+        style: {
+          text: subtitle,
+          fontFamily: FONT_FAMILY,
+          fontSize: subtitleFontSize,
+          fontWeight: FONT_WEIGHT,
+          fill: COLOR_TEXT_SECONDARY,
+          stroke: 'none',
+          align: 'center',
+          verticalAlign: 'middle',
+        },
       },
+      textConfig: { position: 'inside', offset: [0, subtitleOffset] },
     });
   }
 

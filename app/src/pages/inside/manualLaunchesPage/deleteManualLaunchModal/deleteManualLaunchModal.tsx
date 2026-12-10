@@ -50,7 +50,7 @@ export const DeleteManualLaunchModal = ({
   const { trackEvent } = useTracking();
   const isBatch = data.type === 'batch';
 
-  const { isLoading, deleteLaunches } = useDeleteManualLaunches({ onSuccess, data });
+  const { isLoading, deleteLaunches } = useDeleteManualLaunches({ onSuccess });
 
   const handleDelete = useCallback(() => {
     if (data.type === 'batch' && data.launchIds.length > 1) {

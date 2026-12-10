@@ -14,12 +14,13 @@
  * limitations under the License.
  */
 
-import { useCallback, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import PropTypes from 'prop-types';
 import { useIntl } from 'react-intl';
 import { useDispatch, useSelector } from 'react-redux';
 import classNames from 'classnames/bind';
 import { ALL } from 'common/constants/reservedFilterIds';
+import { FAILED, INTERRUPTED } from 'common/constants/testStatuses';
 import { defectLinkSelector, statisticsLinkSelector } from 'controllers/testItem';
 import { defectTypesSelector } from 'controllers/project';
 import { urlOrganizationAndProjectSelector } from 'controllers/pages';
@@ -30,10 +31,19 @@ import {
   getChartDefaultProps,
 } from 'components/widgets/common/utils';
 import { EChart } from 'components/widgets/common/echarts';
-import { getOption } from './config/getOption';
+import { getChartColor } from 'components/widgets/common/chartColors';
+import { getOption, getYAxisInterval } from './config/getOption';
+import { LEGEND_DEFAULT_HEIGHT, LEGEND_MAX_HEIGHT } from './constants';
 import styles from './launchesComparisonChart.scss';
 
 const cx = classNames.bind(styles);
+
+// The "Failed" segment also counts interrupted test cases, so the drill-down must include them.
+const getStatuses = (statusKey) => {
+  const status = statusKey.toUpperCase();
+
+  return status === FAILED ? [FAILED, INTERRUPTED] : [status];
+};
 
 export const LaunchesComparisonChart = ({
   widget,
@@ -62,12 +72,50 @@ export const LaunchesComparisonChart = ({
 
       const link = defectLocators
         ? getDefectLink({ defects: defectLocators, itemId: id })
-        : getStatisticsLink({ statuses: [nameConfig.defectType.toUpperCase()] });
+        : getStatisticsLink({ statuses: getStatuses(nameConfig.defectType) });
 
       dispatch(Object.assign(link, defaultParams));
     },
     [defectTypes, dispatch, getDefectLink, getStatisticsLink, slugs, widget],
   );
+
+  const chartWrapperRef = useRef(null);
+  const [legendHeight, setLegendHeight] = useState(LEGEND_DEFAULT_HEIGHT);
+
+  useEffect(() => {
+    const wrapper = chartWrapperRef.current;
+    if (!wrapper || isPreview || !clickable) {
+      return undefined;
+    }
+
+    const measureLegend = () => {
+      const legend = wrapper.querySelector(`.${cx('legend')}`);
+      if (legend) {
+        setLegendHeight(Math.ceil(legend.getBoundingClientRect().height));
+      }
+    };
+
+    measureLegend();
+    if (typeof ResizeObserver === 'undefined') {
+      return undefined;
+    }
+    const resizeObserver = new ResizeObserver(measureLegend);
+    resizeObserver.observe(wrapper);
+
+    return () => resizeObserver.disconnect();
+  }, [widget.content, isPreview, clickable]);
+
+  const chartRef = useRef(null);
+
+  const onChartCreated = useCallback((_node, chart) => {
+    chartRef.current = chart;
+  }, []);
+
+  const onResized = useCallback(() => {
+    const chart = chartRef.current;
+    if (!chart || isPreview) return;
+    chart.setOption({ yAxis: { interval: getYAxisInterval(chart.getHeight()) } });
+  }, [isPreview]);
 
   const configData = useMemo(
     () => ({
@@ -77,8 +125,17 @@ export const LaunchesComparisonChart = ({
       contentFields: widget.contentParameters.contentFields,
       onChartClick: clickable ? onChartClick : undefined,
       uncheckedLegendItems,
+      legendHeight,
     }),
-    [clickable, defectTypes, formatMessage, onChartClick, widget, uncheckedLegendItems],
+    [
+      clickable,
+      defectTypes,
+      formatMessage,
+      onChartClick,
+      widget,
+      uncheckedLegendItems,
+      legendHeight,
+    ],
   );
 
   const legendConfig = useMemo(
@@ -87,6 +144,10 @@ export const LaunchesComparisonChart = ({
       showLegend: clickable,
       uncheckedLegendItems,
       legendProps: {
+        className: cx('legend'),
+        getColor: getChartColor,
+        maxHeight: LEGEND_MAX_HEIGHT,
+        alwaysShowScroll: true,
         noTotal: true,
       },
     }),
@@ -94,11 +155,13 @@ export const LaunchesComparisonChart = ({
   );
 
   return (
-    <div className={cx('launches-comparison-chart')}>
+    <div ref={chartWrapperRef} className={cx('launches-comparison-chart')}>
       <EChart
         {...getChartDefaultProps({ widget, container, isPreview, observer, heightOffset })}
         legendConfig={legendConfig}
         configData={configData}
+        chartCreatedCallback={onChartCreated}
+        resizedCallback={onResized}
       />
     </div>
   );

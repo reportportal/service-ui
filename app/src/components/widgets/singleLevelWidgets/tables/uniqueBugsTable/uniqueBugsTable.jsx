@@ -41,7 +41,7 @@ const ColumnProps = {
 const BugIDColumn = ({ className, value: { id, url } }) => (
   <div className={cx('bug-id-col', className)}>
     {url ? (
-      <a href={url} target="_blank" className={cx('bug-link')}>
+      <a href={url} target="_blank" rel="noopener noreferrer" className={cx('bug-link')}>
         {id}
       </a>
     ) : (
@@ -91,6 +91,14 @@ const COLUMNS = [
   SUBMITTER_COLUMN_KEY,
 ];
 
+const getSubmitTime = ({ submitDate }) => {
+  const time = /^\d+$/.test(String(submitDate))
+    ? Number(submitDate)
+    : new Date(submitDate).getTime();
+
+  return Number.isFinite(time) ? time : 0;
+};
+
 @injectIntl
 export class UniqueBugsTable extends PureComponent {
   static propTypes = {
@@ -107,7 +115,10 @@ export class UniqueBugsTable extends PureComponent {
 
   render() {
     const { result } = this.props.widget.content;
-    const data = Object.keys(result).map((key) => ({ id: key, ...result[key] }));
+    // integer-like bug ids are reordered by JS object key order, so sort by the submit date here
+    const data = Object.keys(result)
+      .map((key) => ({ id: key, ...result[key] }))
+      .sort((a, b) => getSubmitTime(b) - getSubmitTime(a));
     return (
       <ScrollWrapper hideTracksWhenNotNeeded>
         <Grid columns={this.columns} data={data} />

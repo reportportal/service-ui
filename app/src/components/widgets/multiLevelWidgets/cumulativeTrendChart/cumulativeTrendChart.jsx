@@ -48,6 +48,7 @@ import { getOption, getStackSeriesIds, getSegmentBorderWidth } from './config/ge
 import { EXECUTION_FIELDS, getDefectFields } from './config/utils';
 import { CumulativeChartLegend } from './legend/cumulativeChartLegend';
 import { messages } from './messages';
+import { messages as commonMessages } from 'components/widgets/common/messages';
 import {
   getDefectTypeLocators,
   getItemNameConfig,
@@ -186,10 +187,10 @@ export const CumulativeTrendChart = ({
   const legendColors = useMemo(() => {
     const colors = {};
     legendItems.forEach((field) => {
-      colors[field] = getChartColor(field);
+      colors[field] = getChartColor(field, defectTypes);
     });
     return colors;
-  }, [legendItems]);
+  }, [legendItems, defectTypes]);
 
   const configData = useMemo(
     () => ({
@@ -200,8 +201,17 @@ export const CumulativeTrendChart = ({
       activeAttribute,
       userSettings,
       uncheckedLegendItems,
+      defectTypes,
     }),
-    [formatMessage, contentFields, attributes, activeAttribute, userSettings, uncheckedLegendItems],
+    [
+      formatMessage,
+      contentFields,
+      attributes,
+      activeAttribute,
+      userSettings,
+      uncheckedLegendItems,
+      defectTypes,
+    ],
   );
 
   const updateActiveAttributes = useCallback(
@@ -455,8 +465,8 @@ export const CumulativeTrendChart = ({
             <NoDataAvailableMaterializedView state={widgetState} isLoading={isLoading} />
           ) : (
             <WidgetStateMessage
-              title={formatMessage(messages.noDataTitle)}
-              description={formatMessage(messages.noDataDescription)}
+              title={formatMessage(commonMessages.noDataTitle)}
+              description={formatMessage(commonMessages.noDataDescription)}
             />
           )}
         </div>

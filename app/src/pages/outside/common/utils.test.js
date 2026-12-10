@@ -14,12 +14,30 @@
  * limitations under the License.
  */
 
-import { isSoleLdapAuth } from './utils';
+import { GITHUB, LDAP, SAML } from 'common/constants/pluginNames';
+import { getAuthProviderLabel, isSoleLdapAuth } from './utils';
+
+describe('getAuthProviderLabel', () => {
+  test('returns mapped label for known auth plugins', () => {
+    expect(getAuthProviderLabel(SAML)).toBe('SAML');
+    expect(getAuthProviderLabel(LDAP)).toBe('LDAP');
+    expect(getAuthProviderLabel(GITHUB)).toBe('GITHUB');
+    expect(getAuthProviderLabel(SAML.toUpperCase())).toBe('SAML');
+  });
+
+  test('strips plugin prefix for unknown auth plugins', () => {
+    expect(getAuthProviderLabel('plugin-auth-okta')).toBe('OKTA');
+  });
+
+  test('uppercases non-plugin provider names', () => {
+    expect(getAuthProviderLabel('github')).toBe('GITHUB');
+  });
+});
 
 describe('isSoleLdapAuth', () => {
   test('returns true when authExtensions has only LDAP', () => {
-    expect(isSoleLdapAuth({ ldap: { button: 'LDAP', path: '/ldap' } })).toBe(true);
-    expect(isSoleLdapAuth({ LDAP: { button: 'LDAP' } })).toBe(true);
+    expect(isSoleLdapAuth({ [LDAP]: { button: 'LDAP', path: '/ldap' } })).toBe(true);
+    expect(isSoleLdapAuth({ [LDAP.toUpperCase()]: { button: 'LDAP' } })).toBe(true);
   });
 
   test('returns false when authExtensions is empty', () => {
@@ -28,15 +46,15 @@ describe('isSoleLdapAuth', () => {
   });
 
   test('returns false when sole provider is not LDAP', () => {
-    expect(isSoleLdapAuth({ github: { path: '/github' } })).toBe(false);
-    expect(isSoleLdapAuth({ saml: { path: '/saml' } })).toBe(false);
+    expect(isSoleLdapAuth({ [GITHUB]: { path: '/github' } })).toBe(false);
+    expect(isSoleLdapAuth({ [SAML]: { path: '/saml' } })).toBe(false);
   });
 
   test('returns false when LDAP is one of multiple providers', () => {
     expect(
       isSoleLdapAuth({
-        ldap: { button: 'LDAP' },
-        github: { path: '/github' },
+        [LDAP]: { button: 'LDAP' },
+        [GITHUB]: { path: '/github' },
       }),
     ).toBe(false);
   });
