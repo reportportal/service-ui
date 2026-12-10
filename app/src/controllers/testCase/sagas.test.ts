@@ -168,7 +168,7 @@ describe('controllers/testCase/sagas', () => {
       dispatched.filter(({ type }) => type === TEST_CASE_LIBRARY_PAGE);
 
     test('keeps the selected folder when the search matches nothing', async () => {
-      fetchMock.mockResolvedValue({ content: [], page: { totalPages: 1 } });
+      fetchMock.mockResolvedValue({ items: [], offset: 0, limit: 1000, total_count: 0 });
       const { dispatched, dispatch, task } = startSagas(folderPageState);
 
       dispatch({ type: GET_FILTERED_FOLDERS, payload: { searchQuery: 'abc' } });
@@ -179,7 +179,12 @@ describe('controllers/testCase/sagas', () => {
     });
 
     test('opens "All test cases" when the matches are only in other folders', async () => {
-      fetchMock.mockResolvedValue({ content: [{ id: 7 }], page: { totalPages: 1 } });
+      fetchMock.mockResolvedValue({
+        items: [{ id: 7, name: 'Other', count_of_test_cases: 1 }],
+        offset: 0,
+        limit: 1000,
+        total_count: 1,
+      });
       const { dispatched, dispatch, task } = startSagas(folderPageState);
 
       dispatch({ type: GET_FILTERED_FOLDERS, payload: { searchQuery: 'abc' } });

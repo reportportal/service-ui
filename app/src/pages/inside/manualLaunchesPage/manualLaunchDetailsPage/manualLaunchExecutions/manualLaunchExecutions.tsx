@@ -49,12 +49,14 @@ import {
 import type { TestCaseExecution } from 'controllers/manualLaunch';
 import { MANUAL_LAUNCHES_PAGE_EVENTS } from 'components/main/analytics/events/ga4Events/manualLaunchesPageEvents';
 import { ExecutionStatus } from 'pages/inside/manualLaunchesPage/types';
+import { EXECUTION_STATUS_BADGE_LABELS } from 'pages/inside/manualLaunchesPage/executionStatusBadge/constants';
 
 import { ManualLaunchExecutionsProps } from './types';
-import { ExecutionStatusChip } from './executionStatusChip';
+import { ExecutionStatusChip, hasExecutionStatusChip } from './executionStatusChip';
 import { ExecutionSidePanel } from './executionSidePanel';
 import { ITEMS_PER_PAGE_OPTIONS } from './constants';
 import { useDeleteExecutionModal } from './deleteExecutionModal';
+import { useOpenExecutionFromStatus } from './useOpenExecutionFromStatus';
 import { messages } from './messages';
 import { usePruneSelectionToRows } from '../../usePruneSelectionToRows';
 
@@ -79,6 +81,7 @@ export const ManualLaunchExecutions = ({
   const { openModal: openDeleteExecutionModal } = useDeleteExecutionModal();
   const isAnyRowSelected = !isEmpty(selectedRowIds);
   const [selectedExecutionId, setSelectedExecutionId] = useState<number | null>(null);
+  const { openExecutionFromStatus, cancelPendingRun } = useOpenExecutionFromStatus();
 
   const keepVisibleSelection = usePruneSelectionToRows(executions, setSelectedRowIds);
 
@@ -192,6 +195,7 @@ export const ManualLaunchExecutions = ({
     const tags = execution.attributes?.map((attr) => attr.key).filter(Boolean) || [];
 
     const handleOpenSidePanel = () => {
+      cancelPendingRun();
       if (selectedExecutionId !== execution.id) {
         trackEvent(MANUAL_LAUNCHES_PAGE_EVENTS.CLICK_OPEN_EXECUTION_SIDEBAR);
       }
@@ -207,32 +211,51 @@ export const ManualLaunchExecutions = ({
 
     const handleTestNameLinkClick = (event: MouseEvent<HTMLButtonElement>) => {
       event.stopPropagation();
+      cancelPendingRun();
       handleExecutionNameClick(execution);
+    };
+
+    // Keys pressed on the status button itself must not open the side panel.
+    const handleStatusCellKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+      if (event.target === event.currentTarget) {
+        handleNameCellKeyDown(event);
+      }
+    };
+
+    const handleStatusButtonClick = (event: MouseEvent<HTMLButtonElement>) => {
+      event.stopPropagation();
+      openExecutionFromStatus(execution);
     };
 
     const isSelected = execution.id === selectedExecutionId;
     const isRunControlDisabled =
       !canManageExecutions && execution.executionStatus === ExecutionStatus.TO_RUN;
 
-    const statusCell = isRunControlDisabled ? (
-      <button
-        type="button"
-        className={cx('execution-status-cell', 'execution-cell-button')}
-        disabled
-        aria-disabled="true"
-      >
-        <ExecutionStatusChip status={execution.executionStatus} disabled />
-      </button>
-    ) : (
-      <button
-        type="button"
-        className={cx('execution-status-cell', 'execution-cell-button', {
-          selected: isSelected,
-        })}
+    const statusLabel = EXECUTION_STATUS_BADGE_LABELS[execution.executionStatus];
+
+    const statusCell = (
+      <div
+        role="button"
+        tabIndex={0}
+        className={cx('execution-status-cell', 'execution-cell-button', { selected: isSelected })}
         onClick={handleOpenSidePanel}
+        onKeyDown={handleStatusCellKeyDown}
       >
-        <ExecutionStatusChip status={execution.executionStatus} />
-      </button>
+        {hasExecutionStatusChip(execution.executionStatus) && (
+          <button
+            type="button"
+            className={cx('execution-status-button')}
+            aria-label={statusLabel ? formatMessage(statusLabel) : undefined}
+            disabled={isRunControlDisabled}
+            onClick={handleStatusButtonClick}
+          >
+            <ExecutionStatusChip
+              status={execution.executionStatus}
+              disabled={isRunControlDisabled}
+            />
+          </button>
+        )}
+      </div>
     );
 
     return {

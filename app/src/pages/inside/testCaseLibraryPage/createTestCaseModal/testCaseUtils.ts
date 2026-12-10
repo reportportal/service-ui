@@ -26,14 +26,17 @@ import {
   CreateTestCaseFormData,
 } from '../types';
 import { NewFolderData, isNewFolderData } from '../utils/getFolderFromFormValues';
-import { getMeaningfulRequirements } from '../utils/requirementsUtils';
+import { buildRequirementsRQ } from '../utils/requirementsUtils';
 import { getExecutionEstimationTimePayload } from '../utils/executionEstimationTimeFieldUtils';
 import { hasStepContent } from '../../common/scenarioUtils';
 
-export const buildManualScenario = (payload: CreateTestCaseFormData): ManualScenarioDto => {
+export const buildManualScenario = (
+  payload: CreateTestCaseFormData,
+  persistedRequirementIds?: Set<string>,
+): ManualScenarioDto => {
   const commonData = {
     executionEstimationTime: getExecutionEstimationTimePayload(payload.executionEstimationTime),
-    requirements: getMeaningfulRequirements(payload.requirements),
+    requirements: buildRequirementsRQ(payload.requirements, persistedRequirementIds),
     manualScenarioType: payload.manualScenarioType,
     preconditions: {
       value: payload.precondition,
