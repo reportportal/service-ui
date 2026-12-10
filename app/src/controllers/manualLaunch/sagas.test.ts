@@ -936,4 +936,41 @@ describe('controllers/manualLaunch/sagas', () => {
       expect(shownStatuses(dispatched)).toEqual(['TO_RUN']);
     });
   });
+
+  describe('the start time filter of the launch list', () => {
+    const requestedQuery = () =>
+      new URL((mockedFetch.mock.calls as Array<[string]>)[0][0], 'http://host').searchParams;
+
+    const loadLaunches = async (params: Parameters<typeof getManualLaunchesAction>[0]) => {
+      mockedFetch.mockResolvedValue({ content: [], page: {} });
+      const { store } = setupStore({ project: { info: { projectKey: 'demo' } } });
+
+      store.dispatch(getManualLaunchesAction(params));
+      await flush();
+    };
+
+    // Both ends of the "Start time" range filter the launch start time; the "to" end used to be
+    // sent as filter.lt.endTime, which also dropped launches that are still running.
+    test('both ends of the range are sent as startTime conditions', async () => {
+      await loadLaunches({
+        limit: 10,
+        offset: 0,
+        filterStartTimeFrom: 1000,
+        filterEndTimeTo: 2000,
+      });
+
+      const query = requestedQuery();
+      expect(query.get('filter.gt.startTime')).toBe('1000');
+      expect(query.get('filter.lt.startTime')).toBe('2000');
+      expect(query.has('filter.lt.endTime')).toBe(false);
+    });
+
+    test('no time condition is sent when the range is not set', async () => {
+      await loadLaunches({ limit: 10, offset: 0 });
+
+      const query = requestedQuery();
+      expect(query.has('filter.gt.startTime')).toBe(false);
+      expect(query.has('filter.lt.startTime')).toBe(false);
+    });
+  });
 });
