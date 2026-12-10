@@ -24,10 +24,9 @@ import type {
   ExtendedTestCase,
   Step,
   TestCasePriority,
+  Attachment,
 } from 'types/testCase';
 import { FolderWithFullPath } from 'controllers/testCase/types';
-
-import { Attachment } from '../common/attachmentList';
 
 // The structure must be corrected after BE integration
 export interface IAttachment {
@@ -53,9 +52,19 @@ export enum ManualScenarioType {
   TEXT = 'TEXT',
 }
 
+// A requirement in a create/update request; the server assigns the id when it is omitted.
+export type RequirementRQ = Partial<Pick<Requirement, 'id'>> & Pick<Requirement, 'value'>;
+
+// A form row: `key` is client-only (stable React key), `id` is present only for rows loaded from the server.
+export interface RequirementFormRow {
+  key: string;
+  id?: string;
+  value: string;
+}
+
 interface ManualScenarioCommon {
-  executionEstimationTime: number;
-  requirements: Requirement[];
+  executionEstimationTime: number | null;
+  requirements: RequirementRQ[];
   manualScenarioType: ManualScenarioType;
   preconditions?: {
     value: string;
@@ -88,7 +97,7 @@ export interface CreateTestCaseFormData {
   description?: string;
   folder: FolderWithFullPath | string;
   priority?: TestCasePriority;
-  requirements?: Requirement[];
+  requirements?: RequirementFormRow[];
   executionEstimationTime?: number;
   manualScenarioType: ManualScenarioType;
   precondition?: string;
@@ -138,7 +147,7 @@ export const hasTagShape = (attr: Tag | Attribute): attr is Tag => {
   return (
     isObject(attr) &&
     'key' in attr &&
-    isString((attr).key) &&
+    isString(attr.key) &&
     (!('value' in attr) || isNil(attr.value) || attr.value === '' || attr.value === attr.key)
   );
 };

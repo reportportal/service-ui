@@ -100,16 +100,22 @@ export const Notifications = () => {
       </Layout>
       {allNotificationPlugins
         .filter((item) => item.enabled || item.name === EMAIL)
-        .map((item) => (
-          <RuleGroup
-            ruleDescription={item.details.ruleDescription}
-            ruleFields={item.details.ruleFields}
-            key={`rule-section-${item.name}`}
-            pluginName={item.name}
-            isPluginEnabled={item.enabled}
-            rules={notificationRulesByTypes[item.name] || []}
-          />
-        ))}
+        .map((item) => {
+          const ruleType = item.details.ruleType ?? item.name;
+
+          return (
+            <RuleGroup
+              ruleDescription={item.details.ruleDescription}
+              ruleFields={item.details.ruleFields}
+              key={`rule-section-${item.name}`}
+              pluginName={item.name}
+              pluginTitle={item.details.name ?? item.name}
+              ruleType={ruleType}
+              isPluginEnabled={item.enabled}
+              rules={notificationRulesByTypes[ruleType] || []}
+            />
+          );
+        })}
       <NotificationsFooter isReadOnly={!canUpdateSettings} />
     </SettingsPageContent>
   );

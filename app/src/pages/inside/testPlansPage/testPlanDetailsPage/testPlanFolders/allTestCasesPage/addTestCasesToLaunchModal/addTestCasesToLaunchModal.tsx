@@ -28,10 +28,7 @@ import {
   INITIAL_LAUNCH_FORM_VALUES,
   LaunchMode,
 } from 'pages/inside/common/launchFormFields';
-import {
-  TEST_PLANS_PAGE_EVENTS,
-  ADD_TO_LAUNCH_STATUS,
-} from 'analyticsEvents/testPlansPageEvents';
+import { TEST_PLANS_PAGE_EVENTS, ADD_TO_LAUNCH_STATUS } from 'analyticsEvents/testPlansPageEvents';
 
 import { AddTestCasesToLaunchModalProps } from './types';
 import { messages } from './messages';
@@ -39,6 +36,12 @@ import { messages } from './messages';
 import styles from './addTestCasesToLaunchModal.scss';
 
 const cx = createClassnames(styles);
+
+const toNumericId = (id: string) => {
+  const numericId = Number(id);
+
+  return id && Number.isFinite(numericId) ? numericId : undefined;
+};
 
 const BoldTestCasesCount = (parts: ReactNode[]) => (
   <b className={cx('selected-test-cases')}>{parts}</b>
@@ -61,17 +64,20 @@ const AddTestCasesToLaunchModalComponent = ({
   }, [allTestCases, selectedRowsIds]);
 
   const descriptionText = useMemo(() => {
-    // Switch description text based on the number of selected test cases
-    return testCases.length !== 1
-      ? formatMessage(messages.addSelectedTestCases, {
-          count: testCases.length,
+    // The ids can come without their test cases (a dropped folder), so they give the count, and a
+    // single test case is named only when it is known.
+    const count = selectedRowsIds.length;
+
+    return count === 1 && testCases[0]
+      ? formatMessage(messages.addSelectedTestCase, {
+          testCaseName: testCases[0].name,
           bold: BoldTestCasesCount,
         })
-      : formatMessage(messages.addSelectedTestCase, {
-          testCaseName: testCases[0]?.name,
+      : formatMessage(messages.addSelectedTestCases, {
+          count,
           bold: BoldTestCasesCount,
         });
-  }, [testCases, formatMessage]);
+  }, [selectedRowsIds, testCases, formatMessage]);
 
   const handleSubmitSuccess = useCallback(
     (mode: LaunchMode) => {
@@ -98,6 +104,7 @@ const AddTestCasesToLaunchModalComponent = ({
       testCases={testCases}
       selectedTestCaseIds={selectedRowsIds}
       testPlanId={Number(testPlanId)}
+      linkedLaunchesTestPlanId={toNumericId(testPlanId)}
       modalTitle={formatMessage(messages.addToLaunch)}
       okButtonText={COMMON_LOCALE_KEYS.ADD}
       description={descriptionText}
