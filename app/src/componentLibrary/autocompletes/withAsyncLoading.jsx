@@ -45,6 +45,9 @@ export const WithAsyncLoading = (AutocompleteComponent) =>
 
     cancelToken = null;
 
+    // Identifies the latest request: only its response may change the options or clear the handle.
+    requestId = 0;
+
     componentWillUnmount() {
       this.cancelToken?.();
       this.cancelDebounce?.();
@@ -57,6 +60,11 @@ export const WithAsyncLoading = (AutocompleteComponent) =>
         this.cancelToken();
       }
 
+      this.requestId += 1;
+      const requestId = this.requestId;
+      // A cancelled or overtaken request settles later; it must not touch the newer request.
+      const isLatestRequest = () => requestId === this.requestId;
+
       const value = (inputValue || '').trim();
       const uri = getURI(value);
       const requestParams = getRequestParams(value);
@@ -68,6 +76,9 @@ export const WithAsyncLoading = (AutocompleteComponent) =>
         ...requestParams,
       })
         .then((response) => {
+          if (!isLatestRequest()) {
+            return;
+          }
           this.cancelToken = null;
           this.setState({
             options: makeOptions(response).filter(filterOption),
@@ -75,13 +86,16 @@ export const WithAsyncLoading = (AutocompleteComponent) =>
           });
         })
         .catch((error) => {
+          if (!isLatestRequest()) {
+            return;
+          }
+          this.cancelToken = null;
           if (error.message !== ERROR_CANCELED) {
             this.setState({
               options: [],
               loading: false,
             });
           }
-          this.cancelToken = null;
         });
     }, 200);
 
