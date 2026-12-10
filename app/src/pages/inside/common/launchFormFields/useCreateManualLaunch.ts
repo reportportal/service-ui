@@ -340,7 +340,8 @@ export const useCreateManualLaunch = (
             dispatch(
               showSuccessNotification({
                 message:
-                  isFolderSubmit || testCaseIds.length > 1
+                  // a single test case is named only when its name is known
+                  isFolderSubmit || testCaseIds.length > 1 || !primaryTestCaseName
                     ? formatMessage(messages.testCasesAddedSuccess)
                     : formatMessage(messages.testCaseAddedSuccess, {
                         testCaseName: primaryTestCaseName,

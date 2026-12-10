@@ -51,7 +51,8 @@ import { VoidFn } from '@reportportal/ui-kit/common';
 
 interface TestPlanDropZonesContainerProps {
   testPlanId: number | null;
-  onAddTestCases: (request: BatchAddTestCasesRQ) => Promise<boolean>;
+  // Resolves to the ids of the test cases the plan holds after the add, or null when it failed.
+  onAddTestCases: (request: BatchAddTestCasesRQ) => Promise<number[] | null>;
   onClose: VoidFn;
 }
 
@@ -94,8 +95,6 @@ export const TestPlanDropZonesContainer = ({
       <AddTestCasesToLaunchModal
         selectedRowsIds={data.selectedRowsIds}
         testCases={data.testCases}
-        folderIds={data.folderIds}
-        itemCount={data.itemCount}
         testPlanId={data.testPlanId}
         source={data.source}
         place={data.place}
@@ -203,20 +202,24 @@ export const TestPlanDropZonesContainer = ({
       setIsAddToLaunchLoading(true);
 
       try {
-        const folderIds = folders.map(({ id }) => id);
-        const isSuccess = await onAddTestCases({ folderIds });
+        const addedTestCaseIds = await onAddTestCases({ folderIds: folders.map(({ id }) => id) });
 
-        if (isSuccess) {
+        if (addedTestCaseIds) {
           trackDropSuccess(DND_DROP_TARGET.ADD_AND_CREATE_LAUNCH, count);
           onClose();
+        }
+
+        // The launch gets the test cases the plan accepted, not the folders again: a folder can
+        // change before the launch is submitted, and the launch must match what the plan got.
+        if (addedTestCaseIds && addedTestCaseIds.length > 0) {
           openAddToLaunchModal({
-            selectedRowsIds: [],
+            selectedRowsIds: addedTestCaseIds,
             testCases: [],
-            folderIds,
-            itemCount: count,
             testPlanId: String(testPlanId),
             source:
-              count >= BULK_ADD_TO_LAUNCH_MIN_SELECTION ? ACTION_SOURCE.BULK : ACTION_SOURCE.SINGLE,
+              addedTestCaseIds.length >= BULK_ADD_TO_LAUNCH_MIN_SELECTION
+                ? ACTION_SOURCE.BULK
+                : ACTION_SOURCE.SINGLE,
             place: PLACE_TEST_CASE_LIBRARY_SIDE_PANEL,
           });
         }
@@ -260,7 +263,8 @@ export const TestPlanDropZonesContainer = ({
   const addFolderWithinLimit = (folders: TransformedFolder[]) => {
     if (
       isWithinFolderCountLimit(folders) &&
-      isWithinAddByFolderLimit(countFolderTestCases(folders), addToPlanLimit)) {
+      isWithinAddByFolderLimit(countFolderTestCases(folders), addToPlanLimit)
+    ) {
       addFolder(folders);
     }
   };

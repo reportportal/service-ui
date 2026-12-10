@@ -53,7 +53,7 @@ interface TestLibrarySidePanelProps {
   isOpen: boolean;
   isAddingToTestPlan?: boolean;
   onClose: VoidFn;
-  onAddTestCases: (request: BatchAddTestCasesRQ) => Promise<boolean>;
+  onAddTestCases: (request: BatchAddTestCasesRQ) => Promise<number[] | null>;
 }
 
 export const TestLibrarySidePanel = ({
@@ -105,7 +105,9 @@ export const TestLibrarySidePanel = ({
 
     if (isSuccess && !isEmpty(testCaseIds) && testPlanId != null) {
       const source =
-        testCaseIds.length >= BULK_ADD_TO_LAUNCH_MIN_SELECTION ? ACTION_SOURCE.BULK : ACTION_SOURCE.SINGLE;
+        testCaseIds.length >= BULK_ADD_TO_LAUNCH_MIN_SELECTION
+          ? ACTION_SOURCE.BULK
+          : ACTION_SOURCE.SINGLE;
       openAddToLaunchModal({
         selectedRowsIds: testCaseIds,
         testCases,

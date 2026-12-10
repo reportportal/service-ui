@@ -42,7 +42,7 @@ import { useBatchFolderSelection } from './useBatchFolderSelection';
 interface UseTestLibraryPanelProps {
   isOpen: boolean;
   shouldHideAddedTestCases: boolean;
-  onAddTestCases: (request: BatchAddTestCasesRQ) => Promise<boolean>;
+  onAddTestCases: (request: BatchAddTestCasesRQ) => Promise<number[] | null>;
   onClose: VoidFn;
 }
 
@@ -172,7 +172,7 @@ export const useTestLibraryPanel = ({
       return false;
     }
 
-    const isSuccess = await onAddTestCases({ testCaseIds: selectedIds });
+    const isSuccess = (await onAddTestCases({ testCaseIds: selectedIds })) !== null;
 
     if (isSuccess) {
       clearSelection();

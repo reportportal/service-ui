@@ -100,7 +100,7 @@ describe('useAddTestCasesToCurrentTestPlan', () => {
 
     const result = await hook.addTestCasesToCurrentTestPlan({ testCaseIds: [1, 2, 3] });
 
-    expect(result).toBe(false);
+    expect(result).toBeNull();
     expect(mockReloadActiveTestPlan).toHaveBeenCalledTimes(1);
     expect(mockShowSuccessNotification).not.toHaveBeenCalled();
     expect(mockDispatch).toHaveBeenCalledWith(
@@ -124,7 +124,7 @@ describe('useAddTestCasesToCurrentTestPlan', () => {
 
     const result = await hook.addTestCasesToCurrentTestPlan({ testCaseIds: [1, 2] });
 
-    expect(result).toBe(true);
+    expect(result).toEqual([1, 2]);
     expect(mockReloadActiveTestPlan).toHaveBeenCalledTimes(1);
     expect(mockShowSuccessNotification).toHaveBeenCalledWith({
       messageId: 'testCasesAddedToTestPlanFromLibrarySuccess',
@@ -143,7 +143,8 @@ describe('useAddTestCasesToCurrentTestPlan', () => {
 
     const result = await hook.addTestCasesToCurrentTestPlan({ folderIds: [5, 6] });
 
-    expect(result).toBe(true);
+    // the test cases the folders resolved to, so a launch can get the same ones
+    expect(result).toEqual([1, 2, 3, 4]);
     expect(mockFetch).toHaveBeenCalledWith(URLS.testPlanTestCasesBatch('project_key', 7), {
       method: 'post',
       data: { folderIds: [5, 6] },
@@ -161,7 +162,7 @@ describe('useAddTestCasesToCurrentTestPlan', () => {
 
     const result = await hook.addTestCasesToCurrentTestPlan({ testCaseIds: [1] });
 
-    expect(result).toBe(false);
+    expect(result).toBeNull();
     expect(mockShowErrorNotification).toHaveBeenCalledWith({
       message: 'Test plan is locked',
       messageId: undefined,
