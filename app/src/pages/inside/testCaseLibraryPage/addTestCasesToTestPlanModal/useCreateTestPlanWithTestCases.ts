@@ -49,9 +49,10 @@ export const useCreateTestPlanWithTestCases = ({
     newTestPlan = {},
   }: Partial<AddTestCasesToTestPlanFormData>): Promise<void> => {
     const isFromFolder = folderId !== undefined;
-    const count = isFromFolder ? (itemCount ?? 0) : (selectedTestCaseIds?.length ?? 0);
+    const count = (isFromFolder ? itemCount : selectedTestCaseIds?.length) ?? 0;
 
-    if (count === 0) {
+    // an empty folder (known count) or no selection: nothing to add, so no plan is created
+    if (isFromFolder ? itemCount === 0 : count === 0) {
       return;
     }
 

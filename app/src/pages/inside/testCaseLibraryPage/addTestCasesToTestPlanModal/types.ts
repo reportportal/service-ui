@@ -26,6 +26,9 @@ export interface AddTestCasesToTestPlanFormData {
   newTestPlan?: Partial<TestPlanFormValues>;
 }
 
+/** The fields of "Create new test plan" are in a form section, so their errors are nested. */
+export type AddToTestPlanFieldError = string | Partial<Record<keyof TestPlanFormValues, string>>;
+
 /** Response of creating a Test Plan together with its Test Cases. */
 export interface CreatedTestPlanWithTestCases extends TestPlanDto {
   addTestCasesStatistic?: { successCount: number };

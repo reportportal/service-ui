@@ -262,6 +262,11 @@ describe('useCreateTestPlanWithTestCases', () => {
       data: { folderId: FOLDER_ID, itemCount: 2 },
       testCases: { folderIds: [FOLDER_ID] },
     },
+    {
+      source: 'a folder of unknown size',
+      data: { folderId: FOLDER_ID },
+      testCases: { folderIds: [FOLDER_ID] },
+    },
   ])(
     'creates the plan with $source in one request and names it in the alert',
     async ({ data, testCases }) => {

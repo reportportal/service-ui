@@ -45,7 +45,11 @@ import {
   NEW_TEST_PLAN_SECTION,
 } from './constants';
 import { messages } from './messages';
-import { AddTestCasesToTestPlanFormData, AddTestCasesToTestPlanModalProps } from './types';
+import {
+  AddTestCasesToTestPlanFormData,
+  AddTestCasesToTestPlanModalProps,
+  AddToTestPlanFieldError,
+} from './types';
 import { useAddTestCasesToTestPlan } from './useAddTestCasesToTestPlan';
 import { useCreateTestPlanWithTestCases } from './useCreateTestPlanWithTestCases';
 import { NewTestPlanFields } from './newTestPlanFields';
@@ -60,9 +64,6 @@ type AddTestCasesSubmitHandler = SubmitHandler<
 const cx = createClassnames(styles);
 
 const selectFormValue = formValueSelector(ADD_TO_TEST_PLAN_MODAL_FORM);
-
-// The fields of "Create new test plan" are in a form section, so their errors are nested.
-type AddToTestPlanFieldError = string | Partial<Record<keyof TestPlanFormValues, string>>;
 
 export const ADD_TO_TEST_PLAN_MODAL_KEY = 'addToTestPlanModalKey';
 
