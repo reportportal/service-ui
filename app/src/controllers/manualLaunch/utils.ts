@@ -57,3 +57,10 @@ export function isLaunchNotFoundApiError(error: unknown): boolean {
 
   return errorCode === 4041 || errorCode === '4041';
 }
+
+// The status as the status-update notification shows it: "IN_PROGRESS" reads "In progress".
+export function formatExecutionStatusForNotification(status: string): string {
+  const words = status.toLowerCase().split('_').join(' ');
+
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}

@@ -79,6 +79,7 @@ import {
   MANUAL_LAUNCH_TO_RUN_STATUS_QUERY_VALUE,
 } from './constants';
 import {
+  formatExecutionStatusForNotification,
   isAttachmentRemoved,
   isLaunchNotFoundApiError,
   isNotFoundApiError,
@@ -993,16 +994,13 @@ function* updateManualLaunchExecutionStatus(
 
     yield call(reloadManualLaunchStatistics, projectKey, launchId);
 
-    const capitalizedStatus =
-      statusUpper.charAt(0).toUpperCase() + statusUpper.slice(1).toLowerCase();
-
     yield put(
       showNotification({
         messageId: 'executionStatusUpdated',
         type: NOTIFICATION_TYPES.SUCCESS,
         typographyColor: NOTIFICATION_TYPOGRAPHY_COLOR_TYPES.WHITE,
         duration: WARNING_NOTIFICATION_DURATION,
-        values: { status: capitalizedStatus },
+        values: { status: formatExecutionStatusForNotification(statusUpper) },
       }),
     );
 
