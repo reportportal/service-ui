@@ -26,7 +26,10 @@ import { URLS } from 'common/urls';
 import { projectKeySelector } from 'controllers/project';
 import { AsyncAutocompleteV2 } from 'componentLibrary/autocompletes/asyncAutocompleteV2';
 import { LAUNCH_NAME_FILTER_KEY } from 'pages/inside/common/constants';
-import { MANUAL_LAUNCH_TEST_PLAN_ID_FILTER_KEY } from 'controllers/manualLaunch/constants';
+import {
+  MANUAL_LAUNCH_QUICK_LAUNCH_FILTER_KEY,
+  MANUAL_LAUNCH_TEST_PLAN_ID_FILTER_KEY,
+} from 'controllers/manualLaunch/constants';
 
 import { ExistingLaunchFieldsProps, LaunchOption } from './types';
 import { LAUNCH_FORM_FIELD_NAMES, PAGE_SIZE, LAUNCH_NAME_MAX_LENGTH } from './constants';
@@ -61,6 +64,8 @@ const LaunchAutocompleteField = ({
       ...(isNil(linkedLaunchesTestPlanId)
         ? {}
         : { [MANUAL_LAUNCH_TEST_PLAN_ID_FILTER_KEY]: linkedLaunchesTestPlanId }),
+      // The Quick launch of a test plan gets test cases only from Quick Run
+      [MANUAL_LAUNCH_QUICK_LAUNCH_FILTER_KEY]: false,
       limit: PAGE_SIZE,
     });
 
