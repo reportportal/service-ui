@@ -36,6 +36,11 @@ export type TestPlanDto = EntityWithDisplayId & {
   milestoneId?: number;
 };
 
+export type TestPlanPageDto = {
+  content: TestPlanDto[];
+  page: PageInfo;
+};
+
 export type TestPlanFoldersDto = {
   content: Folder[];
 };
