@@ -61,6 +61,7 @@ import { useAddToLaunchModal } from '../addToLaunchModal';
 import { useReorderTestCases } from '../hooks/useReorderTestCases';
 import { TestCaseSortingControl } from '../testCaseSortingControl';
 
+import { useResetPageOnSortingChange } from './useResetPageOnSortingChange';
 import styles from './allTestCasesPage.scss';
 
 const cx = createClassnames(styles);
@@ -187,6 +188,9 @@ export const AllTestCasesPage = ({
     },
     [onSortingChange, query?.offset, resetToFirstPage],
   );
+
+  // a sorting saved in another tab arrives through the sorting prop, not through this handler
+  useResetPageOnSortingChange(sorting, Number(query?.offset) || 0, resetToFirstPage);
 
   const folderTitle = useMemo(() => {
     const selectedFolder = folders.find((folder) => String(folder.id) === String(folderId));
