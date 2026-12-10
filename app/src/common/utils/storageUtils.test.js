@@ -36,4 +36,24 @@ describe('storageUtils', () => {
     updateStorageItem('1_settings', { c: 3 });
     expect(listener).toHaveBeenCalledTimes(1);
   });
+
+  test('a listener that throws does not keep the update from the other listeners', () => {
+    const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
+    const failing = jest.fn(() => {
+      throw new Error('listener failed');
+    });
+    const listener = jest.fn();
+    const removeFailing = addStorageItemUpdateListener(failing);
+    const removeListener = addStorageItemUpdateListener(listener);
+
+    updateStorageItem('1_settings', { b: 2 });
+
+    expect(listener).toHaveBeenCalledWith('1_settings', { b: 2 }, {});
+    expect(JSON.parse(localStorage.getItem('1_settings'))).toEqual({ b: 2 });
+    expect(consoleError).toHaveBeenCalledTimes(1);
+
+    removeFailing();
+    removeListener();
+    consoleError.mockRestore();
+  });
 });

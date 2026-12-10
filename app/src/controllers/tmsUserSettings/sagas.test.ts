@@ -186,6 +186,51 @@ describe('controllers/tmsUserSettings/sagas', () => {
     expect(readSettings()).toEqual({ testCaseListPageSize: 50 });
   });
 
+  test('stops copying when another project becomes active between two parts of the copy', async () => {
+    localStorage.setItem(
+      SETTINGS_KEY,
+      JSON.stringify(
+        Object.fromEntries(
+          Array.from({ length: 60 }, (_, index) => [
+            `manualLaunchFolderTreeViewMode_${index}`,
+            'flat',
+          ]),
+        ),
+      ),
+    );
+    const rootState = { user: { info: { userId: USER_ID }, activeProjectKey: PROJECT_KEY } };
+
+    fetchMock.mockResolvedValueOnce({ settings: {} }).mockImplementationOnce(() => {
+      rootState.user.activeProjectKey = 'project_b';
+
+      return Promise.resolve({});
+    });
+
+    await runSync(PROJECT_KEY, rootState);
+
+    const putCalls = getPutCalls();
+    expect(putCalls).toHaveLength(1);
+    expect(putCalls[0][0]).toBe(URLS.tmsUserSettings(PROJECT_KEY));
+    expect(readSettings()).not.toHaveProperty(TMS_USER_SETTINGS_MIGRATED_KEY);
+  });
+
+  test('a failed save is logged with the project and the keys', async () => {
+    const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
+    fetchMock.mockRejectedValue(new Error('network'));
+
+    await runSaga(
+      { dispatch: () => {}, getState: () => state },
+      updateTmsUserSettings,
+      updateTmsUserSettingsAction(PROJECT_KEY, { testCaseListPageSize: 100 }),
+    ).done;
+
+    expect(consoleError).toHaveBeenCalledWith(
+      expect.stringContaining(`testCaseListPageSize of project "${PROJECT_KEY}"`),
+      expect.any(Error),
+    );
+    consoleError.mockRestore();
+  });
+
   describe('syncTmsUserSettingsWithinTimeLimit', () => {
     const runSyncWithinTimeLimit = () =>
       runSaga(
@@ -281,6 +326,7 @@ describe('controllers/tmsUserSettings/sagas', () => {
     });
 
     test('a failed save stays unsaved and a successful one is forgotten', async () => {
+      const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
       addUnsavedTmsUserSettings(PROJECT_KEY, { testCaseListPageSize: 50 });
       fetchMock.mockRejectedValueOnce(new Error('network'));
 
@@ -292,6 +338,7 @@ describe('controllers/tmsUserSettings/sagas', () => {
       await runUpdate({ testCaseListPageSize: 50 });
 
       expect(getUnsavedTmsUserSettings(PROJECT_KEY)).toEqual({});
+      consoleError.mockRestore();
     });
 
     test('a save does not forget a value that changed again while it was sent', async () => {

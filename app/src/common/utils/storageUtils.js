@@ -41,7 +41,14 @@ export function updateStorageItem(key, value = {}) {
   const previousItem = getStorageItem(key) || {};
   const result = setStorageItem(key, { ...previousItem, ...value });
 
-  storageItemUpdateListeners.forEach((listener) => listener(key, value, previousItem));
+  // A listener that fails must not keep the item from the other listeners.
+  storageItemUpdateListeners.forEach((listener) => {
+    try {
+      listener(key, value, previousItem);
+    } catch (error) {
+      console.error(`Storage update listener failed for "${key}":`, error);
+    }
+  });
 
   return result;
 }

@@ -73,7 +73,11 @@ export const TMS_USER_SETTINGS_KEY_PREFIXES: readonly string[] = [
   'manualLaunchFolderTreeFlatView_',
 ];
 
-/** The API accepts at most this many keys in one update. */
+/**
+ * The API accepts at most this many keys in one update (TmsUserSettingsRQ.MAX_KEYS_PER_REQUEST in
+ * service-api). There is no limit on the number of keys a user stores: larger sets of changes are
+ * split into several updates (splitTmsUserSettings).
+ */
 export const TMS_USER_SETTINGS_MAX_KEYS_PER_REQUEST = 50;
 
 /** Local changes within this time are sent to the server as one update (last value wins). */

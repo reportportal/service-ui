@@ -85,8 +85,14 @@ export function* syncTmsUserSettings(projectKey: string): Generator {
     const serverSettings = response?.settings ?? {};
     const settingsToMigrate = getTmsUserSettingsToMigrate(userId, serverSettings);
 
-    // Per-launch and per-test-plan keys can exceed the number of keys the API takes at once
+    // Per-launch and per-test-plan keys can exceed the number of keys the API takes at once.
+    // Every part goes to this project's URL. When another project becomes active between parts,
+    // the copy stops; nothing is marked as copied, so the next sync of this project sends the rest.
     for (const settings of splitTmsUserSettings(settingsToMigrate)) {
+      if (yield call(isAnotherProjectActive, projectKey)) {
+        return;
+      }
+
       yield call(fetch, URLS.tmsUserSettings(projectKey), {
         method: 'put',
         data: { settings },
@@ -109,8 +115,9 @@ export function* syncTmsUserSettings(projectKey: string): Generator {
     if (!isEmpty(unsavedSettings)) {
       yield put(updateTmsUserSettingsAction(projectKey, unsavedSettings));
     }
-  } catch {
+  } catch (error) {
     // Server settings are optional: local storage stays the source.
+    console.warn(`TMS list settings of project "${projectKey}" were not synced:`, error);
   }
 }
 
@@ -133,8 +140,12 @@ export function* updateTmsUserSettings({ payload }: UpdateTmsUserSettingsAction)
       data: { settings: payload.settings },
     });
     removeSavedTmsUserSettings(payload.projectKey, payload.settings);
-  } catch {
+  } catch (error) {
     // The change stays unsaved: the next sync of the project keeps it and sends it again.
+    console.error(
+      `TMS list settings ${Object.keys(payload.settings).join(', ')} of project "${payload.projectKey}" were not saved:`,
+      error,
+    );
   }
 }
 
