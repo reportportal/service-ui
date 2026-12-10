@@ -16,6 +16,7 @@
 
 import { useIntl } from 'react-intl';
 import { useCallback, useState } from 'react';
+import { useSelector } from 'react-redux';
 import { useTracking } from 'react-tracking';
 import { isEmpty } from 'es-toolkit/compat';
 import { VoidFn } from '@reportportal/ui-kit/common';
@@ -30,6 +31,7 @@ import { BULK_ADD_TO_LAUNCH_MIN_SELECTION } from 'pages/inside/common/constants'
 import { createClassnames } from 'common/utils';
 import { useModal } from 'common/hooks';
 import { useUserPermissions } from 'hooks/useUserPermissions';
+import { activeModalSelector } from 'controllers/modal';
 import type { BatchAddTestCasesRQ } from 'controllers/testPlan/types';
 import { commonMessages } from 'pages/inside/common/common-messages';
 import {
@@ -66,6 +68,7 @@ export const TestLibrarySidePanel = ({
   const { trackEvent } = useTracking();
   const { canManageTestCases } = useUserPermissions();
   const [shouldHideAddedTestCases, setShouldHideAddedTestCases] = useState(true);
+  const isModalOpen = Boolean(useSelector(activeModalSelector));
 
   const {
     actionsValue,
@@ -73,6 +76,7 @@ export const TestLibrarySidePanel = ({
     selectionCount,
     hasSelection,
     clearSelection,
+    addTestCases,
     addToTestPlan,
     selectedTestCases,
     testPlanId,
@@ -80,8 +84,15 @@ export const TestLibrarySidePanel = ({
     isOpen,
     shouldHideAddedTestCases,
     onAddTestCases,
-    onClose,
   });
+
+  // The panel stays open under the modals it opens (Add to Launch, confirmations): Escape there
+  // closes only the modal. The rendered value is used, as the modal may close first on the same key.
+  const handleClose = useCallback(() => {
+    if (!isModalOpen) {
+      onClose();
+    }
+  }, [isModalOpen, onClose]);
 
   const { openModal: openAddToLaunchModal } = useModal<AddTestCasesToLaunchModalProps>({
     modalKey: ADD_TEST_CASES_TO_LAUNCH_MODAL_KEY,
@@ -149,11 +160,7 @@ export const TestLibrarySidePanel = ({
             <DraggedItemPreview />
             <SelectableFolderTree />
             {canManageTestCases && (
-              <TestPlanDropZonesContainer
-                testPlanId={testPlanId}
-                onAddTestCases={onAddTestCases}
-                onClose={onClose}
-              />
+              <TestPlanDropZonesContainer testPlanId={testPlanId} onAddTestCases={addTestCases} />
             )}
           </>
         )}
@@ -205,7 +212,7 @@ export const TestLibrarySidePanel = ({
       closeButtonAriaLabel={formatMessage(commonMessages.closePanel)}
       className={cx('test-library-panel')}
       side="right"
-      onClose={onClose}
+      onClose={handleClose}
     />
   );
 };

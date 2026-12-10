@@ -64,7 +64,7 @@ export const useAddTestCasesToCurrentTestPlan = () => {
         reloadActiveTestPlan();
 
         if (batchResult.failureCount > 0) {
-          // keep the library panel open so the user sees what was not added
+          // the library panel keeps the selection so the user sees what was not added
           dispatch(batchPartialFailureNotification(batchResult));
 
           return false;

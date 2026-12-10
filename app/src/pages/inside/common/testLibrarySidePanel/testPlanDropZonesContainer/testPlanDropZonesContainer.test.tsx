@@ -81,17 +81,12 @@ const folder = (id: number, testsCount: number, folders: TransformedFolder[] = [
 describe('TestPlanDropZonesContainer: dropped folders', () => {
   let root: Root;
   let onAddTestCases: jest.Mock;
-  let onClose: jest.Mock;
 
   const renderContainer = () => {
     act(() => {
       root.render(
         <IntlProvider locale="en">
-          <TestPlanDropZonesContainer
-            testPlanId={TEST_PLAN_ID}
-            onAddTestCases={onAddTestCases}
-            onClose={onClose}
-          />
+          <TestPlanDropZonesContainer testPlanId={TEST_PLAN_ID} onAddTestCases={onAddTestCases} />
         </IntlProvider>,
       );
     });
@@ -102,7 +97,6 @@ describe('TestPlanDropZonesContainer: dropped folders', () => {
     mockLimits['tms.add-by-folder.max-test-cases.plan'] = PLAN_LIMIT;
     mockLimits['tms.add-by-folder.max-test-cases.launch'] = LAUNCH_LIMIT;
     onAddTestCases = jest.fn().mockResolvedValue(true);
-    onClose = jest.fn();
     root = createRoot(document.createElement('div'));
     renderContainer();
   });
@@ -119,7 +113,6 @@ describe('TestPlanDropZonesContainer: dropped folders', () => {
 
     expect(onAddTestCases).toHaveBeenCalledWith({ folderIds: [1, 4] });
     expect(mockFetch).not.toHaveBeenCalled();
-    expect(onClose).toHaveBeenCalled();
   });
 
   test('opens the launch modal with the dropped folders after adding them to the plan', async () => {

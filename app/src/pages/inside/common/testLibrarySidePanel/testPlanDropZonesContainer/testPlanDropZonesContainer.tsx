@@ -47,18 +47,16 @@ import {
 import { TestPlanDropZones } from '../testPlanDropZones';
 import { messages } from '../messages';
 import { LARGE_FOLDER_ADD_THRESHOLD } from '../utils/countFolderTestCases';
-import { VoidFn } from '@reportportal/ui-kit/common';
 
 interface TestPlanDropZonesContainerProps {
   testPlanId: number | null;
+  // Adds to the test plan; the panel stays open and shows the added test cases as added.
   onAddTestCases: (request: BatchAddTestCasesRQ) => Promise<boolean>;
-  onClose: VoidFn;
 }
 
 export const TestPlanDropZonesContainer = ({
   testPlanId,
   onAddTestCases,
-  onClose,
 }: TestPlanDropZonesContainerProps) => {
   const { trackEvent } = useTracking();
   const { formatMessage } = useIntl();
@@ -118,14 +116,13 @@ export const TestPlanDropZonesContainer = ({
 
         if (isSuccess) {
           trackDropSuccess(DND_DROP_TARGET.PLAN_LIST, ids.length);
-          onClose();
         }
       } finally {
         setIsAddToTestPlanLoading(false);
         setIsAddInFlight(false);
       }
     },
-    [isAddInFlight, onAddTestCases, onClose, trackDropSuccess],
+    [isAddInFlight, onAddTestCases, trackDropSuccess],
   );
 
   const addTestCasesAndCreateLaunch = useCallback(
@@ -143,7 +140,6 @@ export const TestPlanDropZonesContainer = ({
 
         if (isSuccess) {
           trackDropSuccess(DND_DROP_TARGET.ADD_AND_CREATE_LAUNCH, ids.length);
-          onClose();
           openAddToLaunchModal({
             selectedRowsIds: ids,
             testCases,
@@ -160,7 +156,7 @@ export const TestPlanDropZonesContainer = ({
         setIsAddInFlight(false);
       }
     },
-    [isAddInFlight, onAddTestCases, onClose, openAddToLaunchModal, testPlanId, trackDropSuccess],
+    [isAddInFlight, onAddTestCases, openAddToLaunchModal, testPlanId, trackDropSuccess],
   );
 
   // Dropped folders are sent as folder ids: the server adds their whole subtrees (test cases already
@@ -181,14 +177,13 @@ export const TestPlanDropZonesContainer = ({
 
         if (isSuccess) {
           trackDropSuccess(DND_DROP_TARGET.PLAN_LIST, count);
-          onClose();
         }
       } finally {
         setIsAddToTestPlanLoading(false);
         setIsAddInFlight(false);
       }
     },
-    [isAddInFlight, onAddTestCases, onClose, trackDropSuccess],
+    [isAddInFlight, onAddTestCases, trackDropSuccess],
   );
 
   const addFolderAndCreateLaunch = useCallback(
@@ -208,7 +203,6 @@ export const TestPlanDropZonesContainer = ({
 
         if (isSuccess) {
           trackDropSuccess(DND_DROP_TARGET.ADD_AND_CREATE_LAUNCH, count);
-          onClose();
           openAddToLaunchModal({
             selectedRowsIds: [],
             testCases: [],
@@ -225,7 +219,7 @@ export const TestPlanDropZonesContainer = ({
         setIsAddInFlight(false);
       }
     },
-    [isAddInFlight, onAddTestCases, onClose, openAddToLaunchModal, testPlanId, trackDropSuccess],
+    [isAddInFlight, onAddTestCases, openAddToLaunchModal, testPlanId, trackDropSuccess],
   );
 
   // Above the API limit nothing is sent and the limit message is shown.
