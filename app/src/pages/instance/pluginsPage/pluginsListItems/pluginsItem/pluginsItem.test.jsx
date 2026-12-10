@@ -15,6 +15,7 @@
  */
 
 import { mount } from 'enzyme';
+import { Button } from '@reportportal/ui-kit';
 import { IntlProvider } from 'react-intl';
 import catalogue from 'controllers/plugins/__fixtures__/catalogue.json';
 import { PLUGIN_TIERS, PLUGIN_TRUST_TIERS } from 'common/constants/pluginTiers';
@@ -265,32 +266,42 @@ describe('PluginsItem', () => {
       expect(badges(render(installed({ advisory: null, blocked: null })))).toEqual([]);
     });
 
-    // a list is where an admin decides which plugin to open first, so this is exactly where
-    // reading the advisory as a boolean cost something
-    test('a severe advisory is not the same pill as a mild one', () => {
+    // EPMRPP-124280: as the design draws it, the marketplace signal is one outlined red
+    // "Security risk" tag in the action column, whatever the cause; the cause is on hover
+    test('every marketplace signal is the same Security risk tag', () => {
       const mild = render(installed({ blocked: null, advisory: { severity: 'low', text: 'x' } }));
-      const severe = render(
-        installed({ blocked: null, advisory: { severity: 'critical', text: 'x' } }),
-      );
+      const blocked = render(installed({}));
 
-      expect(advisoryBadge(mild).prop('tone')).toBe('warning');
-      expect(advisoryBadge(severe).prop('tone')).toBe('danger');
+      expect(advisoryBadge(mild).prop('tone')).toBe('status-danger');
+      expect(advisoryBadge(mild).text()).toContain('Security risk');
+      const block = blocked.find(PluginBadge).filterWhere((b) => b.prop('data-badge') === 'BLOCKED');
+      expect(block.first().prop('tone')).toBe('status-danger');
+      expect(block.first().text()).toContain('Security risk');
     });
 
-    test('the badge names the severity the registry published', () => {
+    test('the tag sits with the action, not under the name', () => {
+      const wrapper = render(installed({ blocked: null, advisory: { severity: 'high', text: 'x' } }));
+      const actionColumn = wrapper.find('.plugins-additional-block').first();
+
+      expect(actionColumn.find('span[data-badge="ADVISORY"]')).toHaveLength(1);
+    });
+
+    // a list is where an admin decides which plugin to open first, so the severity the registry
+    // published is still said, on hover and to automation
+    test('the tag names the severity the registry published', () => {
       const wrapper = render(
         installed({ blocked: null, advisory: { severity: 'high', text: 'x' } }),
       );
 
-      expect(advisoryBadge(wrapper).text()).toBe('Advisory — high');
+      expect(advisoryBadge(wrapper).prop('title')).toMatch(/^Advisory — high\. /);
       expect(advisoryBadge(wrapper).prop('data-severity')).toBe('high');
     });
 
-    test('an advisory with no severity is still a badge, just an unqualified one', () => {
+    test('an advisory with no severity is still a tag, just an unqualified one', () => {
       const wrapper = render(installed({ blocked: null, advisory: { text: 'x' } }));
 
-      expect(advisoryBadge(wrapper).text()).toBe('Advisory');
-      expect(advisoryBadge(wrapper).prop('tone')).toBe('warning');
+      expect(advisoryBadge(wrapper).prop('title')).toMatch(/^Advisory\. /);
+      expect(advisoryBadge(wrapper).prop('data-severity')).toBeNull();
     });
   });
 
@@ -306,8 +317,8 @@ describe('PluginsItem', () => {
     test('says so where the action would be', () => {
       const wrapper = render(rowWith({ configured: false }));
 
-      expect(state(wrapper).text()).toBe('Not configured');
-      expect(state(wrapper).prop('tone')).toBe('warning');
+      expect(state(wrapper).text()).toContain('Not configured');
+      expect(state(wrapper).prop('tone')).toBe('status');
     });
 
     test('and says what to do about it', () => {
@@ -402,5 +413,68 @@ describe('PluginsItem', () => {
     const wrapper = render(toInstalledRow(localJira, jira));
 
     expect(wrapper.find('span[data-badge="premium"]')).toHaveLength(1);
+  });
+
+  /**
+   * EPMRPP-124280: the row as the catalogue frames draw it (Figma 26984:10772, 26984:11283).
+   */
+  describe('the row as the design draws it', () => {
+    const titleLine = (wrapper) => wrapper.find('.plugins-info-content').first();
+    const action = (wrapper) => wrapper.find('[data-automation-id="pluginRowAction"]').first();
+
+    test('Upgrade Version is a borderless action with an icon', () => {
+      const wrapper = render(toInstalledRow(localJira, jira));
+      const button = action(wrapper).find(Button).first();
+
+      expect(action(wrapper).prop('data-action')).toBe('UPDATE');
+      expect(button.prop('variant')).toBe('text');
+      expect(button.prop('icon')).toBeTruthy();
+      expect(button.text()).toContain('Upgrade Version');
+    });
+
+    test('Discover Premium is the outlined action', () => {
+      const wrapper = render(toAvailableRow({ ...azure, locked: true }));
+      const button = action(wrapper).find(Button).first();
+
+      expect(action(wrapper).prop('data-action')).toBe('DISCOVER_PREMIUM');
+      expect(button.prop('variant')).toBe('ghost');
+    });
+
+    test('Premium sits in the title line, beside the name', () => {
+      const wrapper = render(toAvailableRow(azure));
+      const premium = titleLine(wrapper).find(PluginBadge).filterWhere(
+        (b) => b.prop('data-badge') === PLUGIN_TIERS.PREMIUM,
+      );
+
+      expect(premium).toHaveLength(1);
+      expect(premium.prop('tone')).toBe('premium-label');
+      expect(premium.text()).toBe('Premium');
+    });
+
+    test('Uploaded Manually sits in the title line as the quiet provenance label', () => {
+      const wrapper = render(toInstalledRow({ ...localJira, pluginType: 'EXTENSION' }, undefined));
+      const label = titleLine(wrapper).find(PluginBadge).filterWhere(
+        (b) => b.prop('data-badge') === 'UPLOADED_MANUALLY',
+      );
+
+      expect(label.prop('tone')).toBe('provenance');
+    });
+
+    // the incompatibility mark sat beside the version, which the row no longer prints
+    test('the incompatibility mark moves into the title line', () => {
+      const wrapper = render(toInstalledRow(localSauce, sauce));
+
+      expect(titleLine(wrapper).find(VersionMark)).toHaveLength(1);
+    });
+
+    test('Disabled is the outlined status tag', () => {
+      const wrapper = render({ ...toInstalledRow(localJira, jira), enabled: false });
+      const disabled = wrapper.find(PluginBadge).filterWhere(
+        (b) => b.prop('data-automation-id') === 'pluginRowState',
+      );
+
+      expect(disabled.prop('tone')).toBe('status');
+      expect(disabled.text()).toBe('Disabled');
+    });
   });
 });
