@@ -31,6 +31,7 @@ const PLAN_LIMIT = 50000;
 const LAUNCH_LIMIT = 5000;
 const mockState = {
   project: { info: { projectKey: 'demo' } },
+  testCase: { folders: { data: [] as unknown[] } },
   form: {},
   appInfo: {
     api: {
@@ -174,6 +175,23 @@ describe('useAddTestCasesToTestPlan', () => {
     render({ folderId: FOLDER_ID, itemCount: PLAN_LIMIT + 1 });
 
     await submit();
+
+    expect(mockFetch).not.toHaveBeenCalled();
+    expect(mockShowErrorNotification).toHaveBeenCalledWith({
+      messageId: 'addByFolderLimitExceeded',
+      values: { count: PLAN_LIMIT + 1, limit: PLAN_LIMIT },
+    });
+  });
+
+  test('during a search the plan limit counts the whole subtree, not the matching test cases', async () => {
+    mockState.testCase.folders.data = [
+      { id: FOLDER_ID, name: 'Root', countOfTestCases: PLAN_LIMIT, parentFolderId: null },
+      { id: FOLDER_ID + 1, name: 'Child', countOfTestCases: 1, parentFolderId: FOLDER_ID },
+    ];
+    render({ folderId: FOLDER_ID, itemCount: 1 });
+
+    await submit();
+    mockState.testCase.folders.data = [];
 
     expect(mockFetch).not.toHaveBeenCalled();
     expect(mockShowErrorNotification).toHaveBeenCalledWith({
