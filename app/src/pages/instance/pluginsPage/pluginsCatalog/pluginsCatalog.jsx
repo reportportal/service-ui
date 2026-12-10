@@ -20,7 +20,6 @@ import classNames from 'classnames/bind';
 import { BubblesLoader, Button } from '@reportportal/ui-kit';
 import { ALL_GROUP_TYPE, AVAILABLE_PLUGINS_TYPE } from 'common/constants/pluginsGroupTypes';
 import { PLUGINS_FILTER_MESSAGES } from 'common/constants/pluginsFilter';
-import { SearchField } from 'components/fields/searchField';
 import { PluginsListItems } from '../pluginsListItems';
 import { RegistryOfflineAlert } from '../registryOfflineAlert';
 import { CatalogueUnavailableAlert } from '../catalogueUnavailableAlert';
@@ -38,10 +37,6 @@ import styles from './pluginsCatalog.scss';
 const cx = classNames.bind(styles);
 
 const messages = defineMessages({
-  searchPlaceholder: {
-    id: 'PluginsCatalog.searchPlaceholder',
-    defaultMessage: 'Search plugins by name',
-  },
   noSearchResultsTitle: {
     id: 'PluginsCatalog.noSearchResultsTitle',
     defaultMessage: 'No plugins match “{query}”',
@@ -174,18 +169,7 @@ export const PluginsCatalog = ({
 
   return (
     <div className={cx('plugins-catalog')}>
-      {/* the shared search field, not a private FieldText: it already carries the kit's icon,
-          the clear affordance and the house sizing. isAlwaysActive because the design keeps the
-          field open — the collapsing variant belongs to toolbars, not to a page's own search. */}
-      <div className={cx('plugins-catalog-search')} data-automation-id="pluginsSearch">
-        <SearchField
-          searchValue={query}
-          setSearchValue={onQueryChange}
-          onFilterChange={() => {}}
-          placeholder={formatMessage(messages.searchPlaceholder)}
-          isAlwaysActive
-        />
-      </div>
+      {/* the query is typed in the page header's search; this list only answers it */}
       {offline && <RegistryOfflineAlert />}
       {failed && <CatalogueUnavailableAlert onRetry={onRetry} />}
       <div

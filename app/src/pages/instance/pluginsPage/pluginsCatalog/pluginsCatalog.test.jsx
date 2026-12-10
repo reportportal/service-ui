@@ -102,12 +102,21 @@ describe('PluginsCatalog', () => {
       expect(groupNames(wrapper)).toEqual([ALL_GROUP_TYPE, AVAILABLE_PLUGINS_TYPE]);
       expect(
         group(wrapper, ALL_GROUP_TYPE).find('[data-automation-id="pluginsGroupCount"]').text(),
-      ).toBe('(7)');
+      ).toBe('7');
       expect(
         group(wrapper, AVAILABLE_PLUGINS_TYPE)
           .find('[data-automation-id="pluginsGroupCount"]')
           .text(),
-      ).toBe('(3)');
+      ).toBe('3');
+    });
+
+    // EPMRPP-124280 #3: "Installed 7", "Available 3" — the design's names, no parentheses
+    test('the groups are headed Installed and Available, with a bare count', () => {
+      const wrapper = render();
+      const heading = (name) => group(wrapper, name).find('h2').text();
+
+      expect(heading(ALL_GROUP_TYPE)).toBe('Installed 7');
+      expect(heading(AVAILABLE_PLUGINS_TYPE)).toBe('Available 3');
     });
 
     test('the Available group is the registry catalogue and nothing else', () => {
@@ -214,28 +223,21 @@ describe('PluginsCatalog', () => {
       expect(descriptionOf(rowNamed(DISPLAY_NAMES.gitlab))).toHaveLength(0);
     });
 
-    test('a row is signed with the author the registry named, not a guess', () => {
-      // The row used to end in `|| 'ReportPortal'`, which signed every third-party plugin in the
-      // catalogue with the wrong name. Kills reinstating any such fallback.
+    // EPMRPP-124280 #6: the design's title line is the name and its marks only. The registry's
+    // author and the version are not printed beside the name; the version is its hover title.
+    test('a row prints no author or version line beside the name', () => {
       const wrapper = render({ installedPlugins: [], marketplaceInstalled: [] });
-      const rows = group(wrapper, AVAILABLE_PLUGINS_TYPE).find('[data-automation-id="pluginRow"]');
-      const authorOf = (row) => row.find('.plugins-author');
+      const row = group(wrapper, AVAILABLE_PLUGINS_TYPE)
+        .find('[data-automation-id="pluginRow"]')
+        .filterWhere((r) => r.text().includes(azure.name))
+        .first();
 
       expect(azure.author).toBeTruthy();
-      expect(azure.author).not.toBe('ReportPortal');
-      expect(rows.filterWhere((r) => r.text().includes(azure.name)).find('.plugins-author').text())
-        .toBe(`by ${azure.author}`);
-      expect(authorOf(rows.at(0)).length).toBeGreaterThan(0);
-    });
-
-    test('a plugin nobody is named for shows no author line at all', () => {
-      const wrapper = render({
-        installedPlugins: [],
-        marketplaceInstalled: [],
-        availablePlugins: [{ ...azure, author: undefined }],
-      });
-
-      expect(group(wrapper, AVAILABLE_PLUGINS_TYPE).find('.plugins-author')).toHaveLength(0);
+      expect(row.text()).not.toContain(azure.author);
+      expect(row.text()).not.toContain(azure.latestVersion);
+      expect(row.find('[data-automation-id="pluginName"]').hostNodes().prop('title')).toBe(
+        `Version ${azure.latestVersion}`,
+      );
     });
 
     test('an available row shows the description the catalogue sent', () => {
@@ -442,11 +444,10 @@ describe('PluginsCatalog', () => {
   });
 
   describe('Catalog.List.Loading', () => {
-    test('the list area waits while the search header still renders', () => {
+    test('only the list area waits', () => {
       const wrapper = render({ loading: true });
 
       expect(wrapper.find('[data-automation-id="catalogLoader"]')).toHaveLength(1);
-      expect(wrapper.find('[data-automation-id="pluginsSearch"]').exists()).toBe(true);
       expect(groupNames(wrapper)).toEqual([]);
     });
 
@@ -584,7 +585,7 @@ describe('PluginsCatalog', () => {
       expect(rowNames(group(wrapper, AVAILABLE_PLUGINS_TYPE))).toEqual(['Azure DevOps']);
       expect(
         group(wrapper, ALL_GROUP_TYPE).find('[data-automation-id="pluginsGroupCount"]').text(),
-      ).toBe('(2)');
+      ).toBe('2');
     });
 
     test('the Available group is shown as the server returned it, not filtered again here', () => {
@@ -674,8 +675,6 @@ describe('PluginsCatalog', () => {
       expect(groupNames(wrapper)).toEqual([]);
       expect(zero.find('h3').text()).toBe('No plugins in Authorization');
       expect(zero.find('[data-automation-id="clearSearch"]')).toHaveLength(0);
-      // chips and search stay where they are, so the user can widen the view from here
-      expect(wrapper.find('[data-automation-id="pluginsSearch"]').exists()).toBe(true);
 
       click(zero.find('[data-automation-id="showAllCategories"]').last());
       expect(onCategoryReset).toHaveBeenCalled();

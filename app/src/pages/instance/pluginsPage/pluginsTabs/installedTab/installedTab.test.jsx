@@ -36,6 +36,8 @@ import { PluginsCatalog, ROW_ACTIONS } from '../../pluginsCatalog';
 import { mergeInstalledRows, toAvailableRow } from '../../pluginsCatalog/utils';
 import { IntegrationInfoContainer } from 'components/integrations/containers';
 import { PluginsFilter } from '../../pluginsFilter';
+import { PluginsPageHeader } from '../../pluginsPageHeader';
+import { ActionPanel } from '../../actionPanel';
 import { PluginMarketplaceBlocks } from '../../pluginMarketplaceBlocks';
 import { InstalledTab } from './installedTab';
 
@@ -142,6 +144,48 @@ describe('InstalledTab', () => {
 
   afterAll(() => {
     console.error = consoleError;
+  });
+
+  // EPMRPP-124280 #1: the page header carries the search and the upload control
+  describe('the page header', () => {
+    test('searching from the header asks the server, as the list search did', () => {
+      const { call, lastRequest } = render();
+
+      call(PluginsPageHeader, 'onQueryChange', 'jir');
+
+      expect(lastRequest()).toEqual({ q: 'jir', category: null, debounced: true });
+    });
+
+    test('the header offers search and Upload Plugin on the list', () => {
+      const { wrapper } = render();
+      const header = wrapper.find(PluginsPageHeader).first();
+
+      expect(header.prop('showSearch')).toBe(true);
+      expect(header.find('[data-automation-id="pluginsSearch"]').hostNodes()).toHaveLength(1);
+      // the chips are the content column's own line, not part of the header
+      expect(header.find(PluginsFilter)).toHaveLength(0);
+
+      expect(header.find(ActionPanel)).toHaveLength(1);
+      expect(header.find(ActionPanel).text()).toContain('Upload Plugin');
+    });
+
+    test('upload switched off on the instance leaves no control at all', () => {
+      const { wrapper } = render(
+        marketplaceState({ instance: { ...catalogue.instance, uploadAllowed: false } }),
+      );
+
+      expect(wrapper.find(ActionPanel)).toHaveLength(0);
+    });
+
+    test("a plugin's own page keeps the title but has no list to search", () => {
+      const { wrapper, call } = render();
+
+      call(PluginsCatalog, 'onInstalledItemClick', installedRowFrom(catalogue));
+
+      const header = wrapper.find(PluginsPageHeader).first();
+      expect(header.prop('showSearch')).toBe(false);
+      expect(header.find(ActionPanel)).toHaveLength(0);
+    });
   });
 
   test('asks the server for the catalogue on mount', () => {

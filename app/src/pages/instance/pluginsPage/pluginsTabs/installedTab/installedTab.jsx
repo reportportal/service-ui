@@ -75,6 +75,7 @@ import {
 } from './constants';
 import styles from './installedTab.scss';
 import { PluginsFilter } from '../../pluginsFilter';
+import { PluginsPageHeader } from '../../pluginsPageHeader';
 import { ActionPanel } from '../../actionPanel';
 import { AvailablePluginDetail } from '../../availablePluginDetail';
 import {
@@ -683,17 +684,14 @@ export class InstalledTab extends Component {
 
         return (
           <div className={cx('plugins-content-wrapper')}>
-            {/* Chips and the upload control sit in a header above the list, so the content
-                column is the full width the design gives it. */}
+            {/* The chips head the content column on their own line; search and the upload
+                control are in the page header above. */}
             <div className={cx('plugins-header')}>
               <PluginsFilter
                 filterItems={filterItems}
                 activeItem={activeFilterItem}
                 onFilterChange={this.handleFilterChange}
               />
-              {/* Absent, not disabled. The capability is switched off by environment, which is
-                  not a permission error and must not be shown as one. */}
-              {this.props.uploadAllowed && <ActionPanel onUploaded={this.handlePluginUploaded} />}
             </div>
             <div className={cx('plugins-content')}>
               {this.renderFilterMobileBlock()}
@@ -1143,17 +1141,32 @@ export class InstalledTab extends Component {
 
   render() {
     const { subPage } = this.state;
+    const isList = !subPage.type;
 
     return (
-      <div className={cx('plugins-wrapper')}>
-        <div className={cx('plugins-sub-content-wrapper')}>
-          {subPage.type && (
-            <SimpleBreadcrumbs
-              descriptors={this.getBreadcrumbs()}
-              onClickItem={this.changeSubPage}
-            />
-          )}
-          {this.getPageContent()}
+      <div className={cx('plugins-page')}>
+        <PluginsPageHeader
+          query={this.state.searchQuery}
+          onQueryChange={this.handleQueryChange}
+          showSearch={isList}
+          actions={
+            // Absent, not disabled. The capability is switched off by environment, which is not a
+            // permission error and must not be shown as one.
+            isList && this.props.uploadAllowed ? (
+              <ActionPanel onUploaded={this.handlePluginUploaded} />
+            ) : null
+          }
+        />
+        <div className={cx('plugins-wrapper')}>
+          <div className={cx('plugins-sub-content-wrapper')}>
+            {subPage.type && (
+              <SimpleBreadcrumbs
+                descriptors={this.getBreadcrumbs()}
+                onClickItem={this.changeSubPage}
+              />
+            )}
+            {this.getPageContent()}
+          </div>
         </div>
       </div>
     );
