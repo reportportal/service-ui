@@ -20,6 +20,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { IN_PROGRESS } from 'common/constants/testStatuses';
 import { updateManualLaunchExecutionStatusAction } from 'controllers/manualLaunch';
 import type { TestCaseExecution } from 'controllers/manualLaunch';
+import { locationSelector } from 'controllers/pages';
 import { MANUAL_LAUNCH_EXECUTION_PAGE } from 'controllers/pages/constants';
 import { projectKeySelector } from 'controllers/project';
 import { useManualLaunchId, useProjectDetails } from 'hooks/useTypedSelector';
@@ -36,15 +37,17 @@ export const useOpenExecutionFromStatus = () => {
   const projectKey = useSelector(projectKeySelector);
   const launchId = useManualLaunchId();
   const { organizationSlug, projectSlug } = useProjectDetails();
+  const location = useSelector(locationSelector);
   // The execution whose Play click still waits for the status update. The page opens only if the
   // user has not moved on (another row, the side panel or another page) before the update ends.
   const pendingRunIdRef = useRef<number | null>(null);
 
+  // A route change (folder, page, page size, search or filters) or leaving the list cancels it.
   useEffect(
     () => () => {
       pendingRunIdRef.current = null;
     },
-    [],
+    [location],
   );
 
   const cancelPendingRun = useCallback(() => {

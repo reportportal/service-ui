@@ -25,11 +25,17 @@ import { useOpenExecutionFromStatus } from './useOpenExecutionFromStatus';
 
 const UPDATE_STATUS = 'UPDATE_STATUS';
 const mockDispatch = jest.fn();
+let mockLocation = { type: 'MANUAL_LAUNCH_DETAILS_PAGE' };
 
 jest.mock('react-redux', () => ({
   useDispatch: () => mockDispatch,
-  useSelector: () => 'project_key',
+  useSelector: (selector: unknown) =>
+    selector === jest.requireMock<{ locationSelector: unknown }>('controllers/pages').locationSelector
+      ? mockLocation
+      : 'project_key',
 }));
+
+jest.mock('controllers/pages', () => ({ locationSelector: jest.fn() }));
 
 jest.mock('controllers/manualLaunch', () => ({
   updateManualLaunchExecutionStatusAction: (payload: unknown) => ({
@@ -157,6 +163,13 @@ describe('useOpenExecutionFromStatus', () => {
     [
       'the user opened another execution from its status',
       (api) => api.openExecutionFromStatus(buildExecution(12, ExecutionStatus.PASSED)),
+    ],
+    [
+      'the user changed the folder, page or search',
+      () => {
+        mockLocation = { type: 'MANUAL_LAUNCH_DETAILS_PAGE' };
+        act(() => root.render(<HookHost />));
+      },
     ],
     ['the list was left', () => act(() => root.unmount())],
   ])('should not open the execution page after Play once %s', (_, moveOn) => {
