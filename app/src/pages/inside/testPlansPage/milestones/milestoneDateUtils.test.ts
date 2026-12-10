@@ -25,7 +25,9 @@ import {
   isIsoOnCalendarDay,
   isoToDateOnlyFormValue,
 } from './milestoneDateUtils';
-import { daysLeftUntil } from './milestonesTable/milestoneUtils';
+import { MilestoneStatus } from 'controllers/milestone';
+
+import { getMilestoneDeadline } from './milestonesTable/milestoneUtils';
 
 describe('milestoneDateUtils (west of UTC)', () => {
   test('runs in a timezone west of UTC', () => {
@@ -49,7 +51,18 @@ describe('milestoneDateUtils (west of UTC)', () => {
 
     expect(isIsoOnCalendarDay('2026-03-10T00:00:00.000Z', localToday)).toBe(true);
     expect(isIsoOnCalendarDay('2026-03-11T00:00:00.000Z', localToday)).toBe(false);
-    expect(daysUntilIsoDate('2026-03-24T00:00:00.000Z', localToday)).toBe(14);
+  });
+
+  // 22:00 in New York on March 10 is already March 11 in UTC.
+  test.each([
+    ['2026-03-24T00:00:00.000Z', '2026-03-10T23:59:59.999Z', 14],
+    ['2026-03-24T00:00:00.000Z', '2026-03-11T02:00:00.000Z', 13],
+    ['2026-03-24T00:00:00.000Z', '2026-03-24T03:59:00.000Z', 0],
+    ['2026-03-24T00:00:00.000Z', '2026-03-24T23:59:59.999Z', 0],
+    ['2026-03-24T00:00:00.000Z', '2026-03-25T00:00:00.000Z', -1],
+    ['2026-03-24T00:00:00.000Z', '2026-04-03T12:00:00.000Z', -10],
+  ])('counts the days until %s at %s in UTC days: %i', (endDate, now, expectedDays) => {
+    expect(daysUntilIsoDate(endDate, new Date(now))).toBe(expectedDays);
   });
 
   test('null or invalid dates are rendered as empty, not thrown', () => {
@@ -57,6 +70,38 @@ describe('milestoneDateUtils (west of UTC)', () => {
     expect(formatIsoDateShortDashed(null)).toBe('');
     expect(formatIsoDateShortDashed('not a date')).toBe('');
     expect(isIsoOnCalendarDay(null, new Date())).toBe(false);
-    expect(daysLeftUntil(null)).toBeNull();
+    expect(daysUntilIsoDate(null, new Date())).toBeNull();
+    expect(daysUntilIsoDate('not a date', new Date())).toBeNull();
+  });
+});
+
+describe('getMilestoneDeadline (west of UTC)', () => {
+  const { SCHEDULED, TESTING, COMPLETED } = MilestoneStatus;
+
+  beforeEach(() => {
+    jest.useFakeTimers();
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  test.each([
+    ['without a deadline', TESTING, null, '2026-03-10T12:00:00.000Z', null, 'default'],
+    ['4 days before the deadline', TESTING, '2026-03-14', '2026-03-10T12:00:00.000Z', 4, 'default'],
+    ['3 days before the deadline', TESTING, '2026-03-13', '2026-03-10T12:00:00.000Z', 3, 'warning'],
+    ['2 days before the deadline', SCHEDULED, '2026-03-12', '2026-03-10T12:00:00.000Z', 2, 'warning'],
+    ['1 day before the deadline', TESTING, '2026-03-11', '2026-03-10T12:00:00.000Z', 1, 'warning'],
+    ['on the deadline day', TESTING, '2026-03-10', '2026-03-10T23:59:59.999Z', 0, 'warning'],
+    ['1 day after the deadline', TESTING, '2026-03-09', '2026-03-10T12:00:00.000Z', 1, 'overdue'],
+    ['9 days after the deadline', SCHEDULED, '2026-03-01', '2026-03-10T12:00:00.000Z', 9, 'overdue'],
+    ['after the deadline in UTC, still on it in New York', TESTING, '2026-03-10', '2026-03-11T02:00:00.000Z', 1, 'overdue'],
+    ['Completed before the deadline', COMPLETED, '2026-03-11', '2026-03-10T12:00:00.000Z', 1, 'default'],
+    ['Completed after the deadline', COMPLETED, '2026-03-01', '2026-03-10T12:00:00.000Z', 0, 'default'],
+  ])('%s: %s ending %s at %s shows %s days, %s', (_, status, endDay, now, days, state) => {
+    jest.setSystemTime(new Date(now));
+    const endDate = endDay && `${endDay}T00:00:00.000Z`;
+
+    expect(getMilestoneDeadline({ status, endDate })).toEqual({ days, state });
   });
 });

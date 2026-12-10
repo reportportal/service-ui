@@ -103,6 +103,17 @@
     @include ms.milestone-metric-label;
   }
 
+  // Only the Days left counter is highlighted: its number and its label take the same colour.
+  &__metric_warning &__metric-value,
+  &__metric_warning &__metric-label {
+    color: var(--rp-ui-base-sm-warning);
+  }
+
+  &__metric_overdue &__metric-value,
+  &__metric_overdue &__metric-label {
+    color: var(--rp-ui-color-error);
+  }
+
   &__status-popover {
     margin-inline-start: -10px;
     padding: 8px 0;
