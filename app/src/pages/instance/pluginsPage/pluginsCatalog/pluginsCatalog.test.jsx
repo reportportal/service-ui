@@ -451,6 +451,27 @@ describe('PluginsCatalog', () => {
       expect(groupNames(wrapper)).toEqual([]);
     });
 
+    // EPMRPP-124282: the design's loading state, the dots loader with its caption
+    test('the first load says what it is waiting for', () => {
+      const wrapper = render({ loading: true });
+      const loader = wrapper.find('[data-automation-id="catalogLoader"]').hostNodes();
+
+      expect(loader.find(BubblesLoader)).toHaveLength(1);
+      expect(loader.text()).toBe('Loading plugins…');
+      expect(loader.prop('role')).toBe('status');
+    });
+
+    // a search over rows already on screen keeps them, dimmed, rather than blanking the list
+    test('a refetch keeps the rows and shows no first-load caption', () => {
+      const wrapper = render({ loading: true, refreshing: true });
+
+      expect(wrapper.find('[data-automation-id="catalogLoader"]')).toHaveLength(0);
+      expect(wrapper.find('[data-automation-id="catalogRefreshLoader"]').hostNodes()).toHaveLength(
+        1,
+      );
+      expect(rowNames(wrapper).length).toBeGreaterThan(0);
+    });
+
     test('uses the ui-kit loader instead of a skeleton', () => {
       const wrapper = render({ loading: true });
 

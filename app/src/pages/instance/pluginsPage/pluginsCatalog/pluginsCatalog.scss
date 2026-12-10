@@ -20,8 +20,19 @@
 
 .plugins-catalog-loader {
   display: flex;
-  justify-content: center;
-  padding: 48px 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  // the frame puts the state 200px below the chips' divider; the list area already starts 32px
+  // under it
+  padding: 168px 0 48px;
+}
+
+.plugins-catalog-loader-caption {
+  font-family: $FONT-ROBOTO-REGULAR;
+  font-size: 13px;
+  line-height: 20px;
+  color: $COLOR--e-400;
 }
 
 .plugins-catalog-list {

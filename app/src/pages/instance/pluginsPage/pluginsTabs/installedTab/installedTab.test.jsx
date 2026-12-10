@@ -232,6 +232,19 @@ describe('InstalledTab', () => {
     expect(lastRequest()).toEqual({ q: null, category: null, debounced: undefined });
   });
 
+  // EPMRPP-124282: only the list area waits; the header and the chips render straight away
+  test('the first load keeps the header and the chips on screen', () => {
+    const { wrapper } = render(
+      marketplaceState({ catalogueState: MARKETPLACE_CATALOGUE_STATE.LOADING }),
+    );
+
+    expect(wrapper.find(PluginsPageHeader)).toHaveLength(1);
+    expect(wrapper.find(PluginsFilter)).toHaveLength(1);
+    expect(wrapper.find('[data-automation-id="catalogLoader"]').hostNodes().text()).toBe(
+      'Loading plugins…',
+    );
+  });
+
   // only a request over an answer already on screen keeps the rows; the first one has none
   test('a refetch over a loaded catalogue is a refresh, the first request is not', () => {
     const loading = { catalogueState: MARKETPLACE_CATALOGUE_STATE.LOADING };
