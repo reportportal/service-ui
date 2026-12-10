@@ -54,17 +54,20 @@ jest.mock('../launchAttribute', () => ({ LaunchAttribute: () => null }));
 jest.mock('../editManualLaunchModal', () => ({
   useEditManualLaunchModal: () => ({ openModal: jest.fn() }),
 }));
+const mockLaunchDetails = {
+  id: 1,
+  displayId: 'ML1',
+  name: 'Launch',
+  attributes: [],
+  executionStatistic: { total: 1, passed: 0, failed: 0, skipped: 0, toRun: 1, inProgress: 0 },
+  quickLaunch: false,
+};
+
 jest.mock('./useLaunchDetails', () => ({
   useLaunchDetails: () => ({
     isLoading: false,
     refetchLaunchDetails: jest.fn(),
-    launchDetails: {
-      id: 1,
-      displayId: 'ML1',
-      name: 'Launch',
-      attributes: [],
-      executionStatistic: { total: 1, passed: 0, failed: 0, skipped: 0, toRun: 1, inProgress: 0 },
-    },
+    launchDetails: mockLaunchDetails,
   }),
 }));
 
@@ -87,15 +90,22 @@ describe('LaunchSidePanel', () => {
     container.remove();
   });
 
-  test('labels the edit button "Edit Launch" in Title Case', () => {
+  const renderEditButton = (quickLaunch: boolean) => {
+    mockLaunchDetails.quickLaunch = quickLaunch;
     act(() => {
       root.render(
         createElement(LaunchSidePanel, { launchId: 1, isVisible: true, onClose: jest.fn() }),
       );
     });
 
-    const editButton = container.querySelector('[data-automation-id="launch-edit-launch"]');
+    return container.querySelector('[data-automation-id="launch-edit-launch"]');
+  };
 
-    expect(editButton?.textContent).toBe('Edit Launch');
+  test('labels the edit button "Edit Launch" in Title Case', () => {
+    expect(renderEditButton(false)?.textContent).toBe('Edit Launch');
+  });
+
+  test('has no Edit Launch button for the Quick launch of a test plan', () => {
+    expect(renderEditButton(true)).toBeNull();
   });
 });
