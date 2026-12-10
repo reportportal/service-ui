@@ -38,3 +38,5 @@ export const SAAS = 'SAAS';
 export const DEDICATED = 'Dedicated';
 export const ALLOW_DELETE_ACCOUNT = 'allow_delete_account';
 export const TMS_ENABLED_KEY = 'tms_enabled';
+export const TMS_ADD_BY_FOLDER_PLAN_LIMIT_KEY = 'tms.add-by-folder.max-test-cases.plan';
+export const TMS_ADD_BY_FOLDER_LAUNCH_LIMIT_KEY = 'tms.add-by-folder.max-test-cases.launch';

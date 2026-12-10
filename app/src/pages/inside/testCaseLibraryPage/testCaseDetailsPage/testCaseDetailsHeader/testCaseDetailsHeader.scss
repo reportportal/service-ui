@@ -20,16 +20,13 @@
   border-bottom: 1px solid var(--rp-ui-base-e-100);
 
   &__breadcrumb {
-    display: flex;
-    align-items: center;
-    gap: 12px;
     margin-bottom: 12px;
   }
 
   &__title {
     display: flex;
     align-items: center;
-    gap: 9px;
+    gap: 8px;
     min-width: 0;
     max-width: 100%;
     margin-bottom: 5px;
@@ -56,6 +53,7 @@
   }
 
   &__edit-button {
+    display: flex;
     flex-shrink: 0;
     background: none;
     border: none;
@@ -64,6 +62,10 @@
     padding: 0;
     cursor: pointer;
     outline: none;
+    svg {
+      width: 16px;
+      height: 16px;
+    }
     path {
       fill: var(--rp-ui-base-e-300);
     }
@@ -90,7 +92,7 @@
 
   &__meta {
     display: flex;
-    gap: 24px;
+    gap: 16px;
     font-size: 13px;
     font-family: $FONT-ROBOTO-REGULAR;
     line-height: 20px;
@@ -101,8 +103,10 @@
     gap: 8px;
     align-items: center;
 
-    &:nth-child(2) {
-      gap: 4px;
+    // Keeps the previous 24px gap before the estimation time; it also leaves room for the copy
+    // button that shows over this gap when the user hovers the Test Case ID.
+    &--estimation {
+      margin-left: 8px;
     }
   }
 
@@ -122,26 +126,5 @@
     display: flex;
     gap: 10px;
     align-items: center;
-  }
-
-  &__copy {
-    margin-left: 4px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 16px;
-    height: 16px;
-    cursor: pointer;
-    opacity: 0.6;
-    transition: opacity 0.2s ease;
-
-    &:hover {
-      opacity: 1;
-    }
-
-    svg {
-      width: 12px;
-      height: 12px;
-    }
   }
 }

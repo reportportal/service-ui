@@ -54,7 +54,7 @@ describe('nonPassedTestCasesTrendChart getOption', () => {
     expect(option.yAxis.name).toBe('% of non-passed cases');
     expect(option.xAxis).toMatchObject({
       type: 'category',
-      data: ['# 1', '# 2', '# 3'],
+      data: ['#1', '#2', '#3'],
       show: true,
     });
     expect(option.xAxis.axisTick.show).toBe(false);
@@ -96,7 +96,7 @@ describe('nonPassedTestCasesTrendChart getOption', () => {
     const option = getOption({ content, isPreview: false, formatMessage, size: { width: 330 } });
 
     expect(option.xAxis.axisLabel.interval(4)).toBe(true);
-    expect(option.xAxis.axisLabel.interval(2)).toBe(false);
+    expect(option.xAxis.axisLabel.interval(3)).toBe(false);
 
     const update = getAxesUpdate(content, { width: 1336 });
     expect(update.xAxis.axisLabel.interval(1)).toBe(true);

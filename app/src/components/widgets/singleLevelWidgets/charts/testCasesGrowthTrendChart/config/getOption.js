@@ -47,6 +47,11 @@ const ZERO_DELTA_HIT_HEIGHT = 8;
 const TRANSPARENT = 'rgba(0,0,0,0)';
 const X_LABEL_MARGIN = 4;
 
+const GRID_LEFT = 60;
+const GRID_RIGHT = 30;
+const DELTA_DIGIT_WIDTH = 7;
+const DELTA_MINUS_WIDTH = 4;
+const DELTA_LABEL_GAP = 1;
 const REFERENCE_WIDTH = 668;
 const REFERENCE_HEIGHT = 496;
 const REFERENCE_Y_INTERVALS = 11;
@@ -68,6 +73,29 @@ const getXLabelStep = (itemsCount, width, isTimeline) => {
     : reference;
 
   return Math.max(1, Math.ceil(itemsCount / labelsCount));
+};
+
+const getDeltaLabelWidth = (delta) =>
+  [...String(delta)].reduce(
+    (sum, char) => sum + (char === '-' ? DELTA_MINUS_WIDTH : DELTA_DIGIT_WIDTH),
+    0,
+  );
+
+const getVisibleDeltaLabels = (deltas, width) => {
+  const plotWidth = (width || REFERENCE_WIDTH) - GRID_LEFT - GRID_RIGHT;
+  const slotWidth = plotWidth / Math.max(deltas.length, 1);
+  let lastRight = -Infinity;
+
+  return deltas.map((delta, index) => {
+    const labelWidth = getDeltaLabelWidth(delta);
+    const center = (index + 0.5) * slotWidth;
+    const left = center - labelWidth / 2;
+
+    if (left < lastRight + DELTA_LABEL_GAP) return false;
+
+    lastRight = center + labelWidth / 2;
+    return true;
+  });
 };
 
 const computeYInterval = (max, intervalsCount) => {
@@ -198,13 +226,31 @@ const getYScale = (dataMax, height) => {
   return { interval, max: Math.ceil(dataMax / interval) * interval || 1 };
 };
 
+const buildDeltaLabelFormatter = (deltas, width) => {
+  const visible = getVisibleDeltaLabels(deltas, width);
+
+  return ({ dataIndex }) => (visible[dataIndex] ? String(deltas[dataIndex]) : '');
+};
+
 export const getAxesUpdate = (content, { width, height, isTimeline = false }) => {
   const data = normalizeChartData(content || (isTimeline ? {} : []), isTimeline);
+  const items = parseItems(data, isTimeline);
   const xLabelStep = getXLabelStep(data.length, width, isTimeline);
 
   return {
     xAxis: { axisLabel: { interval: (index) => index % xLabelStep === 0 } },
-    yAxis: getYScale(getDataMax(parseItems(data, isTimeline)), height),
+    yAxis: getYScale(getDataMax(items), height),
+    series: [
+      {
+        id: BAR_SERIES_ID,
+        label: {
+          formatter: buildDeltaLabelFormatter(
+            items.map(({ delta }) => delta),
+            width,
+          ),
+        },
+      },
+    ],
   };
 };
 
@@ -240,8 +286,8 @@ export const getOption = ({ content, isPreview, formatMessage, isTimeline = fals
     textStyle: TICK_LABEL_STYLE,
     grid: {
       top: isPreview ? 0 : 30,
-      left: isPreview ? 0 : 60,
-      right: isPreview ? 0 : 30,
+      left: isPreview ? 0 : GRID_LEFT,
+      right: isPreview ? 0 : GRID_RIGHT,
       bottom: gridBottom,
       containLabel: false,
     },
@@ -337,9 +383,8 @@ export const getOption = ({ content, isPreview, formatMessage, isTimeline = fals
           position: 'top',
           distance: 2,
           ...TICK_LABEL_STYLE,
-          formatter: ({ dataIndex }) => String(deltas[dataIndex]),
+          formatter: buildDeltaLabelFormatter(deltas, size?.width),
         },
-        labelLayout: { hideOverlap: true },
       },
       ...(bars.includes(0)
         ? [buildZeroDeltaSeries(bars, offsets, categories, yAxisMax, isPreview)]

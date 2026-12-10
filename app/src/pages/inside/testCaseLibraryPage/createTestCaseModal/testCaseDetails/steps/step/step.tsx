@@ -20,8 +20,12 @@ import { isEmpty } from 'es-toolkit/compat';
 
 import { createClassnames } from 'common/utils';
 import { FieldErrorHint, FieldProvider } from 'components/fields';
-import { AttachmentList, type Attachment } from 'pages/inside/common/attachmentList';
+import { ExpandedTextSection } from 'components/fields/expandedTextSection';
+import { EMPTY_FIELD_VALUE } from 'pages/inside/common/constants';
+import { type Attachment } from 'types/testCase';
+import { AttachmentsWithSlider } from 'pages/inside/common/attachmentsWithSlider';
 import { FieldSection } from 'pages/inside/common/fieldSection';
+import { commonMessages } from 'pages/inside/common/common-messages';
 import {
   INSTRUCTIONS_FIELD_MAX_LENGTH,
   EXPECTED_RESULT_FIELD_MAX_LENGTH,
@@ -48,10 +52,6 @@ const messages = defineMessages({
     id: 'CreateTestCaseModal.enterExpectedResult',
     defaultMessage: 'Enter expected result',
   },
-  attachments: {
-    id: 'CreateTestCaseModal.attachments',
-    defaultMessage: 'Attachments',
-  },
 });
 
 interface StepProps {
@@ -63,6 +63,7 @@ interface StepProps {
 }
 
 const textAreaHeight = 53;
+const COLLAPSED_TEXT_LINES = 5;
 
 export const Step = ({
   stepId,
@@ -75,29 +76,33 @@ export const Step = ({
 
   if (isReadMode) {
     const isTextInformation = instructions || expectedResult;
+    const renderReadField = (label: string, value?: string) => (
+      <div className={cx('field-group')}>
+        <span className={cx('field-label')}>{label}</span>
+        {value ? (
+          <ExpandedTextSection text={value} defaultVisibleLines={COLLAPSED_TEXT_LINES} isCompact />
+        ) : (
+          <div className={cx('field-value')}>{EMPTY_FIELD_VALUE}</div>
+        )}
+      </div>
+    );
 
     return (
       <div className={cx('step', 'read-mode')}>
-        {instructions && (
-          <div className={cx('field-group')}>
-            <span className={cx('field-label')}>{formatMessage(messages.instructions)}</span>
-            <div className={cx('field-value')}>{instructions}</div>
-          </div>
-        )}
-        {expectedResult && (
-          <div className={cx('field-group')}>
-            <span className={cx('field-label')}>{formatMessage(messages.expectedResult)}</span>
-            <div className={cx('field-value')}>{expectedResult}</div>
+        {isTextInformation && (
+          <div className={cx('fields-row')}>
+            {renderReadField(formatMessage(messages.instructions), instructions)}
+            {renderReadField(formatMessage(messages.expectedResult), expectedResult)}
           </div>
         )}
         {!isEmpty(attachments) && (
           <>
             {isTextInformation && <div className={cx('section-border')} />}
             <FieldSection
-              title={`${formatMessage(messages.attachments)} ${attachments.length}`}
+              title={`${formatMessage(commonMessages.testCaseAttachments)} ${attachments.length}`}
               className={cx(isTextInformation ? '' : 'header-no-margin')}
             >
-              <AttachmentList attachments={attachments} />
+              <AttachmentsWithSlider attachments={attachments} />
             </FieldSection>
           </>
         )}

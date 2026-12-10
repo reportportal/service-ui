@@ -123,6 +123,8 @@ export class MostFailedTestCasesTableControls extends Component {
             label={formatMessage(messages.CriteriaFieldLabel)}
             options={this.criteria}
             disabled={isMainControlsDisabled}
+            menuPortalRoot={document.getElementById('tooltip-root') || document.body}
+            menuMatchTriggerWidth
           />
         </FieldProvider>
         <FieldProvider
