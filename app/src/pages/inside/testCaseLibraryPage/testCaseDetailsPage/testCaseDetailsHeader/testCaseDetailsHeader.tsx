@@ -16,12 +16,10 @@
 
 import { useIntl } from 'react-intl';
 import { isEmpty } from 'es-toolkit/compat';
-import Parser from 'html-react-parser';
 import { useDispatch, useSelector } from 'react-redux';
 import { useTracking } from 'react-tracking';
 import moment from 'moment';
 import { Button, EditIcon, MeatballMenuIcon } from '@reportportal/ui-kit';
-import { CopyToClipboard } from 'react-copy-to-clipboard';
 
 import {
   TEST_CASE_LIBRARY_EVENTS,
@@ -29,7 +27,6 @@ import {
   TEST_CASE_PLACE,
 } from 'analyticsEvents/testCaseLibraryPageEvents';
 import { createClassnames } from 'common/utils';
-import IconDuplicate from 'common/img/duplicate-inline.svg';
 import { ProjectDetails } from 'pages/organization/constants';
 import { PopoverControl } from 'pages/common/popoverControl';
 import { PopoverItem } from 'pages/common/popoverControl/popoverControl';
@@ -43,6 +40,7 @@ import type { ExtendedTestCase, TestCasePriority } from 'types/testCase';
 
 import { messages } from './messages';
 import { TestCaseBreadcrumbs } from './testCaseBreadcrumbs';
+import { TestCaseIdMetaItem } from './testCaseIdMetaItem';
 import { commonMessages } from '../../commonMessages';
 import { useEditNameAndPriorityModal } from '../editTestCaseModal';
 import { useDeleteTestCaseModal } from '../../deleteTestCaseModal';
@@ -183,16 +181,14 @@ export const TestCaseDetailsHeader = ({
             <span className={cx('header__meta-label')}>{formatMessage(messages.created)}</span>
             <span className={cx('header__meta-value')}>{getCreationDate(testCase.createdAt)}</span>
           </div>
-          <div className={cx('header__meta-item')}>
-            <span className={cx('header__meta-label')}>{formatMessage(messages.id)}</span>
-            <span className={cx('header__meta-value')}>{testCaseBusinessId}</span>
-            <CopyToClipboard text={testCaseBusinessId} className={cx('header__copy')}>
-              {Parser(IconDuplicate)}
-            </CopyToClipboard>
-          </div>
+          <TestCaseIdMetaItem
+            testCaseBusinessId={testCaseBusinessId}
+            labelClassName={cx('header__meta-label')}
+            valueClassName={cx('header__meta-value')}
+          />
           <ExecutionEstimationTime
             executionEstimationTime={testCase?.manualScenario?.executionEstimationTime}
-            className={cx('header__meta-item')}
+            className={cx('header__meta-item', 'header__meta-item--estimation')}
             valueClassName={cx('header__meta-value')}
           />
         </div>

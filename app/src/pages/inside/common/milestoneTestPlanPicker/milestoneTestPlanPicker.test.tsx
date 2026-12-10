@@ -61,9 +61,11 @@ jest.mock('@reportportal/ui-kit', () => ({
 
 jest.mock('react-intl', () => mockReactIntl());
 
+let mockProjectKey = 'project';
+
 jest.mock('react-redux', () => ({
   ...jest.requireActual<object>('react-redux'),
-  useSelector: () => 'project',
+  useSelector: () => mockProjectKey,
 }));
 
 jest.mock('common/utils', () => mockCommonUtilsFetch(() => mockFetch));
@@ -192,6 +194,17 @@ describe('MilestoneTestPlanPicker', () => {
     expect(milestoneField().disabled).toBe(true);
     expect(tooltipOf(MILESTONE_PLACEHOLDER)).toBe(NO_MILESTONES);
     expect(new URLSearchParams(mockFetch.mock.calls[0][0].split('?')[1]).get('limit')).toBe('1');
+  });
+
+  test('another project does not reuse the previous answer while its own loads', async () => {
+    mockMilestonesCount(0);
+    await render();
+    mockFetch.mockReturnValue(new Promise(() => {}));
+    mockProjectKey = 'other';
+    await render();
+    mockProjectKey = 'project';
+
+    expect(milestoneField().disabled).toBe(false);
   });
 
   test('keeps the Milestone field enabled while the Milestones are counted', async () => {

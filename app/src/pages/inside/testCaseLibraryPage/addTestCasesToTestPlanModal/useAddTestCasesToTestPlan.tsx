@@ -33,6 +33,8 @@ import type { TmsMilestoneRS } from 'controllers/milestone';
 import type { BatchAddTestCasesRQ, TestPlanDto } from 'controllers/testPlan/types';
 import { batchPartialFailureNotification } from 'controllers/testPlan/batchResult';
 import { addByFolderPlanLimitSelector } from 'controllers/appInfo';
+import { foldersSelector } from 'controllers/testCase';
+import { countSubtreeTestCases } from 'common/utils/folderUtils';
 
 import {
   AddTestCasesToTestPlanFormData,
@@ -64,6 +66,7 @@ export const useAddTestCasesToTestPlan = ({
   const { trackEvent } = useTracking();
   const projectKey = useSelector(projectKeySelector);
   const addByFolderLimit = useSelector(addByFolderPlanLimitSelector);
+  const folders = useSelector(foldersSelector);
   const { showSuccessNotification, showErrorNotification } = useNotification();
 
   const isFromFolder = folderId !== undefined;
@@ -82,9 +85,15 @@ export const useAddTestCasesToTestPlan = ({
   };
 
   // A folder is sent as is: the server adds its whole subtree, so no test case is downloaded here.
+  // The count is the whole subtree: during a search, itemCount holds only the matching test cases.
   const getRequest = (): { data: BatchAddTestCasesRQ; count: number } => {
     if (isFromFolder) {
-      return { data: { folderIds: [folderId] }, count: itemCount ?? 0 };
+      const isFolderLoaded = folders.some(({ id }) => id === folderId);
+
+      return {
+        data: { folderIds: [folderId] },
+        count: isFolderLoaded ? countSubtreeTestCases([folderId], folders) : (itemCount ?? 0),
+      };
     }
 
     return {
@@ -102,7 +111,7 @@ export const useAddTestCasesToTestPlan = ({
     }
 
     // an empty folder (known count) has nothing to add: no request and no success toast
-    if (isFromFolder && itemCount === 0) {
+    if (isFromFolder && count === 0) {
       return;
     }
 

@@ -18,6 +18,7 @@ import { createContext, useContext, Dispatch, SetStateAction, ReactNode, RefObje
 import { TestCase } from 'types/testCase';
 import { TransformedFolder } from 'controllers/testCase';
 import { Page } from 'types/common';
+import type { BatchAddTestCasesRQ } from 'controllers/testPlan/types';
 
 export type NumberSet = Set<number>;
 export type SetState<T> = Dispatch<SetStateAction<T>>;
@@ -50,6 +51,8 @@ export interface PanelActionsContextValue {
   toggleFolder: (folder: TransformedFolder) => void;
   batchSelectFolder: (folder: TransformedFolder) => Promise<void>;
   batchDeselectFolder: (folder: TransformedFolder) => void;
+  // What dropped folders add to the plan: during a search only what they show (EPMRPP-116273).
+  getFolderAddRequest: (folders: TransformedFolder[]) => BatchAddTestCasesRQ;
 }
 
 export interface PanelStateContextValue {
@@ -64,6 +67,12 @@ export interface PanelStateContextValue {
   shouldHideAddedTestCases: boolean;
   testPlanCountByFolderId: Map<number, number>;
   selectedTestCases: TestCase[];
+  // Folders shown in the panel: the library tree, or the search results while a search is on.
+  folders: TransformedFolder[];
+  searchQuery: string;
+  isSearchLoading: boolean;
+  // Folders kept by a search only for what matches inside them (EPMRPP-116273).
+  searchPartialFolderIds: NumberSet;
 }
 
 const PanelActionsContext = createContext<PanelActionsContextValue | null>(null);

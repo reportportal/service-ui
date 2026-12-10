@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { ComponentProps, ReactNode, useRef } from 'react';
+import { ComponentProps, ReactNode, useId, useRef } from 'react';
 import { noop } from 'es-toolkit';
 import { FieldLabel, SingleAutocomplete, Tooltip } from '@reportportal/ui-kit';
 
@@ -68,6 +68,7 @@ export const PickerField = <T extends PickerOption>({
   notice,
   emptyListMessage,
 }: PickerFieldProps<T>) => {
+  const labelId = useId();
   const isLeavingFieldRef = useRef(false);
   // the menu and the tooltip are drawn above the modal, so the modal does not clip them
   const menuPortalRoot = document.getElementById('tooltip-root') || document.body;
@@ -114,14 +115,26 @@ export const PickerField = <T extends PickerOption>({
       menuPortalRoot={menuPortalRoot}
       menuClassName={cx('picker-field__menu')}
       customEmptyListMessage={emptyListMessage}
+      // the label is a sibling of the input, and the asterisk alone is not announced
+      inputProps={{ 'aria-labelledby': labelId, 'aria-required': true }}
       error={undefined}
       touched={false}
     />
   );
 
+  // The ui-kit disables only the input: the fieldset also disables the dropdown button, which
+  // keyboard users could otherwise open.
+  const field = (
+    <fieldset className={cx('picker-field__fieldset')} disabled={disabled}>
+      {autocomplete}
+    </fieldset>
+  );
+
   return (
     <div className={cx('picker-field')}>
-      <FieldLabel isRequired>{label}</FieldLabel>
+      <FieldLabel id={labelId} isRequired>
+        {label}
+      </FieldLabel>
       {disabled && disabledTooltip ? (
         <Tooltip
           content={disabledTooltip}
@@ -130,10 +143,10 @@ export const PickerField = <T extends PickerOption>({
           zIndex={MODAL_POPUP_Z_INDEX}
           portalRoot={menuPortalRoot}
         >
-          {autocomplete}
+          {field}
         </Tooltip>
       ) : (
-        autocomplete
+        field
       )}
       {notice && <div className={cx('picker-field__notice')}>{notice}</div>}
     </div>
