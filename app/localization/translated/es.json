@@ -572,6 +572,8 @@
   "ClipboardButton.copyToClipboard": "Copiado al portapapeles",
   "ClipboardButton.copy": "Copiar al portapapeles",
   "CreateInvitationLink": "creo un enlace de invitacion",
+  "CreateManualLaunchModal.createLaunch": "Crear lanzamiento",
+  "CreateManualLaunchModal.descriptionPlaceholder": "Proporcione detalles sobre el lanzamiento (opcional)",
   "CreatePatternAnalysisModal.createPatternModalCondition": "Condición del patrón",
   "CreatePatternAnalysisModal.createPatternModalDescription": "Cree un patrón especificando la condición para la causa común del fallo",
   "CreatePatternAnalysisModal.createPatternModalHeader": "Crear regla de patrón",

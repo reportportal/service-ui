@@ -572,6 +572,8 @@
   "ClipboardButton.copyToClipboard": "已复制到剪贴板",
   "ClipboardButton.copy": "复制到剪贴板",
   "CreateInvitationLink": "创建了邀请链接",
+  "CreateManualLaunchModal.createLaunch": "创建启动",
+  "CreateManualLaunchModal.descriptionPlaceholder": "提供有关启动的详细信息（可选）",
   "CreatePatternAnalysisModal.createPatternModalCondition": "模板适用条件",
   "CreatePatternAnalysisModal.createPatternModalDescription": "以常见失败原因作为条件创建一个模板",
   "CreatePatternAnalysisModal.createPatternModalHeader": "创建模板",
