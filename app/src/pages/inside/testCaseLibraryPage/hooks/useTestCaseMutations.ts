@@ -218,7 +218,6 @@ export const useTestCaseMutations = (testCaseId?: number) => {
       showErrorNotification,
       testCaseId,
       refetchCurrentTestCases,
-      currentUrlFolderId,
     ],
   );
 
