@@ -186,6 +186,10 @@ const EditTestPlanModalForm = reduxForm<TestPlanFormValues, TestPlanModalProps>(
 const DuplicateTestPlanModalForm = reduxForm<TestPlanFormValues, TestPlanModalProps>({
   form: 'duplicate-test-plan-modal-form',
   enableReinitialize: true,
+  // The preselected Milestone arrives after the modal opens. Without this, redux-form puts the new
+  // initial values in the same update that skips validation, and the stale "Milestone is required"
+  // error keeps Duplicate disabled until the user edits a field.
+  keepDirtyOnReinitialize: true,
   validate: validateTestPlanForm,
 })(TestPlanModalComponent);
 
