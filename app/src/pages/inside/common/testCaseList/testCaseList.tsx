@@ -139,19 +139,16 @@ export const TestCaseList = memo(
       name: {
         content: testCase.name,
         component: (
-          <button
-            type="button"
-            className={cx('cell-wrapper', { selected: testCase.id === selectedTestCaseId })}
-            onClick={() => handleRowOpen(testCase.id)}
-          >
+          <div className={cx('cell-wrapper', { selected: testCase.id === selectedTestCaseId })}>
             <DraggableTestCaseNameCell
               testCase={testCase}
               priority={testCase.priority?.toLowerCase() as TestCasePriority}
               name={testCase.name}
               tags={testCase?.attributes?.map(({ key }) => key)}
               searchQuery={searchQuery}
+              onOpen={() => handleRowOpen(testCase.id)}
             />
-          </button>
+          </div>
         ),
       },
       lastExecution: {
@@ -212,7 +209,7 @@ export const TestCaseList = memo(
                     <EmptyPageState
                       label={formatMessage(COMMON_LOCALE_KEYS.NO_RESULTS)}
                       description={formatMessage(messages.noResultsDescription)}
-                      emptyIcon={NoResultsIcon as unknown as string}
+                      emptyIcon={NoResultsIcon}
                     />
                   ) : (
                     formatMessage(messages.noResultsEmptyMessage)
