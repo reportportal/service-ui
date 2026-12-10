@@ -18,14 +18,21 @@
   width: 100%;
 }
 
-.plugins-catalog-search {
-  margin-bottom: 16px;
-}
-
 .plugins-catalog-loader {
   display: flex;
-  justify-content: center;
-  padding: 48px 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  // the frame puts the state 200px below the chips' divider; the list area already starts 32px
+  // under it
+  padding: 168px 0 48px;
+}
+
+.plugins-catalog-loader-caption {
+  font-family: $FONT-ROBOTO-REGULAR;
+  font-size: 13px;
+  line-height: 20px;
+  color: $COLOR--e-400;
 }
 
 .plugins-catalog-list {
@@ -58,39 +65,14 @@
 }
 
 .plugins-catalog-group + .plugins-catalog-group {
-  margin-top: 24px;
+  margin-top: 32px;
 }
 
+// The zero state stands where the list would be, a little below the chips, as in the frame.
 .plugins-catalog-empty {
-  padding: 48px 0;
-  text-align: center;
-}
-
-.plugins-catalog-empty-title {
-  margin: 0 0 8px;
-  font-family: var(--rp-ui-base-font-family);
-  font-size: 15px;
-  font-weight: 500;
-  line-height: 24px;
-  color: var(--rp-ui-color-text-3);
-}
-
-.plugins-catalog-empty-description {
-  margin: 0 0 16px;
-  font-family: var(--rp-ui-base-font-family);
-  font-size: 13px;
-  line-height: 20px;
-  // --rp-ui-base-gray-47 never existed — it was the app's $COLOR--gray-47 spliced into kit
-  // syntax, so the declaration was invalid at computed-value time and this line quietly
-  // inherited its parent's colour instead of going grey. The kit's own name for secondary
-  // text resolves to e-400 (#8d95a1), which is what the design calls Text/Secondary.
-  color: var(--rp-ui-color-text-secondary);
-}
-
-.plugins-catalog-empty-actions {
   display: flex;
   justify-content: center;
-  gap: 8px;
+  padding: 104px 0 48px;
 }
 
 // the refresh loader's words, for a screen reader only: the dots say the same thing to the eye

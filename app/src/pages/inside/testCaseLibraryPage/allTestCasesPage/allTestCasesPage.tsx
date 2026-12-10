@@ -40,7 +40,7 @@ import { SelectedTestCaseRow } from 'pages/inside/common/testCaseList/types';
 import { PopoverControl, PopoverItem } from 'pages/common/popoverControl/popoverControl';
 import { showModalAction } from 'controllers/modal';
 import { locationQuerySelector, payloadSelector, urlFolderIdSelector } from 'controllers/pages';
-import { foldersSelector } from 'controllers/testCase';
+import { foldersSelector, TestCaseSorting } from 'controllers/testCase';
 import { COMMON_LOCALE_KEYS } from 'common/constants/localization';
 import { useUserPermissions } from 'hooks/useUserPermissions';
 import { useURLBoundPagination } from 'pages/inside/common/testCaseList/useURLBoundPagination';
@@ -57,7 +57,9 @@ import { useBatchDeleteTestCasesModal } from './batchDeleteTestCasesModal';
 import { useMoveTestCaseModal } from '../moveTestCaseModal';
 import { useBatchEditTagsModal } from './batchEditTagsModal';
 import { useAddToLaunchModal } from '../addToLaunchModal';
+import { TestCaseSortingControl } from '../testCaseSortingControl';
 
+import { useResetPageOnSortingChange } from './useResetPageOnSortingChange';
 import styles from './allTestCasesPage.scss';
 
 const cx = createClassnames(styles);
@@ -67,6 +69,8 @@ interface AllTestCasesPageProps {
   testCasesPageData: Page;
   isLoading: boolean;
   instanceKey: TMS_INSTANCE_KEY;
+  sorting: TestCaseSorting;
+  onSortingChange: (sorting: TestCaseSorting) => void;
   // The list of the selected folder also shows the test cases of its subfolders.
   isSubfoldersList?: boolean;
 }
@@ -76,6 +80,8 @@ export const AllTestCasesPage = ({
   isLoading,
   instanceKey,
   testCasesPageData,
+  sorting,
+  onSortingChange,
   isSubfoldersList = false,
 }: AllTestCasesPageProps) => {
   const { formatMessage } = useIntl();
@@ -83,14 +89,21 @@ export const AllTestCasesPage = ({
   const { organizationSlug, projectSlug } = useProjectDetails();
   const payload = useSelector(payloadSelector);
   const query = useSelector(locationQuerySelector);
-  const { setPageNumber, setPageSize, captions, activePage, pageSize, totalPages } =
-    useURLBoundPagination({
-      pageData: testCasesPageData,
-      defaultQueryParams: TestCasePageDefaultValues,
-      namespace: TEST_CASE_LIST_NAMESPACE,
-      shouldSaveUserPreferences: true,
-      baseUrl: `/organizations/${organizationSlug}/projects/${projectSlug}/testLibrary${payload.testCasePageRoute ? '/' + payload.testCasePageRoute : ''}`,
-    });
+  const {
+    setPageNumber,
+    setPageSize,
+    resetToFirstPage,
+    captions,
+    activePage,
+    pageSize,
+    totalPages,
+  } = useURLBoundPagination({
+    pageData: testCasesPageData,
+    defaultQueryParams: TestCasePageDefaultValues,
+    namespace: TEST_CASE_LIST_NAMESPACE,
+    shouldSaveUserPreferences: true,
+    baseUrl: `/organizations/${organizationSlug}/projects/${projectSlug}/testLibrary${payload.testCasePageRoute ? '/' + payload.testCasePageRoute : ''}`,
+  });
   const [selectedRows, setSelectedRows] = useState<SelectedTestCaseRow[]>([]);
   const folderId = useSelector(urlFolderIdSelector);
   // The selection survives paging but not a change of folder, search, filters or of the subfolders
@@ -163,6 +176,20 @@ export const AllTestCasesPage = ({
   const onClearSelection = useCallback(() => setSelectedRows([]), []);
 
   const handleSelectedRows = (rows: SelectedTestCaseRow[]) => setSelectedRows(rows);
+
+  const handleSortingChange = useCallback(
+    (nextSorting: TestCaseSorting) => {
+      onSortingChange(nextSorting);
+
+      if (Number(query?.offset) > 0) {
+        resetToFirstPage();
+      }
+    },
+    [onSortingChange, query?.offset, resetToFirstPage],
+  );
+
+  // a sorting saved in another tab arrives through the sorting prop, not through this handler
+  useResetPageOnSortingChange(sorting, Number(query?.offset) || 0, resetToFirstPage);
 
   const folderTitle = useMemo(() => {
     const selectedFolder = folders.find((folder) => String(folder.id) === String(folderId));
@@ -281,6 +308,9 @@ export const AllTestCasesPage = ({
           folderTitle={folderTitle}
           instanceKey={instanceKey}
           handleSelectedRows={handleSelectedRows}
+          headerControls={
+            <TestCaseSortingControl sorting={sorting} onChange={handleSortingChange} />
+          }
         />
       </div>
       {Boolean(testCasesPageData?.totalElements) && (

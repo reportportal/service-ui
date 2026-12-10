@@ -87,7 +87,7 @@ export const commonMessages: Record<string, MessageDescriptor> = defineMessages(
   },
   createNew: {
     id: 'TestCaseLibraryPage.createNew',
-    defaultMessage: 'Create new',
+    defaultMessage: 'Create New',
   },
   incorrectCsvFormat: {
     id: 'TestCaseLibraryPage.incorrectCsvFormat',

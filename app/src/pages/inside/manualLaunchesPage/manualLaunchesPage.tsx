@@ -55,11 +55,13 @@ import {
   defaultManualLaunchesQueryParams,
 } from 'controllers/manualLaunch';
 import { SearchField } from 'components/fields/searchField';
+import { useUserPermissions } from 'hooks/useUserPermissions';
 import { MANUAL_LAUNCHES_PAGE_EVENTS } from 'components/main/analytics/events/ga4Events/manualLaunchesPageEvents';
 import { PAGE_VIEW_CONTENT_TYPE } from 'components/main/analytics/events/common/ga4Utils';
 
 import { messages } from './messages';
 import { ManualLaunchesPageContent } from './manualLaunchesPageContent';
+import { useCreateManualLaunchModal, createManualLaunchMessages } from './createManualLaunchModal';
 import { commonMessages } from '../testPlansPage/commonMessages';
 import { ITEMS_PER_PAGE_OPTIONS } from './manualLaunchesList/contants';
 import { useURLBoundPagination } from '../common/testCaseList/useURLBoundPagination';
@@ -94,6 +96,7 @@ export const ManualLaunchesPage = () => {
   ) as ProjectDetails;
   const location = useSelector(locationSelector);
   const isImportantLaunchesEnabled = useSelector(importantLaunchesEnabledSelector);
+  const { canCreateManualLaunch } = useUserPermissions();
 
   const appliedSearchQuery = location?.query?.searchQuery || '';
   const [searchValue, setSearchValue] = useState(appliedSearchQuery);
@@ -221,6 +224,45 @@ export const ManualLaunchesPage = () => {
     dispatch(getManualLaunchesAction(getManualLaunchesFetchParams(store.getState())));
   }, [dispatch, store]);
 
+  // The list is sorted newest first: after Create Launch show page 1, where the new launch is.
+  // The modal keeps this callback from the moment it opened, so the page is read from the store:
+  // a search typed before the modal opened may have changed the URL since then.
+  // On another page only the offset changes; the route reloads the list with the current query.
+  const handleLaunchCreated = useCallback(() => {
+    const { offset } = getManualLaunchesFetchParams(store.getState());
+
+    if (Number(offset) > 0) {
+      dispatch(updatePagePropertiesAction({ offset: 0 }));
+    } else {
+      handleRefresh();
+    }
+  }, [dispatch, handleRefresh, store]);
+
+  const { openModal: openCreateLaunchModal } = useCreateManualLaunchModal(handleLaunchCreated);
+  const handleOpenCreateLaunchModal = useCallback(
+    () => openCreateLaunchModal(),
+    [openCreateLaunchModal],
+  );
+
+  const hasListToolbar = Boolean(
+    !isEmpty(content) ||
+    appliedSearchQuery ||
+    searchValue ||
+    isLoading ||
+    isLoadFailed ||
+    hasActiveFilters,
+  );
+
+  const createLaunchButton = canCreateManualLaunch ? (
+    <Button
+      variant="ghost"
+      data-automation-id="createManualLaunchButton"
+      onClick={handleOpenCreateLaunchModal}
+    >
+      {formatMessage(createManualLaunchMessages.createLaunch)}
+    </Button>
+  ) : null;
+
   const projectLink = { type: PROJECT_DASHBOARD_PAGE, payload: { organizationSlug, projectSlug } };
   const breadcrumbDescriptors = [
     { id: 'project', title: <PreservedText>{projectName}</PreservedText>, link: projectLink },
@@ -233,12 +275,7 @@ export const ManualLaunchesPage = () => {
           title={formatMessage(messages.manualLaunchesTitle)}
           titleAddon={<BetaBadge />}
           breadcrumbDescriptors={breadcrumbDescriptors}
-          {...((!isEmpty(content) ||
-            appliedSearchQuery ||
-            searchValue ||
-            isLoading ||
-            isLoadFailed ||
-            hasActiveFilters) && {
+          {...(hasListToolbar && {
             actions: (
               <div className={cx('header-actions')}>
                 <SearchField
@@ -287,9 +324,11 @@ export const ManualLaunchesPage = () => {
                 >
                   {formatMessage(commonMessages.refreshPage)}
                 </Button>
+                {createLaunchButton}
               </div>
             ),
           })}
+          {...(!hasListToolbar && { actions: createLaunchButton })}
         />
         <div className={cx('content-wrapper')}>
           <ManualLaunchesPageContent
@@ -297,6 +336,7 @@ export const ManualLaunchesPage = () => {
             isLoading={isLoading}
             onRefresh={handleRefresh}
             hasActiveSearchOrFilters={hasActiveFilters || Boolean(appliedSearchQuery)}
+            onCreateLaunch={canCreateManualLaunch ? handleOpenCreateLaunchModal : undefined}
             isLoadFailed={isLoadFailed}
           />
         </div>

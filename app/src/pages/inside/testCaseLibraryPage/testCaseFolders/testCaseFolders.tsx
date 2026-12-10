@@ -39,6 +39,12 @@ import {
   foldersSelector,
   testCasesPageSelector,
   FolderWithFullPath,
+  TestCaseSorting,
+  getTestCaseSorting,
+  getTestCaseSortParam,
+  saveTestCaseSorting,
+  getUserSettingsKey,
+  clearUnsavedTestCaseSorting,
 } from 'controllers/testCase';
 import {
   locationSelector,
@@ -124,6 +130,31 @@ export const TestCaseFolders = () => {
   );
   const userSettings = getStorageItem(`${userId}_settings`) as Record<string, unknown> | undefined;
   const savedLimit = userSettings?.testCaseListPageSize as number;
+  const [sorting, setSorting] = useState<TestCaseSorting>(() => getTestCaseSorting(userId));
+  const sortParam = getTestCaseSortParam(sorting);
+
+  const handleSortingChange = useCallback(
+    (nextSorting: TestCaseSorting) => {
+      saveTestCaseSorting(userId, nextSorting);
+      setSorting(nextSorting);
+    },
+    [userId],
+  );
+
+  // The list requests read the saved option, so follow the changes saved in another tab
+  useEffect(() => {
+    const handleStorageChange = ({ key }: StorageEvent) => {
+      if (key === null || key === getUserSettingsKey(userId)) {
+        clearUnsavedTestCaseSorting();
+        setSorting(getTestCaseSorting(userId));
+      }
+    };
+
+    window.addEventListener('storage', handleStorageChange);
+
+    return () => window.removeEventListener('storage', handleStorageChange);
+  }, [userId]);
+
   const queryParams = useMemo(
     () => ({
       limit: Number(query?.limit) || savedLimit || TestCasePageDefaultValues.limit,
@@ -166,8 +197,10 @@ export const TestCaseFolders = () => {
         queryParams.filterTags ?? '',
         queryParams.filterRequirements ?? '',
         queryParams.filterSearch ?? '',
+        sortParam,
       ].join('|'),
     [
+      sortParam,
       urlFolderId,
       isSubfoldersViewMode,
       queryParams.limit,
@@ -256,6 +289,7 @@ export const TestCaseFolders = () => {
     queryParams.filterTags,
     queryParams.filterRequirements,
     queryParams.filterSearch,
+    sortParam,
   ]);
 
   const handleViewModeChange = useCallback(
@@ -407,6 +441,8 @@ export const TestCaseFolders = () => {
         instanceKey={TMS_INSTANCE_KEY.TEST_CASE}
         isLoading={isLoadingTestCases || isTestCasesQueryStale || areFoldersLoading}
         isSubfoldersList={Boolean(urlFolderId) && isSubfoldersViewMode}
+        sorting={sorting}
+        onSortingChange={handleSortingChange}
       />
     </ExpandedOptions>
   );

@@ -14,29 +14,32 @@
  * limitations under the License.
  */
 
+// The page below its header is the design's grey background (Figma background/secondary), with
+// the 820px content column centred on it: 32px under the header, 64px of room at the bottom.
+.plugins-page {
+  min-height: 100%;
+  background-color: $COLOR--bg-100;
+}
+
 .plugins-wrapper {
   display: flex;
   justify-content: center;
   min-height: 500px;
+  padding: 32px 15px 64px;
 }
 
 .plugins-content-wrapper {
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 32px;
   width: 820px;
   @media (max-width: $SCREEN_SM_MAX) {
     width: 100%;
   }
 }
 
-// Chips on the left, Upload Plugin on the right, both above the list.
+// The category chips, above the list.
 .plugins-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 16px;
-
   @media (max-width: $SCREEN_XS_MAX) {
     display: none;
   }
