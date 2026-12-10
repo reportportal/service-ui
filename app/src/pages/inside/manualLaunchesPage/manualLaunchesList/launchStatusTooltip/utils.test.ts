@@ -42,6 +42,7 @@ describe('launchStatusTooltip utils', () => {
     test.each([
       ['an even split', [1, 1], [50, 50]],
       ['a three-way tie, leftover to the first', [1, 1, 1], [34, 33, 33]],
+      ['equal remainders, leftover by order', [1, 1, 4], [17, 17, 66]],
       ['the largest remainder first', [1, 2, 4], [14, 29, 57]],
       ['a tiny share rounded down', [999, 1, 0], [100, 0, 0]],
       ['a small share rounded up', [149, 1, 0], [99, 1, 0]],

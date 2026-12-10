@@ -20,6 +20,12 @@
   align-items: center;
   box-sizing: border-box;
   padding: 8px 0;
+
+  // inset: the table cell clips anything drawn outside it
+  &:focus-visible {
+    outline: 2px solid var(--rp-ui-base-topaz-focused);
+    outline-offset: -2px;
+  }
 }
 
 .launch-status-tooltip {

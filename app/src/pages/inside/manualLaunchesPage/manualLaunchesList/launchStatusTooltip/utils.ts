@@ -57,12 +57,12 @@ export const getWholePercents = (counts: number[]): number[] => {
     return counts.map(() => 0);
   }
 
-  const exactShares = counts.map((count) => (count * FULL_SHARE) / sum);
-  const percents = exactShares.map(Math.floor);
+  // integer arithmetic: equal remainders stay equal, so ties are decided by order only
+  const percents = counts.map((count) => Math.floor((count * FULL_SHARE) / sum));
   const leftover = FULL_SHARE - percents.reduce((acc, percent) => acc + percent, 0);
 
-  exactShares
-    .map((share, index) => ({ index, remainder: share - percents[index] }))
+  counts
+    .map((count, index) => ({ index, remainder: (count * FULL_SHARE) % sum }))
     .sort((a, b) => b.remainder - a.remainder || a.index - b.index)
     .slice(0, leftover)
     .forEach(({ index }) => {

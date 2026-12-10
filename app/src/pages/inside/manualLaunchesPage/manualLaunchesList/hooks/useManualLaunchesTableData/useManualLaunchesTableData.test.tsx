@@ -231,12 +231,18 @@ describe('useManualLaunchesTableData', () => {
       jest.useRealTimers();
     });
 
-    test('shows the status counts 300 ms after the pointer enters the bar', () => {
+    test.each([
+      [
+        'the pointer enters the bar',
+        (bar: Element) => bar.dispatchEvent(new window.MouseEvent('mouseover', { bubbles: true })),
+      ],
+      ['the bar gets keyboard focus', (bar: Element) => (bar as HTMLElement).focus()],
+    ])('shows the status counts 300 ms after %s', (_, show) => {
       renderCells();
       const [bar] = getStatusTabStops();
 
       act(() => {
-        bar.dispatchEvent(new window.MouseEvent('mouseover', { bubbles: true }));
+        show(bar);
         jest.advanceTimersByTime(299);
       });
 
