@@ -23,6 +23,7 @@ import {
   toTrustTier,
 } from 'common/constants/pluginTiers';
 import { PLUGIN_TYPE_BUILTIN } from 'controllers/plugins/uiExtensions/constants';
+import { arePluginIntegrationsAllowed } from 'components/integrations/utils';
 import { compareVersions } from '../versionsTable/utils';
 
 export const PREMIUM_ACCESS = PLUGIN_ACCESS_TIERS.PREMIUM;
@@ -243,9 +244,22 @@ export const toInstalledRow = (plugin, mergedEntry, marketplaceTrusted = true) =
 };
 
 /**
+ * Whether "configured" is a question this plugin can be asked at all.
+ *
+ * <p>Only a plugin that takes instance integrations can be missing one. A plugin that declares no
+ * integrations — a notification channel set up per project, or an extension that simply runs —
+ * has nothing to configure here, and calling it unconfigured sends an admin looking for a form that
+ * does not exist. The rule is the one the plugin page already uses to show "Add integration", read
+ * from the plugin's own manifest metadata and type, so no plugin is named.
+ */
+const takesIntegrations = (plugin) =>
+  arePluginIntegrationsAllowed(plugin.pluginType, plugin.details?.metadata);
+
+/**
  * @param configuredPlugins names of the plugins that have at least one integration set up. Passing
  *     nothing means the answer is unknown — not "none configured" — so no row claims to be
- *     unconfigured on the strength of a list that was never supplied.
+ *     unconfigured on the strength of a list that was never supplied. A plugin that takes no
+ *     integrations is never configured or unconfigured either.
  */
 export const mergeInstalledRows = (
   plugins,
@@ -259,7 +273,10 @@ export const mergeInstalledRows = (
       mergedInstalled.find((entry) => entry.name === plugin.name),
       marketplaceTrusted,
     ),
-    configured: configuredPlugins ? configuredPlugins.includes(plugin.name) : undefined,
+    configured:
+      configuredPlugins && takesIntegrations(plugin)
+        ? configuredPlugins.includes(plugin.name)
+        : undefined,
   }));
 
 export const isAvailableRow = (row) => row.kind === ROW_KINDS.AVAILABLE;
