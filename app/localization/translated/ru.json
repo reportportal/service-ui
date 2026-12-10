@@ -989,6 +989,7 @@
   "EventSubjectTypes.rule": "Правило",
   "ExecutionSidePanel.openDetails": "Открыть детали",
   "ExecutionSidePanel.status": "Статус",
+  "ExecutionsBulkActions.infoMessage": "Тест-кейсы берутся из Библиотеки тест-кейсов такими, какие они сейчас, а не такими, как они выполнялись в этом запуске. Результаты не копируются.",
   "ExpandToggler.hideCriteria": "Спрятать Критерии",
   "ExpandToggler.showCriteria": "Показать Критерии",
   "ExpandedTextSection.showLess": "Показать меньше",

@@ -989,6 +989,7 @@
   "EventSubjectTypes.rule": "Rule",
   "ExecutionSidePanel.openDetails": "打开详情",
   "ExecutionSidePanel.status": "状态",
+  "ExecutionsBulkActions.infoMessage": "测试用例按其在测试用例库中的当前状态获取，而不是按本次启动中的执行情况。结果不会被复制。",
   "ExpandToggler.hideCriteria": "隐藏条件",
   "ExpandToggler.showCriteria": "显示条件",
   "ExpandedTextSection.showLess": "收起",

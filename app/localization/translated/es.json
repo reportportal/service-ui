@@ -989,6 +989,7 @@
   "EventSubjectTypes.rule": "Rule",
   "ExecutionSidePanel.openDetails": "Abrir detalles",
   "ExecutionSidePanel.status": "Estado",
+  "ExecutionsBulkActions.infoMessage": "Los casos de prueba se toman de la Biblioteca de casos de prueba tal como están ahora, no como se ejecutaron en este lanzamiento. Los resultados no se copian.",
   "ExpandToggler.hideCriteria": "Ocultar criterios",
   "ExpandToggler.showCriteria": "Mostrar criterios",
   "ExpandedTextSection.showLess": "Mostrar menos",
