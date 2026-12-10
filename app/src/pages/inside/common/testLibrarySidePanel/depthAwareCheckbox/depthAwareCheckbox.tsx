@@ -29,6 +29,7 @@ interface DepthAwareCheckboxProps {
   isPartiallyChecked?: boolean;
   isDisabled?: boolean;
   isLoading?: boolean;
+  className?: string;
   onChange: (event: ChangeEvent) => void;
 }
 
@@ -39,6 +40,7 @@ export const DepthAwareCheckbox = memo(
     isPartiallyChecked,
     isDisabled,
     isLoading,
+    className,
     onChange,
   }: DepthAwareCheckboxProps) => {
     const indentPerLevel = 24;
@@ -46,7 +48,7 @@ export const DepthAwareCheckbox = memo(
     const totalIndent = baseIndent + indentPerLevel * depth;
 
     return (
-      <div className={cx('depth-aware-checkbox')} style={{ left: `${-totalIndent}px` }}>
+      <div className={cx('depth-aware-checkbox', className)} style={{ left: `${-totalIndent}px` }}>
         {isLoading ? (
           <SpinLoader className={cx('depth-aware-checkbox__spinner')} />
         ) : (
