@@ -215,6 +215,13 @@ export const ManualLaunchExecutions = ({
       handleExecutionNameClick(execution);
     };
 
+    // Keys pressed on the status button itself must not open the side panel.
+    const handleStatusCellKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+      if (event.target === event.currentTarget) {
+        handleNameCellKeyDown(event);
+      }
+    };
+
     const handleStatusButtonClick = (event: MouseEvent<HTMLButtonElement>) => {
       event.stopPropagation();
       openExecutionFromStatus(execution);
@@ -228,8 +235,11 @@ export const ManualLaunchExecutions = ({
 
     const statusCell = (
       <div
+        role="button"
+        tabIndex={0}
         className={cx('execution-status-cell', 'execution-cell-button', { selected: isSelected })}
         onClick={handleOpenSidePanel}
+        onKeyDown={handleStatusCellKeyDown}
       >
         {hasExecutionStatusChip(execution.executionStatus) && (
           <button
