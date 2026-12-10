@@ -364,11 +364,9 @@ export const ManualLaunchExecutions = ({
           isAnyRowSelected ? 'manual-launch-executions--with-panel' : '',
         )}
       >
-        {!hasNoMatchingResults && (
-          <div className={cx('controls')}>
-            <div className={cx('controls-title')}>{formatMessage(messages.allTestExecutions)}</div>
-          </div>
-        )}
+        <div className={cx('controls')}>
+          <div className={cx('controls-title')}>{formatMessage(messages.allTestExecutions)}</div>
+        </div>
         {hasNoMatchingResults ? (
           <div className={cx('executions-table-wrapper', 'executions-table-wrapper--empty')}>
             <EmptyPageState
