@@ -68,6 +68,7 @@ jest.mock('controllers/pages', () => ({
 }));
 
 // the real ui-kit Tooltip is kept: its wrapper is focusable by default (tabIndex 0)
+// and it opens 300 ms after the pointer enters
 
 jest.mock('components/main/absRelTime', () => ({ AbsRelTime: () => null }));
 
@@ -111,13 +112,17 @@ const IMPORTANT_LAUNCH: ManualTestCase = {
 
 const TableCells = ({ launch = LAUNCH }: { launch?: ManualTestCase }) => {
   const [row] = useManualLaunchesTableData([launch], null, setSelectedLaunchId);
-  const { name, count } = row as unknown as Record<'name' | 'count', { component: ReactNode }>;
+  const { name, count, testRunStatus } = row as unknown as Record<
+    'name' | 'count' | 'testRunStatus',
+    { component: ReactNode }
+  >;
 
   return createElement(
     Fragment,
     null,
     createElement('div', { id: 'count' }, count.component),
     createElement('div', { id: 'name', onClick: onRowClick }, name.component),
+    createElement('div', { id: 'status' }, testRunStatus.component),
   );
 };
 
@@ -138,6 +143,17 @@ const click = (element: Element | null) => {
   act(() => {
     element?.dispatchEvent(new window.MouseEvent('click', { bubbles: true, button: 0 }));
   });
+};
+
+const getStatusTabStops = () =>
+  Array.from(container.querySelector('#status')?.querySelectorAll(TABBABLE_SELECTOR) ?? []);
+
+const NO_EXECUTIONS_LAUNCH: ManualTestCase = {
+  ...LAUNCH,
+  totalTests: 0,
+  successTests: 0,
+  failedTests: 0,
+  testsToRun: 0,
 };
 
 describe('useManualLaunchesTableData', () => {
@@ -204,5 +220,68 @@ describe('useManualLaunchesTableData', () => {
 
     expect(label?.textContent).toBe('ManualLaunchRetentionPolicyModal.importantLaunchLabel');
     expect(label?.closest('[aria-hidden="true"]')).toBeNull();
+  });
+
+  describe('progress bar tooltip', () => {
+    beforeEach(() => {
+      jest.useFakeTimers();
+    });
+
+    afterEach(() => {
+      jest.useRealTimers();
+    });
+
+    test('shows the status counts 300 ms after the pointer enters the bar', () => {
+      renderCells();
+      const [bar] = getStatusTabStops();
+
+      act(() => {
+        bar.dispatchEvent(new window.MouseEvent('mouseover', { bubbles: true }));
+        jest.advanceTimersByTime(299);
+      });
+
+      expect(container.querySelector('#status')?.textContent).toBe('');
+
+      act(() => {
+        jest.advanceTimersByTime(1);
+      });
+
+      expect(container.querySelector('#status')?.textContent).toBe(
+        [
+          'Common.total3',
+          'ManualLaunchesPage.notExecutedColumn1',
+          'Common.passed50%1',
+          'Common.failed50%1',
+        ].join(''),
+      );
+    });
+
+    test.each([
+      ['a click', (bar: Element) => click(bar)],
+      [
+        'Enter',
+        (bar: Element) =>
+          act(() => {
+            bar.dispatchEvent(new window.KeyboardEvent('keydown', { bubbles: true, key: 'Enter' }));
+          }),
+      ],
+    ])('keeps the bar as the only tab stop of its cell; %s opens the side panel', (_, open) => {
+      renderCells();
+      const tabStops = getStatusTabStops();
+
+      expect(tabStops).toHaveLength(1);
+
+      open(tabStops[0]);
+
+      expect(setSelectedLaunchId).toHaveBeenCalledWith(42);
+    });
+
+    test('has no tooltip for a launch without executions', () => {
+      renderCells(NO_EXECUTIONS_LAUNCH);
+      const [cell] = getStatusTabStops();
+
+      expect(cell.getAttribute('role')).toBe('button');
+      expect(cell.childElementCount).toBe(0);
+    });
   });
 });
