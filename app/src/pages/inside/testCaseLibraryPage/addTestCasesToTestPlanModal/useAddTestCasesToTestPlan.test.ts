@@ -25,11 +25,13 @@ import { AddTestCasesToTestPlanModalData } from './types';
 
 const mockDispatch = jest.fn();
 const mockFetch = jest.fn();
+const mockShowSuccessNotification = jest.fn();
 const mockShowErrorNotification = jest.fn();
 const PLAN_LIMIT = 50000;
 const LAUNCH_LIMIT = 5000;
 const mockState = {
   project: { info: { projectKey: 'demo' } },
+  testCase: { folders: { data: [] as unknown[] } },
   form: {},
   appInfo: {
     api: {
@@ -61,6 +63,7 @@ jest.mock('common/utils', () => ({
 jest.mock('common/hooks', () => ({
   useDebouncedSpinner: () => ({ isLoading: false, showSpinner: jest.fn(), hideSpinner: jest.fn() }),
   useNotification: () => ({
+    showSuccessNotification: mockShowSuccessNotification,
     showErrorNotification: mockShowErrorNotification,
   }),
 }));
@@ -150,16 +153,18 @@ describe('useAddTestCasesToTestPlan', () => {
     await submit();
 
     expect(mockFetch).not.toHaveBeenCalled();
-    expect(mockDispatch).not.toHaveBeenCalled();
+    expect(mockShowSuccessNotification).not.toHaveBeenCalled();
     expect(mockShowErrorNotification).not.toHaveBeenCalled();
   });
 
-  test('a folder whose test cases are already in the plan is a success, not a partial failure', async () => {
+  test('a folder whose test cases are already in the plan informs, not a partial failure', async () => {
     mockFetch.mockResolvedValueOnce({
       totalCount: 2,
-      successCount: 2,
+      successCount: 0,
+      skippedCount: 2,
       failureCount: 0,
-      successTestCaseIds: [1, 2],
+      successTestCaseIds: [],
+      skippedTestCaseIds: [1, 2],
       errors: [],
     });
     render({ folderId: FOLDER_ID, itemCount: 2 });
@@ -173,7 +178,10 @@ describe('useAddTestCasesToTestPlan', () => {
     );
     expect(mockDispatch).toHaveBeenCalledWith(
       expect.objectContaining({
-        payload: expect.objectContaining({ messageId: 'testCasesAddedTo' }) as unknown,
+        payload: expect.objectContaining({
+          type: 'info',
+          messageId: 'testCasesAlreadyExistIn',
+        }) as unknown,
       }),
     );
   });
@@ -182,6 +190,23 @@ describe('useAddTestCasesToTestPlan', () => {
     render({ folderId: FOLDER_ID, itemCount: PLAN_LIMIT + 1 });
 
     await submit();
+
+    expect(mockFetch).not.toHaveBeenCalled();
+    expect(mockShowErrorNotification).toHaveBeenCalledWith({
+      messageId: 'addByFolderLimitExceeded',
+      values: { count: PLAN_LIMIT + 1, limit: PLAN_LIMIT },
+    });
+  });
+
+  test('during a search the plan limit counts the whole subtree, not the matching test cases', async () => {
+    mockState.testCase.folders.data = [
+      { id: FOLDER_ID, name: 'Root', countOfTestCases: PLAN_LIMIT, parentFolderId: null },
+      { id: FOLDER_ID + 1, name: 'Child', countOfTestCases: 1, parentFolderId: FOLDER_ID },
+    ];
+    render({ folderId: FOLDER_ID, itemCount: 1 });
+
+    await submit();
+    mockState.testCase.folders.data = [];
 
     expect(mockFetch).not.toHaveBeenCalled();
     expect(mockShowErrorNotification).toHaveBeenCalledWith({

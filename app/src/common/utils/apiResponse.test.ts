@@ -122,6 +122,7 @@ describe('readBatchResult', () => {
       totalCount: 3,
       errors: [],
       skippedCount: 2,
+      skippedIds: [2, 3],
     });
   });
 

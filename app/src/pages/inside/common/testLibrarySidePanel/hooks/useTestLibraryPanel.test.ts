@@ -85,7 +85,10 @@ describe('useTestLibraryPanel: the panel stays open after Add', () => {
   const getSelectedIds = () => Array.from(hook.stateValue.selectedIds).sort((a, b) => a - b);
 
   beforeEach(() => {
-    onAddTestCases = jest.fn().mockResolvedValue(true);
+    // the server reports the test cases the plan holds after the add
+    onAddTestCases = jest.fn(({ testCaseIds = [] }: BatchAddTestCasesRQ) =>
+      Promise.resolve(testCaseIds),
+    );
     root = createRoot(document.createElement('div'));
     act(() =>
       root.render(
@@ -122,7 +125,7 @@ describe('useTestLibraryPanel: the panel stays open after Add', () => {
   });
 
   test('a failed add keeps the selection and shows nothing as added', async () => {
-    onAddTestCases.mockResolvedValue(false);
+    onAddTestCases.mockResolvedValue(null);
     select([1, 4]);
 
     await act(async () => {

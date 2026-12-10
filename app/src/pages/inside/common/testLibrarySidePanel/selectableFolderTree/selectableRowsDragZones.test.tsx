@@ -78,7 +78,11 @@ const renderFolder = () => (
   <TestLibraryPanelProvider
     actions={{} as PanelActionsContextValue}
     state={
-      { checkboxStatesMap: new Map(), batchLoadingFolderIds: new Set() } as PanelStateContextValue
+      {
+        checkboxStatesMap: new Map(),
+        batchLoadingFolderIds: new Set(),
+        searchPartialFolderIds: new Set(),
+      } as PanelStateContextValue
     }
   >
     <SelectableFolderRow

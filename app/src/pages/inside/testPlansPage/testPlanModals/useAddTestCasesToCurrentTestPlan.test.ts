@@ -105,7 +105,7 @@ describe('useAddTestCasesToCurrentTestPlan', () => {
 
     const result = await hook.addTestCasesToCurrentTestPlan({ testCaseIds: [1, 2, 3] });
 
-    expect(result).toBe(false);
+    expect(result).toBeNull();
     expect(mockReloadActiveTestPlan).toHaveBeenCalledTimes(1);
     expect(mockShowSuccessNotification).not.toHaveBeenCalled();
     expect(mockDispatch).toHaveBeenCalledWith(
@@ -124,6 +124,13 @@ describe('useAddTestCasesToCurrentTestPlan', () => {
     );
   });
 
+  const expectResultAlert = (type: string, messageId: string, values: Record<string, unknown>) =>
+    expect(mockDispatch).toHaveBeenCalledWith(
+      expect.objectContaining({
+        payload: expect.objectContaining({ type, messageId, values }) as unknown,
+      }),
+    );
+
   test.each`
     successCount | skippedCount | type         | messageId
     ${2}         | ${0}         | ${'success'} | ${'testCasesAddedTo'}
@@ -140,45 +147,40 @@ describe('useAddTestCasesToCurrentTestPlan', () => {
 
       const result = await hook.addTestCasesToCurrentTestPlan({ testCaseIds: [1, 2] });
 
-      expect(result).toBe(true);
+      expect(result).toEqual([1, 2]);
       expect(mockReloadActiveTestPlan).toHaveBeenCalledTimes(1);
-      expect(mockDispatch).toHaveBeenCalledWith(
-        expect.objectContaining({
-          payload: expect.objectContaining({
-            type,
-            messageId,
-            values: { name: 'Regression', addedCount: successCount, skippedCount },
-          }) as unknown,
-        }),
-      );
+      expectResultAlert(type as string, messageId as string, {
+        name: 'Regression',
+        addedCount: successCount,
+        skippedCount,
+      });
     },
   );
 
-  test('adds folders by id and treats test cases already in the plan as added', async () => {
+  test('adds folders by id and returns the added and the skipped test cases', async () => {
     mockFetch.mockResolvedValueOnce({
       totalCount: 4,
-      successCount: 4,
+      successCount: 3,
+      skippedCount: 1,
       failureCount: 0,
-      successTestCaseIds: [1, 2, 3, 4],
+      successTestCaseIds: [1, 2, 3],
+      skippedTestCaseIds: [4],
       errors: [],
     });
 
     const result = await hook.addTestCasesToCurrentTestPlan({ folderIds: [5, 6] });
 
-    expect(result).toBe(true);
+    // all test cases the folders resolved to, so a launch can get the same ones
+    expect(result).toEqual([1, 2, 3, 4]);
     expect(mockFetch).toHaveBeenCalledWith(URLS.testPlanTestCasesBatch('project_key', 7), {
       method: 'post',
       data: { folderIds: [5, 6] },
     });
-    expect(mockDispatch).toHaveBeenCalledWith(
-      expect.objectContaining({
-        payload: expect.objectContaining({
-          type: 'success',
-          messageId: 'testCasesAddedTo',
-          values: { name: 'Regression', addedCount: 4, skippedCount: 0 },
-        }) as unknown,
-      }),
-    );
+    expectResultAlert('success', 'testCasesPartiallyAddedTo', {
+      name: 'Regression',
+      addedCount: 3,
+      skippedCount: 1,
+    });
   });
 
   test('shows the backend error message', async () => {
@@ -187,7 +189,7 @@ describe('useAddTestCasesToCurrentTestPlan', () => {
 
     const result = await hook.addTestCasesToCurrentTestPlan({ testCaseIds: [1] });
 
-    expect(result).toBe(false);
+    expect(result).toBeNull();
     expect(mockShowErrorNotification).toHaveBeenCalledWith({
       message: 'Test plan is locked',
       messageId: undefined,

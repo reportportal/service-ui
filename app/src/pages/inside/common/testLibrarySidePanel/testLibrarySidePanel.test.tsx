@@ -47,6 +47,7 @@ jest.mock('react-tracking', () => ({
 
 jest.mock('common/hooks', () => ({
   useModal: () => ({ openModal: mockOpenModal }),
+  useOnClickOutside: jest.fn(),
   useNotification: () => ({ showErrorNotification: jest.fn() }),
 }));
 
@@ -126,7 +127,7 @@ describe('TestLibrarySidePanel: closes only with its close control', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockState.modal.activeModal = null;
-    onAddTestCases = jest.fn().mockResolvedValue(true);
+    onAddTestCases = jest.fn().mockResolvedValue([1, 2]);
     onClose = jest.fn();
     container = document.createElement('div');
     document.body.appendChild(container);
