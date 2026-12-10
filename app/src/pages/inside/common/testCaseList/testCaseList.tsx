@@ -140,19 +140,16 @@ export const TestCaseList = memo(
       name: {
         content: testCase.name,
         component: (
-          <button
-            type="button"
-            className={cx('cell-wrapper', { selected: testCase.id === selectedTestCaseId })}
-            onClick={() => handleRowOpen(testCase.id)}
-          >
+          <div className={cx('cell-wrapper', { selected: testCase.id === selectedTestCaseId })}>
             <DraggableTestCaseNameCell
               testCase={testCase}
               priority={testCase.priority?.toLowerCase() as TestCasePriority}
               name={testCase.name}
               tags={testCase?.attributes?.map(({ key }) => key)}
               searchQuery={searchQuery}
+              onOpen={() => handleRowOpen(testCase.id)}
             />
-          </button>
+          </div>
         ),
       },
       lastExecution: {

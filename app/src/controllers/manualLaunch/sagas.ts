@@ -84,6 +84,7 @@ import {
   MANUAL_LAUNCH_TO_RUN_STATUS_QUERY_VALUE,
 } from './constants';
 import {
+  formatExecutionStatusForNotification,
   isAttachmentRemoved,
   isLaunchNotFoundApiError,
   isNotFoundApiError,
@@ -982,9 +983,14 @@ function* updateManualLaunchExecutionStatus(
     const trimmedComment = isString(comment) ? comment.trim() : '';
     const hasNewAttachments = !isEmpty(uploadedAttachments);
 
+    // Play and Run Test send no comment data: the PATCH then changes only the status. An
+    // executionComment with an empty comment would overwrite the saved comment on the server.
+    const isStatusOnlyChange =
+      isUndefined(comment) && isEmpty(attachments) && isUndefined(removedServerAttachmentIds);
+
     if (statusUpper === MANUAL_LAUNCH_TO_RUN_STATUS_QUERY_VALUE) {
       applyToRunCommentClearIfNeeded(requestData, clearExecutionCommentAndBts);
-    } else {
+    } else if (!isStatusOnlyChange) {
       const activeExecution = (yield select(
         activeManualLaunchExecutionSelector,
       )) as TestCaseExecution | null;
@@ -1017,16 +1023,13 @@ function* updateManualLaunchExecutionStatus(
 
     yield call(reloadManualLaunchStatistics, projectKey, launchId);
 
-    const capitalizedStatus =
-      statusUpper.charAt(0).toUpperCase() + statusUpper.slice(1).toLowerCase();
-
     yield put(
       showNotification({
         messageId: 'executionStatusUpdated',
         type: NOTIFICATION_TYPES.SUCCESS,
         typographyColor: NOTIFICATION_TYPOGRAPHY_COLOR_TYPES.WHITE,
         duration: WARNING_NOTIFICATION_DURATION,
-        values: { status: capitalizedStatus },
+        values: { status: formatExecutionStatusForNotification(statusUpper) },
       }),
     );
 

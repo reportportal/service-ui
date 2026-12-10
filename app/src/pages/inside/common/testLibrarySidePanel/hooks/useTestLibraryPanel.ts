@@ -25,6 +25,7 @@ import {
   TransformedFolder,
 } from 'controllers/testCase';
 import { activeTestPlanSelector, testPlanFoldersSelector } from 'controllers/testPlan';
+import type { BatchAddTestCasesRQ } from 'controllers/testPlan/types';
 import { TestCase } from 'types/testCase';
 
 import {
@@ -44,7 +45,7 @@ interface UseTestLibraryPanelProps {
   isOpen: boolean;
   shouldHideAddedTestCases: boolean;
   searchQuery?: string;
-  onAddTestCases: (testCaseIds: number[]) => Promise<boolean>;
+  onAddTestCases: (request: BatchAddTestCasesRQ) => Promise<number[] | null>;
   onClose: VoidFn;
 }
 
@@ -252,7 +253,7 @@ export const useTestLibraryPanel = ({
       return false;
     }
 
-    const isSuccess = await onAddTestCases(selectedIds);
+    const isSuccess = (await onAddTestCases({ testCaseIds: selectedIds })) !== null;
 
     if (isSuccess) {
       clearSelection();
@@ -273,13 +274,11 @@ export const useTestLibraryPanel = ({
     abortControllerRef,
   });
 
-  const { batchSelectFolder, batchDeselectFolder, getFolderTestCaseIds } = useSearchFolderSelection(
-    {
-      tree: isSearchActive ? searchTree : null,
-      setSelectedTestCasesIds,
-      ...libraryFolderSelection,
-    },
-  );
+  const { batchSelectFolder, batchDeselectFolder, getFolderAddRequest } = useSearchFolderSelection({
+    tree: isSearchActive ? searchTree : null,
+    setSelectedTestCasesIds,
+    ...libraryFolderSelection,
+  });
 
   const checkboxStatesMap = useMemo(() => {
     if (selectedTestCasesIds.size === 0 && selectedFolderIds.size === 0) {
@@ -322,7 +321,7 @@ export const useTestLibraryPanel = ({
       toggleFolder,
       batchSelectFolder,
       batchDeselectFolder,
-      getFolderTestCaseIds,
+      getFolderAddRequest,
     }),
     [
       isOpenRef,
@@ -332,7 +331,7 @@ export const useTestLibraryPanel = ({
       toggleFolder,
       batchSelectFolder,
       batchDeselectFolder,
-      getFolderTestCaseIds,
+      getFolderAddRequest,
     ],
   );
 
