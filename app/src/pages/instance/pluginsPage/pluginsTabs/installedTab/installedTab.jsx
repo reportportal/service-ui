@@ -61,7 +61,6 @@ import {
 import { COMMON_LOCALE_KEYS } from 'common/constants/localization';
 import { showModalAction } from 'controllers/modal';
 import { InputDropdown } from 'components/inputs/inputDropdown';
-import { isPluginBuiltin } from 'components/integrations/utils';
 import { PLUGIN_TIERS, toPluginTier } from 'common/constants/pluginTiers';
 import { FEATURES } from 'common/constants/settingsTabs';
 import { SERVER_SETTINGS_TAB_PAGE } from 'controllers/pages';
@@ -82,6 +81,7 @@ import {
   PluginsCatalog,
   ROW_ACTIONS,
   getDisplayName,
+  isBuiltInPlugin,
   isMarketplaceTrusted,
   mergeInstalledRows,
 } from '../../pluginsCatalog';
@@ -903,7 +903,7 @@ export class InstalledTab extends Component {
     // test — so Email Server, which ships with ReportPortal and was never uploaded by anyone, was
     // being labelled as hand-installed. Provenance is a statement about where the plugin came from,
     // and that one is simply false.
-    const unmatched = !data.registryId && !isPluginBuiltin(data.name);
+    const unmatched = !data.registryId && !isBuiltInPlugin(data);
     if (!unmatched || this.props.registryOffline || this.props.catalogueFailed) {
       return null;
     }
@@ -1036,7 +1036,7 @@ export class InstalledTab extends Component {
     // downgrade do not apply to it and the block is left out by decision rather than for want of
     // data. Without this it fell through to the hand-installed case and was told it could be
     // changed "through uploading another .jar", which is not how a bundled plugin is replaced.
-    if (isPluginBuiltin(data.name)) {
+    if (isBuiltInPlugin(data)) {
       return null;
     }
 

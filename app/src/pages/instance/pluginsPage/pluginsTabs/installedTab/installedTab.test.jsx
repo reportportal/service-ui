@@ -386,6 +386,17 @@ describe('InstalledTab', () => {
         expect(wrapper.find(IntegrationInfoContainer).find('h2').text()).toBe('Jira');
       });
 
+      // EPMRPP-124277: bundled with ReportPortal is not uploaded by hand, and a bundled plugin has
+      // no registry versions to offer, so neither the badge nor the marketplace blocks apply
+      test('a plugin bundled with ReportPortal is not marked hand-installed', () => {
+        const { wrapper, call } = render();
+
+        call(PluginsCatalog, 'onInstalledItemClick', { ...jiraRow, pluginType: 'BUILT_IN' });
+
+        expect(wrapper.find('[data-automation-id="uploadedManuallyBadge"]')).toHaveLength(0);
+        expect(wrapper.find(PluginMarketplaceBlocks)).toHaveLength(0);
+      });
+
       /**
        * The registry being unreachable leaves the same empty block for an entirely different
        * reason, and calling that plugin hand-installed would be a guess about where it came from.

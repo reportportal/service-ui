@@ -16,12 +16,40 @@
 
 import catalogue from 'controllers/plugins/__fixtures__/catalogue.json';
 import { PLUGIN_TIERS, PLUGIN_TRUST_TIERS } from 'common/constants/pluginTiers';
-import { getRowIncompatibility, toAvailableRow, toInstalledRow } from './utils';
+import { PLUGIN_TYPE_BUILTIN } from 'controllers/plugins/uiExtensions/constants';
+import { getRowIncompatibility, isBuiltInPlugin, toAvailableRow, toInstalledRow } from './utils';
 
 const availableEntry = (id) => catalogue.available.find((entry) => entry.id === id);
 const slack = availableEntry('plugin-notify-slack');
 const azure = availableEntry('plugin-bts-azure');
 const jira = catalogue.installed.find((row) => row.name === 'jira');
+
+describe('where an installed plugin came from', () => {
+  // the registry answered and has no entry for this plugin
+  const unmatched = undefined;
+
+  test('a plugin the registry does not know was uploaded by hand', () => {
+    expect(toInstalledRow({ name: 'custom', pluginType: 'EXTENSION' }, unmatched).handInstalled).toBe(
+      true,
+    );
+  });
+
+  // EPMRPP-124277: Email Server is bundled with ReportPortal, so it is missing from the registry
+  // too, and that absence does not mean anybody uploaded it
+  test('a plugin bundled with ReportPortal is never called hand-installed', () => {
+    const email = { name: 'email', pluginType: PLUGIN_TYPE_BUILTIN };
+
+    expect(toInstalledRow(email, unmatched).handInstalled).toBe(false);
+  });
+
+  test('the bundled type is the one service-api sends', () => {
+    expect(PLUGIN_TYPE_BUILTIN).toBe('BUILT_IN');
+    expect(isBuiltInPlugin({ pluginType: 'BUILT_IN' })).toBe(true);
+    expect(isBuiltInPlugin({ pluginType: 'EXTENSION' })).toBe(false);
+    expect(isBuiltInPlugin({ pluginType: 'REMOTE' })).toBe(false);
+    expect(isBuiltInPlugin(undefined)).toBe(false);
+  });
+});
 
 describe('the two axes the registry publishes', () => {
   // The wire carries `tier` (who wrote it) and `access` (what it costs), and the row used to

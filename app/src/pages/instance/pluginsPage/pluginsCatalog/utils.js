@@ -22,6 +22,7 @@ import {
   toPluginTier,
   toTrustTier,
 } from 'common/constants/pluginTiers';
+import { PLUGIN_TYPE_BUILTIN } from 'controllers/plugins/uiExtensions/constants';
 import { compareVersions } from '../versionsTable/utils';
 
 export const PREMIUM_ACCESS = PLUGIN_ACCESS_TIERS.PREMIUM;
@@ -168,6 +169,15 @@ export const sortByGroupAndName = (a, b) =>
 export const sortByTierGroupAndName = (a, b) =>
   (a.tier !== PLUGIN_TIERS.PREMIUM) - (b.tier !== PLUGIN_TIERS.PREMIUM) || sortByGroupAndName(a, b);
 
+/**
+ * Shipped with ReportPortal itself rather than installed from a .jar or from the marketplace.
+ *
+ * <p>Read off the plugin type the instance reports, not off a list of names: a bundled plugin is
+ * absent from the registry index just like a hand-uploaded one, so absence alone cannot tell them
+ * apart, and a name list goes stale the moment another plugin is bundled.
+ */
+export const isBuiltInPlugin = (plugin) => plugin?.pluginType === PLUGIN_TYPE_BUILTIN;
+
 /** An `available` entry of GET /v1/plugins turned into the row shape the list renders. */
 export const toAvailableRow = (entry) => ({
   kind: ROW_KINDS.AVAILABLE,
@@ -215,9 +225,10 @@ export const toInstalledRow = (plugin, mergedEntry, marketplaceTrusted = true) =
     /**
      * Installed from a .jar rather than from the marketplace. Not simply "has no block": that is
      * equally true while the registry is unreachable, and calling a plugin hand-installed because
-     * nobody could be asked would be a guess. Only when the registry answered and had nothing.
+     * nobody could be asked would be a guess. Only when the registry answered and had nothing, and
+     * never for a plugin bundled with ReportPortal, which nobody uploaded.
      */
-    handInstalled: marketplaceTrusted && !mergedEntry?.marketplace,
+    handInstalled: marketplaceTrusted && !mergedEntry?.marketplace && !isBuiltInPlugin(plugin),
     registryId: marketplace?.pluginId || null,
     updateAvailable: marketplace?.updateAvailable?.version || null,
     // the verdict on the newest published version, which is what tells a row that is genuinely
