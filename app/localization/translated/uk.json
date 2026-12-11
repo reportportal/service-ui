@@ -1363,6 +1363,7 @@
   "InstancesSection.resetToGlobalSettingsDescription": "Активує глобальні налаштування. Всі користувальницькі інтеграції будуть видалені.",
   "InstancesSection.resetToGlobalSettingsTitle": "Повернутися до Глобальних налаштувань",
   "InstancesSection.resetToGlobalSuccess": "Глобальні інтеграції успішно застосовані",
+  "InstancesSection.uninstallCoreNote": "Цей плагін входить до ядра ReportPortal і не може бути видалений. Натомість його можна вимкнути.",
   "InstancesSection.uninstallPluginConfirmation": "Ви впевнені, що хочете видалити плагін <b>{pluginName}</b>?",
   "InstancesSection.uninstallPluginNote": "Видаліть цей плагін з ReportPortal і зніміть всі права доступу авторизації",
   "InstancesSection.uninstallPluginTitle": "Видалити плагін",

@@ -19,16 +19,10 @@ import { isConnectionTestSupported } from './utils';
 
 describe('isConnectionTestSupported', () => {
   test.each([LDAP, SAML, GITHUB])('%s never runs the test, as on its settings page', (name) => {
-    expect(isConnectionTestSupported(name, {})).toBe(false);
+    expect(isConnectionTestSupported(name)).toBe(false);
   });
 
-  test('a plugin that declares its commands is tested only if it declares the test', () => {
-    expect(isConnectionTestSupported(JIRA, { commonCommands: ['testConnection'] })).toBe(true);
-    expect(isConnectionTestSupported(JIRA, { commonCommands: ['getIssueTypes'] })).toBe(false);
-  });
-
-  test('a plugin that declares nothing is asked, as its settings page asks it', () => {
-    expect(isConnectionTestSupported(JIRA, {})).toBe(true);
-    expect(isConnectionTestSupported(JIRA, undefined)).toBe(true);
+  test('every other plugin is tested, as on its settings page', () => {
+    expect(isConnectionTestSupported(JIRA)).toBe(true);
   });
 });

@@ -14,10 +14,7 @@
  * limitations under the License.
  */
 
-import {
-  PLUGIN_TYPE_REMOTE,
-  COMMAND_TEST_CONNECTION,
-} from 'controllers/plugins/uiExtensions/constants';
+import { PLUGIN_TYPE_REMOTE } from 'controllers/plugins/uiExtensions/constants';
 import { LDAP, SAML, GITHUB } from 'common/constants/pluginNames';
 import { PLUGINS_SUPPORTS_MULTIPLE_INSTANCES, BUILTIN_PLUGINS } from './constants';
 
@@ -41,15 +38,8 @@ const PLUGINS_WITHOUT_CONNECTION_TEST = [LDAP, SAML, GITHUB];
 
 /**
  * Whether a connection test means anything for this plugin. A plugin that does not implement the
- * command would answer every test with an error, and a red badge for that would be a lie — so no
- * badge at all. The settings page's own exceptions, and any plugin whose declared common commands
- * leave the test out; one that declares none is asked, as its settings page asks it.
+ * test would answer every request with an error, and a red badge for that would be a lie — so no
+ * badge at all. The list is the settings page's own: the plugins it never tests.
  */
-export const isConnectionTestSupported = (instanceType, pluginDetails) => {
-  if (PLUGINS_WITHOUT_CONNECTION_TEST.includes(instanceType)) {
-    return false;
-  }
-  const commands = pluginDetails?.commonCommands;
-
-  return !Array.isArray(commands) || commands.includes(COMMAND_TEST_CONNECTION);
-};
+export const isConnectionTestSupported = (instanceType) =>
+  !PLUGINS_WITHOUT_CONNECTION_TEST.includes(instanceType);

@@ -59,6 +59,8 @@ export class IntegrationInfoContainer extends Component {
     title: PropTypes.string,
     /** Badge each global integration with the result of a connection test run on open. */
     checkConnections: PropTypes.bool,
+    /** A bundled plugin's uninstall block is its explanation alone, with no button. */
+    coreUninstallAsText: PropTypes.bool,
   };
 
   static defaultProps = {
@@ -69,6 +71,7 @@ export class IntegrationInfoContainer extends Component {
     afterInfoSection: null,
     title: null,
     checkConnections: false,
+    coreUninstallAsText: false,
   };
 
   render() {
@@ -118,6 +121,7 @@ export class IntegrationInfoContainer extends Component {
           events={events}
           uninstallNote={this.props.uninstallNote}
           checkConnections={this.props.checkConnections}
+          coreUninstallAsText={this.props.coreUninstallAsText}
         />
       </Fragment>
     );

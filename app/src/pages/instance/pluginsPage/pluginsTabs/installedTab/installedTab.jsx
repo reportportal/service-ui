@@ -645,6 +645,7 @@ export class InstalledTab extends Component {
               afterTitle={this.renderProvenance(data)}
               uninstallNote={this.uninstallNote(data)}
               checkConnections
+              coreUninstallAsText
             />
             <PluginDocsFooter
               name={data.name}

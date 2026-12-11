@@ -1361,6 +1361,7 @@
   "InstancesSection.resetToGlobalSettingsDescription": "Activa las configuraciones globales. Todas las integraciones personalizadas serán eliminadas.",
   "InstancesSection.resetToGlobalSettingsTitle": "Restablecer a configuraciones globales",
   "InstancesSection.resetToGlobalSuccess": "Integraciones globales aplicadas exitosamente",
+  "InstancesSection.uninstallCoreNote": "Este plugin forma parte del núcleo de ReportPortal y no se puede desinstalar. En su lugar, puede desactivarlo.",
   "InstancesSection.uninstallPluginConfirmation": "¿Realmente desea desinstalar el plugin <b>{pluginName}</b>?",
   "InstancesSection.uninstallPluginNote": "Elimine este plugin de ReportPortal y cancele todos los permisos de acceso y autorización",
   "InstancesSection.uninstallPluginTitle": "Desinstalar plugin",

@@ -29,6 +29,7 @@ import {
 import { SHOW_MODAL } from 'controllers/modal/constants';
 import { SERVER_SETTINGS_TAB_PAGE } from 'controllers/pages';
 import { PremiumPromoModal } from 'components/premiumPromoModal';
+import { BigButton } from 'components/buttons/bigButton';
 import { referenceDictionary } from 'common/utils/referenceDictionary';
 import catalogue from 'controllers/plugins/__fixtures__/catalogue.json';
 import catalogueOffline from 'controllers/plugins/__fixtures__/catalogue-offline.json';
@@ -1186,9 +1187,9 @@ describe('InstalledTab', () => {
     });
     const { wrapper } = rendered;
 
-    expect(wrapper.find('[data-automation-id="uninstallPluginButton"]')).toHaveLength(0);
+    expect(wrapper.find(BigButton)).toHaveLength(0);
     expect(wrapper.find('[data-automation-id="uninstallPluginNote"]').hostNodes().text()).toMatch(
-      /cannot be removed/,
+      /part of the ReportPortal core and cannot be uninstalled/,
     );
     expect(wrapper.find('[title*="cannot be uninstalled"]')).toHaveLength(0);
   });
