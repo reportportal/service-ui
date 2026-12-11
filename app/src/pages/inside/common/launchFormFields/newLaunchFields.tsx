@@ -15,9 +15,9 @@
  */
 
 import { useIntl } from 'react-intl';
-import { useCallback, useRef } from 'react';
-import { Field, WrappedFieldProps } from 'redux-form';
-import { FieldText, FieldTextFlex, FieldLabel } from '@reportportal/ui-kit';
+import { useCallback } from 'react';
+import { Field } from 'redux-form';
+import { FieldText, FieldTextFlex } from '@reportportal/ui-kit';
 import { useSelector } from 'react-redux';
 import { isString } from 'es-toolkit';
 
@@ -25,17 +25,15 @@ import { createClassnames } from 'common/utils';
 import { URLS } from 'common/urls';
 import { projectKeySelector } from 'controllers/project';
 import { FieldProvider, FieldErrorHint } from 'components/fields';
-import { AsyncAutocompleteV2 } from 'componentLibrary/autocompletes/asyncAutocompleteV2';
 import { FieldElement } from 'pages/inside/projectSettingsPageContainer/content/elements';
 import { commonMessages } from 'pages/inside/common/common-messages';
-import { LAUNCH_NAME_FILTER_KEY } from 'pages/inside/common/constants';
 import { MAX_FIELD_LENGTH } from 'common/utils/validation';
 
-import { NewLaunchFieldsProps, TestPlanOption } from './types';
+import { NewLaunchFieldsProps } from './types';
 import { LAUNCH_FORM_FIELD_NAMES, LAUNCH_NAME_MAX_LENGTH } from './constants';
 import { messages } from './messages';
 import { AttributeListField } from './attributeListField';
-import { keepTestPlanOnBlur } from './testPlanFieldState';
+import { TestPlanLinkBlock } from './testPlanLink';
 
 import styles from './launchFormFields.scss';
 
@@ -44,10 +42,9 @@ const cx = createClassnames(styles);
 export const NewLaunchFields = ({
   hideTestPlanField = false,
   descriptionPlaceholder,
-  testPlanPlaceholder,
   descriptionRef,
-  testPlanMenuClassName,
   testPlanNotice,
+  initialTestPlanLink,
   autocompleteProps,
 }: NewLaunchFieldsProps) => {
   const { formatMessage } = useIntl();
@@ -64,19 +61,12 @@ export const NewLaunchFields = ({
   );
 
   const projectKey = useSelector(projectKeySelector);
-  const menuPortalRoot = document.getElementById('tooltip-root') || document.body;
   const resolvedAutocompleteProps = {
     useFixedPositioning: true,
     keyMenuClassName: cx('modal-autocomplete-menu'),
     valueMenuClassName: cx('modal-autocomplete-menu'),
     ...autocompleteProps,
   };
-
-  const retrieveTestPlans = (value: string) =>
-    URLS.testPlan(
-      projectKey,
-      value ? { [LAUNCH_NAME_FILTER_KEY]: value, limit: 50 } : { limit: 50 },
-    );
 
   const getURIKey = useCallback(
     (search = '') => URLS.launchAttributeKeysSearch(projectKey)(search),
@@ -88,59 +78,6 @@ export const NewLaunchFields = ({
       (search = '') =>
         URLS.launchAttributeValuesSearch(projectKey, key)(search),
     [projectKey],
-  );
-
-  const makeTestPlanOptions = (response: { content: Array<{ id: number; name: string }> }) =>
-    response.content;
-
-  const handleTestPlanChange = (value: unknown, input: { onChange: (value: unknown) => void }) => {
-    input.onChange(value);
-  };
-
-  // Set while the Test Plan input loses focus: the field then keeps the selected plan
-  // instead of dropping it for a typed search that matches no option.
-  const isLeavingTestPlanFieldRef = useRef(false);
-  const parseTestPlanToString = (value: { name?: string }) => value?.name || '';
-  const handleTestPlanBlur = () => {
-    isLeavingTestPlanFieldRef.current = true;
-    setTimeout(() => {
-      isLeavingTestPlanFieldRef.current = false;
-    });
-  };
-  const testPlanStateReducer = <T, C extends { selectedItem?: T | null; inputValue?: string }>(
-    state: { selectedItem: T | null; inputValue: string | null },
-    changes: C,
-  ) =>
-    keepTestPlanOnBlur(
-      state,
-      changes,
-      isLeavingTestPlanFieldRef.current,
-      parseTestPlanToString as (item: T) => string,
-    );
-
-  const renderTestPlanField = ({ input }: WrappedFieldProps) => (
-    <AsyncAutocompleteV2
-      value={input.value as TestPlanOption | undefined}
-      placeholder={testPlanPlaceholder || formatMessage(commonMessages.selectTestPlanPlaceholder)}
-      getURI={retrieveTestPlans}
-      makeOptions={makeTestPlanOptions}
-      onChange={(value) => handleTestPlanChange(value, input)}
-      parseValueToString={parseTestPlanToString}
-      onBlur={handleTestPlanBlur}
-      stateReducer={testPlanStateReducer}
-      getUniqKey={(value: { id?: number }) => value?.id}
-      createWithoutConfirmation
-      skipOptionCreation
-      isDropdownMode
-      inputProps={{
-        clearable: !!input.value,
-        onClear: () => handleTestPlanChange(null, input),
-      }}
-      minLength={0}
-      menuClassName={cx('modal-autocomplete-menu', testPlanMenuClassName)}
-      menuPortalRoot={menuPortalRoot}
-      dropdownMatchInputWidth
-    />
   );
 
   return (
@@ -182,17 +119,6 @@ export const NewLaunchFields = ({
         </FieldProvider>
       </div>
 
-      {!hideTestPlanField && (
-        <div className={cx('test-plan-field')}>
-          <FieldLabel>{formatMessage(commonMessages.testPlanLabel)}</FieldLabel>
-          <Field name={LAUNCH_FORM_FIELD_NAMES.TEST_PLAN} component={renderTestPlanField} />
-        </div>
-      )}
-
-      {!hideTestPlanField && testPlanNotice && (
-        <div className={cx('test-plan-notice')}>{testPlanNotice}</div>
-      )}
-
       <div className={cx('attributes-section')}>
         <FieldElement
           label={formatMessage(commonMessages.launchAttributes)}
@@ -216,6 +142,10 @@ export const NewLaunchFields = ({
           />
         </FieldElement>
       </div>
+
+      {!hideTestPlanField && (
+        <TestPlanLinkBlock notice={testPlanNotice} initialLink={initialTestPlanLink} />
+      )}
     </>
   );
 };

@@ -41,16 +41,6 @@
   }
 }
 
-.test-plan-notice {
-  margin-top: 16px;
-
-  :global([class*='system-message'])
-    :global([class*='text-container'])
-    :global([class*='message-header']) {
-    text-transform: none;
-  }
-}
-
 .modal-autocomplete-menu {
   z-index: $Z-INDEX-MODAL-POPUP;
 
@@ -70,10 +60,6 @@
   :global(textarea) {
     resize: vertical;
   }
-}
-
-.test-plan-field {
-  margin-top: 16px;
 }
 
 .attributes-section {

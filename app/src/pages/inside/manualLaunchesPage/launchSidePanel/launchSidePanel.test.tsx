@@ -20,15 +20,22 @@ import { createRoot, type Root } from 'react-dom/client';
 import { LaunchSidePanel } from './launchSidePanel';
 
 interface MockSidePanelProps {
+  descriptionComponent?: ReactNode;
   footerComponent?: ReactNode;
 }
 
 const mockCreateElement = createElement;
+const mockLaunch: { testPlan?: { id: number; name: string } } = {};
 
 jest.mock('@reportportal/ui-kit', () => ({
   ...jest.requireActual<object>('@reportportal/ui-kit'),
-  SidePanel: ({ footerComponent }: MockSidePanelProps) =>
-    mockCreateElement('div', { id: 'footer' }, footerComponent),
+  SidePanel: ({ descriptionComponent, footerComponent }: MockSidePanelProps) =>
+    mockCreateElement(
+      'div',
+      null,
+      mockCreateElement('div', { id: 'description' }, descriptionComponent),
+      mockCreateElement('div', { id: 'footer' }, footerComponent),
+    ),
 }));
 
 jest.mock('react-intl', () => ({
@@ -64,6 +71,7 @@ jest.mock('./useLaunchDetails', () => ({
       name: 'Launch',
       attributes: [],
       executionStatistic: { total: 1, passed: 0, failed: 0, skipped: 0, toRun: 1, inProgress: 0 },
+      testPlan: mockLaunch.testPlan,
     },
   }),
 }));
@@ -97,5 +105,27 @@ describe('LaunchSidePanel', () => {
     const editButton = container.querySelector('[data-automation-id="launch-edit-launch"]');
 
     expect(editButton?.textContent).toBe('Edit Launch');
+  });
+
+  test.each([
+    {
+      case: 'the name of the linked Test Plan',
+      testPlan: { id: 3, name: 'Smoke' },
+      expected: 'Smoke',
+    },
+    { case: 'a dash for a launch without a Test Plan', testPlan: undefined, expected: '–' },
+  ])('shows $case', ({ testPlan, expected }) => {
+    mockLaunch.testPlan = testPlan;
+    act(() => {
+      root.render(
+        createElement(LaunchSidePanel, { launchId: 1, isVisible: true, onClose: jest.fn() }),
+      );
+    });
+
+    const testPlanRow = [
+      ...container.querySelectorAll('#description [class*="meta-item-row"]'),
+    ].find((row) => row.textContent?.startsWith('Test Plan:'));
+
+    expect(testPlanRow?.textContent).toBe(`Test Plan:${expected}`);
   });
 });
