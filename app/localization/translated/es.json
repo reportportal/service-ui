@@ -1891,6 +1891,7 @@
   "MilestoneTestPlanPicker.noMilestonesCreatedYet": "Aún no se han creado hitos",
   "MilestoneTestPlanPicker.noTestPlansInMilestone": "No hay planes de pruebas en este hito",
   "MilestoneTestPlanPicker.selectMilestonePlaceholder": "Seleccione el hito",
+  "MilestonesTable.daysOverdueLabel": "Días de retraso",
   "MilestonesTable.showAllTestPlans": "Show All {count}",
   "MilestonesTable.showLessTestPlans": "Show Less",
   "MostConsuming.table.header.duration": "Duración",

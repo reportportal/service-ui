@@ -1914,6 +1914,7 @@
   "MilestoneTestPlanPicker.noMilestonesCreatedYet": "Вехи ещё не созданы",
   "MilestoneTestPlanPicker.noTestPlansInMilestone": "В этой вехе нет тестовых планов",
   "MilestoneTestPlanPicker.selectMilestonePlaceholder": "Выберите веху",
+  "MilestonesTable.daysOverdueLabel": "Дней просрочено",
   "MilestonesTable.showAllTestPlans": "Show All {count}",
   "MilestonesTable.showLessTestPlans": "Show Less",
   "MostConsuming.table.header.duration": "Длительность",
