@@ -109,3 +109,53 @@ export const isFileActionAllowed = (contentType, action) => {
 
   return !!allowedFileTypes.some((type) => type === extension || type === extensionFromPattern);
 };
+
+// Content types a browser shows as an image, a media player, a PDF viewer or text when a blob of
+// that type is opened as a page. Everything else (HTML, SVG, any XML, unknown types) could run as
+// a document in the application origin, so it is opened as plain text instead.
+const INLINE_SAFE_TEXT_TYPES = new Set([
+  'text/plain',
+  'application/json',
+  'text/json',
+  'text/csv',
+  'application/javascript',
+  'application/x-javascript',
+  'text/javascript',
+  'text/css',
+]);
+const INLINE_SAFE_MEDIA_TYPE = /^(?:image\/(?!svg)|video\/|audio\/)[\w.+-]+$|^application\/pdf$/;
+const XML_TYPE_SUFFIX = /\+xml$/;
+const CHARSET_VALUE = /^"?([\w.:-]+)"?$/;
+
+const parseContentType = (contentType) => {
+  const [essence, ...parameters] = (contentType || '').split(';');
+  const charsetParameter = parameters.find((parameter) => /^\s*charset\s*=/i.test(parameter));
+  const charsetMatch =
+    charsetParameter &&
+    CHARSET_VALUE.exec(charsetParameter.slice(charsetParameter.indexOf('=') + 1).trim());
+
+  return {
+    mimeType: essence.trim().toLowerCase(),
+    charset: charsetMatch ? charsetMatch[1].toLowerCase() : null,
+  };
+};
+
+const isInlineSafeMediaType = (mimeType) =>
+  !XML_TYPE_SUFFIX.test(mimeType) && INLINE_SAFE_MEDIA_TYPE.test(mimeType);
+
+export const isInlineSafeContentType = (contentType) => {
+  const { mimeType } = parseContentType(contentType);
+
+  return INLINE_SAFE_TEXT_TYPES.has(mimeType) || isInlineSafeMediaType(mimeType);
+};
+
+export const getInlineSafeContentType = (contentType) => {
+  const { mimeType, charset } = parseContentType(contentType);
+
+  if (isInlineSafeMediaType(mimeType)) {
+    return mimeType;
+  }
+  const textType = INLINE_SAFE_TEXT_TYPES.has(mimeType) ? mimeType : 'text/plain';
+
+  return charset ? `${textType};charset=${charset}` : textType;
+};
