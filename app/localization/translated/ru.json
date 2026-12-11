@@ -2654,6 +2654,8 @@
   "TestCaseLibraryPage.checkingTestCasesAvailability": "Проверка доступности тест-кейсов...",
   "TestCaseLibraryPage.sorting.creationDate": "Дата создания",
   "TestCaseLibraryPage.sorting.name": "Название",
+  "TestCaseLibraryPage.sorting.priority": "Приоритет",
+  "TestCaseLibraryPage.sorting.lastExecutionDate": "Дата последнего выполнения",
   "TestCaseSearch.loadedItemsWithDisplayedLaunches": "Загруженные тесты сгрупированы под запусками из-за активного переключателя «Отображение запусков».",
   "TestCasesGrowthTrendControls.ItemsFieldLabel": "Элементы",
   "TestCasesGrowthTrendControls.ItemsValidationError": "Количество элементов принимает значения от '1' до '600'",
