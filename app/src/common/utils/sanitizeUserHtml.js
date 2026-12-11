@@ -94,8 +94,12 @@ const sanitizeStyleAttributeValue = (value) => {
 };
 
 // The parsed CSS is written back as text inside <style>. A "<" decoded from an escape, for example
-// content: "<\/style>", would end the style element there, so it is written as a CSS escape.
-const escapeStyleText = (css) => css.replace(/<(?=[/!?a-z])/gi, '\\3c ');
+// content: "<\/style>", would end the style element there, so it is written as the CSS escape \3c.
+// A "<" that is already escaped (\<) is replaced together with its backslash: both mean "<".
+const escapeStyleText = (css) =>
+  css.replace(/(\\*)<(?=[/!?a-z])/gi, (_, backslashes) =>
+    backslashes.length % 2 ? `${backslashes.slice(1)}\\3c ` : `${backslashes}\\3c `,
+  );
 
 const serializeStyleSheet = (sheet) => {
   removeUnsafeRules(sheet);

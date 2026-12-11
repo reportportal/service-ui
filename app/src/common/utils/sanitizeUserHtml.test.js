@@ -126,6 +126,13 @@ describe('sanitizeUserHtml', () => {
     expect(styleTexts(sanitized)).toHaveLength(1);
   });
 
+  test('an escaped "<" in a selector keeps its meaning', () => {
+    const [css] = styleTexts(sanitizeUserHtml('<style>.\\<foo{color:red}</style>'));
+
+    expect(css).toContain('.\\3c foo');
+    expect(css).not.toContain('\\\\');
+  });
+
   test.each([
     ['CSS escapes in a style block', '<style>.x{posit\\69 on:fixed;z-ind\\65x:9;color:red}</style>'],
     ['a style block inside @media', '<style>@media screen{.x{position:fixed;color:red}}</style>'],
