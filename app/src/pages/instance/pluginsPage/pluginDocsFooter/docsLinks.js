@@ -43,6 +43,8 @@ export const MANAGING_PLUGINS_DOCS = 'https://reportportal.io/docs/integrations/
 const DOCS = 'https://reportportal.io/docs';
 
 /**
+ * Keyed by registry id (Plugin-Id) — on RP6 an installed plugin's `name` is the same id.
+ *
  * Where each plugin is documented on reportportal.io, and the anchor of its Global integration
  * section when it has one (BA resolutions of 2026-12-11, B5). This is the documentation site's
  * layout, not registry metadata: the registry's `homepage` takes precedence for the plugin page
@@ -93,15 +95,32 @@ const PLUGIN_DOCS = {
   [QUALITY_GATE]: { page: `${DOCS}/analysis/quality-gates/` },
 };
 
-const isWebUrl = (value) => typeof value === 'string' && /^https?:\/\//i.test(value.trim());
+const GITHUB_HOSTS = ['github.com', 'www.github.com'];
+
+/**
+ * A `homepage` worth linking as the plugin's documentation: an http(s) address that is not a
+ * GitHub repository. Until the plugin manifests carry real documentation links, an official
+ * plugin's `homepage` is its source repository, which is not where an admin learns to set it up.
+ */
+const isDocsHomepage = (value) => {
+  if (typeof value !== 'string' || !/^https?:\/\//i.test(value.trim())) {
+    return false;
+  }
+  try {
+    return !GITHUB_HOSTS.includes(new URL(value.trim()).hostname.toLowerCase());
+  } catch {
+    return false;
+  }
+};
 
 /**
  * The three footer links for one plugin. The first is always there; the second is the registry's
- * `homepage` when it sent a web address, else this map's page, else nothing; the third is the map's
+ * `homepage` when it sent a documentation address (not a GitHub repository), else this map's page, else nothing; the third is the map's
  * page with its Global section anchor, and only when the map has one.
  *
  * @param {{ names: Array<string|null|undefined>, homepage?: string|null }} plugin the plugin's
- *     local name and registry id, in that order, and the `homepage` the registry sent
+ *     registry id and its installed name (the same id on RP6), in that order, and the `homepage`
+ *     the registry sent
  */
 export const pluginDocsLinks = ({ names = [], homepage = null }) => {
   const key = names.find((name) => name && PLUGIN_DOCS[name]);
@@ -109,7 +128,7 @@ export const pluginDocsLinks = ({ names = [], homepage = null }) => {
 
   return {
     managingPlugins: MANAGING_PLUGINS_DOCS,
-    pluginDocs: isWebUrl(homepage) ? homepage.trim() : entry?.page || null,
+    pluginDocs: isDocsHomepage(homepage) ? homepage.trim() : entry?.page || null,
     globalIntegrations: entry?.globalAnchor ? `${entry.page}#${entry.globalAnchor}` : null,
   };
 };

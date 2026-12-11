@@ -80,7 +80,7 @@ const LINKS = [
  */
 export const PluginDocsFooter = ({ name = null, registryId = null, homepage = null }) => {
   const { formatMessage } = useIntl();
-  const hrefs = pluginDocsLinks({ names: [name, registryId], homepage });
+  const hrefs = pluginDocsLinks({ names: [registryId, name], homepage });
   const links = LINKS.filter(({ key }) => hrefs[key]);
 
   return (
@@ -110,10 +110,10 @@ export const PluginDocsFooter = ({ name = null, registryId = null, homepage = nu
 };
 
 PluginDocsFooter.propTypes = {
-  /** The plugin's local name, the first key the documentation map is read by. */
+  /** The installed plugin's name — its Plugin-Id on RP6 — read when there is no registry id. */
   name: PropTypes.string,
-  /** The registry's id for the plugin, the second. */
+  /** The registry id (Plugin-Id), the key the documentation map is read by first. */
   registryId: PropTypes.string,
-  /** The registry's `homepage`, preferred for the plugin's own page when it is a web address. */
+  /** The registry's `homepage`, preferred for the plugin's own page unless it is a GitHub repo. */
   homepage: PropTypes.string,
 };
