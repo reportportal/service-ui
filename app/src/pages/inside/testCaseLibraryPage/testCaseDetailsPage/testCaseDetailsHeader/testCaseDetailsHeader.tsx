@@ -19,12 +19,7 @@ import { isEmpty } from 'es-toolkit/compat';
 import { useDispatch, useSelector } from 'react-redux';
 import { useTracking } from 'react-tracking';
 import moment from 'moment';
-import {
-  Button,
-  EditIcon,
-  MeatballMenuIcon,
-  Tooltip,
-} from '@reportportal/ui-kit';
+import { Button, EditIcon, MeatballMenuIcon } from '@reportportal/ui-kit';
 
 import {
   TEST_CASE_LIBRARY_EVENTS,
@@ -39,7 +34,6 @@ import { COMMON_LOCALE_KEYS } from 'common/constants/localization';
 import { REVERSED_DATE_FORMAT } from 'common/constants/timeDateFormat';
 import { TEST_CASE_LIBRARY_PAGE, urlOrganizationAndProjectSelector } from 'controllers/pages';
 import { useUserPermissions } from 'hooks/useUserPermissions';
-import { useHasTestPlans } from 'hooks/useHasTestPlans';
 import { PriorityIcon } from 'pages/inside/common/priorityIcon';
 import { ExecutionEstimationTime } from 'pages/inside/common/executionEstimationTime';
 import type { ExtendedTestCase, TestCasePriority } from 'types/testCase';
@@ -85,12 +79,10 @@ export const TestCaseDetailsHeader = ({
   const { openModal: openDuplicateSelectedTestCaseModal } = useDuplicateSelectedTestCaseModal();
   const { openModal: openEditScenarioModal } = useEditScenarioModal();
   const { openModal: openEditNameAndPriorityModal } = useEditNameAndPriorityModal();
-  const { hasTestPlans } = useHasTestPlans();
 
   const testCaseBusinessId = testCase.displayId;
 
-  const testCasePriority = (testCase.priority?.toLowerCase() ??
-    'unspecified') as TestCasePriority;
+  const testCasePriority = (testCase.priority?.toLowerCase() ?? 'unspecified') as TestCasePriority;
 
   const handleHistoryOfActions = () => {
     trackEvent(
@@ -225,17 +217,9 @@ export const TestCaseDetailsHeader = ({
                 testCaseId={testCase.id}
                 place={TEST_CASE_PLACE.DETAILS_PAGE}
               />
-              {hasTestPlans ? (
-                <Button onClick={onAddToTestPlan} variant="primary">
-                  {formatMessage(COMMON_LOCALE_KEYS.ADD_TO_TEST_PLAN)}
-                </Button>
-              ) : (
-                <Tooltip placement="top" content={formatMessage(commonMessages.noTestPlanCreated)}>
-                  <Button variant="primary" disabled>
-                    {formatMessage(COMMON_LOCALE_KEYS.ADD_TO_TEST_PLAN)}
-                  </Button>
-                </Tooltip>
-              )}
+              <Button onClick={onAddToTestPlan} variant="primary">
+                {formatMessage(COMMON_LOCALE_KEYS.ADD_TO_TEST_PLAN)}
+              </Button>
             </>
           )}
         </div>

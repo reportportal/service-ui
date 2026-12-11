@@ -18,28 +18,19 @@ import { FormEvent, MouseEvent, ReactNode } from 'react';
 import { useIntl } from 'react-intl';
 import { useDispatch } from 'react-redux';
 import { InjectedFormProps, reduxForm } from 'redux-form';
-import { Modal, FieldText, FieldTextFlex } from '@reportportal/ui-kit';
+import { Modal } from '@reportportal/ui-kit';
 
 import { createClassnames } from 'common/utils';
 import { COMMON_LOCALE_KEYS } from 'common/constants/localization';
 import { hideModalAction } from 'controllers/modal';
 import { commonValidators } from 'common/utils/validation';
-import { FieldErrorHint, FieldProvider } from 'components/fields';
 import { ModalLoadingOverlay } from 'components/modalLoadingOverlay';
 import { LoadingSubmitButton } from 'components/loadingSubmitButton';
-import { commonMessages } from 'pages/inside/common/common-messages';
 import type { TmsMilestoneRS } from 'controllers/milestone';
 
-import { TestPlanAttributes } from './testPlanAttributes';
-import { messages } from './messages';
+import { TestPlanFormFields } from './testPlanFormFields';
 
 import styles from './testPlanModal.scss';
-import {
-  DESCRIPTION_FIELD,
-  DESCRIPTION_FIELD_MAX_LENGTH,
-  NAME_FIELD,
-  NAME_FIELD_MAX_LENGTH,
-} from '../constants';
 
 const cx = createClassnames(styles);
 
@@ -136,33 +127,7 @@ const TestPlanModalComponent = ({
         <form onSubmit={handleSubmit(onSubmit) as (event: FormEvent) => void}>
           <div className={cx('test-plan-modal__container')}>
             {milestoneField}
-            <FieldProvider
-              name={NAME_FIELD}
-              placeholder={formatMessage(messages.enterTestPlanName)}
-            >
-              <FieldErrorHint provideHint={false}>
-                <FieldText
-                  label={formatMessage(COMMON_LOCALE_KEYS.NAME)}
-                  defaultWidth={false}
-                  isRequired
-                  maxLength={NAME_FIELD_MAX_LENGTH}
-                />
-              </FieldErrorHint>
-            </FieldProvider>
-            <FieldProvider
-              name={DESCRIPTION_FIELD}
-              placeholder={formatMessage(messages.addTestPlanDescription)}
-            >
-              <FieldErrorHint provideHint={false}>
-                <FieldTextFlex
-                  label={formatMessage(commonMessages.description)}
-                  value=""
-                  maxLength={DESCRIPTION_FIELD_MAX_LENGTH}
-                  maxLengthDisplay={DESCRIPTION_FIELD_MAX_LENGTH}
-                />
-              </FieldErrorHint>
-            </FieldProvider>
-            <TestPlanAttributes />
+            <TestPlanFormFields />
           </div>
         </form>
         <ModalLoadingOverlay isVisible={isLoading} />

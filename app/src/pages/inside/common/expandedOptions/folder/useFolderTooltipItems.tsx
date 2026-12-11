@@ -27,7 +27,7 @@ interface UseFolderTooltipProps {
 }
 
 export const useFolderTooltipItems = (props: UseFolderTooltipProps) => {
-  const { testCaseFolderTooltipItems, isMenuContentLoading } = useTestCaseFolderMenu(props);
+  const { testCaseFolderTooltipItems } = useTestCaseFolderMenu(props);
 
   const tooltipItemsByInstance: Partial<
     Record<TMS_INSTANCE_KEY, typeof testCaseFolderTooltipItems>
@@ -35,8 +35,5 @@ export const useFolderTooltipItems = (props: UseFolderTooltipProps) => {
     [TMS_INSTANCE_KEY.TEST_CASE]: testCaseFolderTooltipItems,
   };
 
-  const items = tooltipItemsByInstance[props.instanceKey];
-  const isLoading = props.instanceKey === TMS_INSTANCE_KEY.TEST_CASE ? isMenuContentLoading : false;
-
-  return { items, isLoading };
+  return { items: tooltipItemsByInstance[props.instanceKey] };
 };
