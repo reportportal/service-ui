@@ -26,6 +26,7 @@ import { useDuplicateTestPlan } from './useDuplicateTestPlan';
 import { useSourceMilestone } from './useSourceMilestone';
 import { DUPLICATE_TEST_PLAN_FORM, TargetMilestoneField } from './targetMilestoneField';
 import { getNextCopyName } from './utils';
+import { TestCasesBlock } from './testCasesBlock';
 
 export const DUPLICATE_TEST_PLAN_MODAL_KEY = 'duplicateTestPlanModalKey';
 
@@ -64,6 +65,7 @@ export const DuplicateTestPlanModal = ({ data, onSuccess }: DuplicateTestPlanMod
       formName={DUPLICATE_TEST_PLAN_FORM}
       initialValues={initialValues}
       milestoneField={<TargetMilestoneField sourceName={data.name} />}
+      afterDescriptionFields={<TestCasesBlock testPlanId={data.id} />}
       onSubmit={duplicateTestPlan}
     />
   );

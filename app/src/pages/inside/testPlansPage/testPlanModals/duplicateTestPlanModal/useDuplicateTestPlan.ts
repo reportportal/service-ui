@@ -29,6 +29,7 @@ import { defaultQueryParams, getTestPlansAction } from 'controllers/testPlan';
 import type { TestPlanDto } from 'controllers/testPlan/types';
 
 import { TestPlanFormValues } from '../testPlanModal';
+import { getPrioritiesPayload } from './testCasesBlock';
 
 interface UseDuplicateTestPlanOptions {
   testPlanId: number;
@@ -60,6 +61,8 @@ export const useDuplicateTestPlan = ({
           description: payload.description,
           attributes: payload.attributes,
           ...(isNotNil(targetMilestoneId) ? { milestoneId: targetMilestoneId } : {}),
+          // the copy links the library Test Cases of the source plan, all or by priority
+          ...getPrioritiesPayload(payload.testCases),
         },
       });
 
