@@ -48,11 +48,8 @@ import {
 import { FETCH_PROJECT_SUCCESS, projectKeySelector } from 'controllers/project';
 import { SPINNER_DEBOUNCE } from 'pages/inside/common/constants';
 import { TestCasePageDefaultValues } from 'pages/inside/common/testCaseList/constants';
-import { buildTestCaseFilterParams } from 'pages/inside/common/testCaseList/filterSidePanel/utils';
-import {
-  addSearchValue,
-  buildTestCaseSearchParams,
-} from 'pages/inside/common/testCaseList/filterSidePanel/searchConditions/utils';
+import { buildTestCaseListFilterParams } from 'pages/inside/common/testCaseList/listFilterParams';
+import { addSearchValue } from 'pages/inside/common/testCaseList/filterSidePanel/searchConditions/utils';
 import { hideModalAction } from 'controllers/modal';
 import {
   GET_FOLDERS,
@@ -154,21 +151,19 @@ function* getTestCasesByFolderId(action: GetTestCasesByFolderIdAction): Generato
     const sort = (yield call(selectTestCaseSortParam)) as string;
     const result = (yield call(
       fetch,
-      URLS.testCases(
-        projectKey,
-        addSearchValue(
-          {
-            ...folderFilter,
-            ...buildTestCaseFilterParams(filterPriorities, filterTags, filterRequirements),
-            ...buildTestCaseSearchParams(filterSearch),
-            offset,
-            limit,
-            sort,
-          },
-          'filter.cnt.name',
+      URLS.testCases(projectKey, {
+        ...buildTestCaseListFilterParams({
+          folderFilter,
           testCasesSearchParams,
-        ),
-      ),
+          filterPriorities,
+          filterTags,
+          filterRequirements,
+          filterSearch,
+        }),
+        offset,
+        limit,
+        sort,
+      }),
       { signal: controller.signal },
     )) as {
       content: TestCase[];
@@ -287,20 +282,18 @@ function* getAllTestCases(action: GetAllTestCasesAction): Generator {
     const sort = (yield call(selectTestCaseSortParam)) as string;
     const result = (yield call(
       fetch,
-      URLS.testCases(
-        projectKey,
-        addSearchValue(
-          {
-            offset,
-            limit,
-            ...buildTestCaseFilterParams(filterPriorities, filterTags, filterRequirements),
-            ...buildTestCaseSearchParams(filterSearch),
-            sort,
-          },
-          'filter.cnt.name',
+      URLS.testCases(projectKey, {
+        offset,
+        limit,
+        ...buildTestCaseListFilterParams({
           testCasesSearchParams,
-        ),
-      ),
+          filterPriorities,
+          filterTags,
+          filterRequirements,
+          filterSearch,
+        }),
+        sort,
+      }),
       { signal: controller.signal },
     )) as {
       content: TestCase[];

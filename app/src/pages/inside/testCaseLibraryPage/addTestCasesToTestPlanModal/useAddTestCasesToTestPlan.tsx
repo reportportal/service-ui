@@ -35,6 +35,7 @@ import { batchPartialFailureNotification } from 'controllers/testPlan/batchResul
 import { addByFolderPlanLimitSelector } from 'controllers/appInfo';
 import { foldersSelector } from 'controllers/testCase';
 import { countSubtreeTestCases } from 'common/utils/folderUtils';
+import type { BatchSelection } from 'pages/inside/common/bulkSelection';
 
 import {
   AddTestCasesToTestPlanFormData,
@@ -51,6 +52,8 @@ export const useAddTestCasesToTestPlan = ({
   folderId,
   itemCount,
   selectedTestCaseIds,
+  selection,
+  selectedCount,
   change,
 }: AddTestCasesToTestPlanModalData &
   Pick<
@@ -86,7 +89,10 @@ export const useAddTestCasesToTestPlan = ({
 
   // A folder is sent as is: the server adds its whole subtree, so no test case is downloaded here.
   // The count is the whole subtree: during a search, itemCount holds only the matching test cases.
-  const getRequest = (): { data: BatchAddTestCasesRQ; count: number } => {
+  const getRequest = (): {
+    data: BatchAddTestCasesRQ & { selection?: BatchSelection };
+    count: number;
+  } => {
     if (isFromFolder) {
       const isFolderLoaded = folders.some(({ id }) => id === folderId);
 
@@ -94,6 +100,11 @@ export const useAddTestCasesToTestPlan = ({
         data: { folderIds: [folderId] },
         count: isFolderLoaded ? countSubtreeTestCases([folderId], folders) : (itemCount ?? 0),
       };
+    }
+
+    // "Select all": the server adds the test cases of the list
+    if (selection) {
+      return { data: { selection }, count: selectedCount ?? 0 };
     }
 
     return {
@@ -106,7 +117,7 @@ export const useAddTestCasesToTestPlan = ({
     const testPlan = values?.[SELECTED_TEST_PLAN_FIELD_NAME];
     const { data, count } = getRequest();
 
-    if (isEmpty(data.folderIds) && isEmpty(data.testCaseIds)) {
+    if (isEmpty(data.folderIds) && isEmpty(data.testCaseIds) && !data.selection) {
       return;
     }
 

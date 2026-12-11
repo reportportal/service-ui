@@ -15,26 +15,39 @@
  */
 
 import { useCallback } from 'react';
-import { useSelector } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
 import { VoidFn } from '@reportportal/ui-kit/common/types/commonTypes';
 
 import { fetch } from 'common/utils';
 import { URLS } from 'common/urls';
 import { useDebouncedSpinner, useNotification } from 'common/hooks';
 import { projectKeySelector } from 'controllers/project';
+import { getFoldersAction } from 'controllers/testCase';
+import {
+  BatchSelection,
+  getBatchErrorNotification,
+  getTestCasesPayload,
+  isPluralTarget,
+} from 'pages/inside/common/bulkSelection';
 import { useRefetchCurrentTestCases } from '../../hooks/useRefetchCurrentTestCases';
 import { useFolderCounterUpdate } from '../../hooks/useFolderCounterUpdate';
+import { useShowFirstPage } from '../../hooks/useShowFirstPage';
 
 export const useBatchDeleteTestCases = ({
   onSuccess,
   testCasesToDelete,
+  selection,
 }: {
   onSuccess: VoidFn;
   testCasesToDelete: number;
+  // "Select all": the server deletes the test cases of the list instead of testCaseIds
+  selection?: BatchSelection;
 }) => {
+  const dispatch = useDispatch();
   const { isLoading, showSpinner, hideSpinner } = useDebouncedSpinner();
   const projectKey = useSelector(projectKeySelector);
   const refetchCurrentTestCases = useRefetchCurrentTestCases(testCasesToDelete);
+  const showFirstPage = useShowFirstPage();
   const { batchFolderCounterUpdate } = useFolderCounterUpdate();
   const { showSuccessNotification, showErrorNotification } = useNotification();
 
@@ -45,34 +58,43 @@ export const useBatchDeleteTestCases = ({
       try {
         await fetch(URLS.testCasesBatch(projectKey), {
           method: 'DELETE',
-          data: { testCaseIds },
+          data: getTestCasesPayload(testCaseIds, selection),
         });
 
-        batchFolderCounterUpdate({
-          folderDeltasMap,
-          isRemoval: true,
-        });
-
-        refetchCurrentTestCases();
+        if (selection) {
+          // The folders of the test cases on other pages are unknown: reload the counters. The
+          // test cases left (the excluded ones) are on the first page.
+          dispatch(getFoldersAction({ silent: true }));
+          showFirstPage();
+        } else {
+          batchFolderCounterUpdate({
+            folderDeltasMap,
+            isRemoval: true,
+          });
+          refetchCurrentTestCases();
+        }
 
         onSuccess();
 
         showSuccessNotification({
-          messageId: testCaseIds.length > 1 ? 'testCasesDeletedSuccess' : 'testCaseDeletedSuccess',
+          messageId: isPluralTarget(testCaseIds, selection)
+            ? 'testCasesDeletedSuccess'
+            : 'testCaseDeletedSuccess',
         });
-      } catch {
-        showErrorNotification({
-          messageId: 'errorOccurredTryAgain',
-        });
+      } catch (error: unknown) {
+        showErrorNotification(getBatchErrorNotification(error));
       } finally {
         hideSpinner();
       }
     },
     [
       projectKey,
+      selection,
+      dispatch,
       showSpinner,
       hideSpinner,
       refetchCurrentTestCases,
+      showFirstPage,
       onSuccess,
       batchFolderCounterUpdate,
       showSuccessNotification,
