@@ -341,7 +341,46 @@ describe('controllers/plugins/marketplaceLicenceReducer', () => {
       payload: { configured: true, customerId: 'acme' },
     });
 
-    expect(state).toEqual({ configured: true, customerId: 'acme', loading: false, error: null });
+    expect(state).toEqual({
+      configured: true,
+      customerId: 'acme',
+      fetching: false,
+      loaded: true,
+      loading: false,
+      error: null,
+      rejection: null,
+    });
+  });
+
+  // M4: until the GET answers, "no licence" and "not asked yet" must not look the same
+  test('reading the licence is tracked until it answers, and after a failure too', () => {
+    const asking = marketplaceLicenceReducer(undefined, { type: 'fetchMarketplaceLicence' });
+
+    expect(asking.fetching).toBe(true);
+    expect(asking.loaded).toBe(false);
+
+    const failed = marketplaceLicenceReducer(asking, {
+      type: 'marketplaceLicenceError',
+      payload: 'Bad Gateway',
+    });
+
+    expect(failed.fetching).toBe(false);
+    expect(failed.loaded).toBe(true);
+  });
+
+  // M1: a refused key is kept apart from the shared error, so only the dialog shows it
+  test('a refused key is stored as a rejection and cleared by the next attempt', () => {
+    const started = marketplaceLicenceReducer(undefined, { type: 'marketplaceLicenceStart' });
+    const rejected = marketplaceLicenceReducer(started, {
+      type: 'marketplaceLicenceRejected',
+      payload: 'not base64',
+    });
+
+    expect(rejected).toMatchObject({ loading: false, rejection: 'not base64', error: null });
+
+    const retried = marketplaceLicenceReducer(rejected, { type: 'marketplaceLicenceStart' });
+
+    expect(retried.rejection).toBeNull();
   });
 
   // there is no endpoint that returns a key and there must be no state that could hold one

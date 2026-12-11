@@ -25,9 +25,9 @@ import {
   showSuccessNotification,
 } from 'controllers/notification';
 import { fetchDataAction, createFetchPredicate } from 'controllers/fetch';
-import { hideModalAction } from 'controllers/modal';
+import { hideModalAction, activeModalSelector } from 'controllers/modal';
 import { showScreenLockAction, hideScreenLockAction } from 'controllers/screenLock';
-import { fetch, omit } from 'common/utils';
+import { fetch, omit, ERROR_CANCELED, ERROR_UNAUTHORIZED } from 'common/utils';
 import { userIdSelector } from 'controllers/user';
 import { projectKeySelector } from 'controllers/project/selectors';
 import { activeOrganizationIdSelector } from 'controllers/organization';
@@ -54,6 +54,7 @@ import {
   DELETE_MARKETPLACE_LICENCE,
   MARKETPLACE_LICENCE_MAX_LENGTHS,
   MARKETPLACE_INSTALL_ERROR_MESSAGES,
+  ADD_LICENCE_MODAL_ID,
 } from './constants';
 import { pluginByNameSelector, marketplaceCatalogueQuerySelector } from './selectors';
 import {
@@ -76,6 +77,7 @@ import {
   fetchMarketplaceLicenceSuccessAction,
   marketplaceLicenceStartAction,
   marketplaceLicenceErrorAction,
+  marketplaceLicenceRejectedAction,
 } from './actionCreators';
 import { fetchExtensionManifests, fetchExtensionManifest } from './uiExtensions';
 import {
@@ -423,10 +425,39 @@ function* watchFetchMarketplaceLicence() {
   yield takeEvery(FETCH_MARKETPLACE_LICENCE, fetchMarketplaceLicence);
 }
 
+// Requests cancelled on purpose and 401s are handled elsewhere and are not news for the admin.
+const isSilentError = (error) => [ERROR_CANCELED, ERROR_UNAUTHORIZED].includes(error?.message);
+
+/**
+ * The text the server wrote, when it wrote one. `common/utils/fetch` rejects with the parsed error
+ * body when there is one and with the transport's own Error when there is not, and the latter's
+ * message ("Request failed with status code 503") is not something the server said.
+ */
+const serverMessage = (error) =>
+  error && !(error instanceof Error) && typeof error.message === 'string' && error.message.trim()
+    ? error.message
+    : null;
+
+// A key the service could not use is a 400 (ErrorRS 40016) whose message names the reason.
+const BAD_REQUEST_STATUS = 400;
+const BAD_REQUEST_ERROR_CODE = 40016;
+const isRejectedKey = (error) =>
+  error?.status === BAD_REQUEST_STATUS || error?.errorCode === BAD_REQUEST_ERROR_CODE;
+
+function* isAddLicenceModalOpen() {
+  const activeModal = yield select(activeModalSelector);
+
+  return activeModal?.id === ADD_LICENCE_MODAL_ID;
+}
+
 /**
  * The key is read out of the action, handed to the request and dropped. Nothing derived from it
  * is dispatched: the only thing the store learns is what the endpoint answers, which by contract
  * is {configured, customerId}.
+ *
+ * <p>The Add License dialog stays open while this runs. It is closed here, on success, together
+ * with the one toast that confirms the save; a key the server refuses keeps the dialog open with
+ * the server's message under the key field, and no toast.
  */
 export function* setMarketplaceLicence({ payload: { customerId, privateKey } }) {
   // both halves are required, neither may be blank and each is bounded; a body outside that is
@@ -450,8 +481,21 @@ export function* setMarketplaceLicence({ payload: { customerId, privateKey } }) 
       data: { customerId, privateKey },
     });
     yield put(fetchMarketplaceLicenceSuccessAction(licence));
+    if (yield call(isAddLicenceModalOpen)) {
+      yield put(hideModalAction());
+    }
     yield put(showSuccessNotification({ messageId: 'updateMarketplaceLicenceSuccess' }));
   } catch (error) {
+    if (isRejectedKey(error)) {
+      const message = serverMessage(error) || error.message;
+      yield put(marketplaceLicenceRejectedAction(message));
+      // the dialog is where a refusal is shown; if the admin closed it meanwhile, say it here
+      if (!(yield call(isAddLicenceModalOpen))) {
+        yield put(showErrorNotification({ message }));
+      }
+
+      return;
+    }
     yield put(marketplaceLicenceErrorAction(error.message));
     yield put(showDefaultErrorNotification(error));
   }
@@ -468,8 +512,18 @@ export function* deleteMarketplaceLicence() {
     yield put(fetchMarketplaceLicenceSuccessAction(licence));
     yield put(showSuccessNotification({ messageId: 'removeMarketplaceLicenceSuccess' }));
   } catch (error) {
-    yield put(marketplaceLicenceErrorAction(error.message));
-    yield put(showDefaultErrorNotification(error));
+    yield put(marketplaceLicenceErrorAction(error?.message));
+    if (isSilentError(error)) {
+      return;
+    }
+    // what the server said when it said something, otherwise a sentence of our own rather than
+    // the transport's
+    const message = serverMessage(error);
+    yield put(
+      message
+        ? showErrorNotification({ message })
+        : showErrorNotification({ messageId: 'removeMarketplaceLicenceFailed' }),
+    );
   }
 }
 
