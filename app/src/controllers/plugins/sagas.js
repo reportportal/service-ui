@@ -487,12 +487,8 @@ export function* setMarketplaceLicence({ payload: { customerId, privateKey } }) 
     yield put(showSuccessNotification({ messageId: 'updateMarketplaceLicenceSuccess' }));
   } catch (error) {
     if (isRejectedKey(error)) {
-      const message = serverMessage(error) || error.message;
-      yield put(marketplaceLicenceRejectedAction(message));
-      // the dialog is where a refusal is shown; if the admin closed it meanwhile, say it here
-      if (!(yield call(isAddLicenceModalOpen))) {
-        yield put(showErrorNotification({ message }));
-      }
+      // the dialog cannot be closed while the save is in flight, so this lands under its key field
+      yield put(marketplaceLicenceRejectedAction(serverMessage(error) || error.message));
 
       return;
     }

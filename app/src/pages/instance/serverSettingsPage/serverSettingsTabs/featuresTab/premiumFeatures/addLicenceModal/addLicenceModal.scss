@@ -29,3 +29,9 @@
 .field {
   min-height: 96px;
 }
+
+/* While the save is in flight the header cross does nothing, and says so. */
+.saving > :first-child button {
+  cursor: default;
+  opacity: 0.5;
+}

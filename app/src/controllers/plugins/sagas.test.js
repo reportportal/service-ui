@@ -814,16 +814,6 @@ describe('controllers/plugins/sagas marketplace', () => {
         );
       });
 
-      test('a refusal that arrives after the dialog was closed is still said', async () => {
-        fetch.mockRejectedValue(KEY_REJECTED);
-
-        const dispatched = await save({});
-
-        expect(toasts(dispatched)).toEqual([
-          { messageId: '', message: KEY_REJECTED.message, type: NOTIFICATION_TYPES.ERROR },
-        ]);
-      });
-
       test('any other failure is reported as a failure and keeps the dialog', async () => {
         fetch.mockRejectedValue(new Error('Forbidden'));
 

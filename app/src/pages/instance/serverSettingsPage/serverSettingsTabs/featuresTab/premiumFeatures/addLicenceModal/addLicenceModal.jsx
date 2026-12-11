@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import PropTypes from 'prop-types';
 import { useDispatch, useSelector } from 'react-redux';
 import { defineMessages, useIntl } from 'react-intl';
@@ -111,14 +111,50 @@ const BASE64 = /^[A-Za-z0-9+/]+={0,2}$/;
  */
 export const isBase64Shaped = (value) => BASE64.test(value);
 
+const ESCAPE_KEY = 'Escape';
+
+/**
+ * Keeps the dialog open while `locked`. The kit's Modal closes itself on Esc and on its header
+ * cross with no way to veto it, so both are stopped in the capture phase, before the Modal (or
+ * React) sees them. Cancel and the overlay are switched off through the Modal's own props.
+ */
+const useCloseLock = (locked, contentRef) => {
+  useEffect(() => {
+    if (!locked) {
+      return undefined;
+    }
+    const stopEscape = (event) => {
+      if (event.key === ESCAPE_KEY) {
+        event.stopPropagation();
+      }
+    };
+    // the header, with the cross in it, is the first child of the (focusable) modal window
+    const stopHeaderClick = (event) => {
+      const header = contentRef.current?.closest('[tabindex]')?.firstElementChild;
+      if (header && !header.contains(contentRef.current) && header.contains(event.target)) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    };
+    window.addEventListener('keydown', stopEscape, true);
+    window.addEventListener('click', stopHeaderClick, true);
+
+    return () => {
+      window.removeEventListener('keydown', stopEscape, true);
+      window.removeEventListener('click', stopHeaderClick, true);
+    };
+  }, [locked, contentRef]);
+};
+
 /**
  * Add License.
  *
  * <p>A dialog rather than a permanently open form: the stored key is masked and never returned, so
  * an input sitting open on the settings page would be ambiguous — unset, or set and hidden?
  *
- * <p>The dialog stays open while the save is in flight and is closed by the save itself on
- * success. A key the server refuses keeps it open, with the server's message under the key field.
+ * <p>The dialog stays open while the save is in flight — Cancel, the cross, Esc and the overlay
+ * are all held — and is closed by the save itself on success. A key the server refuses therefore
+ * always lands in the open dialog, with the server's message under the key field.
  *
  * <p>Add is enabled until the admin first presses it. That press checks both fields and marks every
  * failing one; from then on Add stays disabled until the fields pass.
@@ -129,6 +165,8 @@ export const AddLicenceModal = ({ data }) => {
   const dispatch = useDispatch();
   const saving = useSelector(marketplaceLicenceLoadingSelector);
   const rejection = useSelector(marketplaceLicenceRejectionSelector);
+  const contentRef = useRef(null);
+  useCloseLock(saving, contentRef);
 
   const [customerId, setCustomerId] = useState('');
   const [licenceKey, setLicenceKey] = useState('');
@@ -182,7 +220,11 @@ export const AddLicenceModal = ({ data }) => {
   const customerIdShowing = Boolean(customerIdError) && customerIdTouched;
   const licenceKeyShowing = Boolean(keyMessage) && licenceKeyTouched;
 
-  const closeModal = () => dispatch(hideModalAction());
+  const closeModal = () => {
+    if (!saving) {
+      dispatch(hideModalAction());
+    }
+  };
 
   const submit = () => {
     setAttempted(true);
@@ -207,11 +249,14 @@ export const AddLicenceModal = ({ data }) => {
       }}
       cancelButton={{
         children: formatMessage(messages.cancel),
+        disabled: saving,
         'data-automation-id': 'cancelButton',
       }}
+      allowCloseOutside={!saving}
+      className={cx({ saving })}
       onClose={closeModal}
     >
-      <div className={cx('content')}>
+      <div className={cx('content')} ref={contentRef}>
         <div className={cx('notice')} data-automation-id="licenceNotice">
           <SystemMessage mode="info" header={formatMessage(messages.noticeTitle)}>
             {formatMessage(messages.noticeBody)}

@@ -30,7 +30,15 @@ const SERVER_MESSAGE =
 
 const SET_LICENCE_STATE = 'test/setLicenceState';
 
-const render = ({ onSubmit = () => {}, licence = {} } = {}) => {
+const mounted = [];
+
+afterEach(() => {
+  // a dialog left mounted would keep its window listeners, and leak them into the next test
+  mounted.splice(0).forEach((wrapper) => wrapper.unmount());
+  document.body.innerHTML = '';
+});
+
+const render = ({ onSubmit = () => {}, licence = {}, attach = false } = {}) => {
   const initial = { plugins: { marketplaceLicence: { loading: false, rejection: null, ...licence } } };
   // the licence slice is set directly, the way the save saga would leave it
   const store = createStore((state = initial, action) =>
@@ -48,7 +56,9 @@ const render = ({ onSubmit = () => {}, licence = {} } = {}) => {
         <AddLicenceModal data={{ onSubmit }} />
       </IntlProvider>
     </Provider>,
+    attach ? { attachTo: document.body.appendChild(document.createElement('div')) } : undefined,
   );
+  mounted.push(wrapper);
 
   const field = (id) => wrapper.find(`[data-automation-id="${id}"]`).first();
   const type = (id, value) => {
@@ -210,6 +220,75 @@ describe('AddLicenceModal', () => {
       });
 
       expect(r.dispatchSpy).toHaveBeenCalledWith({ type: 'hideModal' });
+    });
+  });
+
+  // M1: a refusal must land under the key field of the open dialog, so nothing closes it mid-save
+  describe('while the save is in flight the dialog cannot be closed', () => {
+    const headerButton = () => document.querySelector('[tabindex] > :first-child button');
+    const renderSaving = () => render({ licence: { loading: true }, attach: true });
+
+    test('Cancel is disabled and the overlay does not close it', () => {
+      const r = render({ licence: { loading: true } });
+      const modal = r.wrapper.find(Modal).first();
+
+      expect(modal.prop('cancelButton').disabled).toBe(true);
+      expect(modal.prop('allowCloseOutside')).toBe(false);
+    });
+
+    test('Esc is swallowed before the dialog sees it', () => {
+      const r = renderSaving();
+      const event = new KeyboardEvent('keydown', { key: 'Escape', keyCode: 27, bubbles: true });
+      const seen = jest.fn();
+      document.addEventListener('keydown', seen);
+
+      act(() => {
+        document.body.dispatchEvent(event);
+      });
+      r.wrapper.update();
+
+      expect(seen).not.toHaveBeenCalled();
+      expect(r.wrapper.find('[data-automation-id="licenceKeyField"]')).not.toHaveLength(0);
+      document.removeEventListener('keydown', seen);
+    });
+
+    test('the header cross does nothing', () => {
+      renderSaving();
+      const cross = headerButton();
+      const seen = jest.fn();
+      document.addEventListener('click', seen);
+
+      expect(cross).not.toBeNull();
+      act(() => {
+        cross.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      });
+
+      expect(seen).not.toHaveBeenCalled();
+      document.removeEventListener('click', seen);
+    });
+
+    test('an onClose that still arrives does not hide the dialog', () => {
+      const r = render({ licence: { loading: true } });
+      act(() => {
+        r.wrapper.find(Modal).first().prop('onClose')();
+      });
+
+      expect(r.dispatchSpy).not.toHaveBeenCalledWith({ type: 'hideModal' });
+    });
+
+    test('once the save has answered, Esc reaches the dialog again', () => {
+      const r = renderSaving();
+      r.setLicence({ loading: false, rejection: SERVER_MESSAGE });
+      const seen = jest.fn();
+      document.addEventListener('keydown', seen);
+
+      act(() => {
+        document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      });
+
+      expect(seen).toHaveBeenCalled();
+      expect(r.wrapper.find(Modal).first().prop('cancelButton').disabled).toBe(false);
+      document.removeEventListener('keydown', seen);
     });
   });
 
