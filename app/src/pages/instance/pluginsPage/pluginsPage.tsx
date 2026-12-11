@@ -52,17 +52,25 @@ export const PluginsPage = () => {
     },
   ];
 
+  // The marketplace page draws its own header and its own grey, full-width background, so the
+  // shared layout — with its "Instance plugins" breadcrumb — stays the legacy page's alone.
+  if (isMarketplaceEnabled) {
+    return (
+      <ScrollWrapper>
+        <div className={cx('marketplace-page')}>
+          <InstalledTab plugins={plugins} filterItems={filterItems} />
+        </div>
+      </ScrollWrapper>
+    );
+  }
+
   return (
     <ScrollWrapper>
       <PageLayout>
         <PageHeader breadcrumbs={breadcrumbs} />
         <PageSection>
           <div className={cx('page-content')}>
-            {isMarketplaceEnabled ? (
-              <InstalledTab plugins={plugins} filterItems={filterItems} />
-            ) : (
-              <LegacyInstalledTab plugins={plugins} filterItems={filterItems} />
-            )}
+            <LegacyInstalledTab plugins={plugins} filterItems={filterItems} />
           </div>
         </PageSection>
       </PageLayout>

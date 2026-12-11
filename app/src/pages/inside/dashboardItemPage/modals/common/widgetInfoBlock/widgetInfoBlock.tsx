@@ -14,12 +14,13 @@
  * limitations under the License.
  */
 
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import isEqual from 'fast-deep-equal';
 import { useSelector } from 'react-redux';
 import { useIntl } from 'react-intl';
 import { activeDashboardIdSelector } from 'controllers/pages';
 import { fetch, debounce, createClassnames } from 'common/utils';
+import { ERROR_CANCELED } from 'common/utils/fetch';
 import { URLS } from 'common/urls';
 import { COMMON_LOCALE_KEYS } from 'common/constants/localization';
 import { LinkComponent } from 'pages/inside/common/LinkComponent';
@@ -43,6 +44,7 @@ interface ActiveWidget extends Widget {
   documentationLink?: string;
   documentationClickEventInfo?: (id: string | number, dashboardId: string) => object;
   preview?: React.ReactNode;
+  criteriaRequired?: boolean;
 }
 
 interface WidgetInfoBlockProps {
@@ -64,27 +66,48 @@ export const WidgetInfoBlock = ({
   const [loading, setLoading] = useState(false);
   const [widgetData, setWidgetData] = useState<object | null>(null);
 
-  // Debounced fetch, recreated only when projectKey changes; no refs read inside the callback
+  const cancelDebounceRef = useRef<(() => void) | null>(null);
+  const cancelRequestRef = useRef<(() => void) | null>(null);
+
+  const cancelPending = useCallback(() => {
+    cancelDebounceRef.current?.();
+    cancelRequestRef.current?.();
+    cancelDebounceRef.current = null;
+    cancelRequestRef.current = null;
+  }, []);
+
   const fetchWidget = useMemo(
     () =>
+      // eslint-disable-next-line react-hooks/refs
       debounce((ws: WidgetSettings) => {
+        cancelRequestRef.current?.();
         setLoading(true);
         setWidgetData(null);
         fetch(URLS.widgetPreview(projectKey), {
           method: 'post',
           data: ws,
+          abort: (cancel: () => void) => {
+            cancelRequestRef.current = cancel;
+          },
         })
           .then((widget: object) => {
+            cancelRequestRef.current = null;
             setLoading(false);
             setWidgetData({ content: widget, ...ws });
           })
-          .catch(() => {
+          .catch((error: { message?: string }) => {
+            if (error?.message === ERROR_CANCELED) {
+              return;
+            }
+            cancelRequestRef.current = null;
             setLoading(false);
             setWidgetData(null);
           });
       }, 300),
     [projectKey],
   );
+
+  useEffect(() => cancelPending, [cancelPending]);
 
   const isMountedRef = useRef(false);
   const prevRef = useRef<{ activeWidgetId: string | number | undefined; widgetSettings: WidgetSettings }>({
@@ -105,6 +128,8 @@ export const WidgetInfoBlock = ({
     const { filterIds = [], filters, contentParameters = {} } = widgetSettings;
 
     if (prev.activeWidgetId !== activeWidget?.id) {
+      cancelPending();
+      setLoading(false);
       setWidgetData(null);
       return;
     }
@@ -134,13 +159,14 @@ export const WidgetInfoBlock = ({
         filterIds.length || contentParameters?.widgetOptions?.launchNameFilter;
 
       if (!hasPreviewSource) {
+        cancelPending();
         setLoading(false);
         setWidgetData(null);
       } else if (!WIDGETS_STATIC_PREVIEWS[activeWidget?.id ?? '']) {
-        fetchWidget(widgetSettings);
+        cancelDebounceRef.current = fetchWidget(widgetSettings);
       }
     }
-  }, [activeWidget?.id, widgetSettings, customCondition, fetchWidget]);
+  }, [activeWidget?.id, widgetSettings, customCondition, fetchWidget, cancelPending]);
 
   return (
     activeWidget?.id && (
@@ -161,6 +187,7 @@ export const WidgetInfoBlock = ({
           defaultPreview={activeWidget?.preview}
           loading={loading}
           widgetType={activeWidget?.id}
+          criteriaRequired={activeWidget?.criteriaRequired}
           data={widgetData}
         />
       </div>

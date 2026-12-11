@@ -16,7 +16,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useIntl } from 'react-intl';
-import { useSelector, useDispatch } from 'react-redux';
+import { useSelector, useDispatch, useStore } from 'react-redux';
 import { useTracking } from 'react-tracking';
 import { isEmpty } from 'es-toolkit/compat';
 import { isNil } from 'es-toolkit';
@@ -33,7 +33,6 @@ import { projectNameSelector } from 'controllers/project';
 import { importantLaunchesEnabledSelector } from 'controllers/appInfo';
 import { SettingsLayout } from 'layouts/settingsLayout';
 import { createClassnames, debounce } from 'common/utils';
-import { MANUAL_LAUNCHES_FILTER_URL_KEYS } from 'common/manualLaunches/manualLaunchesFilterUrl';
 import { SEARCH_DELAY } from 'common/constants/delayTime';
 import { ScrollWrapper } from 'components/main/scrollWrapper';
 import { PreservedText } from 'components/preservedText';
@@ -44,21 +43,25 @@ import {
   updatePagePropertiesAction,
 } from 'controllers/pages';
 import { ProjectDetails } from 'pages/organization/constants';
+import { AppState } from 'types/store';
 import {
   manualLaunchContentSelector,
   isLoadingSelector,
   manualLaunchPageSelector,
   manualLaunchesLoadFailedSelector,
   getManualLaunchesAction,
+  getManualLaunchesFetchParams,
   MANUAL_LAUNCHES_NAMESPACE,
   defaultManualLaunchesQueryParams,
 } from 'controllers/manualLaunch';
 import { SearchField } from 'components/fields/searchField';
+import { useUserPermissions } from 'hooks/useUserPermissions';
 import { MANUAL_LAUNCHES_PAGE_EVENTS } from 'components/main/analytics/events/ga4Events/manualLaunchesPageEvents';
 import { PAGE_VIEW_CONTENT_TYPE } from 'components/main/analytics/events/common/ga4Utils';
 
 import { messages } from './messages';
 import { ManualLaunchesPageContent } from './manualLaunchesPageContent';
+import { useCreateManualLaunchModal, createManualLaunchMessages } from './createManualLaunchModal';
 import { commonMessages } from '../testPlansPage/commonMessages';
 import { ITEMS_PER_PAGE_OPTIONS } from './manualLaunchesList/contants';
 import { useURLBoundPagination } from '../common/testCaseList/useURLBoundPagination';
@@ -68,7 +71,6 @@ import {
   ManualLaunchesFilterSidePanel,
   EMPTY_FILTER,
   filterSidePanelMessages,
-  buildManualLaunchesBackendFilterParams,
   buildURLQueryFromFilters,
   parseFiltersFromURLQuery,
   type ManualLaunchesFilterPayload,
@@ -81,6 +83,7 @@ const cx = createClassnames(styles);
 export const ManualLaunchesPage = () => {
   const { formatMessage } = useIntl();
   const dispatch = useDispatch();
+  const store = useStore<AppState>();
   const { trackEvent } = useTracking();
 
   const projectName = useSelector(projectNameSelector);
@@ -93,6 +96,7 @@ export const ManualLaunchesPage = () => {
   ) as ProjectDetails;
   const location = useSelector(locationSelector);
   const isImportantLaunchesEnabled = useSelector(importantLaunchesEnabledSelector);
+  const { canCreateManualLaunch } = useUserPermissions();
 
   const appliedSearchQuery = location?.query?.searchQuery || '';
   const [searchValue, setSearchValue] = useState(appliedSearchQuery);
@@ -172,7 +176,7 @@ export const ManualLaunchesPage = () => {
     [debouncedUpdateSearch],
   );
 
-  const { activePage, pageSize, setPageNumber, setPageSize, totalPages, captions, offset } =
+  const { activePage, pageSize, setPageNumber, setPageSize, totalPages, captions } =
     useURLBoundPagination({
       pageData: pageInfo,
       defaultQueryParams: defaultManualLaunchesQueryParams,
@@ -215,27 +219,49 @@ export const ManualLaunchesPage = () => {
     );
   }, [dispatch]);
 
+  // Same request as the route load, so Refresh shows exactly the list the URL describes.
   const handleRefresh = useCallback(() => {
-    const { filterCompositeAttribute, retentionPolicy } =
-      buildManualLaunchesBackendFilterParams(appliedFilters);
-    const { statuses, startTime, testPlan } = appliedFilters;
+    dispatch(getManualLaunchesAction(getManualLaunchesFetchParams(store.getState())));
+  }, [dispatch, store]);
 
-    dispatch(
-      getManualLaunchesAction({
-        offset,
-        limit: pageSize,
-        searchQuery: appliedSearchQuery || undefined,
-        filterStatuses: statuses,
-        filterCompletion:
-          location?.query?.[MANUAL_LAUNCHES_FILTER_URL_KEYS.COMPLETION] || undefined,
-        filterRetentionPolicy: retentionPolicy,
-        filterStartTimeFrom: startTime?.startDate ? startTime.startDate.getTime() : undefined,
-        filterEndTimeTo: startTime?.endDate ? startTime.endDate.getTime() : undefined,
-        filterTestPlan: testPlan ? String(testPlan.id) : undefined,
-        filterCompositeAttribute,
-      }),
-    );
-  }, [dispatch, offset, pageSize, appliedSearchQuery, appliedFilters, location?.query]);
+  // The list is sorted newest first: after Create Launch show page 1, where the new launch is.
+  // The modal keeps this callback from the moment it opened, so the page is read from the store:
+  // a search typed before the modal opened may have changed the URL since then.
+  // On another page only the offset changes; the route reloads the list with the current query.
+  const handleLaunchCreated = useCallback(() => {
+    const { offset } = getManualLaunchesFetchParams(store.getState());
+
+    if (Number(offset) > 0) {
+      dispatch(updatePagePropertiesAction({ offset: 0 }));
+    } else {
+      handleRefresh();
+    }
+  }, [dispatch, handleRefresh, store]);
+
+  const { openModal: openCreateLaunchModal } = useCreateManualLaunchModal(handleLaunchCreated);
+  const handleOpenCreateLaunchModal = useCallback(
+    () => openCreateLaunchModal(),
+    [openCreateLaunchModal],
+  );
+
+  const hasListToolbar = Boolean(
+    !isEmpty(content) ||
+    appliedSearchQuery ||
+    searchValue ||
+    isLoading ||
+    isLoadFailed ||
+    hasActiveFilters,
+  );
+
+  const createLaunchButton = canCreateManualLaunch ? (
+    <Button
+      variant="ghost"
+      data-automation-id="createManualLaunchButton"
+      onClick={handleOpenCreateLaunchModal}
+    >
+      {formatMessage(createManualLaunchMessages.createLaunch)}
+    </Button>
+  ) : null;
 
   const projectLink = { type: PROJECT_DASHBOARD_PAGE, payload: { organizationSlug, projectSlug } };
   const breadcrumbDescriptors = [
@@ -249,12 +275,7 @@ export const ManualLaunchesPage = () => {
           title={formatMessage(messages.manualLaunchesTitle)}
           titleAddon={<BetaBadge />}
           breadcrumbDescriptors={breadcrumbDescriptors}
-          {...((!isEmpty(content) ||
-            appliedSearchQuery ||
-            searchValue ||
-            isLoading ||
-            isLoadFailed ||
-            hasActiveFilters) && {
+          {...(hasListToolbar && {
             actions: (
               <div className={cx('header-actions')}>
                 <SearchField
@@ -303,9 +324,11 @@ export const ManualLaunchesPage = () => {
                 >
                   {formatMessage(commonMessages.refreshPage)}
                 </Button>
+                {createLaunchButton}
               </div>
             ),
           })}
+          {...(!hasListToolbar && { actions: createLaunchButton })}
         />
         <div className={cx('content-wrapper')}>
           <ManualLaunchesPageContent
@@ -313,6 +336,7 @@ export const ManualLaunchesPage = () => {
             isLoading={isLoading}
             onRefresh={handleRefresh}
             hasActiveSearchOrFilters={hasActiveFilters || Boolean(appliedSearchQuery)}
+            onCreateLaunch={canCreateManualLaunch ? handleOpenCreateLaunchModal : undefined}
             isLoadFailed={isLoadFailed}
           />
         </div>

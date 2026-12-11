@@ -22,15 +22,21 @@ import { Button, ChevronDownDropdownIcon, PlusIcon } from '@reportportal/ui-kit'
 
 import { MILESTONES_PAGE_EVENTS, PLACE_TP_ROW } from 'analyticsEvents/milestonesPageEvents';
 import { createClassnames } from 'common/utils';
+import { MilestoneStatus, filterMilestoneTestPlansBySearch } from 'controllers/milestone';
 import { highlightText } from 'common/utils/textHighlight';
-import { filterMilestoneTestPlansBySearch } from 'controllers/milestone';
 import { useUserPermissions } from 'hooks/useUserPermissions';
 
 import { formatIsoDateShortDashed } from '../../milestoneDateUtils';
+import { normalizeMilestoneStatus } from '../../milestoneStatus';
 import {
   aggregateMilestoneCoverage,
   daysLeftUntil,
+  getNextMilestoneTestPlansSort,
+  MILESTONE_TEST_PLANS_PREVIEW_COUNT,
   milestoneTestPlansAsTestPlanDtos,
+  sortMilestoneTestPlans,
+  type MilestoneTestPlansSort,
+  type MilestoneTestPlansSortKey,
 } from '../milestoneUtils';
 import { MilestoneCardActionsMenu } from './milestoneCardActionsMenu';
 import { MilestoneCardStatusButton } from './milestoneCardStatusButton';
@@ -46,6 +52,7 @@ import styles from './milestoneCard.scss';
 const cx = createClassnames(styles);
 
 const NO_DATE = '—';
+const SORTABLE_TEST_PLAN_COLUMNS: MilestoneTestPlansSortKey[] = ['testPlanName', 'coverage'];
 
 export const MilestoneCard = ({
   milestone,
@@ -54,20 +61,26 @@ export const MilestoneCard = ({
   onDeleteMilestone,
   onChangeMilestoneStatus,
   searchQuery = '',
-  isExpandedWithoutSearch = false,
+  isExpandedWithoutSearch,
   onExpandedWithoutSearchChange,
 }: MilestoneCardProps) => {
   const { formatMessage } = useIntl();
   const { trackEvent } = useTracking();
   const isSearchActive = Boolean(searchQuery.trim());
+  // Unfinished Milestones open expanded until the user toggles them.
+  const expandedWithoutSearch =
+    isExpandedWithoutSearch ??
+    normalizeMilestoneStatus(milestone.status) !== String(MilestoneStatus.COMPLETED);
   // Search results are shown expanded, so the matching Test Plans are visible.
   // Without a search the card keeps the state the user gave it before the search.
-  const [expanded, setExpanded] = useState(isSearchActive || isExpandedWithoutSearch);
+  const [expanded, setExpanded] = useState(isSearchActive || expandedWithoutSearch);
   const [prevSearchQuery, setPrevSearchQuery] = useState(searchQuery);
+  const [showAllTestPlans, setShowAllTestPlans] = useState(false);
+  const [testPlansSort, setTestPlansSort] = useState<MilestoneTestPlansSort | null>(null);
 
   if (searchQuery !== prevSearchQuery) {
     setPrevSearchQuery(searchQuery);
-    setExpanded(isSearchActive || isExpandedWithoutSearch);
+    setExpanded(isSearchActive || expandedWithoutSearch);
   }
   const { canManageTestPlans } = useUserPermissions();
   const { openModal: openCreateTestPlanModal } = useCreateTestPlanModal();
@@ -82,12 +95,29 @@ export const MilestoneCard = ({
 
   const testPlanRows = useMemo(
     () =>
-      milestoneTestPlansAsTestPlanDtos(
-        filterMilestoneTestPlansBySearch(milestone, searchQuery),
-        milestone.id,
+      sortMilestoneTestPlans(
+        milestoneTestPlansAsTestPlanDtos(
+          filterMilestoneTestPlansBySearch(milestone, searchQuery),
+          milestone.id,
+        ),
+        testPlansSort,
       ),
-    [milestone, searchQuery],
+    [milestone, searchQuery, testPlansSort],
   );
+  const hasHiddenTestPlans = testPlanRows.length > MILESTONE_TEST_PLANS_PREVIEW_COUNT;
+  const visibleTestPlanRows = useMemo(
+    () =>
+      showAllTestPlans ? testPlanRows : testPlanRows.slice(0, MILESTONE_TEST_PLANS_PREVIEW_COUNT),
+    [showAllTestPlans, testPlanRows],
+  );
+
+  const handleChangeTestPlansSort = (sortConfig?: { key: string }) => {
+    if (sortConfig) {
+      setTestPlansSort((current) =>
+        getNextMilestoneTestPlansSort(current, sortConfig.key as MilestoneTestPlansSortKey),
+      );
+    }
+  };
 
   const toggleExpanded = () => {
     const isExpanded = !expanded;
@@ -202,23 +232,41 @@ export const MilestoneCard = ({
             <>
               <div className={cx('milestone-card__test-plans')}>
                 <TestPlansTable
-                  testPlans={testPlanRows}
+                  testPlans={visibleTestPlanRows}
                   isLoading={false}
                   showTestPlanBusinessId={false}
                   analyticsPlace={PLACE_TP_ROW}
+                  sortableColumns={SORTABLE_TEST_PLAN_COLUMNS}
+                  sorting={testPlansSort}
+                  onChangeSorting={handleChangeTestPlansSort}
                   highlightQuery={searchQuery}
                 />
               </div>
-              {canManageTestPlans && (
+              {(hasHiddenTestPlans || canManageTestPlans) && (
                 <div className={cx('milestone-card__test-plans-footer')}>
-                  <Button
-                    variant="text"
-                    adjustWidthOn="content"
-                    icon={<PlusIcon />}
-                    onClick={handleFooterCreateTestPlan}
-                  >
-                    {formatMessage(messages.createTestPlanUnderMilestone)}
-                  </Button>
+                  {hasHiddenTestPlans && (
+                    <Button
+                      variant="text"
+                      adjustWidthOn="content"
+                      data-automation-id="milestoneShowAllTestPlans"
+                      onClick={() => setShowAllTestPlans((isShown) => !isShown)}
+                    >
+                      {showAllTestPlans
+                        ? formatMessage(messages.showLessTestPlans)
+                        : formatMessage(messages.showAllTestPlans, { count: testPlanRows.length })}
+                    </Button>
+                  )}
+                  {canManageTestPlans && (
+                    <Button
+                      variant="text"
+                      adjustWidthOn="content"
+                      icon={<PlusIcon />}
+                      className={cx('milestone-card__create-test-plan')}
+                      onClick={handleFooterCreateTestPlan}
+                    >
+                      {formatMessage(messages.createTestPlanUnderMilestone)}
+                    </Button>
+                  )}
                 </div>
               )}
             </>

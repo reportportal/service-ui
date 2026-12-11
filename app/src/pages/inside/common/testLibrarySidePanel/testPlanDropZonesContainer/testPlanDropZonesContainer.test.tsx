@@ -64,6 +64,15 @@ jest.mock(
   }),
 );
 
+// Without a search, as in the library: dropped folders go as folder ids.
+jest.mock('../testLibraryPanelContext', () => ({
+  usePanelActions: () => ({
+    getFolderAddRequest: (folders: Array<{ id: number }>) => ({
+      folderIds: folders.map(({ id }) => id),
+    }),
+  }),
+}));
+
 jest.mock('../testPlanDropZones', () => ({
   TestPlanDropZones: (props: DropZonesProps) => {
     mockDropZonesProps = props;
@@ -101,7 +110,7 @@ describe('TestPlanDropZonesContainer: dropped folders', () => {
     jest.clearAllMocks();
     mockLimits['tms.add-by-folder.max-test-cases.plan'] = PLAN_LIMIT;
     mockLimits['tms.add-by-folder.max-test-cases.launch'] = LAUNCH_LIMIT;
-    onAddTestCases = jest.fn().mockResolvedValue(true);
+    onAddTestCases = jest.fn().mockResolvedValue([1]);
     onClose = jest.fn();
     root = createRoot(document.createElement('div'));
     renderContainer();
@@ -122,23 +131,36 @@ describe('TestPlanDropZonesContainer: dropped folders', () => {
     expect(onClose).toHaveBeenCalled();
   });
 
-  test('opens the launch modal with the dropped folders after adding them to the plan', async () => {
+  const dropFolderForLaunch = async () => {
     await act(async () => {
       mockDropZonesProps.onAddFolderAndCreateLaunch([folder(1, 2, [folder(2, 3)])]);
       await Promise.resolve();
     });
+  };
+
+  test('opens the launch modal with the test cases the plan accepted for the dropped folders', async () => {
+    onAddTestCases.mockResolvedValue([11, 12, 13]);
+
+    await dropFolderForLaunch();
 
     expect(onAddTestCases).toHaveBeenCalledWith({ folderIds: [1] });
     expect(mockFetch).not.toHaveBeenCalled();
-    expect(mockOpenModal).toHaveBeenCalledWith(
-      expect.objectContaining({
-        selectedRowsIds: [],
-        testCases: [],
-        folderIds: [1],
-        itemCount: 5,
-        testPlanId: String(TEST_PLAN_ID),
-      }),
-    );
+    expect(mockOpenModal).toHaveBeenCalledWith({
+      selectedRowsIds: [11, 12, 13],
+      testCases: [],
+      testPlanId: String(TEST_PLAN_ID),
+      source: expect.any(String) as unknown,
+      place: expect.any(String) as unknown,
+    });
+  });
+
+  test('opens no launch modal when the plan accepted no test case', async () => {
+    onAddTestCases.mockResolvedValue([]);
+
+    await dropFolderForLaunch();
+
+    expect(onClose).toHaveBeenCalled();
+    expect(mockOpenModal).not.toHaveBeenCalled();
   });
 
   test('folders above the plan limit show the limit message and add nothing to the plan', () => {

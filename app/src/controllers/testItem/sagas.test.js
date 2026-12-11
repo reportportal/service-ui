@@ -25,11 +25,34 @@ describe('controllers/testItem/sagas loadMoreSearchedItemsFromWidget', () => {
     gen.next(); // select searched items
     gen.next({ 7: widgetSearch }); // loadingMore: true
     gen.next(); // fetch
-    const resetStep = gen.throw({ message: 'Server error' });
+    gen.throw({ message: 'Server error' }); // select the latest searched items
+    const resetStep = gen.next({ 7: widgetSearch });
     expect(resetStep.value.PUT.action).toEqual(
       searchItemWidgetDetailsAction({ 7: { ...widgetSearch, loadingMore: false } }),
     );
     expect(gen.next().value.PUT.action.type).toBe(SHOW_DEFAULT_ERROR_NOTIFICATION);
     expect(gen.next().done).toBe(true);
+  });
+
+  test('keeps the results of a search that ended while "Load more" was pending when it fails', () => {
+    const widgetSearch = {
+      searchCriteria: { name: 'old' },
+      page: { number: 1 },
+      content: [{ id: 1 }],
+    };
+    const newerSearch = {
+      searchCriteria: { name: 'new' },
+      page: { number: 0 },
+      content: [{ id: 2 }],
+    };
+    const gen = loadMoreSearchedItemsFromWidget({ payload: { widgetId: 7 } });
+    gen.next(); // select searched items
+    gen.next({ 7: widgetSearch }); // loadingMore: true
+    gen.next(); // fetch
+    gen.throw({ message: 'Server error' }); // select the latest searched items
+    const resetStep = gen.next({ 7: newerSearch });
+    expect(resetStep.value.PUT.action).toEqual(
+      searchItemWidgetDetailsAction({ 7: { ...newerSearch, loadingMore: false } }),
+    );
   });
 });

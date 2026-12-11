@@ -14,7 +14,8 @@
  * limitations under the License.
  */
 
-import { put, select, take } from 'redux-saga/effects';
+import { runSaga } from 'redux-saga';
+import { call, put, select, take } from 'redux-saga/effects';
 import { LOGIN_PAGE, pagePropertiesSelector } from 'controllers/pages';
 import { SHOW_NOTIFICATION } from 'controllers/notification/constants';
 
@@ -29,8 +30,15 @@ jest.mock('routes/routesMap', () => ({
   getRedirectRoute: jest.fn(),
 }));
 
+import { fetch } from 'common/utils/fetch';
 import { getStorageItem, setStorageItem } from 'common/utils/storageUtils';
-import { ACTIVITY_TIMESTAMP } from 'controllers/user/constants';
+import { URLS } from 'common/urls';
+import { getTicketsStorageKey } from 'common/utils/ticketsCache';
+import { ACTIVITY_TIMESTAMP, FETCH_USER, FETCH_USER_SUCCESS } from 'controllers/user/constants';
+import { userIdSelector } from 'controllers/user/selectors';
+import { fetchSuccessAction } from 'controllers/fetch';
+import { APP_INFO_NAMESPACE, FETCH_APP_INFO } from 'controllers/appInfo/constants';
+import { getRedirectRoute } from 'routes/routesMap';
 import { cacheImage, getCachedImage } from 'components/main/image/imageBlobCache';
 import {
   logoutAction,
@@ -38,20 +46,29 @@ import {
   loginSuccessAction,
   resetTokenAction,
 } from './actionCreators';
-import { DEFAULT_TOKEN, LOGOUT_COMPLETE, TOKEN_KEY } from './constants';
+import {
+  AUTH_SUCCESS,
+  DEFAULT_TOKEN,
+  LOGOUT_COMPLETE,
+  LOGOUT_REQUEST_TIMEOUT,
+  TOKEN_KEY,
+} from './constants';
 import { isAuthorizedSelector, tokenSelector } from './selectors';
-import { handleLogout, handleOauthSuccess, handleSetToken } from './sagas';
+import { handleLogout, handleOauthSuccess, handleSetToken, loginSuccessHandler } from './sagas';
 
 const OLD_TOKEN = { type: 'Bearer', value: 'old' };
 const NEW_TOKEN = { type: 'Bearer', value: 'new' };
 const OLD_TOKEN_STRING = 'Bearer old';
+
+const USER_ID = 'alice';
 
 const runLogoutUntilReset = () => {
   const gen = handleLogout({ payload: undefined });
   expect(gen.next().value).toEqual(select(tokenSelector));
   gen.next(OLD_TOKEN_STRING); // grafana revoke + call(logoutOnServer)
   gen.next(); // call(abortPendingRequests)
-  return gen;
+  expect(gen.next().value).toEqual(select(userIdSelector));
+  return { next: () => gen.next(USER_ID) };
 };
 
 describe('auth sagas: multi-tab token handling', () => {
@@ -60,6 +77,17 @@ describe('auth sagas: multi-tab token handling', () => {
   });
 
   describe('handleLogout', () => {
+    it('bounds the logout request with a timeout', () => {
+      const gen = handleLogout({ payload: undefined });
+      gen.next();
+      const logoutOnServer = gen.next(OLD_TOKEN_STRING).value.CALL;
+      const request = logoutOnServer.fn(...logoutOnServer.args).next().value;
+
+      expect(request).toEqual(
+        call(fetch, URLS.logout(), { method: 'POST', timeout: LOGOUT_REQUEST_TIMEOUT }),
+      );
+    });
+
     it('removes the activity timestamp when the stored token is the revoked one', () => {
       setStorageItem(TOKEN_KEY, OLD_TOKEN);
       setStorageItem(ACTIVITY_TIMESTAMP, 123);
@@ -69,13 +97,17 @@ describe('auth sagas: multi-tab token handling', () => {
       expect(getStorageItem(ACTIVITY_TIMESTAMP)).toBeNull();
     });
 
-    it('clears the cached BTS tickets', () => {
+    it('clears the cached BTS tickets of the user who logs out only', () => {
       setStorageItem(TOKEN_KEY, OLD_TOKEN);
-      setStorageItem('5_proj_tickets', { a: {} });
+      setStorageItem(getTicketsStorageKey(USER_ID, 'proj'), { a: {} });
+      setStorageItem(getTicketsStorageKey('bob', 'proj'), { a: {} });
+      setStorageItem(getTicketsStorageKey(`${USER_ID}2`, 'proj'), { a: {} });
       const gen = runLogoutUntilReset();
       gen.next();
 
-      expect(getStorageItem('5_proj_tickets')).toBeNull();
+      expect(getStorageItem(getTicketsStorageKey(USER_ID, 'proj'))).toBeNull();
+      expect(getStorageItem(getTicketsStorageKey('bob', 'proj'))).toEqual({ a: {} });
+      expect(getStorageItem(getTicketsStorageKey(`${USER_ID}2`, 'proj'))).toEqual({ a: {} });
     });
 
     it('clears the cached attachment images', () => {
@@ -178,5 +210,44 @@ describe('auth sagas: OAuth success', () => {
     gen.next(query);
 
     expect(gen.next(false).value).toEqual(put(loginSuccess));
+  });
+});
+
+describe('loginSuccessHandler', () => {
+  const REDIRECT_PAGE = 'TEST_REDIRECT_PAGE';
+
+  test('loads the full info after sign-in and before leaving the login page', async () => {
+    getRedirectRoute.mockReturnValue({ type: REDIRECT_PAGE });
+    const dispatched = [];
+    const listeners = [];
+    const emit = (action) =>
+      Promise.resolve().then(() => listeners.forEach((listener) => listener(action)));
+
+    await runSaga(
+      {
+        subscribe: (listener) => {
+          listeners.push(listener);
+          return () => {};
+        },
+        dispatch: (action) => {
+          dispatched.push(action.type);
+          if (action.type === FETCH_USER) {
+            emit({ type: FETCH_USER_SUCCESS, payload: {} });
+          }
+          if (action.type === FETCH_APP_INFO) {
+            emit(fetchSuccessAction(APP_INFO_NAMESPACE, {}));
+          }
+        },
+        getState: () => ({ user: { info: { userId: 'user' } } }),
+      },
+      loginSuccessHandler,
+      loginSuccessAction({ type: 'Bearer', value: 'token' }),
+    ).done;
+
+    const authSuccessIndex = dispatched.indexOf(AUTH_SUCCESS);
+    const appInfoIndex = dispatched.indexOf(FETCH_APP_INFO);
+    expect(authSuccessIndex).toBeGreaterThan(-1);
+    expect(appInfoIndex).toBeGreaterThan(authSuccessIndex);
+    expect(dispatched.indexOf(REDIRECT_PAGE)).toBeGreaterThan(appInfoIndex);
   });
 });

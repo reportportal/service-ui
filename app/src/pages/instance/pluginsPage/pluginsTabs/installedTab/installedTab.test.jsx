@@ -36,6 +36,8 @@ import { PluginsCatalog, ROW_ACTIONS } from '../../pluginsCatalog';
 import { mergeInstalledRows, toAvailableRow } from '../../pluginsCatalog/utils';
 import { IntegrationInfoContainer } from 'components/integrations/containers';
 import { PluginsFilter } from '../../pluginsFilter';
+import { PluginsPageHeader } from '../../pluginsPageHeader';
+import { ActionPanel } from '../../actionPanel';
 import { PluginMarketplaceBlocks } from '../../pluginMarketplaceBlocks';
 import { InstalledTab } from './installedTab';
 
@@ -144,6 +146,48 @@ describe('InstalledTab', () => {
     console.error = consoleError;
   });
 
+  // EPMRPP-124280 #1: the page header carries the search and the upload control
+  describe('the page header', () => {
+    test('searching from the header asks the server, as the list search did', () => {
+      const { call, lastRequest } = render();
+
+      call(PluginsPageHeader, 'onQueryChange', 'jir');
+
+      expect(lastRequest()).toEqual({ q: 'jir', category: null, debounced: true });
+    });
+
+    test('the header offers search and Upload Plugin on the list', () => {
+      const { wrapper } = render();
+      const header = wrapper.find(PluginsPageHeader).first();
+
+      expect(header.prop('showSearch')).toBe(true);
+      expect(header.find('[data-automation-id="pluginsSearch"]').hostNodes()).toHaveLength(1);
+      // the chips are the content column's own line, not part of the header
+      expect(header.find(PluginsFilter)).toHaveLength(0);
+
+      expect(header.find(ActionPanel)).toHaveLength(1);
+      expect(header.find(ActionPanel).text()).toContain('Upload Plugin');
+    });
+
+    test('upload switched off on the instance leaves no control at all', () => {
+      const { wrapper } = render(
+        marketplaceState({ instance: { ...catalogue.instance, uploadAllowed: false } }),
+      );
+
+      expect(wrapper.find(ActionPanel)).toHaveLength(0);
+    });
+
+    test("a plugin's own page keeps the title but has no list to search", () => {
+      const { wrapper, call } = render();
+
+      call(PluginsCatalog, 'onInstalledItemClick', installedRowFrom(catalogue));
+
+      const header = wrapper.find(PluginsPageHeader).first();
+      expect(header.prop('showSearch')).toBe(false);
+      expect(header.find(ActionPanel)).toHaveLength(0);
+    });
+  });
+
   test('asks the server for the catalogue on mount', () => {
     const { requestCount } = render();
 
@@ -153,7 +197,7 @@ describe('InstalledTab', () => {
   test('sends the query to the server, debounced, instead of filtering one fetch locally', () => {
     const { call, lastRequest } = render();
 
-    call(PluginsCatalog, 'onQueryChange', 'jir');
+    call(PluginsPageHeader, 'onQueryChange', 'jir');
 
     expect(lastRequest()).toEqual({ q: 'jir', category: null, debounced: true });
   });
@@ -161,7 +205,7 @@ describe('InstalledTab', () => {
   test('a blank query asks for the whole catalogue again', () => {
     const { call, lastRequest } = render();
 
-    call(PluginsCatalog, 'onQueryChange', '   ');
+    call(PluginsPageHeader, 'onQueryChange', '   ');
 
     expect(lastRequest()).toEqual({ q: null, category: null, debounced: true });
   });
@@ -169,7 +213,7 @@ describe('InstalledTab', () => {
   test('sends the category chip to the server without waiting, keeping the query on screen', () => {
     const { call, lastRequest } = render();
 
-    call(PluginsCatalog, 'onQueryChange', 'jir');
+    call(PluginsPageHeader, 'onQueryChange', 'jir');
     call(PluginsFilter, 'onFilterChange', BTS_GROUP_TYPE);
 
     expect(lastRequest()).toEqual({ q: 'jir', category: BTS_GROUP_TYPE, debounced: undefined });
@@ -188,16 +232,17 @@ describe('InstalledTab', () => {
     expect(lastRequest()).toEqual({ q: null, category: null, debounced: undefined });
   });
 
-  // the zero state's way out goes the same path as the All chip, query and all
-  test('showing all categories from the zero state is the All chip, keeping the query', () => {
-    const { wrapper, call, lastRequest } = render();
+  // EPMRPP-124282: only the list area waits; the header and the chips render straight away
+  test('the first load keeps the header and the chips on screen', () => {
+    const { wrapper } = render(
+      marketplaceState({ catalogueState: MARKETPLACE_CATALOGUE_STATE.LOADING }),
+    );
 
-    call(PluginsCatalog, 'onQueryChange', 'jir');
-    call(PluginsFilter, 'onFilterChange', BTS_GROUP_TYPE);
-    call(PluginsCatalog, 'onCategoryReset');
-
-    expect(lastRequest()).toEqual({ q: 'jir', category: null, debounced: undefined });
-    expect(wrapper.find(PluginsCatalog).first().prop('activeCategory')).toBe(ALL_GROUP_TYPE);
+    expect(wrapper.find(PluginsPageHeader)).toHaveLength(1);
+    expect(wrapper.find(PluginsFilter)).toHaveLength(1);
+    expect(wrapper.find('[data-automation-id="catalogLoader"]').hostNodes().text()).toBe(
+      'Loading plugins…',
+    );
   });
 
   // only a request over an answer already on screen keeps the rows; the first one has none
@@ -386,6 +431,17 @@ describe('InstalledTab', () => {
         expect(wrapper.find(IntegrationInfoContainer).find('h2').text()).toBe('Jira');
       });
 
+      // EPMRPP-124277: bundled with ReportPortal is not uploaded by hand, and a bundled plugin has
+      // no registry versions to offer, so neither the badge nor the marketplace blocks apply
+      test('a plugin bundled with ReportPortal is not marked hand-installed', () => {
+        const { wrapper, call } = render();
+
+        call(PluginsCatalog, 'onInstalledItemClick', { ...jiraRow, pluginType: 'BUILT_IN' });
+
+        expect(wrapper.find('[data-automation-id="uploadedManuallyBadge"]')).toHaveLength(0);
+        expect(wrapper.find(PluginMarketplaceBlocks)).toHaveLength(0);
+      });
+
       /**
        * The registry being unreachable leaves the same empty block for an entirely different
        * reason, and calling that plugin hand-installed would be a guess about where it came from.
@@ -493,6 +549,191 @@ describe('InstalledTab', () => {
       rendered.call(PluginsCatalog, 'onInstalledItemClick', jiraRow);
       rendered.wrapper.update();
     };
+
+    // the running version's verdict travels from the row to the plugin page; `{}` is a failed
+    // registry read and proves nothing
+    describe('the running version is outside the range', () => {
+      const alertFor = (installedCompatibility) => {
+        const rendered = render();
+        const row = {
+          ...jiraRow,
+          installedCompatibility,
+        };
+
+        rendered.call(PluginsCatalog, 'onInstalledItemClick', row);
+        rendered.wrapper.update();
+
+        return rendered.wrapper.find('[data-automation-id="pluginInstalledIncompatibleAlert"]');
+      };
+
+      test('a capped plugin whose running version is refused says so on its page', () => {
+        const alert = alertFor({
+          compatible: false,
+          requires: '>=25.1, <26.0',
+          ceiling: '<26.0',
+          ceilingReason: 'Breaks the launch view on 26.0',
+        });
+
+        expect(alert.exists()).toBe(true);
+      });
+
+      test('an empty verdict raises nothing', () => {
+        expect(alertFor({}).exists()).toBe(false);
+      });
+
+      // the page opens on a copy of the row; an upgrade made from it must not leave the old
+      // version's verdict on screen
+      test('the page follows the plugin when its version changes under it', () => {
+        const verdict = (compatible) => ({
+          name: 'jira',
+          marketplace: {
+            pluginId: 'jira',
+            installedCompatibility: { compatible, requires: '>=25.1, <26.0' },
+          },
+        });
+        const stateWith = (installed) => ({
+          ...restOfState,
+          plugins: {
+            marketplace: marketplaceState({ installed }),
+            marketplacePluginDetail: {},
+            integrations: { globalIntegrations: [], projectIntegrations: [] },
+          },
+        });
+        let current = stateWith([verdict(false)]);
+        const store = createStore(() => current);
+        const tree = (plugins) => (
+          <Provider store={store}>
+            <IntlProvider locale="en" onError={() => {}}>
+              <InstalledTab filterItems={[BTS_GROUP_TYPE]} plugins={plugins} />
+            </IntlProvider>
+          </Provider>
+        );
+        // the wire shape of GET /v1/plugin: the numeric id serialised as `type`, no `id`
+        const wireJira = { ...localJira, type: 7 };
+        const wrapper = mount(tree([wireJira]));
+        const alertExists = () => {
+          wrapper.update();
+
+          return wrapper.find('[data-automation-id="pluginInstalledIncompatibleAlert"]').exists();
+        };
+
+        act(() => {
+          wrapper.find(PluginsCatalog).first().prop('onInstalledItemClick')(
+            mergeInstalledRows([wireJira], [verdict(false)])[0],
+          );
+        });
+        expect(alertExists()).toBe(true);
+
+        // upgraded: the local list now carries the new version and the catalogue its verdict
+        current = stateWith([verdict(true)]);
+        act(() => {
+          store.dispatch({ type: 'refresh' });
+          wrapper.setProps({
+            children: tree([{ ...wireJira, details: { name: 'Jira', version: '1.6.0' } }])
+              .props.children,
+          });
+        });
+
+        expect(alertExists()).toBe(false);
+      });
+
+      // the upload answers with the integration type's id, which GET /v1/plugin sends as `type`
+      test('an uploaded plugin opens its page once the refetch brings it in', () => {
+        const store = createStore(() => ({
+          ...restOfState,
+          plugins: {
+            marketplace: marketplaceState({
+              installed: [
+                {
+                  name: 'jira',
+                  marketplace: {
+                    pluginId: 'jira',
+                    installedCompatibility: { compatible: false, requires: '>=25.1, <26.0' },
+                  },
+                },
+              ],
+            }),
+            marketplacePluginDetail: {},
+            integrations: { globalIntegrations: [], projectIntegrations: [] },
+          },
+        }));
+        const tree = (plugins) => (
+          <Provider store={store}>
+            <IntlProvider locale="en" onError={() => {}}>
+              <InstalledTab filterItems={[BTS_GROUP_TYPE]} plugins={plugins} />
+            </IntlProvider>
+          </Provider>
+        );
+        const wrapper = mount(tree([]));
+
+        act(() => {
+          wrapper.find('ActionPanel').first().prop('onUploaded')(7);
+        });
+        act(() => {
+          wrapper.setProps({ children: tree([{ ...localJira, type: 7 }]).props.children });
+        });
+        wrapper.update();
+
+        expect(
+          wrapper.find('[data-automation-id="pluginInstalledIncompatibleAlert"]').exists(),
+        ).toBe(true);
+      });
+
+      // opened while the registry was offline, so the row had no registry id to fetch detail for
+      test('the page fetches detail once a catalogue retry matches the plugin', () => {
+        const dispatched = [];
+        const stateWith = (marketplace) => ({
+          ...restOfState,
+          plugins: {
+            marketplace,
+            marketplacePluginDetail: {},
+            integrations: { globalIntegrations: [], projectIntegrations: [] },
+          },
+        });
+        let current = stateWith(
+          marketplaceState({
+            catalogueState: MARKETPLACE_CATALOGUE_STATE.LOADED_OFFLINE,
+            installed: catalogueOffline.installed,
+          }),
+        );
+        const store = createStore((state, action) => {
+          dispatched.push(action);
+          return current;
+        });
+        const wireJira = { ...localJira, type: 7 };
+        const wrapper = mount(
+          <Provider store={store}>
+            <IntlProvider locale="en" onError={() => {}}>
+              <InstalledTab filterItems={[BTS_GROUP_TYPE]} plugins={[wireJira]} />
+            </IntlProvider>
+          </Provider>,
+        );
+        const detailFetches = () =>
+          dispatched
+            .filter(({ type }) => type === FETCH_MARKETPLACE_PLUGIN_DETAIL)
+            .map(({ payload }) => payload);
+
+        act(() => {
+          wrapper.find(PluginsCatalog).first().prop('onInstalledItemClick')(
+            mergeInstalledRows([wireJira], catalogueOffline.installed)[0],
+          );
+        });
+        expect(detailFetches()).toEqual([]);
+
+        current = stateWith(marketplaceState({ installed: catalogue.installed }));
+        act(() => {
+          store.dispatch({ type: 'refresh' });
+        });
+        wrapper.update();
+        expect(detailFetches()).toEqual(['plugin-bts-jira']);
+
+        // a retry asks for the matched plugin, not the null id the page opened with
+        act(() => {
+          wrapper.find(PluginMarketplaceBlocks).first().prop('onRetry')();
+        });
+        expect(detailFetches()).toEqual(['plugin-bts-jira', 'plugin-bts-jira']);
+      });
+    });
 
     /**
      * Plugin Detail. State. Update Available — there is no banner in the design. An available

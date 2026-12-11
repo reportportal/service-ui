@@ -29,6 +29,12 @@ import {
 import { fetchSuccessAction, fetchErrorAction } from 'controllers/fetch';
 import { apiErrorNotificationAction } from 'common/manualLaunches/batchResultNotifications';
 import { FETCH_START } from 'controllers/fetch/constants';
+import {
+  FolderTreeViewModeScope,
+  getFolderFilterForViewMode,
+  getFolderTreeViewMode,
+} from 'common/utils/folderUtils';
+import { userIdSelector } from 'controllers/user';
 import { AppState } from 'types/store';
 import {
   showNotification,
@@ -43,6 +49,7 @@ import {
   pageSelector,
   MANUAL_LAUNCHES_PAGE,
   MANUAL_LAUNCH_DETAILS_PAGE,
+  MANUAL_LAUNCH_EXECUTION_PAGE,
 } from 'controllers/pages';
 import { LocationInfo } from 'controllers/pages/typed-selectors';
 import { Launch, UrlsHelper } from 'pages/inside/manualLaunchesPage/types';
@@ -62,7 +69,6 @@ import {
   MANUAL_LAUNCH_FOLDERS_NAMESPACE,
   MANUAL_LAUNCH_TEST_CASE_EXECUTIONS_NAMESPACE,
   ACTIVE_MANUAL_LAUNCH_EXECUTION_NAMESPACE,
-  TEST_FOLDER_ID_FILTER_KEY,
   MANUAL_LAUNCH_NAME_FILTER_KEY,
   MANUAL_LAUNCH_STATUS_FILTER_KEY,
   MANUAL_LAUNCH_FOLDER_SEARCH_FILTER_KEY,
@@ -71,14 +77,18 @@ import {
   MANUAL_LAUNCH_COMPLETION_FILTER_KEY,
   MANUAL_LAUNCH_RETENTION_POLICY_FILTER_KEY,
   MANUAL_LAUNCH_START_TIME_GT_FILTER_KEY,
-  MANUAL_LAUNCH_END_TIME_LT_FILTER_KEY,
+  MANUAL_LAUNCH_START_TIME_LT_FILTER_KEY,
   MANUAL_LAUNCH_TEST_PLAN_ID_FILTER_KEY,
   MANUAL_LAUNCH_COMPOSITE_ATTRIBUTE_FILTER_KEY,
   defaultManualLaunchesQueryParams,
+  MANUAL_LAUNCHES_SORT_KEY,
+  MANUAL_LAUNCHES_DEFAULT_SORT,
   MANUAL_LAUNCH_TO_RUN_STATUS_QUERY_VALUE,
 } from './constants';
 import {
+  formatExecutionStatusForNotification,
   isAttachmentRemoved,
+  isLaunchNotFoundApiError,
   isNotFoundApiError,
   mapAttachmentForExecutionCommentPayload,
 } from './utils';
@@ -106,6 +116,9 @@ import {
   activeManualLaunchSelector,
   activeManualLaunchExecutionSelector,
   manualLaunchTestCaseExecutionsSelector,
+  isLoadingManualLaunchFoldersSelector,
+  isLoadingActiveManualLaunchExecutionSelector,
+  isLoadingActiveSelector,
 } from './selectors';
 import {
   getManualLaunchAction,
@@ -119,7 +132,7 @@ interface GetManualLaunchesAction extends Action<typeof GET_MANUAL_LAUNCHES> {
   payload?: GetManualLaunchesParams;
 }
 
-function* getManualLaunches(action: GetManualLaunchesAction): Generator {
+export function* getManualLaunches(action: GetManualLaunchesAction): Generator {
   try {
     const projectKey = (yield select(projectKeySelector)) as string;
 
@@ -171,7 +184,7 @@ function* getManualLaunches(action: GetManualLaunchesAction): Generator {
       }
 
       if (isNumber(filterEndTimeTo)) {
-        params[MANUAL_LAUNCH_END_TIME_LT_FILTER_KEY] = filterEndTimeTo;
+        params[MANUAL_LAUNCH_START_TIME_LT_FILTER_KEY] = filterEndTimeTo;
       }
 
       if (filterTestPlan) {
@@ -184,6 +197,8 @@ function* getManualLaunches(action: GetManualLaunchesAction): Generator {
     } else {
       params = { ...defaultManualLaunchesQueryParams };
     }
+
+    params[MANUAL_LAUNCHES_SORT_KEY] = MANUAL_LAUNCHES_DEFAULT_SORT;
 
     const data = (yield call(
       fetch,
@@ -199,7 +214,7 @@ function* getManualLaunches(action: GetManualLaunchesAction): Generator {
       }),
     );
   } catch (error) {
-    yield put(fetchErrorAction(MANUAL_LAUNCHES_NAMESPACE, error));
+    yield put(fetchErrorAction(MANUAL_LAUNCHES_NAMESPACE, error, true));
     yield put(
       showErrorNotification({
         messageId: 'manualLaunchesLoadingFailed',
@@ -210,6 +225,20 @@ function* getManualLaunches(action: GetManualLaunchesAction): Generator {
 
 interface GetManualLaunchAction extends Action<typeof GET_MANUAL_LAUNCH> {
   payload: GetManualLaunchParams;
+}
+
+// A launch request answered after the user moved to another launch or project must not
+// replace the launch on screen, nor report its errors there.
+function* isRequestedLaunchStillShown(
+  projectKey: string,
+  launchId: string | number,
+): Generator<unknown, boolean> {
+  const location = (yield select(locationSelector)) as LocationInfo;
+  const currentProjectKey = (yield select(projectKeySelector)) as string;
+
+  return (
+    currentProjectKey === projectKey && String(location?.payload?.launchId) === String(launchId)
+  );
 }
 
 function* getManualLaunch(action: GetManualLaunchAction): Generator {
@@ -225,6 +254,10 @@ function* getManualLaunch(action: GetManualLaunchAction): Generator {
 
     if (force) {
       const data = (yield call(fetch, URLS.manualLaunchById(projectKey, launchId))) as Launch;
+
+      if (!((yield call(isRequestedLaunchStillShown, projectKey, launchId)) as boolean)) {
+        return;
+      }
 
       yield put(fetchSuccessAction(ACTIVE_MANUAL_LAUNCH_NAMESPACE, data));
     } else if (
@@ -251,9 +284,18 @@ function* getManualLaunch(action: GetManualLaunchAction): Generator {
       }
     }
   } catch (error) {
+    if (force && !((yield call(isRequestedLaunchStillShown, projectKey, launchId)) as boolean)) {
+      // The user has left this launch: a late failure must neither toast nor redirect.
+      return;
+    }
+
     const isNotFound = isNotFoundApiError(error);
 
-    if (force && !isNotFound) {
+    // A forced reload that cancelled a first load that never finished must stop that loader:
+    // it then fails like the first load would have (inline error with retry, no toast).
+    const isFirstLoadPending = (yield select(isLoadingActiveSelector)) as boolean;
+
+    if (force && !isNotFound && !isFirstLoadPending) {
       // Keep the launch on screen: only the in-place reload failed.
       yield put(apiErrorNotificationAction(error));
       return;
@@ -347,16 +389,26 @@ function* getManualLaunchFolders(action: GetManualLaunchFoldersAction): Generato
     );
   } catch (error) {
     if (action.payload.silent) {
-      // A background refresh must not empty the tree the user is looking at.
+      // A background refresh must not empty the tree the user is looking at. If it cancelled a
+      // first load that never finished, stop that loader instead.
+      if (yield select(isLoadingManualLaunchFoldersSelector)) {
+        yield put(fetchErrorAction(MANUAL_LAUNCH_FOLDERS_NAMESPACE, error, true));
+      }
+
       return;
     }
 
-    yield put(fetchErrorAction(MANUAL_LAUNCH_FOLDERS_NAMESPACE, error));
-    yield put(
-      showErrorNotification({
-        messageId: 'errorOccurredTryAgain',
-      }),
-    );
+    // Silent: the saga shows its own toast; the generic FETCH_ERROR handler would add a second.
+    yield put(fetchErrorAction(MANUAL_LAUNCH_FOLDERS_NAMESPACE, error, true));
+
+    // A missing launch is reported once, by the launch request's redirect notice.
+    if (!isNotFoundApiError(error)) {
+      yield put(
+        showErrorNotification({
+          messageId: 'errorOccurredTryAgain',
+        }),
+      );
+    }
   }
 }
 
@@ -364,6 +416,20 @@ interface GetManualLaunchTestCaseExecutionsAction extends Action<
   typeof GET_MANUAL_LAUNCH_TEST_CASE_EXECUTIONS
 > {
   payload: GetManualLaunchTestCaseExecutionsParams;
+}
+
+/**
+ * Folder filter of the executions list: the folder only, or in the "All test cases within
+ * subfolders" view mode the folder and all its subfolders (the server finds the subfolders).
+ */
+function* getExecutionFolderFilter(
+  launchId: string | number,
+  folderId: string | number,
+): Generator<unknown, Record<string, string | number>, unknown> {
+  const userId = (yield select(userIdSelector)) as string | undefined;
+  const viewMode = getFolderTreeViewMode(userId, FolderTreeViewModeScope.MANUAL_LAUNCH, launchId);
+
+  return getFolderFilterForViewMode(folderId, viewMode);
 }
 
 function* getManualLaunchTestCaseExecutions(
@@ -405,7 +471,12 @@ function* getManualLaunchTestCaseExecutions(
     }
 
     if (!isNil(folderId)) {
-      params[TEST_FOLDER_ID_FILTER_KEY] = folderId;
+      const folderFilter = (yield call(getExecutionFolderFilter, launchId, folderId)) as Record<
+        string,
+        string | number
+      >;
+
+      Object.assign(params, folderFilter);
     }
 
     const trimmedSearch = searchQuery?.trim();
@@ -429,12 +500,17 @@ function* getManualLaunchTestCaseExecutions(
       }),
     );
   } catch (error) {
-    yield put(fetchErrorAction(MANUAL_LAUNCH_TEST_CASE_EXECUTIONS_NAMESPACE, error));
-    yield put(
-      showErrorNotification({
-        messageId: 'errorOccurredTryAgain',
-      }),
-    );
+    // Silent: the saga shows its own toast; the generic FETCH_ERROR handler would add a second.
+    yield put(fetchErrorAction(MANUAL_LAUNCH_TEST_CASE_EXECUTIONS_NAMESPACE, error, true));
+
+    // A missing launch is reported once, by the launch request's redirect notice.
+    if (!isNotFoundApiError(error)) {
+      yield put(
+        showErrorNotification({
+          messageId: 'errorOccurredTryAgain',
+        }),
+      );
+    }
   }
 }
 
@@ -445,19 +521,29 @@ interface GetManualLaunchExecutionAction extends Action<typeof GET_MANUAL_LAUNCH
 function* getManualLaunchExecution(action: GetManualLaunchExecutionAction): Generator {
   try {
     const projectKey = (yield select(projectKeySelector)) as string;
-    const { launchId, executionId } = action.payload;
+    const { launchId, executionId, silent } = action.payload;
 
-    yield put({
-      type: FETCH_START,
-      payload: { projectKey },
-      meta: { namespace: ACTIVE_MANUAL_LAUNCH_EXECUTION_NAMESPACE },
-    });
+    if (!silent) {
+      yield put({
+        type: FETCH_START,
+        payload: { projectKey },
+        meta: { namespace: ACTIVE_MANUAL_LAUNCH_EXECUTION_NAMESPACE },
+      });
+    }
 
+    const order = getExecutionMutationOrder(executionId);
+    const mutationsFinishedBefore = order.finished;
     const typedURLS = URLS as UrlsHelper;
     const data = (yield call(
       fetch,
       typedURLS.manualLaunchExecutionById(projectKey, launchId, executionId),
     )) as TestCaseExecution;
+
+    // A status or comment change finished while this background reload was in flight: the
+    // reload may hold the state from before it, and the store already has the newer one.
+    if (silent && data && order.finished !== mutationsFinishedBefore) {
+      return;
+    }
 
     if (data) {
       yield put(fetchSuccessAction(ACTIVE_MANUAL_LAUNCH_EXECUTION_NAMESPACE, data));
@@ -466,6 +552,7 @@ function* getManualLaunchExecution(action: GetManualLaunchExecutionAction): Gene
         fetchErrorAction(
           ACTIVE_MANUAL_LAUNCH_EXECUTION_NAMESPACE,
           new Error('Execution not found'),
+          true,
         ),
       );
       yield put(
@@ -475,17 +562,42 @@ function* getManualLaunchExecution(action: GetManualLaunchExecutionAction): Gene
       );
     }
   } catch (error) {
-    yield put(
-      fetchErrorAction(
-        ACTIVE_MANUAL_LAUNCH_EXECUTION_NAMESPACE,
-        error instanceof Error ? error : new Error(String(error)),
-      ),
-    );
-    yield put(
-      showErrorNotification({
-        messageId: 'errorOccurredTryAgain',
-      }),
-    );
+    // A background refresh that fails for a transient reason must not clear the execution the
+    // user is looking at. It still ends a first load it cancelled, and a missing execution is
+    // still reported as missing.
+    const keepsShownExecution =
+      action.payload.silent &&
+      !isNotFoundApiError(error) &&
+      !(yield select(isLoadingActiveManualLaunchExecutionSelector));
+
+    if (!keepsShownExecution) {
+      yield put(
+        fetchErrorAction(
+          ACTIVE_MANUAL_LAUNCH_EXECUTION_NAMESPACE,
+          error instanceof Error ? error : new Error(String(error)),
+          true,
+        ),
+      );
+    }
+
+    // A missing launch is reported once, by the launch request's redirect notice.
+    if (!isLaunchNotFoundApiError(error)) {
+      yield put(
+        showErrorNotification({
+          messageId: 'errorOccurredTryAgain',
+        }),
+      );
+      return;
+    }
+
+    // The launch was taken from the store or the list without a request, so nothing reported it
+    // missing yet: a forced reload does, with the redirect notice.
+    const { launchId } = action.payload;
+    const activeManualLaunch = (yield select(activeManualLaunchSelector)) as Launch | null;
+
+    if (activeManualLaunch && String(activeManualLaunch.id) === String(launchId)) {
+      yield put(getManualLaunchAction({ launchId, force: true }));
+    }
   }
 }
 
@@ -638,12 +750,41 @@ function* uploadAttachments(projectKey: string, attachments?: File[]): Generator
   return { attachments: uploadedAttachments, failureCount };
 }
 
+// Mutations of one execution can overlap (Run Test, then Change Status before the first PATCH
+// returns). They are numbered in the order they start: a response is shown only when no later
+// mutation of the same execution was shown already, and a background reload of the execution
+// that started before a mutation finished is not shown at all. Different executions stay
+// independent.
+interface ExecutionMutationOrder {
+  started: number;
+  shown: number;
+  finished: number;
+}
+
+const executionMutationOrders = new Map<string, ExecutionMutationOrder>();
+
+const getExecutionMutationOrder = (executionId: string | number): ExecutionMutationOrder => {
+  const key = String(executionId);
+  let order = executionMutationOrders.get(key);
+
+  if (!order) {
+    order = { started: 0, shown: 0, finished: 0 };
+    executionMutationOrders.set(key, order);
+  }
+
+  return order;
+};
+
 function* patchManualLaunchExecutionAndSyncList(
   projectKey: string,
   launchId: string | number,
   executionId: string | number,
   requestData: unknown,
 ): Generator {
+  const order = getExecutionMutationOrder(executionId);
+  order.started += 1;
+  const mutationNumber = order.started;
+
   const data = (yield call(
     fetch,
     URLS.manualLaunchExecutionById(projectKey, launchId, executionId),
@@ -653,13 +794,38 @@ function* patchManualLaunchExecutionAndSyncList(
     },
   )) as TestCaseExecution;
 
-  yield put(fetchSuccessAction(ACTIVE_MANUAL_LAUNCH_EXECUTION_NAMESPACE, data));
+  order.finished += 1;
+
+  // A later mutation of this execution already answered: this older result must not replace it.
+  if (mutationNumber < order.shown) {
+    return data;
+  }
+
+  order.shown = mutationNumber;
+
+  // Mutations run concurrently: one that finishes after the user opened another execution
+  // must not replace the execution page with the old one.
+  const location = (yield select(locationSelector)) as LocationInfo;
+  const isOtherExecutionPageShown =
+    location?.type === MANUAL_LAUNCH_EXECUTION_PAGE &&
+    (String(location.payload?.launchId) !== String(launchId) ||
+      String(location.payload?.executionId) !== String(executionId));
+
+  if (!isOtherExecutionPageShown) {
+    yield put(fetchSuccessAction(ACTIVE_MANUAL_LAUNCH_EXECUTION_NAMESPACE, data));
+  }
 
   const executionsState = (yield select(
     (state: AppState) => state.manualLaunchTestCaseExecutions?.data,
   )) as { content: TestCaseExecution[]; page: Page } | null;
 
-  if (executionsState?.content) {
+  // The list on screen belongs to the launch in the route: a mutation finished after switching
+  // launches leaves that list alone.
+  const shownLaunchId = location?.payload?.launchId;
+  const isOtherLaunchListShown =
+    shownLaunchId !== undefined && String(shownLaunchId) !== String(launchId);
+
+  if (executionsState?.content && !isOtherLaunchListShown) {
     const updatedContent = executionsState.content.map((exec) =>
       exec.id === data.id ? data : exec,
     );
@@ -747,15 +913,33 @@ function mergeNonToRunExecutionComment(
 }
 
 // A status change moves the launch statistics and the folder counters: reload both in place
-// while the launch details page is shown.
-function* reloadManualLaunchStatistics(launchId: string | number): Generator {
-  if ((yield select(pageSelector)) !== MANUAL_LAUNCH_DETAILS_PAGE) {
+// while the details page of that launch is shown. On the execution page only the launch is
+// reloaded, because going back to the details page reuses the stored launch.
+function* reloadManualLaunchStatistics(projectKey: string, launchId: string | number): Generator {
+  const page = (yield select(pageSelector)) as string;
+
+  if (page !== MANUAL_LAUNCH_DETAILS_PAGE && page !== MANUAL_LAUNCH_EXECUTION_PAGE) {
+    return;
+  }
+
+  const location = (yield select(locationSelector)) as LocationInfo;
+  const currentProjectKey = (yield select(projectKeySelector)) as string;
+
+  if (
+    String(location?.payload?.launchId) !== String(launchId) ||
+    currentProjectKey !== projectKey
+  ) {
+    return;
+  }
+
+  yield put(getManualLaunchAction({ launchId, force: true }));
+
+  if (page === MANUAL_LAUNCH_EXECUTION_PAGE) {
     return;
   }
 
   const state = (yield select()) as AppState;
 
-  yield put(getManualLaunchAction({ launchId, force: true }));
   yield put(
     getManualLaunchFoldersAction({
       ...buildGetManualLaunchFoldersParams(getManualLaunchDetailsFetchParams(state), launchId),
@@ -803,9 +987,14 @@ function* updateManualLaunchExecutionStatus(
     const trimmedComment = isString(comment) ? comment.trim() : '';
     const hasNewAttachments = !isEmpty(uploadedAttachments);
 
+    // Play and Run Test send no comment data: the PATCH then changes only the status. An
+    // executionComment with an empty comment would overwrite the saved comment on the server.
+    const isStatusOnlyChange =
+      isUndefined(comment) && isEmpty(attachments) && isUndefined(removedServerAttachmentIds);
+
     if (statusUpper === MANUAL_LAUNCH_TO_RUN_STATUS_QUERY_VALUE) {
       applyToRunCommentClearIfNeeded(requestData, clearExecutionCommentAndBts);
-    } else {
+    } else if (!isStatusOnlyChange) {
       const activeExecution = (yield select(
         activeManualLaunchExecutionSelector,
       )) as TestCaseExecution | null;
@@ -836,10 +1025,7 @@ function* updateManualLaunchExecutionStatus(
       requestData,
     );
 
-    yield call(reloadManualLaunchStatistics, launchId);
-
-    const capitalizedStatus =
-      statusUpper.charAt(0).toUpperCase() + statusUpper.slice(1).toLowerCase();
+    yield call(reloadManualLaunchStatistics, projectKey, launchId);
 
     yield put(
       showNotification({
@@ -847,7 +1033,7 @@ function* updateManualLaunchExecutionStatus(
         type: NOTIFICATION_TYPES.SUCCESS,
         typographyColor: NOTIFICATION_TYPOGRAPHY_COLOR_TYPES.WHITE,
         duration: WARNING_NOTIFICATION_DURATION,
-        values: { status: capitalizedStatus },
+        values: { status: formatExecutionStatusForNotification(statusUpper) },
       }),
     );
 

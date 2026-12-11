@@ -54,6 +54,7 @@ export class ScrollWrapper extends Component {
     classNameBackToTop: PropTypes.string,
     backToTopEventEnabled: PropTypes.bool,
     scrollContainerRef: PropTypes.oneOfType([PropTypes.func, PropTypes.shape({ current: PropTypes.any })]),
+    updateOnResize: PropTypes.bool,
   };
   static defaultProps = {
     initialScrollRight: false,
@@ -81,6 +82,7 @@ export class ScrollWrapper extends Component {
     onReset: () => {},
     backToTopEventEnabled: false,
     scrollContainerRef: null,
+    updateOnResize: false,
   };
   state = {
     showButton: false,
@@ -99,6 +101,7 @@ export class ScrollWrapper extends Component {
     }
     this.applyScrollReset();
     this.updateScrollContainerRef();
+    this.observeResize();
   }
 
   componentDidUpdate() {
@@ -113,7 +116,22 @@ export class ScrollWrapper extends Component {
     }
   };
 
+  // the custom scrollbar re-measures only on window resize / own update, not on container or content resize
+  observeResize = () => {
+    if (!this.props.updateOnResize || typeof ResizeObserver === 'undefined') {
+      return;
+    }
+
+    const { container, view } = this.scrollbars;
+    this.resizeObserver = new ResizeObserver(() => this.scrollbars?.update());
+    this.resizeObserver.observe(container);
+    if (view.firstElementChild) {
+      this.resizeObserver.observe(view.firstElementChild);
+    }
+  };
+
   componentWillUnmount() {
+    this.resizeObserver?.disconnect();
     if (this.props.withBackToTop) {
       this.springSystem.deregisterSpring(this.spring);
       this.springSystem.removeAllListeners();

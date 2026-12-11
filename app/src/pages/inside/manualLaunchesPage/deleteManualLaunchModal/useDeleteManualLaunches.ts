@@ -25,7 +25,7 @@ import { useDebouncedSpinner } from 'common/hooks';
 import {
   apiErrorNotificationAction,
   batchPartialFailureNotificationAction,
-  getBatchFailedIds,
+  getBatchRetainedIds,
 } from 'common/manualLaunches/batchResultNotifications';
 import { projectKeySelector } from 'controllers/project';
 import { updatePagePropertiesAction } from 'controllers/pages';
@@ -42,7 +42,6 @@ import { DeleteManualLaunchModalData } from './types';
 
 interface UseDeleteManualLaunchesOptions {
   onSuccess?: VoidFn;
-  data: DeleteManualLaunchModalData;
 }
 
 export const useDeleteManualLaunches = ({ onSuccess }: UseDeleteManualLaunchesOptions) => {
@@ -51,16 +50,32 @@ export const useDeleteManualLaunches = ({ onSuccess }: UseDeleteManualLaunchesOp
   const projectKey = useSelector(projectKeySelector);
   const store = useStore<AppState>();
 
+  // The list the user saw when the deletion started: its page and filters, and its row count.
+  const captureListView = useCallback(() => {
+    const state = store.getState();
+
+    return {
+      params: getManualLaunchesFetchParams(state),
+      pageItemsCount: manualLaunchContentSelector(state)?.length ?? 0,
+    };
+  }, [store]);
+
   const refetchLaunches = useCallback(
-    (deletedCount: number) => {
-      const state = store.getState();
-      const params = getManualLaunchesFetchParams(state);
+    (deletedCount: number, viewBefore: ReturnType<typeof captureListView>) => {
+      const params = getManualLaunchesFetchParams(store.getState());
+
+      // The user moved to another page or filter (e.g. browser Back) while the DELETE ran: the
+      // deleted count belongs to the old view, so reload the current one where it is.
+      if (JSON.stringify(params) !== JSON.stringify(viewBefore.params)) {
+        dispatch(getManualLaunchesAction(params));
+        return;
+      }
+
       const offset = Number(params.offset) || 0;
       const limit = Number(params.limit);
-      const pageItemsCount = manualLaunchContentSelector(state)?.length ?? 0;
 
       // The whole page was deleted: step back a page through the URL, the route reloads the list.
-      if (offset > 0 && deletedCount >= pageItemsCount) {
+      if (offset > 0 && deletedCount >= viewBefore.pageItemsCount) {
         dispatch(updatePagePropertiesAction({ offset: Math.max(offset - limit, 0), limit }));
         return;
       }
@@ -73,6 +88,7 @@ export const useDeleteManualLaunches = ({ onSuccess }: UseDeleteManualLaunchesOp
   const deleteLaunches = useCallback(
     async (data: DeleteManualLaunchModalData) => {
       showSpinner();
+      const viewBefore = captureListView();
 
       try {
         let deletedCount = 1;
@@ -99,10 +115,8 @@ export const useDeleteManualLaunches = ({ onSuccess }: UseDeleteManualLaunchesOp
 
           if (result.failureCount > 0) {
             // Keep the launches that were not deleted selected so the user can see and retry them.
-            const failedIds = getBatchFailedIds(result);
-
             dispatch(batchPartialFailureNotificationAction(result));
-            data.onKeepSelection?.(failedIds.length ? failedIds : data.launchIds);
+            data.onKeepSelection?.(getBatchRetainedIds(result, data.launchIds));
           } else {
             dispatch(
               showSuccessNotification({
@@ -116,7 +130,7 @@ export const useDeleteManualLaunches = ({ onSuccess }: UseDeleteManualLaunchesOp
         }
 
         dispatch(hideModalAction());
-        refetchLaunches(deletedCount);
+        refetchLaunches(deletedCount, viewBefore);
         onSuccess?.();
       } catch (error) {
         dispatch(apiErrorNotificationAction(error));
@@ -124,7 +138,7 @@ export const useDeleteManualLaunches = ({ onSuccess }: UseDeleteManualLaunchesOp
         hideSpinner();
       }
     },
-    [showSpinner, dispatch, refetchLaunches, onSuccess, projectKey, hideSpinner],
+    [showSpinner, captureListView, dispatch, refetchLaunches, onSuccess, projectKey, hideSpinner],
   );
 
   return { isLoading, deleteLaunches };

@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import React, { Component, Fragment } from 'react';
+import React, { Component } from 'react';
 import { connect } from 'react-redux';
 import classNames from 'classnames/bind';
 import PropTypes from 'prop-types';
@@ -249,9 +249,9 @@ export class ProjectActivity extends Component {
       return (
         ActivityComponent && (
           <div className={cx('row-content')} key={activity.id}>
-            <UserAvatar className={cx('avatar-wrapper')} userId={activity.userId} />
+            <UserAvatar className={cx('avatar-wrapper')} userId={activity.userId} thumbnail lazy />
             <div className={cx('activity-wrapper')}>
-              {ActivityComponent}
+              <div className={cx('activity-line')}>{ActivityComponent}</div>
               <AbsRelTime
                 setStartTimeFormatAction={START_TIME_FORMAT_ABSOLUTE}
                 startTime={new Date(activity.lastModified).getTime()}
@@ -269,10 +269,10 @@ export class ProjectActivity extends Component {
         <ScrollWrapper>
           <div className={cx('widget-wrapper')}>
             {dates.map((date) => (
-              <Fragment key={date.day}>
+              <div className={cx('day')} key={date.day}>
                 <p className={cx('day-title')}>{date.dayTitle}</p>
                 {this.renderDateActivity(date)}
-              </Fragment>
+              </div>
             ))}
           </div>
         </ScrollWrapper>

@@ -139,22 +139,12 @@ export const MilestonesPage = () => {
 
   // Kept here, outside the list: the cards are unmounted while the list reloads, and the state
   // they had before a search is restored when the search is cleared.
-  const [expandedMilestoneIds, setExpandedMilestoneIds] = useState<ReadonlySet<number>>(
-    () => new Set(),
-  );
+  const [milestoneExpandedState, setMilestoneExpandedState] = useState<
+    ReadonlyMap<number, boolean>
+  >(() => new Map());
 
   const handleMilestoneExpandedChange = useCallback((milestoneId: number, isExpanded: boolean) => {
-    setExpandedMilestoneIds((ids) => {
-      const nextIds = new Set(ids);
-
-      if (isExpanded) {
-        nextIds.add(milestoneId);
-      } else {
-        nextIds.delete(milestoneId);
-      }
-
-      return nextIds;
-    });
+    setMilestoneExpandedState((state) => new Map(state).set(milestoneId, isExpanded));
   }, []);
 
   useInitialMilestonesFetch(queryParams);
@@ -194,7 +184,7 @@ export const MilestonesPage = () => {
               : undefined
           }
           searchQuery={appliedSearchQuery}
-          expandedMilestoneIds={expandedMilestoneIds}
+          milestoneExpandedState={milestoneExpandedState}
           onMilestoneExpandedChange={handleMilestoneExpandedChange}
         />
       );

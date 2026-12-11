@@ -22,6 +22,7 @@ import {
   isLoadCurrentStepButtonVisible,
   isLoadMoreButtonVisible,
   isLoadPreviousButtonVisible,
+  isNothingLeftToLoad,
   mergeNestedStepPage,
 } from './utils';
 
@@ -148,5 +149,29 @@ describe('nestedSteps/utils', () => {
       expect(isLoadMoreButtonVisible(page)).toBe(false);
       expect(isLoadCurrentStepButtonVisible(page, { id: 'x' }, {})).toBe(false);
     });
+  });
+});
+
+describe('isNothingLeftToLoad', () => {
+  test('is false for a step with nothing loaded yet', () => {
+    expect(isNothingLeftToLoad({}, NEXT)).toBe(false);
+  });
+
+  test('is true for "Next" once the last page is loaded', () => {
+    expect(isNothingLeftToLoad({ number: 1, firstNumber: 1, totalPages: 1 }, NEXT)).toBe(true);
+    expect(isNothingLeftToLoad({ number: 1, firstNumber: 1, totalPages: 2 }, NEXT)).toBe(false);
+  });
+
+  test('is false for "Next" to a given page', () => {
+    expect(isNothingLeftToLoad({ number: 1, firstNumber: 1, totalPages: 1 }, NEXT, 3)).toBe(false);
+  });
+
+  test('is true for "Previous" once the first page is loaded', () => {
+    expect(isNothingLeftToLoad({ number: 3, firstNumber: 1, totalPages: 5 }, PREVIOUS)).toBe(true);
+    expect(isNothingLeftToLoad({ number: 3, firstNumber: 2, totalPages: 5 }, PREVIOUS)).toBe(false);
+  });
+
+  test('is false for loading the whole step', () => {
+    expect(isNothingLeftToLoad({ number: 1, firstNumber: 1, totalPages: 1 }, ALL)).toBe(false);
   });
 });

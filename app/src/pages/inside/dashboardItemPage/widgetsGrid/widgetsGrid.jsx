@@ -22,13 +22,11 @@ import ReactObserver from 'react-event-observer';
 import track from 'react-tracking';
 import { NOTIFICATION_TYPES } from 'controllers/notification';
 import { fetch } from 'common/utils';
-import { getApiErrorMessage } from 'common/utils/apiResponse';
 import { URLS } from 'common/urls';
 import PropTypes from 'prop-types';
 import { WIDGETS_EVENTS } from 'components/main/analytics/events/ga4Events/dashboardsPageEvents';
 import { EmptyWidgetGrid } from './emptyWidgetGrid';
 import { Widget } from './widget';
-import { removeCachedWidget } from './widget/widgetCache';
 import styles from './widgetsGrid.scss';
 
 const cx = classNames.bind(styles);
@@ -155,7 +153,6 @@ export class WidgetsGrid extends Component {
       method: 'DELETE',
     })
       .then(() => {
-        removeCachedWidget(projectKey, widgetId);
         const newWidgets = this.getUpdatedWidgetsAfterDelete(widgetId);
 
         this.props.updateDashboardWidgetsAction({
@@ -168,11 +165,12 @@ export class WidgetsGrid extends Component {
         });
       })
       .catch((error) => {
-        const message = getApiErrorMessage(error);
+        // e.g. 403 for a widget of a locked dashboard: show the server's message. A body without
+        // one (an HTML or text error page from a proxy) gets the generic text, not an empty toast.
+        const message = typeof error?.message === 'string' ? error.message.trim() : '';
         this.props.showNotification({
           type: NOTIFICATION_TYPES.ERROR,
-          message,
-          messageId: message ? '' : 'errorOccurredTryAgain',
+          ...(message ? { message } : { messageId: 'errorOccurredTryAgain' }),
         });
       });
   };

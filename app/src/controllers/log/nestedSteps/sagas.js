@@ -34,9 +34,44 @@ import {
 } from './actionCreators';
 import { collectLogPayload } from '../sagaUtils';
 import { nestedStepSelector } from './selectors';
-import { getDirectedPagination, mergeNestedStepPage } from './utils';
+import { getDirectedPagination, mergeNestedStepPage, isNothingLeftToLoad } from './utils';
+
+// The loads of one step run one after another: each one reads the step when it starts and merges
+// its page into it, so two loads running together would each drop the page the other one added.
+// A queued load reads the step only after the previous one is stored, skips the request when that
+// load left nothing in its direction, and still ends with a success or error action, which loadStep
+// waits for.
+const runningStepLoads = {};
 
 export function* fetchNestedStep({ payload = {} }) {
+  const { id, errorLogPage, loadDirection = NEXT } = payload;
+  let isQueued = false;
+  // the check and the claim below run without a break, so two waiting loads never both go on
+  while (runningStepLoads[id]) {
+    isQueued = true;
+    yield runningStepLoads[id];
+  }
+  let finishLoad;
+  runningStepLoads[id] = new Promise((resolve) => {
+    finishLoad = resolve;
+  });
+  try {
+    if (isQueued) {
+      const { content, page } = yield select(nestedStepSelector, id);
+      if (isNothingLeftToLoad(page, loadDirection, errorLogPage)) {
+        // the step stays as it is; the action still ends the load for loadStep
+        yield put(fetchNestedStepSuccessAction({ id, content, page }));
+        return;
+      }
+    }
+    yield call(loadNestedStep, payload);
+  } finally {
+    delete runningStepLoads[id];
+    finishLoad();
+  }
+}
+
+function* loadNestedStep(payload) {
   const { id, errorLogPage, loadDirection = NEXT } = payload;
   const { projectKey, query, filterLevel } = yield call(collectLogPayload);
   const logLevel = filterLevel;
@@ -58,15 +93,15 @@ export function* fetchNestedStep({ payload = {} }) {
     let response = yield fetchPage(paginationParams);
     if (loadDirection === ALL) {
       // read the whole step page by page instead of a single unbounded request
-      let { content } = response;
+      const pages = [response.content];
       while (response.page && response.page.number < response.page.totalPages) {
         response = yield fetchPage({
           ...paginationParams,
           [PAGE_KEY]: response.page.number + 1,
         });
-        content = content.concat(response.content);
+        pages.push(response.content);
       }
-      response = { ...response, content };
+      response = { ...response, content: [].concat(...pages) };
     }
     const merged = mergeNestedStepPage(currentStep, response, loadDirection, errorLogPage);
     yield put(fetchNestedStepSuccessAction({ id, ...response, ...merged }));

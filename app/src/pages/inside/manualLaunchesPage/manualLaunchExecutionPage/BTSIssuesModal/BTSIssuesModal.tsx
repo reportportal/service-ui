@@ -18,7 +18,7 @@ import { FC, useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import { useIntl } from 'react-intl';
 import { Modal, SegmentedControl } from '@reportportal/ui-kit';
 import { InjectedFormProps, reduxForm } from 'redux-form';
-import { useDispatch, useSelector } from 'react-redux';
+import { useDispatch, useSelector, useStore } from 'react-redux';
 import { useTracking } from 'react-tracking';
 
 import { fetch, commonValidators, uniqueId, createClassnames } from 'common/utils';
@@ -28,6 +28,8 @@ import { withModal } from 'controllers/modal';
 import { showSuccessNotification, showErrorNotification } from 'controllers/notification';
 import { projectKeySelector, projectInfoSelector } from 'controllers/project';
 import { activeOrganizationIdSelector } from 'controllers/organization';
+import { locationSelector } from 'controllers/pages';
+import { LocationInfo } from 'controllers/pages/typed-selectors';
 import { useModalButtons } from 'hooks/useModalButtons';
 import { buildPluginCommandRQ } from 'controllers/plugins/utils';
 import { COMMAND_POST_ISSUE } from 'controllers/plugins/uiExtensions/constants';
@@ -54,6 +56,7 @@ import { ISSUE_TYPE_FIELD_KEY } from 'components/integrations/elements/bts/const
 import { namedAvailableBtsIntegrationsSelector } from 'controllers/plugins';
 
 import { messages as commonMessages } from '../messages';
+import { isExecutionStillShown } from '../utils';
 import { messages } from './messages';
 import { BTS_ISSUES_MODAL } from '../constants';
 import { LinkBTSIssueForm } from './LinkBTSIssueForm';
@@ -89,6 +92,13 @@ interface CreatedIssue {
   pluginName: string;
 }
 
+// The item the created issue was meant for: a retry links it there even if the active
+// execution changes while the modal stays open.
+interface UnlinkedCreatedIssue {
+  issue: CreatedIssue;
+  testItemId: number;
+}
+
 let validationConfig: Record<string, unknown> | null = null;
 
 interface BTSIssuesModalOwnProps {
@@ -110,6 +120,7 @@ const BTSIssuesModalComponent: FC<BTSIssuesModalProps> = ({
   const { formatMessage } = useIntl();
   const { trackEvent } = useTracking();
   const dispatch = useDispatch();
+  const store = useStore<{ location: LocationInfo }>();
   const namedBtsIntegrations = useSelector(namedAvailableBtsIntegrationsSelector) as Record<
     string,
     BTSIntegration[]
@@ -127,7 +138,9 @@ const BTSIssuesModalComponent: FC<BTSIssuesModalProps> = ({
   const [isLoading, setIsLoading] = useState(false);
   // An issue created in BTS whose link to the execution failed: retrying must only link it,
   // posting again would create a duplicate ticket.
-  const [unlinkedCreatedIssue, setUnlinkedCreatedIssue] = useState<CreatedIssue | null>(null);
+  const [unlinkedCreatedIssue, setUnlinkedCreatedIssue] = useState<UnlinkedCreatedIssue | null>(
+    null,
+  );
 
   const isMountedRef = useRef(true);
 
@@ -271,8 +284,14 @@ const BTSIssuesModalComponent: FC<BTSIssuesModalProps> = ({
     [fields, executionId, execution],
   );
 
+  // Runs when a link request finishes, possibly after the user opened another execution while
+  // the modal stayed open: only the execution still shown is reloaded.
   const refreshExecutionData = useCallback(() => {
-    if (!launchId || !executionId) {
+    if (
+      !launchId ||
+      !executionId ||
+      !isExecutionStillShown(locationSelector(store.getState()), launchId, executionId)
+    ) {
       return;
     }
 
@@ -280,14 +299,17 @@ const BTSIssuesModalComponent: FC<BTSIssuesModalProps> = ({
       getManualLaunchExecutionAction({
         launchId,
         executionId,
+        silent: true,
       }),
     );
-  }, [launchId, executionId, dispatch]);
+  }, [launchId, executionId, dispatch, store]);
 
   const linkCreatedIssue = useCallback(
-    (createdIssue: CreatedIssue, onSuccess: () => void) => {
-      const testItemId = execution.testItemId || executionId;
-
+    (
+      createdIssue: CreatedIssue,
+      onSuccess: () => void,
+      testItemId: number = execution.testItemId || executionId,
+    ) => {
       setIsLoading(true);
 
       fetch(URLS.testItemsLinkIssues(projectKey), {
@@ -312,7 +334,7 @@ const BTSIssuesModalComponent: FC<BTSIssuesModalProps> = ({
         .catch((err: unknown) => {
           if (!isMountedRef.current) return;
           setIsLoading(false);
-          setUnlinkedCreatedIssue(createdIssue);
+          setUnlinkedCreatedIssue({ issue: createdIssue, testItemId });
           dispatch(
             showErrorNotification({
               message: formatMessage(messages.createdIssueNotLinked, {
@@ -496,29 +518,29 @@ const BTSIssuesModalComponent: FC<BTSIssuesModalProps> = ({
 
   const isPostIssueWithoutFields =
     selectedControl === BTSIssueActionTypes.POST && fields.length === 0;
+  // Retrying the link of an already created issue does not use the creation form fields.
+  const isLinkRetry = selectedControl === BTSIssueActionTypes.POST && !!unlinkedCreatedIssue;
 
   const { okButton, cancelButton, hideModal } = useModalButtons({
     okButtonText: 'OK',
     isLoading,
-    isSubmitButtonDisabled: invalid || isPostIssueWithoutFields,
+    isSubmitButtonDisabled: !isLinkRetry && (invalid || isPostIssueWithoutFields),
     onSubmit: () => {
+      const btsActionType: BtsActionType =
+        selectedControl === BTSIssueActionTypes.POST ? BTS_ACTION_TYPE.POST : BTS_ACTION_TYPE.LINK;
+
+      const onSuccess = () => {
+        trackEvent(MANUAL_LAUNCHES_PAGE_EVENTS.submitBtsAction(data.entryPlace, btsActionType));
+        hideModal();
+      };
+
+      if (isLinkRetry) {
+        linkCreatedIssue(unlinkedCreatedIssue.issue, onSuccess, unlinkedCreatedIssue.testItemId);
+        return;
+      }
+
       handleSubmit((values: Record<string, unknown>) => {
-        const btsActionType: BtsActionType =
-          selectedControl === BTSIssueActionTypes.POST
-            ? BTS_ACTION_TYPE.POST
-            : BTS_ACTION_TYPE.LINK;
-
-        const onSuccess = () => {
-          trackEvent(MANUAL_LAUNCHES_PAGE_EVENTS.submitBtsAction(data.entryPlace, btsActionType));
-          hideModal();
-        };
-
         if (selectedControl === BTSIssueActionTypes.POST) {
-          if (unlinkedCreatedIssue) {
-            linkCreatedIssue(unlinkedCreatedIssue, onSuccess);
-            return;
-          }
-
           if (fields.length === 0) {
             return;
           }
@@ -583,7 +605,7 @@ const BTSIssuesModalComponent: FC<BTSIssuesModalProps> = ({
       {selectedControl === BTSIssueActionTypes.POST && unlinkedCreatedIssue && (
         <div className={cx('label')}>
           {formatMessage(messages.linkCreatedIssueHint, {
-            ticketId: unlinkedCreatedIssue.ticketId,
+            ticketId: unlinkedCreatedIssue.issue.ticketId,
           })}
         </div>
       )}

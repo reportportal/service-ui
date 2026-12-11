@@ -61,7 +61,6 @@ import {
 import { COMMON_LOCALE_KEYS } from 'common/constants/localization';
 import { showModalAction } from 'controllers/modal';
 import { InputDropdown } from 'components/inputs/inputDropdown';
-import { isPluginBuiltin } from 'components/integrations/utils';
 import { PLUGIN_TIERS, toPluginTier } from 'common/constants/pluginTiers';
 import { FEATURES } from 'common/constants/settingsTabs';
 import { SERVER_SETTINGS_TAB_PAGE } from 'controllers/pages';
@@ -76,9 +75,17 @@ import {
 } from './constants';
 import styles from './installedTab.scss';
 import { PluginsFilter } from '../../pluginsFilter';
+import { PluginsPageHeader } from '../../pluginsPageHeader';
 import { ActionPanel } from '../../actionPanel';
 import { AvailablePluginDetail } from '../../availablePluginDetail';
-import { PluginsCatalog, ROW_ACTIONS, getDisplayName } from '../../pluginsCatalog';
+import {
+  PluginsCatalog,
+  ROW_ACTIONS,
+  getDisplayName,
+  isBuiltInPlugin,
+  isMarketplaceTrusted,
+  mergeInstalledRows,
+} from '../../pluginsCatalog';
 import { PluginMarketplaceBlocks } from '../../pluginMarketplaceBlocks';
 import { PluginBadge, BADGE_TONES } from '../../pluginBadge';
 import { compareVersions } from '../../versionsTable/utils';
@@ -349,17 +356,37 @@ export class InstalledTab extends Component {
    * server's own, from the upload response, so nothing is guessed from a file name.
    */
   componentDidUpdate() {
+    this.fetchDetailOnceMatched();
+
     const { uploadedPluginId } = this.state;
     if (!uploadedPluginId) {
       return;
     }
 
-    const uploaded = this.props.plugins.find((plugin) => plugin.id === uploadedPluginId);
+    const uploaded = this.props.plugins.find((plugin) => plugin.type === uploadedPluginId);
     if (uploaded) {
       this.setState({ uploadedPluginId: null });
       this.installedPluginsSubPageHandler(uploaded);
     }
   }
+
+  // registry id the installed page last fetched detail for
+  detailRegistryId = null;
+
+  // A page opened while the registry was offline has no registry id. Once a catalogue retry
+  // matches the plugin, fetch its detail.
+  fetchDetailOnceMatched = () => {
+    const { type, data } = this.state.subPage;
+    if (type !== INSTALLED_PLUGINS_SUBPAGE) {
+      return;
+    }
+
+    const { registryId } = this.currentInstalledRow(data);
+    if (registryId && registryId !== this.detailRegistryId) {
+      this.detailRegistryId = registryId;
+      this.fetchPluginDetail(registryId);
+    }
+  };
 
   // Null when the server answered without an id, and then the page stays where it is: landing
   // somewhere wrong is worse than not moving.
@@ -554,11 +581,38 @@ export class InstalledTab extends Component {
       : this.showEnablePluginModal(pluginName, callback);
   };
 
+  /**
+   * The row the page was opened on goes stale the moment the plugin changes version: it holds the
+   * version and the registry's verdict from the click. The page reads the same merge the list does,
+   * from the current data, and keeps the captured row only when the plugin is no longer listed.
+   */
+  currentInstalledRow = (captured) => {
+    // by name, as mergeInstalledRows does: local plugins carry `type` rather than `id`, and the
+    // name survives a version change
+    const plugin =
+      captured.name != null && this.props.plugins.find(({ name }) => name === captured.name);
+    if (!plugin) {
+      return captured;
+    }
+    const { marketplaceInstalled, registryOffline, catalogueFailed, configuredPlugins } = this.props;
+
+    return mergeInstalledRows(
+      [plugin],
+      marketplaceInstalled,
+      isMarketplaceTrusted({ offline: registryOffline, failed: catalogueFailed }),
+      configuredPlugins,
+    )[0];
+  };
+
   getPageContent = () => {
     const {
-      subPage: { type, data, title },
+      subPage: { type, title },
       activeFilterItem,
     } = this.state;
+    const data =
+      type === INSTALLED_PLUGINS_SUBPAGE
+        ? this.currentInstalledRow(this.state.subPage.data)
+        : this.state.subPage.data;
     const { filterItems } = this.props;
 
     switch (type) {
@@ -630,17 +684,14 @@ export class InstalledTab extends Component {
 
         return (
           <div className={cx('plugins-content-wrapper')}>
-            {/* Chips and the upload control sit in a header above the list, so the content
-                column is the full width the design gives it. */}
+            {/* The chips head the content column on their own line; search and the upload
+                control are in the page header above. */}
             <div className={cx('plugins-header')}>
               <PluginsFilter
                 filterItems={filterItems}
                 activeItem={activeFilterItem}
                 onFilterChange={this.handleFilterChange}
               />
-              {/* Absent, not disabled. The capability is switched off by environment, which is
-                  not a permission error and must not be shown as one. */}
-              {this.props.uploadAllowed && <ActionPanel onUploaded={this.handlePluginUploaded} />}
             </div>
             <div className={cx('plugins-content')}>
               {this.renderFilterMobileBlock()}
@@ -655,8 +706,6 @@ export class InstalledTab extends Component {
                 registryHost={registryHost}
                 activeCategory={activeFilterItem}
                 query={this.state.searchQuery}
-                onQueryChange={this.handleQueryChange}
-                onCategoryReset={this.resetCategory}
                 onRetry={this.refetchCatalogue}
                 onRowAction={this.handleRowAction}
                 onInstalledItemClick={this.installedPluginsSubPageHandler}
@@ -735,9 +784,6 @@ export class InstalledTab extends Component {
     }
   };
 
-  // the zero state's way back to every category: the same path as clicking the All chip
-  resetCategory = () => this.handleFilterChange(ALL_GROUP_TYPE);
-
   // the field stays responsive while the request waits: only the request is debounced
   handleQueryChange = (searchQuery) => {
     this.forgetJustInstalled();
@@ -811,9 +857,11 @@ export class InstalledTab extends Component {
    *
    * <p>There is no "update available" banner in the design and this is why: an available upgrade is
    * information, not a warning, so it earns an action rather than an alert. The action targets the
-   * newest *compatible* version, which is the same one the top row of the versions table offers —
-   * service-api decides that, and withholds `updateAvailable` when the newest build does not run
-   * here, so the button is absent in exactly the cases where pressing it would fail.
+   * newest *compatible* version, which is the same one the versions table opens and names in an advisory hint (the newest
+   * compatible row above the installed one, not necessarily the top row) —
+   * service-api decides that: when the newest build does not run here it offers the newest older
+   * one that does, or no `updateAvailable` at all, so the button is absent in exactly the cases
+   * where pressing it would fail.
    */
   /**
    * Provenance, beside the name: this plugin came from a .jar rather than from the marketplace.
@@ -848,7 +896,7 @@ export class InstalledTab extends Component {
     // test — so Email Server, which ships with ReportPortal and was never uploaded by anyone, was
     // being labelled as hand-installed. Provenance is a statement about where the plugin came from,
     // and that one is simply false.
-    const unmatched = !data.registryId && !isPluginBuiltin(data.name);
+    const unmatched = !data.registryId && !isBuiltInPlugin(data);
     if (!unmatched || this.props.registryOffline || this.props.catalogueFailed) {
       return null;
     }
@@ -981,7 +1029,7 @@ export class InstalledTab extends Component {
     // downgrade do not apply to it and the block is left out by decision rather than for want of
     // data. Without this it fell through to the hand-installed case and was told it could be
     // changed "through uploading another .jar", which is not how a bundled plugin is replaced.
-    if (isPluginBuiltin(data.name)) {
+    if (isBuiltInPlugin(data)) {
       return null;
     }
 
@@ -999,6 +1047,7 @@ export class InstalledTab extends Component {
         installedVersion={data.details?.version || null}
         installing={this.props.installingIds.includes(data.registryId)}
         productVersion={this.props.productVersion}
+        installedCompatibility={data.installedCompatibility || null}
         onUseVersion={(version) =>
           this.showVersionChangeModal(
             data.registryId,
@@ -1020,7 +1069,11 @@ export class InstalledTab extends Component {
     }
   };
 
-  refetchPluginDetail = () => this.fetchPluginDetail(this.state.subPage.data?.registryId);
+  refetchPluginDetail = () => {
+    const { type, data } = this.state.subPage;
+    const row = type === INSTALLED_PLUGINS_SUBPAGE ? this.currentInstalledRow(data) : data;
+    this.fetchPluginDetail(row?.registryId);
+  };
 
   // the page has the registry's version list in hand, so the header offers the choice the design
   // asks for; with no list to offer it falls back to the plain confirmation and the latest build
@@ -1045,6 +1098,7 @@ export class InstalledTab extends Component {
   };
 
   installedPluginsSubPageHandler = (pageData) => {
+    this.detailRegistryId = pageData.registryId || null;
     this.fetchPluginDetail(pageData.registryId);
 
     return this.changeSubPage({
@@ -1082,17 +1136,32 @@ export class InstalledTab extends Component {
 
   render() {
     const { subPage } = this.state;
+    const isList = !subPage.type;
 
     return (
-      <div className={cx('plugins-wrapper')}>
-        <div className={cx('plugins-sub-content-wrapper')}>
-          {subPage.type && (
-            <SimpleBreadcrumbs
-              descriptors={this.getBreadcrumbs()}
-              onClickItem={this.changeSubPage}
-            />
-          )}
-          {this.getPageContent()}
+      <div className={cx('plugins-page')}>
+        <PluginsPageHeader
+          query={this.state.searchQuery}
+          onQueryChange={this.handleQueryChange}
+          showSearch={isList}
+          actions={
+            // Absent, not disabled. The capability is switched off by environment, which is not a
+            // permission error and must not be shown as one.
+            isList && this.props.uploadAllowed ? (
+              <ActionPanel onUploaded={this.handlePluginUploaded} />
+            ) : null
+          }
+        />
+        <div className={cx('plugins-wrapper')}>
+          <div className={cx('plugins-sub-content-wrapper')}>
+            {subPage.type && (
+              <SimpleBreadcrumbs
+                descriptors={this.getBreadcrumbs()}
+                onClickItem={this.changeSubPage}
+              />
+            )}
+            {this.getPageContent()}
+          </div>
         </div>
       </div>
     );

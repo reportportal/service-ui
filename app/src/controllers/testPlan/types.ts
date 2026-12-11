@@ -43,7 +43,6 @@ export type TestPlanPageDto = {
 
 export type TestPlanFoldersDto = {
   content: Folder[];
-  page: PageInfo;
 };
 
 export type TestPlanTestCaseDto = {

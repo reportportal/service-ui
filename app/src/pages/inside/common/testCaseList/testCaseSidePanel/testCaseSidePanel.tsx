@@ -27,7 +27,14 @@ import {
   TEST_CASE_PLACE,
   type TestCaseMenuElementName,
 } from 'analyticsEvents/testCaseLibraryPageEvents';
-import { Button, MeatballMenuIcon, Tooltip, CopyIcon, RerunIcon } from '@reportportal/ui-kit';
+import {
+  Button,
+  MeatballMenuIcon,
+  Tooltip,
+  CopyIcon,
+  RerunIcon,
+  EditIcon,
+} from '@reportportal/ui-kit';
 import { isEmpty } from 'es-toolkit/compat';
 
 import { createClassnames, copyToClipboard } from 'common/utils';
@@ -46,11 +53,18 @@ import { FolderBreadcrumbs } from 'components/folderBreadcrumbs';
 import { useUserPermissions } from 'hooks/useUserPermissions';
 import { TEST_CASE_LIBRARY_PAGE, urlOrganizationAndProjectSelector } from 'controllers/pages';
 import { AdaptiveTagList } from 'pages/inside/productVersionPage/linkedTestCasesTab/tagList';
-import { AttachmentList } from 'pages/inside/common/attachmentList';
-import { ManualScenario, ExtendedTestCase, Requirement, TestCaseManualScenario } from 'types/testCase';
+import { AttachmentsWithSlider } from 'pages/inside/common/attachmentsWithSlider';
+import {
+  ManualScenario,
+  ExtendedTestCase,
+  Requirement,
+  TestCaseManualScenario,
+} from 'types/testCase';
 import { useAddTestCasesToTestPlanModal } from 'pages/inside/testCaseLibraryPage/addTestCasesToTestPlanModal/useAddTestCasesToTestPlanModal';
 import { commonMessages as testCaseLibraryCommonMessages } from 'pages/inside/testCaseLibraryPage/commonMessages';
 import { useEditTestCaseModal } from 'pages/inside/testCaseLibraryPage/createTestCaseModal';
+import { useEditNameAndPriorityModal } from 'pages/inside/testCaseLibraryPage/testCaseDetailsPage/editTestCaseModal';
+import { messages as testCaseDetailsMessages } from 'pages/inside/testCaseLibraryPage/testCaseDetailsPage/messages';
 import { useDeleteTestCaseModal } from 'pages/inside/testCaseLibraryPage/deleteTestCaseModal';
 import { useMoveTestCaseModal } from 'pages/inside/testCaseLibraryPage/moveTestCaseModal/useMoveTestCaseModal';
 import { useDuplicateSelectedTestCaseModal } from 'pages/inside/testCaseLibraryPage/duplicateSelectedTestCaseModal';
@@ -79,7 +93,7 @@ const safeGetMessage = (
   return messageDescriptor ? formatMessage(messageDescriptor) : key;
 };
 
-const COLLAPSIBLE_SECTIONS_CONFIG = ({
+export const COLLAPSIBLE_SECTIONS_CONFIG = ({
   attributes,
   scenario,
   testCaseDescription,
@@ -111,6 +125,13 @@ const COLLAPSIBLE_SECTIONS_CONFIG = ({
       ),
     },
     {
+      titleKey: 'description',
+      defaultMessageKey: 'descriptionNotSpecified',
+      childComponent: testCaseDescription ? (
+        <ExpandedTextSection text={testCaseDescription} defaultVisibleLines={5} />
+      ) : null,
+    },
+    {
       titleKey: 'requirements',
       defaultMessageKey: 'requirementsAreNotSpecified',
       childComponent: isEmpty(requirements) ? null : <RequirementsList items={requirements} />,
@@ -123,21 +144,14 @@ const COLLAPSIBLE_SECTIONS_CONFIG = ({
     ...(scenario?.manualScenarioType === TestCaseManualScenario.TEXT
       ? [
           {
-            titleKey: 'attachments',
+            titleKey: 'testCaseAttachments',
             defaultMessageKey: 'noAttachmentsAdded',
             childComponent: isEmpty(scenario?.attachments) ? null : (
-              <AttachmentList attachments={scenario.attachments} />
+              <AttachmentsWithSlider attachments={scenario.attachments} />
             ),
           },
         ]
       : []),
-    {
-      titleKey: 'description',
-      defaultMessageKey: 'descriptionNotSpecified',
-      childComponent: testCaseDescription ? (
-        <ExpandedTextSection text={testCaseDescription} defaultVisibleLines={5} />
-      ) : null,
-    },
   ] as const;
 };
 
@@ -159,6 +173,7 @@ export const TestCaseSidePanel = memo(
     const sidePanelRef = useRef<HTMLDivElement>(null);
     const [isMenuOpen, setIsMenuOpen] = useState(false);
     const { openModal: openEditTestCaseModal } = useEditTestCaseModal();
+    const { openModal: openEditNameAndPriorityModal } = useEditNameAndPriorityModal();
     const { openModal: openAddTestCasesToTestPlanModal } = useAddTestCasesToTestPlanModal();
     const { openModal: openDeleteTestCaseModal } = useDeleteTestCaseModal();
     const { openModal: openMoveTestCaseModal } = useMoveTestCaseModal();
@@ -174,6 +189,10 @@ export const TestCaseSidePanel = memo(
     }
 
     const testCaseBusinessId = testCase.displayId;
+    // The last character and the pencil stay together: a wrapped name keeps the pencil after its last word.
+    const nameCharacters = Array.from(testCase.name ?? '');
+    const nameEnd = nameCharacters.pop() ?? '';
+    const nameStart = nameCharacters.join('');
 
     const trackSidePanelMenu = (elementName: TestCaseMenuElementName) => {
       trackEvent(TEST_CASE_LIBRARY_EVENTS.clickSidePanelMenu(elementName));
@@ -255,6 +274,7 @@ export const TestCaseSidePanel = memo(
       );
       openAddTestCasesToTestPlanModal({
         selectedTestCaseIds: [testCase.id],
+        testCaseName: testCase.name,
       });
     };
 
@@ -270,9 +290,27 @@ export const TestCaseSidePanel = memo(
           <div className={cx('header-top')}>
             <div className={cx('test-case-name')}>
               <PriorityIcon priority={testCase.priority} className={cx('priority-icon')} />
-              <span className={cx('test-name')} title={testCase.name}>
-                {testCase.name}
-              </span>
+              <div className={cx('test-name')}>
+                {canManageTestCases ? (
+                  <>
+                    <span title={testCase.name}>{nameStart}</span>
+                    <span className={cx('name-end')}>
+                      {nameEnd}
+                      <button
+                        type="button"
+                        className={cx('edit-name-button')}
+                        onClick={() => openEditNameAndPriorityModal(testCase)}
+                        aria-label={formatMessage(testCaseDetailsMessages.editTestCase)}
+                        data-automation-id="edit-test-case-name-and-priority"
+                      >
+                        <EditIcon />
+                      </button>
+                    </span>
+                  </>
+                ) : (
+                  <span title={testCase.name}>{testCase.name}</span>
+                )}
+              </div>
             </div>
             <button
               type="button"
@@ -281,7 +319,7 @@ export const TestCaseSidePanel = memo(
               aria-label={formatMessage(commonMessages.closePanel)}
               data-automation-id="close-test-case-panel"
             >
-              {Parser(CrossIcon as unknown as string)}
+              {Parser(CrossIcon)}
             </button>
           </div>
           <FolderBreadcrumbs
@@ -289,41 +327,37 @@ export const TestCaseSidePanel = memo(
             instanceKey={TMS_INSTANCE_KEY.TEST_CASE}
             onNavigate={onClose}
           />
-          <div className={cx('header-meta')}>
-            <div className={cx('meta-row')}>
-              <div className={cx('meta-item-row', 'id-row')}>
-                <span className={cx('meta-label')}>ID:</span>
-                <span className={cx('meta-value')}>{testCaseBusinessId}</span>
-                <button
-                  type="button"
-                  className={cx('copy-button')}
-                  onClick={handleCopyId}
-                  aria-label={formatMessage(commonMessages.copyId)}
-                  data-automation-id="copy-test-case-id"
-                >
-                  <CopyIcon />
-                </button>
-              </div>
-              <div className={cx('meta-item-row')}>
-                <span className={cx('meta-label')}>Created:</span>
-                <span className={cx('meta-value')}>{formatTimestamp(testCase.createdAt)}</span>
-              </div>
+          <div className={cx('meta-row')}>
+            <div className={cx('meta-item-row', 'id-row')}>
+              <span className={cx('meta-label')}>ID:</span>
+              <span className={cx('meta-value')}>{testCaseBusinessId}</span>
+              <button
+                type="button"
+                className={cx('copy-button')}
+                onClick={handleCopyId}
+                aria-label={formatMessage(commonMessages.copyId)}
+                data-automation-id="copy-test-case-id"
+              >
+                <CopyIcon />
+              </button>
             </div>
-            <div className={cx('meta-row')}>
-              {!!testCase?.lastExecution?.startedAt && (
-                <div className={cx('meta-item-row')}>
-                  <RerunIcon />
-                  <span className={cx('meta-value')}>
-                    {formatTimestamp(testCase.lastExecution.startedAt)}
-                  </span>
-                </div>
-              )}
-              <ExecutionEstimationTime
-                executionEstimationTime={testCase?.manualScenario?.executionEstimationTime}
-                className={cx('meta-item-row')}
-                valueClassName={cx('meta-value')}
-              />
+            <div className={cx('meta-item-row')}>
+              <span className={cx('meta-label')}>Created:</span>
+              <span className={cx('meta-value')}>{formatTimestamp(testCase.createdAt)}</span>
             </div>
+            {!!testCase?.lastExecution?.startedAt && (
+              <div className={cx('meta-item-row', 'meta-icon-item')}>
+                <RerunIcon />
+                <span className={cx('meta-value')}>
+                  {formatTimestamp(testCase.lastExecution.startedAt)}
+                </span>
+              </div>
+            )}
+            <ExecutionEstimationTime
+              executionEstimationTime={testCase?.manualScenario?.executionEstimationTime}
+              className={cx('meta-item-row', 'execution-time')}
+              valueClassName={cx('meta-value')}
+            />
           </div>
         </div>
         <div className={cx('content')}>
@@ -337,7 +371,6 @@ export const TestCaseSidePanel = memo(
               key={titleKey}
               title={safeGetMessage(titleKey, formatMessage)}
               defaultMessage={safeGetMessage(defaultMessageKey, formatMessage)}
-              isInitiallyExpanded={!!childComponent}
             >
               {childComponent}
             </CollapsibleSection>

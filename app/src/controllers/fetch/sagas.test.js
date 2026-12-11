@@ -17,7 +17,6 @@
 import { runSaga } from 'redux-saga';
 import { fetch, ERROR_CANCELED, ERROR_UNAUTHORIZED } from 'common/utils/fetch';
 import { showDefaultErrorNotification } from 'controllers/notification';
-import { LAUNCHES_FILTERS_UPDATE_NAMESPACE } from 'controllers/filter/constants';
 import { fetchData, handleError } from './sagas';
 import {
   fetchDataAction,
@@ -109,10 +108,10 @@ describe('controllers/fetch/sagas', () => {
       ]);
     });
 
-    test('runs write requests of the filters update namespace in parallel', async () => {
+    test('runs requests of a namespace marked parallel side by side, also for a POST', async () => {
       const requests = mockControlledFetch();
       const dispatched = [];
-      const action = fetchDataAction(LAUNCHES_FILTERS_UPDATE_NAMESPACE);
+      const action = fetchDataAction('filters', undefined, { parallel: true });
       const first = run(fetchData, action('/filter', { method: 'post', data: 1 }), dispatched);
       const second = run(fetchData, action('/filter', { method: 'post', data: 2 }), dispatched);
 
@@ -122,9 +121,24 @@ describe('controllers/fetch/sagas', () => {
 
       expect(requests[0].cancel).not.toHaveBeenCalled();
       expect(resultsOf(dispatched)).toEqual([
-        fetchSuccessAction(LAUNCHES_FILTERS_UPDATE_NAMESPACE, { id: 2 }),
-        fetchSuccessAction(LAUNCHES_FILTERS_UPDATE_NAMESPACE, { id: 1 }),
+        fetchSuccessAction('filters', { id: 2 }),
+        fetchSuccessAction('filters', { id: 1 }),
       ]);
+    });
+
+    test('still cancels an older POST of a namespace that is not marked parallel', async () => {
+      const requests = mockControlledFetch();
+      const dispatched = [];
+      const action = fetchDataAction('users');
+      const first = run(fetchData, action('/users/search', { method: 'post', data: 1 }), dispatched);
+      const second = run(fetchData, action('/users/search', { method: 'post', data: 2 }), dispatched);
+
+      requests[1].resolve('new');
+      requests[0].resolve('old');
+      await Promise.all([first, second]);
+
+      expect(requests[0].cancel).toHaveBeenCalled();
+      expect(resultsOf(dispatched)).toEqual([fetchSuccessAction('users', 'new')]);
     });
 
     test('dispatches start and error for a single failing request', async () => {

@@ -29,8 +29,9 @@ import {
   GET_FOLDERS,
   NAMESPACE,
   GET_TEST_CASE_DETAILS,
+  GET_FILTERED_FOLDERS,
 } from './constants';
-import { TEST_CASE_DETAILS_PAGE, TEST_CASE_LIBRARY_PAGE } from 'controllers/pages';
+import { TEST_CASE_LIBRARY_PAGE } from 'controllers/pages';
 import { FETCH_PROJECT_SUCCESS } from 'controllers/project';
 import { FETCH_SUCCESS } from 'controllers/fetch/constants';
 
@@ -153,6 +154,47 @@ describe('controllers/testCase/sagas', () => {
     });
   });
 
+  describe('filtered folders', () => {
+    const folderPageState = () =>
+      createState({
+        location: {
+          type: TEST_CASE_LIBRARY_PAGE,
+          payload: { organizationSlug: 'org', projectSlug: 'prj', testCasePageRoute: 'folder/5' },
+          query: { testCasesSearchParams: 'abc' },
+        },
+      });
+
+    const redirects = (dispatched: AnyAction[]) =>
+      dispatched.filter(({ type }) => type === TEST_CASE_LIBRARY_PAGE);
+
+    test('keeps the selected folder when the search matches nothing', async () => {
+      fetchMock.mockResolvedValue({ items: [], offset: 0, limit: 1000, total_count: 0 });
+      const { dispatched, dispatch, task } = startSagas(folderPageState);
+
+      dispatch({ type: GET_FILTERED_FOLDERS, payload: { searchQuery: 'abc' } });
+      await flush();
+      task.cancel();
+
+      expect(redirects(dispatched)).toHaveLength(0);
+    });
+
+    test('opens "All test cases" when the matches are only in other folders', async () => {
+      fetchMock.mockResolvedValue({
+        items: [{ id: 7, name: 'Other', count_of_test_cases: 1 }],
+        offset: 0,
+        limit: 1000,
+        total_count: 1,
+      });
+      const { dispatched, dispatch, task } = startSagas(folderPageState);
+
+      dispatch({ type: GET_FILTERED_FOLDERS, payload: { searchQuery: 'abc' } });
+      await flush();
+      task.cancel();
+
+      expect(redirects(dispatched)).toHaveLength(1);
+    });
+  });
+
   describe('folders', () => {
     test('a folder fetch of the previous project is dropped after a project switch', async () => {
       let resolveFolders: (value: unknown) => void = () => {};
@@ -168,7 +210,7 @@ describe('controllers/testCase/sagas', () => {
       dispatch({ type: GET_FOLDERS });
       await flush();
       dispatch({ type: FETCH_PROJECT_SUCCESS, payload: {} });
-      resolveFolders({ content: [{ id: 9 }], page: { totalPages: 1 } });
+      resolveFolders({ items: [{ id: 9 }], total_count: 1 });
       await flush();
       task.cancel();
 
@@ -180,17 +222,47 @@ describe('controllers/testCase/sagas', () => {
         ),
       ).toHaveLength(0);
     });
+    test('a folder fetch survives a refresh of the same project', async () => {
+      let resolveFolders: (value: unknown) => void = () => {};
+      fetchMock.mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            resolveFolders = resolve;
+          }),
+      );
+      const { dispatched, dispatch, task } = startSagas();
+
+      dispatch({ type: GET_FOLDERS });
+      await flush();
+      dispatch({ type: FETCH_PROJECT_SUCCESS, payload: { projectKey: 'demo' } });
+      resolveFolders({ items: [{ id: 9 }], total_count: 1 });
+      await flush();
+      task.cancel();
+
+      const [, params] = fetchMock.mock.calls[0] as [string, { signal: AbortSignal }];
+      expect(params.signal.aborted).toBe(false);
+      expect(
+        dispatched.filter(
+          ({ type, meta }) => type === FETCH_SUCCESS && meta?.namespace === NAMESPACE,
+        ),
+      ).toHaveLength(1);
+    });
   });
 
   describe('test case details', () => {
+    // the details page is the library route with a test case sub-route (routesMap)
+    const DETAILS_ROUTE = 'test-cases/7';
     const run = async (
       error: unknown,
       details?: { id: number },
-      pageType: string = TEST_CASE_DETAILS_PAGE,
+      testCasePageRoute: string = DETAILS_ROUTE,
     ) => {
       fetchMock.mockRejectedValue(error);
       const state = createState({
-        location: { type: pageType, payload: { organizationSlug: 'org', projectSlug: 'prj' } },
+        location: {
+          type: TEST_CASE_LIBRARY_PAGE,
+          payload: { organizationSlug: 'org', projectSlug: 'prj', testCasePageRoute },
+        },
         testCase: { folders: { data: [] }, details: { data: details } },
       });
       const { dispatched, dispatch, task } = startSagas(() => state);
@@ -205,11 +277,27 @@ describe('controllers/testCase/sagas', () => {
       };
     };
 
+    test('redirects to the library when access to the test case is denied', async () => {
+      const { redirected, notifications } = await run({ errorCode: 4003, message: 'denied' });
+
+      expect(redirected).toBe(true);
+      expect(notifications[0].payload.messageId).toBe('redirectWarningMessage');
+    });
+
     test('redirects to the library when the test case is not found', async () => {
       const { redirected, notifications } = await run({ errorCode: 40430, message: 'not found' });
 
       expect(redirected).toBe(true);
       expect(notifications[0].payload.messageId).toBe('redirectWarningMessage');
+    });
+
+    test('stays on the page for a 404xx code that does not mean a missing test case', async () => {
+      const { redirected } = await run(
+        { errorCode: 40412, message: 'Unable to create widget' },
+        { id: 7 },
+      );
+
+      expect(redirected).toBe(false);
     });
 
     test('stays on the page on a transient error while the test case is displayed', async () => {
@@ -226,7 +314,7 @@ describe('controllers/testCase/sagas', () => {
       const { redirected, notifications } = await run(
         { errorCode: 5000, message: 'boom' },
         { id: 99 },
-        TEST_CASE_LIBRARY_PAGE,
+        '',
       );
 
       expect(redirected).toBe(false);

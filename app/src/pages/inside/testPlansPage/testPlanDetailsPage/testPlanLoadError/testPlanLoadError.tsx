@@ -21,7 +21,8 @@ import { EmptyStatePage } from 'pages/inside/common/emptyStatePage';
 
 import { messages } from './messages';
 
-import styles from './testPlanLoadError.scss';
+// Same layout as the empty test plan state.
+import styles from '../emptyTestPlan/emptyTestPlan.scss';
 
 const cx = createClassnames(styles);
 
@@ -33,7 +34,7 @@ export const TestPlanLoadError = ({ onRetry }: TestPlanLoadErrorProps) => {
   const { formatMessage } = useIntl();
 
   return (
-    <div className={cx('test-plan-load-error')}>
+    <div className={cx('empty-test-plan')}>
       <EmptyStatePage
         title={formatMessage(messages.title)}
         description={formatMessage(messages.description)}

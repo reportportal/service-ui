@@ -24,10 +24,15 @@ import { ExecutionStatus } from 'types/testCase';
 import { LinkedToBTSSection } from './LinkedToBTSSection';
 
 const mockDispatch = jest.fn();
+let mockLocation = {
+  type: 'MANUAL_LAUNCH_EXECUTION_PAGE',
+  payload: { launchId: '10', executionId: '5' },
+};
 
 jest.mock('react-redux', () => ({
   ...jest.requireActual<Record<string, unknown>>('react-redux'),
   useDispatch: () => mockDispatch,
+  useStore: () => ({ getState: () => ({ location: mockLocation }) }),
   useSelector: () => 'demo',
 }));
 
@@ -73,31 +78,98 @@ const execution = {
   btsTickets: [ticket],
 } as unknown as TestCaseExecution;
 
+const mountAndUnlinkTicket = async (ticketId: string) => {
+  type Wrapper = { find: (component: unknown) => { prop: (name: string) => unknown } };
+  const wrapper = mount(
+    createElement(IntlProvider, { locale: 'en' }, createElement(LinkedToBTSSection, { execution })),
+  ) as unknown as Wrapper;
+  const onIssueRemove = wrapper.find(IssueList).prop('onIssueRemove') as (issue: unknown) => void;
+
+  await act(async () => {
+    onIssueRemove({ ticketId });
+    await Promise.resolve();
+  });
+};
+
 describe('LinkedToBTSSection', () => {
+  beforeEach(() => {
+    mockLocation = {
+      type: 'MANUAL_LAUNCH_EXECUTION_PAGE',
+      payload: { launchId: '10', executionId: '5' },
+    };
+  });
+
   test('unlinking a ticket reloads the execution from the server', async () => {
     mockedFetch.mockResolvedValue({});
-    type Wrapper = { find: (component: unknown) => { prop: (name: string) => unknown } };
-    const wrapper = mount(
-      createElement(
-        IntlProvider,
-        { locale: 'en' },
-        createElement(LinkedToBTSSection, { execution }),
-      ),
-    ) as unknown as Wrapper;
-    const onIssueRemove = wrapper.find(IssueList).prop('onIssueRemove') as (issue: unknown) => void;
-
-    await act(async () => {
-      onIssueRemove({ ticketId: 'EPM-1' });
-      await Promise.resolve();
-    });
+    await mountAndUnlinkTicket('EPM-1');
 
     expect(mockedFetch).toHaveBeenCalledWith(expect.stringContaining('unlink'), {
       method: 'PUT',
       data: { ticketIds: ['EPM-1'], testItemIds: [50] },
     });
     expect(mockDispatch).toHaveBeenCalledWith(
-      getManualLaunchExecutionAction({ launchId: '10', executionId: 5 }),
+      getManualLaunchExecutionAction({ launchId: '10', executionId: 5, silent: true }),
     );
+  });
+
+  test('an unlink finished after opening another execution does not reload the old one', async () => {
+    mockedFetch.mockResolvedValue({});
+    mockDispatch.mockClear();
+    mockLocation = {
+      type: 'MANUAL_LAUNCH_EXECUTION_PAGE',
+      payload: { launchId: '10', executionId: '6' },
+    };
+    await mountAndUnlinkTicket('EPM-1');
+
+    expect(mockedFetch).toHaveBeenCalled();
+    expect(mockDispatch).not.toHaveBeenCalled();
+  });
+
+  test('a reload after one unlink keeps the tickets whose unlink is still pending hidden', async () => {
+    const otherTicket = { ...ticket, ticketId: 'EPM-2', url: 'https://jira/EPM-2' };
+    const resolvers: Record<string, (value: unknown) => void> = {};
+    mockedFetch.mockImplementation(
+      (_url: string, { data }: { data: { ticketIds: string[] } }) =>
+        new Promise((resolve) => {
+          resolvers[data.ticketIds[0]] = resolve;
+        }),
+    );
+    type Wrapper = {
+      find: (component: unknown) => { length: number; prop: (name: string) => unknown };
+      setProps: (props: { children: unknown }) => void;
+      update: () => void;
+    };
+    const renderSection = (btsTickets: (typeof ticket)[]) =>
+      createElement(LinkedToBTSSection, { execution: { ...execution, btsTickets } });
+    const wrapper = mount(
+      createElement(IntlProvider, { locale: 'en' }, renderSection([ticket, otherTicket])),
+    ) as unknown as Wrapper;
+    // The list is not rendered at all once every ticket is hidden.
+    const shownTicketIds = () => {
+      const issueList = wrapper.find(IssueList);
+
+      return issueList.length
+        ? (issueList.prop('issues') as Array<{ ticketId: string }>).map(({ ticketId }) => ticketId)
+        : [];
+    };
+    const onIssueRemove = wrapper.find(IssueList).prop('onIssueRemove') as (issue: unknown) => void;
+
+    await act(async () => {
+      onIssueRemove({ ticketId: 'EPM-1' });
+      onIssueRemove({ ticketId: 'EPM-2' });
+      await Promise.resolve();
+    });
+    await act(async () => {
+      resolvers['EPM-1']({});
+      await Promise.resolve();
+    });
+    // The reload triggered by the first unlink still contains the second ticket.
+    act(() => {
+      wrapper.setProps({ children: renderSection([otherTicket]) });
+    });
+    wrapper.update();
+
+    expect(shownTicketIds()).toEqual([]);
   });
 
   test('without a BTS integration the linked tickets stay visible but posting is not offered', () => {
@@ -113,6 +185,6 @@ describe('LinkedToBTSSection', () => {
     ) as unknown as Wrapper;
 
     expect(wrapper.find(IssueList).prop('issues')).toHaveLength(1);
-    expect(wrapper.find(Button).length).toBe(0);
+    expect(wrapper.find(Button)).toHaveLength(0);
   });
 });

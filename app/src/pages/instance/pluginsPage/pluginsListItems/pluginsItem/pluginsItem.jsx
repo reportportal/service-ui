@@ -18,14 +18,16 @@ import React, { Component } from 'react';
 import PropTypes from 'prop-types';
 import { injectIntl, defineMessages } from 'react-intl';
 import classNames from 'classnames/bind';
-import { Button, DownloadIcon, SpinLoader } from '@reportportal/ui-kit';
+import Parser from 'html-react-parser';
+import { Button, SpinLoader } from '@reportportal/ui-kit';
+import UpgradeIcon from 'common/img/newIcons/upgrade-inline.svg';
+import WarningIcon from 'common/img/newIcons/warning-inline.svg';
 import { PLUGIN_DISABLED_MESSAGES_BY_GROUP_TYPE } from 'components/integrations/messages';
 import { PluginIcon } from 'components/integrations/elements/pluginIcon';
 import { PLUGIN_TIERS } from 'common/constants/pluginTiers';
 import { PluginBadge, BADGE_TONES } from '../../pluginBadge';
 import { PluginTrustMark } from '../../pluginTrustMark';
 import {
-  getAuthor,
   getDescription,
   getDisplayName,
   getRowAction,
@@ -39,7 +41,6 @@ import {
   ROW_BADGES,
   ROW_INSTALL_STATES,
   ROW_STATES,
-  isSevereAdvisory,
 } from '../../pluginsCatalog/utils';
 import { VersionMark, VERSION_MARK_TONES } from '../../versionMark';
 import styles from './pluginsItem.scss';
@@ -47,9 +48,11 @@ import styles from './pluginsItem.scss';
 const cx = classNames.bind(styles);
 
 const messages = defineMessages({
-  titleVersion: {
-    id: 'PluginItem.titleVersion',
-    defaultMessage: '{version}',
+  // the version left the row in favour of the design's name-only title line, so it is what the
+  // name says on hover
+  versionHint: {
+    id: 'PluginItem.versionHint',
+    defaultMessage: 'Version {version}',
   },
   free: {
     id: 'PluginItem.free',
@@ -63,13 +66,18 @@ const messages = defineMessages({
     id: 'PluginItem.install',
     defaultMessage: 'Install',
   },
+  // the same words, and the same id, as the plugin page's own upgrade action
   [ROW_ACTIONS.UPDATE]: {
-    id: 'PluginItem.update',
-    defaultMessage: 'Update',
+    id: 'PluginItem.upgradeVersionAction',
+    defaultMessage: 'Upgrade Version',
   },
   [ROW_ACTIONS.DISCOVER_PREMIUM]: {
     id: 'PluginItem.discoverPremium',
     defaultMessage: 'Discover Premium',
+  },
+  securityRisk: {
+    id: 'PluginItem.securityRiskBadge',
+    defaultMessage: 'Security risk',
   },
   [ROW_BADGES.ADVISORY]: {
     id: 'PluginItem.advisoryBadge',
@@ -161,11 +169,36 @@ const messages = defineMessages({
     id: 'PluginItem.incompatibleNoRelease',
     defaultMessage: "This version doesn't run on the release this instance uses.",
   },
+  installedIncompatible: {
+    id: 'PluginItem.installedIncompatible',
+    defaultMessage:
+      'Version {version} supports ReportPortal {requires}. This instance runs {productVersion}.',
+  },
+  installedIncompatibleReason: {
+    id: 'PluginItem.installedIncompatibleReason',
+    defaultMessage:
+      'Version {version} supports ReportPortal {requires}. This instance runs {productVersion}.'
+      + ' Marketplace note: {reason}',
+  },
+  installedIncompatibleNoRelease: {
+    id: 'PluginItem.installedIncompatibleNoRelease',
+    defaultMessage: "Version {version} doesn't support the ReportPortal release this instance runs.",
+  },
+  installedIncompatibleNoReleaseReason: {
+    id: 'PluginItem.installedIncompatibleNoReleaseReason',
+    defaultMessage:
+      "Version {version} doesn't support the ReportPortal release this instance runs."
+      + ' Marketplace note: {reason}',
+  },
   updateWithheld: {
     id: 'PluginItem.updateWithheld',
     defaultMessage:
       'Version {version} is available but needs ReportPortal {requires}. This instance runs'
       + ' {productVersion}.',
+  },
+  updateNewestHere: {
+    id: 'PluginItem.updateNewestHere',
+    defaultMessage: 'Version {update} is the newest that runs here.',
   },
   updateWithheldNoRelease: {
     id: 'PluginItem.updateWithheldNoRelease',
@@ -173,31 +206,14 @@ const messages = defineMessages({
   },
 });
 
-// The ui-kit calls the bordered variant `ghost` and the borderless one `text`; the spec calls
-// them `outline` and `ghost`. Update is the bordered one, Discover Premium the borderless one.
+// The ui-kit calls the bordered variant `ghost` and the borderless one `text`. As drawn in the
+// catalogue frames (26984:10772, 26984:11283): Upgrade Version is a borderless text action with an
+// icon, Discover Premium the bordered one, Install the filled one.
 const ACTION_VARIANTS = {
   [ROW_ACTIONS.INSTALL]: 'primary',
-  [ROW_ACTIONS.UPDATE]: 'ghost',
-  [ROW_ACTIONS.DISCOVER_PREMIUM]: 'text',
+  [ROW_ACTIONS.UPDATE]: 'text',
+  [ROW_ACTIONS.DISCOVER_PREMIUM]: 'ghost',
 };
-
-// A marketplace signal is a warning or worse; the tier is neither.
-const BADGE_TONES_BY_ROW_BADGE = {
-  [ROW_BADGES.ADVISORY]: BADGE_TONES.WARNING,
-  [ROW_BADGES.BLOCKED]: BADGE_TONES.DANGER,
-  [ROW_BADGES.REMOVED]: BADGE_TONES.DANGER,
-};
-
-/**
- * The advisory badge takes its tone from the severity the registry published. A `critical` and a
- * `low` advisory used to be the same amber pill, because the row read the advisory object as a
- * boolean — and a list is exactly where that costs something, since it is where an admin decides
- * which plugin to open first.
- */
-const advisoryTone = (severity) =>
-  isSevereAdvisory(severity) ? BADGE_TONES.DANGER : BADGE_TONES.WARNING;
-
-const maxVersionLengthForTitle = 17;
 
 const BADGE_HINTS = {
   [ROW_BADGES.ADVISORY]: [messages.advisoryHint, messages.advisoryHintUndated],
@@ -215,6 +231,20 @@ const badgeDate = (marketplace, badge) => {
   }
 
   return marketplace?.removed?.removed || null;
+};
+
+/**
+ * Which sentence says the running version is out of range: the range and the release to quote when
+ * both are known, and the operator's reason when there is one; otherwise only that it does not run.
+ */
+const runningMessage = ({ requires, productVersion, reason }) => {
+  if (requires && productVersion) {
+    return reason ? messages.installedIncompatibleReason : messages.installedIncompatible;
+  }
+
+  return reason
+    ? messages.installedIncompatibleNoReleaseReason
+    : messages.installedIncompatibleNoRelease;
 };
 
 @injectIntl
@@ -269,11 +299,6 @@ export class PluginsItem extends Component {
     this.props.onClick(this.props.data);
   };
 
-  /**
-   * Why the row will not offer the build. The wording splits on whether anything newer exists:
-   * with a newer version the sentence is about an update being held back, and without one it is
-   * about the plugin this instance is already running having fallen out of range.
-   */
   /** The fixed-shape sentence a marketplace badge carries, dated where a date exists. */
   badgeHint = (badge) => {
     const [dated, undated] = BADGE_HINTS[badge] || [];
@@ -290,19 +315,56 @@ export class PluginsItem extends Component {
       : formatMessage(undated);
   };
 
-  incompatibilityReason = ({ version, requires, newer }) => {
+  /**
+   * Why the row will not offer the build. `running` means the plugin this instance already runs
+   * has fallen out of range, so the sentence is about the installed version and quotes the
+   * operator's ceiling reason where there is one. Otherwise `newer` says whether an update is
+   * being held back or the plugin has no newer build at all; either way the sentence needs both
+   * the declared range and the release to quote, and says only that it does not run without them.
+   * `update` is an older build service-api offers instead, named after the withheld one.
+   */
+  incompatibilityReason = ({ version, requires, newer, running, reason, update }) => {
     const { formatMessage } = this.props.intl;
     const { productVersion } = this.props;
 
+    if (running) {
+      return formatMessage(runningMessage({ requires, productVersion, reason }), {
+        version,
+        requires,
+        productVersion,
+        reason,
+      });
+    }
+
     if (newer) {
-      return requires && productVersion
-        ? formatMessage(messages.updateWithheld, { version, requires, productVersion })
-        : formatMessage(messages.updateWithheldNoRelease, { version });
+      const withheld =
+        requires && productVersion
+          ? formatMessage(messages.updateWithheld, { version, requires, productVersion })
+          : formatMessage(messages.updateWithheldNoRelease, { version });
+
+      // an older build that does run here may be on offer, and it is the one UPDATE installs
+      return update ? `${withheld} ${formatMessage(messages.updateNewestHere, { update })}` : withheld;
     }
 
     return requires && productVersion
       ? formatMessage(messages.incompatible, { requires, productVersion })
       : formatMessage(messages.incompatibleNoRelease);
+  };
+
+  /**
+   * What the Security risk tag says on hover: which signal it is — the severity first, for an
+   * advisory — and the fixed-shape sentence about it. The tag itself is one word for all three,
+   * as the design draws it, so the cause lives here.
+   */
+  securityRiskHint = (badge, severity) => {
+    const hint = this.badgeHint(badge);
+    const { formatMessage } = this.props.intl;
+    const cause =
+      badge === ROW_BADGES.ADVISORY && severity
+        ? formatMessage(messages.advisoryBadgeWithSeverity, { severity })
+        : formatMessage(messages[badge]);
+
+    return hint ? `${cause}. ${hint}` : cause;
   };
 
   rowActionHandler = (action) => (event) => {
@@ -324,7 +386,6 @@ export class PluginsItem extends Component {
     } = this.props;
     const displayName = getDisplayName(data);
     const description = getDescription(data);
-    const author = getAuthor(data);
     const isInAvailablePluginList = isAvailableRow(data);
     const badges = getRowBadges(data);
     const rowState = getRowState(data);
@@ -358,31 +419,23 @@ export class PluginsItem extends Component {
           />
           <div className={cx('plugins-info')}>
             <div className={cx('plugins-info-content')}>
-              <span className={cx('plugins-name')}>{displayName}</span>
-              {/* Who wrote it, which is a different question from what it costs: the badge below
-                  answers the second one, and an installed row has an answer to this one even
-                  though it has no badge. */}
-              <PluginTrustMark trust={trust} />
-              {/* absent rather than guessed: the old `|| 'ReportPortal'` fallback signed every
-                  third-party plugin in the catalogue with the wrong name */}
-              {author && <span className={cx('plugins-author')}>{`by ${author}`}</span>}
               <span
-                className={cx('plugins-version')}
-                title={
-                  version && version.length > maxVersionLengthForTitle
-                    ? formatMessage(messages.titleVersion, { version })
-                    : ''
-                }
-              >{`${version || ''}`}</span>
-              {/* Amber, beside the version, and it says what the build wants rather than only
-                  that something is wrong: the two things a reader needs are the requirement and
-                  the release they are on, and neither is anywhere else on the row. */}
+                className={cx('plugins-name')}
+                data-automation-id="pluginName"
+                title={version ? formatMessage(messages.versionHint, { version }) : undefined}
+              >
+                {displayName}
+              </span>
+              {/* Who stands behind it, as the design's verified seal. Who wrote it and which
+                  version runs are not on the row any more: the design's title line is the name
+                  and its marks only, and the version is what the name says on hover. */}
+              <PluginTrustMark trust={trust} />
               {/* Hand-installed, said on the row as well as on the plugin page: an admin scanning
                   a list should not have to open a plugin to learn the marketplace knows nothing
                   about it. Quiet grey — it is provenance, not a warning. */}
               {data.handInstalled && (
                 <PluginBadge
-                  tone={BADGE_TONES.NEUTRAL}
+                  tone={BADGE_TONES.PROVENANCE}
                   data-automation-id="pluginBadge"
                   data-badge="UPLOADED_MANUALLY"
                   title={formatMessage(messages.uploadedManuallyHint)}
@@ -390,6 +443,20 @@ export class PluginsItem extends Component {
                   {formatMessage(messages.uploadedManuallyBadge)}
                 </PluginBadge>
               )}
+              {/* Premium on either half of the list: a paid plugin is paid whether it is
+                  installed or on offer. There is no Free badge — no design row carries one. */}
+              {tier === PLUGIN_TIERS.PREMIUM && (
+                <PluginBadge
+                  tone={BADGE_TONES.PREMIUM_LABEL}
+                  data-automation-id="pluginBadge"
+                  data-badge={tier}
+                >
+                  {formatMessage(messages.premium)}
+                </PluginBadge>
+              )}
+              {/* Amber, and it says what the build wants rather than only that something is
+                  wrong. It sat beside the version; with the version gone from the row it sits with
+                  the other marks in the title line. */}
               {incompatible && (
                 <VersionMark
                   tone={VERSION_MARK_TONES.INCOMPATIBLE}
@@ -404,46 +471,25 @@ export class PluginsItem extends Component {
                 {description}
               </p>
             )}
-            {(isInAvailablePluginList || badges.length > 0) && (
-              <div className={cx('plugins-badges')}>
-                {/* Premium on either half of the list: a paid plugin is paid whether it is
-                    installed or on offer, and the badge used to say so on only one of the two.
-                    There is no Free badge — no design row carries one, and a badge that appears
-                    on almost every row tells a reader nothing. */}
-                {tier === PLUGIN_TIERS.PREMIUM && (
-                  <PluginBadge
-                    tone={BADGE_TONES.PREMIUM}
-                    data-automation-id="pluginBadge"
-                    data-badge={tier}
-                  >
-                    {formatMessage(messages.premium)}
-                  </PluginBadge>
-                )}
-                {badges.map((badge) => (
-                  <PluginBadge
-                    key={badge}
-                    tone={
-                      badge === ROW_BADGES.ADVISORY
-                        ? advisoryTone(advisorySeverity)
-                        : BADGE_TONES_BY_ROW_BADGE[badge]
-                    }
-                    data-automation-id="pluginBadge"
-                    data-badge={badge}
-                    data-severity={badge === ROW_BADGES.ADVISORY ? advisorySeverity : undefined}
-                    title={this.badgeHint(badge)}
-                  >
-                    {badge === ROW_BADGES.ADVISORY && advisorySeverity
-                      ? formatMessage(messages.advisoryBadgeWithSeverity, {
-                          severity: advisorySeverity,
-                        })
-                      : formatMessage(messages[badge])}
-                  </PluginBadge>
-                ))}
-              </div>
-            )}
           </div>
         </div>
         <div className={cx('plugins-additional-block')}>
+          {/* The marketplace health signal, one per row at the highest severity, beside the
+              action rather than under the name: the design's Security risk tag. Which signal it
+              is — advisory, block, removal — is said on hover. */}
+          {badges.map((badge) => (
+            <PluginBadge
+              key={badge}
+              tone={BADGE_TONES.STATUS_DANGER}
+              data-automation-id="pluginBadge"
+              data-badge={badge}
+              data-severity={badge === ROW_BADGES.ADVISORY ? advisorySeverity : undefined}
+              title={this.securityRiskHint(badge, advisorySeverity)}
+            >
+              {Parser(WarningIcon)}
+              {formatMessage(messages.securityRisk)}
+            </PluginBadge>
+          ))}
           {/* An install of this row's own plugin takes the slot whole while it runs: it is the
               answer to what is happening here, and the button it replaces is the one that must
               not be pressed a second time. Rendered in place of that button rather than beside
@@ -478,11 +524,7 @@ export class PluginsItem extends Component {
                   have been. */}
               {rowState && (
                 <PluginBadge
-                  tone={
-                    rowState === ROW_STATES.NOT_CONFIGURED
-                      ? BADGE_TONES.WARNING
-                      : BADGE_TONES.NEUTRAL
-                  }
+                  tone={BADGE_TONES.STATUS}
                   title={
                     rowState === ROW_STATES.NOT_CONFIGURED
                       ? formatMessage(messages.notConfiguredHint)
@@ -491,6 +533,7 @@ export class PluginsItem extends Component {
                   data-automation-id="pluginRowState"
                   data-state={rowState}
                 >
+                  {rowState === ROW_STATES.NOT_CONFIGURED && Parser(WarningIcon)}
                   {formatMessage(messages[rowState])}
                 </PluginBadge>
               )}
@@ -502,7 +545,7 @@ export class PluginsItem extends Component {
                 >
                   <Button
                     variant={ACTION_VARIANTS[rowAction]}
-                    icon={rowAction === ROW_ACTIONS.UPDATE ? <DownloadIcon /> : null}
+                    icon={rowAction === ROW_ACTIONS.UPDATE ? Parser(UpgradeIcon) : null}
                     // the server would refuse this install; the row says so instead of letting
                     // the user find out from the error that follows the click
                     disabled={Boolean(incompatible) && rowAction === ROW_ACTIONS.INSTALL}

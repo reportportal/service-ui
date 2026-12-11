@@ -14,11 +14,18 @@
  * limitations under the License.
  */
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { useIntl, defineMessages } from 'react-intl';
 import { change } from 'redux-form';
-import { Button, PlusIcon, FieldLabel, BaseIconButton, EditIcon } from '@reportportal/ui-kit';
+import {
+  Button,
+  PlusIcon,
+  FieldLabel,
+  BaseIconButton,
+  EditIcon,
+  useEllipsisTitle,
+} from '@reportportal/ui-kit';
 import { AutocompleteOption } from '@reportportal/ui-kit/autocompletes';
 import { projectKeySelector } from 'controllers/project';
 import { showSuccessNotification, showErrorNotification } from 'controllers/notification';
@@ -75,7 +82,7 @@ const messages = defineMessages({
   },
   createFilterButton: {
     id: 'FiltersControlV2.createFilterButton',
-    defaultMessage: 'Create filter',
+    defaultMessage: 'Create Filter',
   },
   filterPlaceholder: {
     id: 'FiltersControlV2.filterPlaceholder',
@@ -125,6 +132,16 @@ interface FiltersControlV2Props {
   required?: boolean;
 }
 
+const FilterName = ({ name }: { name: string }) => {
+  const { ref: titleRef, title: ellipsisTitle } = useEllipsisTitle<HTMLSpanElement>(name);
+
+  return (
+    <span ref={titleRef} title={ellipsisTitle} className={cx('filter-option-name')}>
+      {name}
+    </span>
+  );
+};
+
 export const FiltersControlV2 = ({
   value = {},
   formAppearance,
@@ -171,6 +188,20 @@ export const FiltersControlV2 = ({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Stable reference: Downshift resets the input when the controlled selectedItem identity changes
+  const selectedFilter = useMemo<Filter | null>(
+    () =>
+      value?.value
+        ? {
+            ...value,
+            id: value.id ?? value.value,
+            name: value.name ?? '',
+            type: value.type || LAUNCH_FILTER_TYPE,
+          }
+        : null,
+    [value],
+  );
 
   const handleClearFilter = () => {
     dispatch(change(WIDGET_WIZARD_FORM, 'filters', [], null));
@@ -272,15 +303,6 @@ export const FiltersControlV2 = ({
     return <div className={cx('filters-control-form')}>{getComponent()}</div>;
   }
 
-  const selectedFilter: Filter | null = value?.value
-    ? {
-        ...value,
-        id: value.id ?? value.value,
-        name: value.name ?? '',
-        type: value.type || LAUNCH_FILTER_TYPE,
-      }
-    : null;
-
   const getURI = (searchValue: string) => {
     const search = (searchValue || '').trim();
     lastSearchRef.current = search;
@@ -300,7 +322,15 @@ export const FiltersControlV2 = ({
       !lastSearchRef.current && (response.page?.totalElements ?? 0) > PRELOAD_PAGE_SIZE,
     );
 
-    return response.content ?? [];
+    const filters = response.content ?? [];
+    const isSelectedMissing =
+      !lastSearchRef.current &&
+      selectedFilter &&
+      !filters.some((filter) => filter.id === selectedFilter.id);
+
+    // The autocomplete clears the selection on blur when it is not among the options.
+    // The default list holds only the latest filters, so keep the selected one in it.
+    return isSelectedMissing ? [selectedFilter, ...filters] : filters;
   };
 
   return (
@@ -317,7 +347,7 @@ export const FiltersControlV2 = ({
               if (selected?.id != null) handleActiveFilterChange(selected.id, selected);
               else handleClearFilter();
             }}
-            parseValueToString={(v: { name?: string }) => v?.name || ''}
+            parseValueToString={(v: { name?: string }) => v?.name?.trim() || ''}
             getUniqKey={(v: { id?: number }) => v?.id}
             createWithoutConfirmation
             skipOptionCreation
@@ -359,7 +389,7 @@ export const FiltersControlV2 = ({
       {selectedFilter && (
         <div className={cx('filter-card')}>
           <div className={cx('filter-card-header')}>
-            <span className={cx('filter-option-name')}>{selectedFilter.name}</span>
+            <FilterName name={selectedFilter.name} />
             <BaseIconButton
               aria-label={formatMessage(COMMON_LOCALE_KEYS.EDIT)}
               onClick={(e) =>

@@ -38,8 +38,9 @@ const SECRET_KEYS = new Set(
     'passwordAttribute',
   ].map((key) => key.toLowerCase()),
 );
-const TOKEN_ACTIONS = [SET_TOKEN, LOGIN_SUCCESS];
-const SANITIZED_STATE_SLICES = ['auth', 'form', 'modal', 'location'];
+const TOKEN_ACTIONS = new Set([SET_TOKEN, LOGIN_SUCCESS]);
+// plugins: an integration saved through a form without SECRET_FIELDS_KEY keeps the typed values
+const SANITIZED_STATE_SLICES = ['auth', 'form', 'modal', 'location', 'plugins'];
 
 const isPlainObject = (value) => {
   if (value === null || typeof value !== 'object') {
@@ -107,7 +108,7 @@ export const actionSanitizer = (action) => {
     sanitized = { ...sanitized, payload: REDACTED };
   }
 
-  if (TOKEN_ACTIONS.includes(action.type) && sanitized.payload) {
+  if (TOKEN_ACTIONS.has(action.type) && sanitized.payload) {
     return {
       ...sanitized,
       payload: isPlainObject(sanitized.payload)

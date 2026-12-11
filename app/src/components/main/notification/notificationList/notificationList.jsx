@@ -22,7 +22,7 @@ import { connect } from 'react-redux';
 import { hideNotification } from 'controllers/notification';
 import { SystemAlert } from '@reportportal/ui-kit';
 import Parser from 'html-react-parser';
-import { sanitizeTemplateHtml } from 'common/utils/sanitizeTemplateHtml';
+import DOMPurify from 'dompurify';
 import { defineMessages, injectIntl } from 'react-intl';
 import styles from './notificationList.scss';
 
@@ -394,6 +394,11 @@ export const notificationMessages = defineMessages({
     id: 'TestCaseLibraryPage.testCaseUpdatedSuccess',
     defaultMessage: 'Test Case has been updated successfully.',
   },
+  testCaseTagsSkipped: {
+    id: 'TestCaseLibraryPage.testCaseTagsSkipped',
+    defaultMessage:
+      'The Test Case was saved without these tags because they could not be created or found: {tags}',
+  },
   testCaseMovedSuccess: {
     id: 'TestCaseLibraryPage.testCaseMovedSuccess',
     defaultMessage: 'Test Case has been moved successfully.',
@@ -641,10 +646,11 @@ export class NotificationList extends PureComponent {
                     typographyColor={typographyColor}
                     duration={duration}
                     title={Parser(
-                      sanitizeTemplateHtml(
+                      DOMPurify.sanitize(
                         messageId && notificationMessages[messageId]
                           ? formatMessage(notificationMessages[messageId], values)
                           : message,
+                        { ADD_ATTR: ['target'] },
                       ),
                     )}
                     onClose={() => this.props.hideNotification(uid)}

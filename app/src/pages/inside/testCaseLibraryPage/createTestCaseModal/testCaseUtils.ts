@@ -27,6 +27,7 @@ import {
 } from '../types';
 import { NewFolderData, isNewFolderData } from '../utils/getFolderFromFormValues';
 import { buildRequirementsRQ } from '../utils/requirementsUtils';
+import { getExecutionEstimationTimePayload } from '../utils/executionEstimationTimeFieldUtils';
 import { hasStepContent } from '../../common/scenarioUtils';
 
 export const buildManualScenario = (
@@ -34,7 +35,7 @@ export const buildManualScenario = (
   persistedRequirementIds?: Set<string>,
 ): ManualScenarioDto => {
   const commonData = {
-    executionEstimationTime: payload.executionEstimationTime,
+    executionEstimationTime: getExecutionEstimationTimePayload(payload.executionEstimationTime),
     requirements: buildRequirementsRQ(payload.requirements, persistedRequirementIds),
     manualScenarioType: payload.manualScenarioType,
     preconditions: {

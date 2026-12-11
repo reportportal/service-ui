@@ -20,9 +20,10 @@ const TICKETS_KEY_SUFFIX = '_tickets';
 export const MAX_CACHED_TICKETS = 500;
 
 // BTS ticket details are user data: key them by user so that a shared browser does not leak them.
+// The pair is serialized as a JSON array, because both ids may contain '_' and a plain join could collide.
 // Without a loaded user (or project) there is no key and nothing is cached.
 export const getTicketsStorageKey = (userId, projectKey) =>
-  userId && projectKey ? `${userId}_${projectKey}${TICKETS_KEY_SUFFIX}` : null;
+  userId && projectKey ? `${JSON.stringify([userId, projectKey])}${TICKETS_KEY_SUFFIX}` : null;
 
 export const getCachedTicket = (storageKey, ticketKey) =>
   (storageKey && getStorageItem(storageKey)?.[ticketKey]) || {};
@@ -44,12 +45,24 @@ export const updateCachedTicket = (storageKey, ticketKey, data = {}) => {
   setStorageItem(storageKey, tickets);
 };
 
-// removes the ticket caches of every user and project (including the old, user-less keys)
-export const clearTicketsCache = () => {
+const removeTicketCaches = (isRemoved) => {
   if (typeof localStorage === 'undefined') {
     return;
   }
   Object.keys(localStorage)
-    .filter((key) => key.endsWith(TICKETS_KEY_SUFFIX))
+    .filter((key) => key.endsWith(TICKETS_KEY_SUFFIX) && isRemoved(key))
     .forEach((key) => localStorage.removeItem(key));
 };
+
+// removes the ticket caches of one user only, so a logout does not clear the cache of a session
+// another tab has opened for a different user; the trailing ',' keeps user 1 from matching user 12
+export const clearUserTicketsCache = (userId) => {
+  if (!userId) {
+    return;
+  }
+  const prefix = `[${JSON.stringify(userId)},`;
+  removeTicketCaches((key) => key.startsWith(prefix));
+};
+
+// removes the caches written before the JSON-array key format, which are never read again
+export const clearLegacyTicketsCache = () => removeTicketCaches((key) => !key.startsWith('['));

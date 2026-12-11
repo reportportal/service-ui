@@ -53,6 +53,11 @@ a.link {
   }
 }
 
+.main-button {
+  // The text buttons below are 34px high: 10px here puts their labels 16px under the main button.
+  margin-bottom: 10px;
+}
+
 .buttons {
   display: flex;
   flex-direction: row;

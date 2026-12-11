@@ -20,12 +20,14 @@ import { useDispatch, useSelector } from 'react-redux';
 import { projectKeySelector } from 'controllers/project';
 import { FolderWithFullPath, GET_TEST_CASE_DETAILS } from 'controllers/testCase';
 import { hideModalAction } from 'controllers/modal';
+import { showWarningNotification } from 'controllers/notification';
 import { fetch } from 'common/utils';
 import { useDebouncedSpinner, useNotification } from 'common/hooks';
 import { urlFolderIdSelector } from 'controllers/pages';
 import { NotificationMessageKey } from 'common/hooks/useNotification';
 import { URLS } from 'common/urls';
 import { getApiErrorMessage } from 'common/utils/apiResponse';
+import { escapeHtml } from 'common/utils/escapeHtml';
 import { Attribute } from 'types/testCase';
 
 import { CreateTestCaseFormData } from '../types';
@@ -37,7 +39,7 @@ import {
 import { NewFolderData } from '../utils/getFolderFromFormValues';
 import { useFolderActions } from './useFolderActions';
 import { useRefetchCurrentTestCases } from './useRefetchCurrentTestCases';
-import { createNewTags as createTestCaseTags } from './testCaseSaveUtils';
+import { createNewTags as createTestCaseTags, getSkippedTagNames } from './testCaseSaveUtils';
 
 export interface TestCaseResponse {
   id?: number;
@@ -165,6 +167,18 @@ export const useTestCaseMutations = (testCaseId?: number) => {
 
         dispatch(hideModalAction());
         showSuccessNotification({ messageId: options.successMessageId });
+
+        // The save does not fail for a tag that could not be created or found, but the user must know.
+        const skippedTagNames = getSkippedTagNames(payload.attributes, updatedAttributes);
+
+        if (skippedTagNames.length > 0) {
+          dispatch(
+            showWarningNotification({
+              messageId: 'testCaseTagsSkipped',
+              values: { tags: escapeHtml(skippedTagNames.join(', ')) },
+            }),
+          );
+        }
 
         if (!options.isDetailsPage && options.method === 'POST') {
           completeFolderDestination({

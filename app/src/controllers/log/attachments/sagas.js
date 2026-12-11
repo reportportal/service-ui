@@ -51,14 +51,8 @@ import {
   extractExtension,
   isTextWithJson,
   createAttachmentName,
-  getInlineSafeContentType,
 } from './utils';
 import { setAttachmentModalLoadingIdAction } from './actionCreators';
-
-// The browser revokes blob URLs itself when this document unloads; until then only the most recent
-// ones are kept alive so an opened tab can still reload or fetch sub-resources.
-const OPENED_BLOB_URLS_LIMIT = 20;
-const openedBlobUrls = [];
 
 function* getAttachmentURL() {
   const projectKey = yield select(projectKeySelector);
@@ -112,22 +106,18 @@ function* openHarModalWorker(data) {
 }
 
 /* IMAGE */
-export function* openImageModalsWorker(data) {
+function* openImageModalsWorker(data) {
   const imageData = yield call(fetchFileData, data, { responseType: 'blob' });
   const imageURL = URL.createObjectURL(imageData);
-  try {
-    yield put(
-      showModalAction({
-        id: ATTACHMENT_IMAGE_MODAL_ID,
-        data: { image: imageURL, fileName: data.fileName },
-      }),
-    );
-    yield put(setAttachmentModalLoadingIdAction(null));
-    yield take(HIDE_MODAL);
-  } finally {
-    // also when opening another attachment cancels this worker
-    URL.revokeObjectURL(imageURL);
-  }
+  yield put(
+    showModalAction({
+      id: ATTACHMENT_IMAGE_MODAL_ID,
+      data: { image: imageURL, fileName: data.fileName },
+    }),
+  );
+  yield put(setAttachmentModalLoadingIdAction(null));
+  yield take(HIDE_MODAL);
+  URL.revokeObjectURL(imageURL);
 }
 
 /* BINARY */
@@ -201,16 +191,27 @@ function* downloadAttachment({ payload: { id, contentType } }) {
   downloadFile(URLS.getFileById(projectKey, id), {}, createAttachmentName(id, contentType));
 }
 
-export function* openAttachmentInBrowser({ payload: id }) {
+function* openAttachmentInBrowser({ payload: id }) {
   const projectKey = yield select(projectKeySelector);
   const data = yield call(fetch, URLS.getFileById(projectKey, id), { responseType: 'blob' });
-  const blob = new Blob([data], { type: getInlineSafeContentType(data.type) });
-  const url = URL.createObjectURL(blob);
 
-  window.open(url, '_blank', 'noopener,noreferrer');
-  openedBlobUrls.push(url);
-  if (openedBlobUrls.length > OPENED_BLOB_URLS_LIMIT) {
-    URL.revokeObjectURL(openedBlobUrls.shift());
+  if (window.navigator?.msSaveOrOpenBlob) {
+    window.navigator.msSaveOrOpenBlob(data);
+  } else {
+    const url = URL.createObjectURL(data);
+    const newWindow = window.open(url);
+    if (newWindow) {
+      newWindow.onbeforeunload = () => URL.revokeObjectURL(url);
+    } else {
+      const link = document.createElement('a');
+      link.href = url;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    }
   }
 }
 

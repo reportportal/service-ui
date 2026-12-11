@@ -21,29 +21,36 @@ import {
   OTHER_GROUP_TYPE,
 } from './pluginsGroupTypes';
 
-export const JIRA = 'jira';
-export const JIRA_CLOUD = 'JIRA Cloud';
-export const AZURE_DEV_OPS = 'Azure DevOps';
-export const GITLAB = 'GitLab';
-export const MONDAY = 'Monday';
-export const RALLY = 'rally';
+export const JIRA = 'plugin-bts-jira';
+export const JIRA_CLOUD = 'plugin-bts-jira-cloud';
+export const AZURE_DEV_OPS = 'plugin-bts-azure';
+export const GITLAB = 'plugin-bts-gitlab';
+export const MONDAY = 'plugin-bts-monday';
+export const RALLY = 'plugin-bts-rally';
 export const EMAIL = 'email';
-export const SLACK = 'slack';
-export const TELEGRAM = 'telegram';
-export const SAUCE_LABS = 'saucelabs';
+export const SLACK = 'plugin-notification-slack';
+export const TELEGRAM = 'plugin-notification-telegram';
+export const SAUCE_LABS = 'plugin-other-saucelabs';
 export const SAUCE_LABS_TITLE = 'Sauce Labs';
-export const MOBITRU = 'mobitru';
-export const JUNIT = 'junit';
-export const ROBOT_FRAMEWORK = 'RobotFramework';
-export const SAML = 'saml';
-export const LDAP = 'ldap';
-export const GITHUB = 'github';
-export const EPAM = 'epam';
-export const ORGANIZATION = 'organization';
-export const ORGANIZATION_DASHBOARDS = 'organization-dashboards';
-export const QUALITY_GATE = 'quality gate';
-export const TEST_EXECUTION = 'test-execution';
-export const TEAMS = 'teams';
+export const MOBITRU = 'plugin-other-mobitru';
+export const JUNIT = 'plugin-import-junit';
+export const ROBOT_FRAMEWORK = 'plugin-import-robot';
+export const SAML = 'plugin-auth-saml';
+export const LDAP = 'plugin-auth-ldap';
+export const GITHUB = 'plugin-auth-github';
+export const EPAM = 'plugin-auth-epam';
+export const ORGANIZATION = 'plugin-other-organization';
+export const ORGANIZATION_DASHBOARDS = 'plugin-other-orgdashboards';
+export const QUALITY_GATE = 'plugin-other-qualitygates';
+export const TEST_EXECUTION = 'plugin-other-testexecution';
+export const TEAMS = 'plugin-notification-teams';
+
+export const AUTH_PROVIDER_LABELS: Record<string, string> = {
+  [SAML]: 'SAML',
+  [LDAP]: 'LDAP',
+  [GITHUB]: 'GITHUB',
+  [EPAM]: 'EPAM',
+};
 
 // TODO: calculate it dynamically
 export const PLUGIN_NAMES_BY_GROUP_TYPES_MAP = {

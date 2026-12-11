@@ -25,13 +25,14 @@ import { projectKeySelector } from 'controllers/project';
 import { NAMESPACE } from 'controllers/testCase/constants';
 import { foldersSelector } from 'controllers/testCase';
 import { fetchAllFolders } from 'controllers/testCase/utils/fetchAllFolders';
+import { batchPartialFailureNotification } from 'controllers/testPlan/batchResult';
+import { getApiErrorMessage } from 'common/utils/apiResponse';
 import {
+  showNotification,
   NOTIFICATION_TYPES,
   NOTIFICATION_TYPOGRAPHY_COLOR_TYPES,
   WARNING_NOTIFICATION_DURATION,
-  showNotification,
 } from 'controllers/notification';
-import { getApiErrorMessage } from 'common/utils/apiResponse';
 
 import { useNavigateToFolder } from '../../../hooks/useNavigateToFolder';
 import { useFolderOperationUI } from '../../../hooks/useFolderOperationUI';
@@ -99,12 +100,32 @@ export const useDuplicateFolder = () => {
         return;
       }
 
+      // The copy is already done: report a partial result even if the folder refresh fails.
+      const duplicationFailure = getDuplicationFailure(duplicatedFolder);
+
+      if (duplicationFailure) {
+        dispatch(batchPartialFailureNotification(duplicationFailure));
+      }
+
       try {
         const updatedFolders = await fetchAllFolders({ projectKey });
 
         dispatch(fetchSuccessAction(NAMESPACE, { content: updatedFolders }));
-      } catch {
-        handleOperationError({ fromDragDrop: isDragDropOperation });
+      } catch (error) {
+        const message = getApiErrorMessage(error);
+
+        // The copy exists on the server: finish the operation (the modal closes, so a second
+        // "Create" cannot make a second copy) and report the failed refresh as a warning.
+        dispatch(
+          showNotification({
+            type: NOTIFICATION_TYPES.WARNING,
+            typographyColor: NOTIFICATION_TYPOGRAPHY_COLOR_TYPES.BLACK,
+            duration: WARNING_NOTIFICATION_DURATION,
+            messageId: message ? undefined : 'errorOccurredTryAgain',
+            message,
+          }),
+        );
+        handleOperationSuccess({ fromDragDrop: isDragDropOperation });
 
         return;
       }
@@ -115,8 +136,6 @@ export const useDuplicateFolder = () => {
         duplicatedFolder.parentFolderId,
       );
 
-      const duplicationFailure = getDuplicationFailure(duplicatedFolder);
-
       handleOperationSuccess({
         fromDragDrop: isDragDropOperation,
         skipFolderRefresh: true,
@@ -126,18 +145,6 @@ export const useDuplicateFolder = () => {
           targetFolderName,
         },
       });
-
-      if (duplicationFailure) {
-        dispatch(
-          showNotification({
-            messageId: 'batchPartialFailure',
-            values: duplicationFailure,
-            type: NOTIFICATION_TYPES.WARNING,
-            typographyColor: NOTIFICATION_TYPOGRAPHY_COLOR_TYPES.BLACK,
-            duration: WARNING_NOTIFICATION_DURATION,
-          }),
-        );
-      }
 
       navigateToFolderAfterAction({
         targetFolderId: duplicatedFolder.id,

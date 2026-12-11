@@ -227,6 +227,25 @@ describe('stateSanitizer', () => {
     });
   });
 
+  test('blanks integration secrets kept in the plugins state', () => {
+    const state = {
+      plugins: {
+        integrations: {
+          projectIntegrations: [
+            { id: 3, name: 'jira', integrationParameters: { url: 'https://j', password: 'p' } },
+          ],
+        },
+      },
+    };
+
+    expect(
+      stateSanitizer(state).plugins.integrations.projectIntegrations[0].integrationParameters,
+    ).toEqual({ url: 'https://j', password: '[redacted]' });
+    expect(state.plugins.integrations.projectIntegrations[0].integrationParameters.password).toBe(
+      'p',
+    );
+  });
+
   test('returns the same state when there is nothing to redact', () => {
     const state = { auth: { authorized: false }, form: {}, launches: {} };
 

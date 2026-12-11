@@ -34,6 +34,9 @@ describe('fetch', () => {
     axiosMock.onGet('https://api.com/unauthorized').reply(401);
     axiosMock.onGet('https://api.com/error-object').reply(400, { errorCode: 4001, message: 'Bad' });
     axiosMock
+      .onGet('https://api.com/error-object-status')
+      .reply(403, { message: 'Forbidden', status: 4031 });
+    axiosMock
       .onGet('https://api.com/error-html')
       .reply(502, '<html><body>Bad Gateway</body></html>');
     axiosMock.onGet('https://api.com/error-text').reply(400, 'Plain failure');
@@ -93,6 +96,23 @@ describe('fetch', () => {
     await expect(pending).rejects.toThrow(ERROR_CANCELED);
   });
 
+  it('removes its abort listener from the signal it was given once the request settles', async () => {
+    const own = new AbortController();
+    const add = jest.spyOn(own.signal, 'addEventListener');
+    const remove = jest.spyOn(own.signal, 'removeEventListener');
+
+    await fetch('https://api.com/success', { signal: own.signal });
+    await expect(fetch('https://api.com/error-object', { signal: own.signal })).rejects.toEqual(
+      expect.objectContaining({ errorCode: 4001 }),
+    );
+
+    expect(add).toHaveBeenCalledTimes(2);
+    expect(remove).toHaveBeenCalledTimes(2);
+    add.mock.calls.forEach(([type, listener], index) => {
+      expect(remove.mock.calls[index]).toEqual([type, listener]);
+    });
+  });
+
   it('keeps requests marked to outlive the session', async () => {
     const pending = fetch('https://api.com/timeout', { keepOnLogout: true });
     abortPendingRequests();
@@ -107,10 +127,18 @@ describe('fetch', () => {
     });
   });
 
-  it('should keep object error bodies as is', async () => {
+  it('should keep object error bodies and add the HTTP status', async () => {
     await expect(fetch('https://api.com/error-object')).rejects.toEqual({
       errorCode: 4001,
       message: 'Bad',
+      status: 400,
+    });
+  });
+
+  it('should keep the status of the error body', async () => {
+    await expect(fetch('https://api.com/error-object-status')).rejects.toEqual({
+      message: 'Forbidden',
+      status: 4031,
     });
   });
 
@@ -132,6 +160,7 @@ describe('fetch', () => {
     await expect(fetch('https://api.com/error-blob', { responseType: 'blob' })).rejects.toEqual({
       errorCode: 4041,
       message: 'Not found',
+      status: 404,
     });
   });
 });

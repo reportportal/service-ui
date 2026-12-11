@@ -36,7 +36,6 @@ import {
 } from 'common/constants/widgetTypes';
 import { showModalAction } from 'controllers/modal';
 import { analyticsEnabledSelector, baseEventParametersSelector } from 'controllers/appInfo';
-import { COMMON_LOCALE_KEYS } from 'common/constants/localization';
 import {
   CHARTS,
   MATERIALIZED_VIEW_WIDGETS,
@@ -44,6 +43,7 @@ import {
   WIDGETS_WITH_INTERNAL_EMPTY_STATE,
 } from 'components/widgets';
 import { STATE_RENDERING } from 'components/widgets/common/constants';
+import { messages as commonMessages } from 'components/widgets/common/messages';
 import { canWorkWithWidgets } from 'common/utils/permissions/permissions';
 import { activeDashboardIdSelector, userRolesSelector } from 'controllers/pages';
 import { refreshSearchedItemsAction } from 'controllers/testItem';
@@ -54,23 +54,14 @@ import { widgetTypesMessages } from 'pages/inside/dashboardItemPage/modals/commo
 import { isWidgetDataAvailable } from '../../modals/common/utils';
 import { EditWidgetModal } from '../../modals/editWidgetModal';
 import { DeleteWidgetModal } from '../../modals/deleteWidgetModal';
+import { UpdateWidgetDataModal } from '../../modals/updateWidgetDataModal';
 import { WidgetHeader } from './widgetHeader';
 import { WidgetStateMessage } from './widgetStateMessage';
-import { getCachedWidget, cacheLoadedWidget } from './widgetCache';
 import styles from './widget.scss';
 
 const cx = classNames.bind(styles);
 
 const messages = defineMessages({
-  forceUpdateWidgetTitle: {
-    id: 'Widget.forceUpdateWidgetTitle',
-    defaultMessage: 'Update widget data',
-  },
-  forceUpdateWidgetMessage: {
-    id: 'Widget.forceUpdateWidgetMessage',
-    defaultMessage:
-      'Are you sure you want to update data in this widget? It could take <b>up to 15 minutes</b> depend on a database size on the project.',
-  },
   generatingTitle: {
     id: 'Widget.generatingTitle',
     defaultMessage: 'Preparing widget data',
@@ -78,14 +69,6 @@ const messages = defineMessages({
   generatingDescription: {
     id: 'Widget.generatingDescription',
     defaultMessage: 'This can take up to several minutes.',
-  },
-  noDataTitle: {
-    id: 'Widget.noDataTitle',
-    defaultMessage: 'No data to display',
-  },
-  noDataDescription: {
-    id: 'Widget.noDataDescription',
-    defaultMessage: 'No launches match the widget filter yet.',
   },
   filterNotFoundTitle: {
     id: 'Widget.filterNotFoundTitle',
@@ -205,33 +188,13 @@ export class SimpleWidget extends Component {
   }
 
   componentDidMount() {
-    const { projectKey, widgetId, isPrintMode } = this.props;
-    const cached =
-      !isPrintMode && getCachedWidget(projectKey, widgetId, this.getSilentUpdateTimeout());
-    if (!cached) {
-      void this.fetchWidget({}, false);
-      return;
-    }
-    // remounted after scrolling back into view: show the last payload and refresh it silently.
-    // Multi-level widgets keep their drill-down state inside the chart and restart from the top level,
-    // so the cached drill-down query parameters are not restored.
-    this.setState({
-      widget: cached.widget,
-      queryParameters: {},
-      loading: false,
-    });
-    this.scheduleSilentUpdate(this.getSilentUpdateTimeout() - (Date.now() - cached.fetchedAt));
+    this.fetchWidget({}, false);
   }
 
   componentWillUnmount() {
     this.isUnmounted = true;
     this.clearSilentUpdater();
-    this.cancelRequest();
   }
-
-  cancelRequest = () => {};
-
-  requestId = 0;
 
   onChangeUserSettings = (settings, callback = () => {}) => {
     this.setState({ userSettings: { ...this.state.userSettings, ...settings } }, callback);
@@ -321,8 +284,8 @@ export class SimpleWidget extends Component {
     ) {
       return (
         <WidgetStateMessage
-          title={formatMessage(messages.noDataTitle)}
-          description={formatMessage(messages.noDataDescription)}
+          title={formatMessage(commonMessages.noDataTitle)}
+          description={formatMessage(commonMessages.noDataDescription)}
         />
       );
     }
@@ -388,11 +351,6 @@ export class SimpleWidget extends Component {
   fetchWidget = (params = {}, silent = true, shouldClearQueryParams = true) => {
     const url = this.getWidgetUrl(params);
     this.clearSilentUpdater();
-    // only the latest request of the widget may update it
-    this.cancelRequest();
-    this.requestId += 1;
-    const requestId = this.requestId;
-    const isOutdated = () => this.isUnmounted || requestId !== this.requestId;
 
     if (!silent) {
       this.setState({
@@ -400,15 +358,8 @@ export class SimpleWidget extends Component {
       });
     }
 
-    return fetch(url, {
-      abort: (cancel) => {
-        this.cancelRequest = cancel;
-      },
-    })
+    return fetch(url)
       .then((widget) => {
-        if (isOutdated()) {
-          return;
-        }
         const queryParameters = {
           ...this.state.queryParameters,
           ...params,
@@ -427,16 +378,9 @@ export class SimpleWidget extends Component {
             error: null,
           });
         }
-        // multi-level charts restart from the top level on remount, so a drilled-down payload is not cached
-        const isDrilledDown =
-          !!MULTI_LEVEL_WIDGETS_MAP[this.props.widgetType] && !isEmptyObject(queryParameters);
-        cacheLoadedWidget(this.props.projectKey, this.props.widgetId, widget, isDrilledDown);
         this.scheduleSilentUpdate();
       })
       .catch((error) => {
-        if (isOutdated()) {
-          return;
-        }
         if (shouldClearQueryParams && !isEmptyObject(this.state.queryParameters)) {
           this.clearQueryParams();
         }
@@ -451,15 +395,15 @@ export class SimpleWidget extends Component {
       });
   };
 
-  getSilentUpdateTimeout = () =>
-    this.props.isFullscreen ? SILENT_UPDATE_TIMEOUT_FULLSCREEN : SILENT_UPDATE_TIMEOUT;
-
-  scheduleSilentUpdate = (timeout = this.getSilentUpdateTimeout()) => {
+  scheduleSilentUpdate = () => {
     if (this.props.isPrintMode || this.isUnmounted) {
       return;
     }
     this.clearSilentUpdater();
-    this.silentUpdaterId = setTimeout(() => this.fetchWidget(), timeout);
+    this.silentUpdaterId = setTimeout(
+      this.fetchWidget,
+      this.props.isFullscreen ? SILENT_UPDATE_TIMEOUT_FULLSCREEN : SILENT_UPDATE_TIMEOUT,
+    );
   };
 
   showEditWidgetModal = () => {
@@ -531,19 +475,13 @@ export class SimpleWidget extends Component {
   };
 
   showForceUpdateWidgetModal = () => {
-    const {
-      intl: { formatMessage },
-    } = this.props;
     this.props.tracking.trackEvent(WIDGETS_EVENTS.CLICK_ON_REFRESH_WIDGET_ICON);
     this.props.showModalAction({
-      id: 'confirmationModal',
-      data: {
-        message: formatMessage(messages.forceUpdateWidgetMessage),
-        onConfirm: () => this.fetchWidget({ refresh: true }, false),
-        title: formatMessage(messages.forceUpdateWidgetTitle),
-        confirmText: formatMessage(COMMON_LOCALE_KEYS.UPDATE),
-        cancelText: formatMessage(COMMON_LOCALE_KEYS.CANCEL),
-      },
+      component: (
+        <UpdateWidgetDataModal
+          data={{ onConfirm: () => this.fetchWidget({ refresh: true }, false) }}
+        />
+      ),
     });
   };
 

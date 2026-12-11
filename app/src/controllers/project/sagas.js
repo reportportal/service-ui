@@ -17,7 +17,6 @@
 import { takeEvery, take, all, put, select, call, race } from 'redux-saga/effects';
 import { redirect } from 'redux-first-router';
 import { URLS } from 'common/urls';
-import { clearWidgetCache } from 'pages/inside/dashboardItemPage/widgetsGrid/widget/widgetCache';
 import {
   showNotification,
   showDefaultErrorNotification,
@@ -28,6 +27,7 @@ import {
 import { hideModalAction } from 'controllers/modal';
 import { showScreenLockAction, hideScreenLockAction } from 'controllers/screenLock';
 import { fetch } from 'common/utils';
+import { ERROR_CANCELED, ERROR_UNAUTHORIZED } from 'common/utils/fetch';
 import { setProjectIntegrationsAction } from 'controllers/plugins/actionCreators';
 import {
   addFilterAction,
@@ -38,6 +38,7 @@ import {
 import { userRolesSelector, ORGANIZATION_PROJECTS_PAGE } from 'controllers/pages';
 import { canWorkWithFilters } from 'common/utils/permissions';
 import { fetchDataAction } from 'controllers/fetch';
+import { syncTmsUserSettingsWithinTimeLimit } from 'controllers/tmsUserSettings/sagas';
 import {
   UPDATE_DEFECT_TYPE,
   ADD_DEFECT_TYPE,
@@ -105,6 +106,16 @@ import { stringEqual } from 'common/utils/stringUtils';
 
 let latestActiveProjectRequestId = 0;
 
+// Requests aborted on logout and session expiry are not failures to report: the logout flow informs the user.
+const isSilentRequestError = (error) =>
+  [ERROR_CANCELED, ERROR_UNAUTHORIZED].includes(error?.message);
+
+function* showRequestErrorNotification(error) {
+  if (!isSilentRequestError(error)) {
+    yield put(showDefaultErrorNotification(error));
+  }
+}
+
 const isProjectResultFor = (projectKey) => (action) =>
   (action.type === FETCH_PROJECT_SUCCESS && action.payload?.projectKey === projectKey) ||
   (action.type === FETCH_PROJECT_ERROR && action.payload?.projectKey === projectKey);
@@ -133,7 +144,7 @@ export function* withActiveProject(
     );
   };
 
-  yield* withActiveOrganization(organizationSlug, function* onActiveOrgReady(organizationId) {
+  const onActiveOrgReady = function* onActiveOrgReady(organizationId) {
     try {
       let resolvedKey = projectKey;
 
@@ -154,10 +165,6 @@ export function* withActiveProject(
         return;
       }
 
-      const previousProjectKey = yield select(activeProjectKeySelector);
-      if (previousProjectKey !== resolvedKey) {
-        clearWidgetCache();
-      }
       yield put(setActiveProjectKeyAction(resolvedKey));
       yield put(fetchProjectAction(resolvedKey));
 
@@ -181,7 +188,10 @@ export function* withActiveProject(
       yield put(showDefaultErrorNotification(error));
       yield put(fallbackRedirect);
     }
-  });
+  };
+
+  // the route action is held until the project is ready, so the URL cannot tell a superseded navigation
+  yield* withActiveOrganization(organizationSlug, onActiveOrgReady, isSuperseded);
 }
 
 function* updateDefectType({ payload: defectTypes }) {
@@ -551,7 +561,12 @@ export function* fetchProject({ payload: { projectKey, fetchInfoOnly } }) {
   try {
     let project = null;
     if (projectKey) {
-      project = yield call(fetch, URLS.projectByName(projectKey));
+      // TMS list settings are loaded together with the project, so local storage holds the
+      // values of this project before its pages read them.
+      [project] = yield all([
+        call(fetch, URLS.projectByName(projectKey)),
+        ...(fetchInfoOnly ? [] : [call(syncTmsUserSettingsWithinTimeLimit, projectKey)]),
+      ]);
       if (yield* isStale()) {
         return;
       }
@@ -603,7 +618,7 @@ export function* fetchProjectPreferences({ payload: projectKey }) {
     yield put(fetchProjectPreferencesSuccessAction(preferences));
     yield put(fetchUserFiltersSuccessAction(preferences.filters));
   } catch (error) {
-    yield put(showDefaultErrorNotification(error));
+    yield call(showRequestErrorNotification, error);
   }
 }
 
@@ -616,7 +631,7 @@ export function* fetchConfigurationAttributes({ payload: projectKey }) {
     const project = yield call(fetch, URLS.projectByName(projectKey));
     yield put(updateConfigurationAttributesAction(project));
   } catch (error) {
-    yield put(showDefaultErrorNotification(error));
+    yield call(showRequestErrorNotification, error);
   }
 }
 
@@ -651,7 +666,7 @@ export function* updateProjectFilterPreferences({ payload = {} }) {
     const projectKey = yield select(projectKeySelector);
     yield call(fetch, URLS.projectPreferences(projectKey, filterId), { method });
   } catch (error) {
-    yield put(showDefaultErrorNotification(error));
+    yield call(showRequestErrorNotification, error);
   }
 }
 

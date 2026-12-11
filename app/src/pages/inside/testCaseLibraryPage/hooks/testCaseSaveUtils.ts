@@ -20,10 +20,19 @@ import { fetch } from 'common/utils';
 import { URLS } from 'common/urls';
 import { Attribute } from 'types/testCase';
 
+// A key can have more values than one page holds: look the tag up by its value too. A key-only
+// tag has no value to filter by, so it reads one large page of the key's values (up to 1000).
+const KEY_ONLY_TAG_LOOKUP_LIMIT = 1000;
+
+const getTagLookupQuery = (tag: Attribute) =>
+  tag.value
+    ? { 'filter.eq.key': tag.key, 'filter.eq.value': tag.value }
+    : { 'filter.eq.key': tag.key, limit: KEY_ONLY_TAG_LOOKUP_LIMIT };
+
 const findExistingTag = async (projectKey: string, tag: Attribute): Promise<Attribute | null> => {
   try {
     const { content = [] } = await fetch<{ content?: Attribute[] }>(
-      URLS.tmsAttributes(projectKey, { 'filter.eq.key': tag.key }),
+      URLS.tmsAttributes(projectKey, getTagLookupQuery(tag)),
     );
 
     return (
@@ -68,3 +77,13 @@ export const createNewTags = async (
 
   return [...existingTags, ...createdTags.filter((tag): tag is Attribute => tag !== null)];
 };
+
+const isSameTag = (first: Attribute, second: Attribute) =>
+  first.key === second.key && (first.value ?? '') === (second.value ?? '');
+
+// Names ("key:value", or "key" alone) of the new tags that createNewTags had to skip.
+export const getSkippedTagNames = (requested: Attribute[] = [], saved: Attribute[] = []) =>
+  requested
+    .filter(({ id }) => id < 0)
+    .filter((tag) => !saved.some((savedTag) => isSameTag(savedTag, tag)))
+    .map(({ key, value }) => (value ? `${key}:${value}` : key));

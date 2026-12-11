@@ -24,6 +24,7 @@ import {
   createFetchPredicate,
   fetchErrorAction,
   handleError,
+  isSilentError,
 } from 'controllers/fetch';
 import { FETCH_ERROR } from 'controllers/fetch/constants';
 import { userRolesSelector } from 'controllers/pages';
@@ -35,7 +36,7 @@ import {
   BULK_EXECUTE_SAUCE_LABS_COMMAND_ACTION,
   SAUCE_LABS_COMMANDS_NAMESPACES_MAP,
 } from './constants';
-import { updateLoadingAction } from './actionCreators';
+import { updateLoadingAction, resetSauceLabsResultsAction } from './actionCreators';
 
 // Plugin commands need project EDITOR: viewers get no Sauce Labs data instead of 403 errors.
 function* canRunCommands() {
@@ -75,13 +76,15 @@ function* executeSauceLabsCommandAndWait(command, integrationId, data) {
     take(createFetchPredicate(namespace)),
   ]);
   // A 403 means the role is not allowed to run plugin commands: show no data, not an error.
-  if (result.type === FETCH_ERROR && !isPluginCommandForbidden(result.payload)) {
-    yield call(handleError, fetchErrorAction(namespace, result.payload));
-  }
+  return result.type === FETCH_ERROR && !isPluginCommandForbidden(result.payload)
+    ? fetchErrorAction(namespace, result.payload)
+    : null;
 }
 
 export function* bulkExecuteSauceLabsCommands({ payload: { commands, data } }) {
   if (!(yield call(canRunCommands))) {
+    // Without a request there is no FETCH_ERROR to clear the previous job's results.
+    yield put(resetSauceLabsResultsAction());
     yield put(updateLoadingAction(false));
     return;
   }
@@ -92,7 +95,15 @@ export function* bulkExecuteSauceLabsCommands({ payload: { commands, data } }) {
   const { id } = activeIntegration;
   yield put(updateLoadingAction(true));
 
-  yield all(commands.map((command) => call(executeSauceLabsCommandAndWait, command, id, data)));
+  const errors = yield all(
+    commands.map((command) => call(executeSauceLabsCommandAndWait, command, id, data)),
+  );
+  // The commands load one section together: report only the first failure, not one per command.
+  // A canceled or unauthorized command is not reported, so it must not hide a real failure.
+  const firstError = errors.find((error) => error && !isSilentError(error.payload));
+  if (firstError) {
+    yield call(handleError, firstError);
+  }
   yield put(updateLoadingAction(false));
 }
 

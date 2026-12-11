@@ -15,7 +15,8 @@
  */
 
 import { fetch } from 'common/utils';
-import { createNewTags } from './testCaseSaveUtils';
+import { URLS } from 'common/urls';
+import { createNewTags, getSkippedTagNames } from './testCaseSaveUtils';
 
 jest.mock('common/utils', () => ({
   fetch: jest.fn(),
@@ -45,12 +46,60 @@ describe('testCaseSaveUtils', () => {
       ]);
     });
 
+    test('looks up a rejected tag by its key and value, so a key with many values still finds it', async () => {
+      fetchMock
+        .mockRejectedValueOnce({ errorCode: 4091, message: 'exists' })
+        .mockResolvedValueOnce({ content: [{ id: 42, key: 'env', value: 'staging' }] });
+
+      const result = await createNewTags('demo', [{ id: -5, key: 'env', value: 'staging' }]);
+
+      expect(result).toEqual([{ id: 42, key: 'env', value: 'staging' }]);
+      expect(fetchMock).toHaveBeenLastCalledWith(
+        URLS.tmsAttributes('demo', { 'filter.eq.key': 'env', 'filter.eq.value': 'staging' }),
+      );
+    });
+
+    test('looks up a rejected key-only tag in one big page of that key', async () => {
+      fetchMock
+        .mockRejectedValueOnce({ errorCode: 4091, message: 'exists' })
+        .mockResolvedValueOnce({ content: [{ id: 42, key: 'smoke', value: '' }] });
+
+      await createNewTags('demo', [{ id: -5, key: 'smoke', value: '' }]);
+
+      expect(fetchMock).toHaveBeenLastCalledWith(
+        URLS.tmsAttributes('demo', { 'filter.eq.key': 'smoke', limit: 1000 }),
+      );
+    });
+
     test('skips a tag that can be neither created nor found', async () => {
       fetchMock.mockRejectedValueOnce({ message: 'boom' }).mockResolvedValueOnce({ content: [] });
 
       await expect(createNewTags('demo', [{ id: -5, key: 'smoke', value: '' }])).resolves.toEqual(
         [],
       );
+    });
+  });
+
+  describe('getSkippedTagNames', () => {
+    test('names only the new tags that are missing from the saved tags', () => {
+      const requested = [
+        { id: 1, key: 'regression', value: '' },
+        { id: -5, key: 'smoke', value: '' },
+        { id: -6, key: 'env', value: 'staging' },
+        { id: -7, key: 'browser', value: 'chrome' },
+      ];
+      const saved = [
+        { id: 1, key: 'regression', value: '' },
+        { id: 42, key: 'browser', value: 'chrome' },
+      ];
+
+      expect(getSkippedTagNames(requested, saved)).toEqual(['smoke', 'env:staging']);
+    });
+
+    test('returns nothing when every tag was saved', () => {
+      expect(
+        getSkippedTagNames([{ id: -5, key: 'smoke', value: '' }], [{ id: 9, key: 'smoke', value: '' }]),
+      ).toEqual([]);
     });
   });
 });

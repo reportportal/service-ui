@@ -27,6 +27,7 @@ import { LOGOUT } from 'controllers/auth';
 import {
   GET_MILESTONES,
   MILESTONES_NAMESPACE,
+  MILESTONES_LIST_SORT,
   MILESTONES_SEARCH_FILTER,
   TmsMilestonePageRS,
   defaultMilestoneQueryParams,
@@ -52,19 +53,17 @@ export function* getMilestones(action: GetMilestonesAction): Generator {
 
     const searchQuery = (yield select(milestonesSearchQuerySelector)) as string;
     const params = {
-      ...(action.payload
-        ? {
-            limit: action.payload.limit,
-            offset: action.payload.offset,
-            sort: defaultMilestoneQueryParams.sort,
-          }
-        : defaultMilestoneQueryParams),
+      limit: action.payload?.limit ?? defaultMilestoneQueryParams.limit,
+      offset: action.payload?.offset ?? defaultMilestoneQueryParams.offset,
+      sort: MILESTONES_LIST_SORT,
       ...(searchQuery && { [MILESTONES_SEARCH_FILTER]: searchQuery }),
     };
 
-    const data = (yield call(fetch, URLS.tmsMilestone(projectKey, params), {
-      signal: controller.signal,
-    })) as TmsMilestonePageRS;
+    const data = (yield call(
+      fetch,
+      URLS.tmsMilestone(projectKey, params, { arrayFormat: 'repeat' }),
+      { signal: controller.signal },
+    )) as TmsMilestonePageRS;
 
     yield put(
       fetchSuccessAction(MILESTONES_NAMESPACE, {
@@ -75,7 +74,8 @@ export function* getMilestones(action: GetMilestonesAction): Generator {
     const isCancellation = error instanceof Error && error.message === 'REQUEST_CANCELED';
 
     if (!isCancellation) {
-      yield put(fetchErrorAction(MILESTONES_NAMESPACE, error));
+      // silent: the specific notification below is the only one the user sees
+      yield put(fetchErrorAction(MILESTONES_NAMESPACE, error, true));
       yield put(
         showErrorNotification({
           messageId: 'milestoneLoadingFailed',

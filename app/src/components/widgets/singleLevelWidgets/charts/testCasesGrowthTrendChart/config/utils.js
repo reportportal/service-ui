@@ -16,7 +16,15 @@
 
 import { defineMessages } from 'react-intl';
 import classNames from 'classnames/bind';
-import { dateFormat } from 'common/utils/timeDateUtils';
+import moment from 'moment';
+import { TIMELINE_TOOLTIP_DATE_FORMAT } from '../../launchStatisticsChart/constants';
+import {
+  TOOLTIP_DATE_FORMAT,
+  toTimestamp,
+} from '../../common/trendLineChart/trendChartDesignStyles';
+import styles from '../testCasesGrowthTrendChart.scss';
+
+const cx = classNames.bind(styles);
 
 const localMessages = defineMessages({
   growTestCases: {
@@ -30,18 +38,11 @@ const localMessages = defineMessages({
 });
 
 export const calculateTooltipParams = (data, color, customProps) => {
-  const { itemsData, positiveTrend, isTimeline, formatMessage } = customProps;
-  const { name, number, startTime, date } = itemsData[data[0].index];
-
-  let total;
-  let growth;
-  if (positiveTrend[data[0].index]) {
-    growth = data[1].value;
-    total = data[0].value + data[1].value;
-  } else {
-    growth = -data[1].value;
-    total = data[0].value;
-  }
+  const { itemsData, deltas, totals, isTimeline, formatMessage } = customProps;
+  const { index } = data[0];
+  const { name, number, startTime, date } = itemsData[index];
+  const growth = deltas[index];
+  const total = totals[index];
 
   const growthClass = classNames({
     increase: growth > 0,
@@ -49,8 +50,9 @@ export const calculateTooltipParams = (data, color, customProps) => {
   });
 
   return {
-    itemName: isTimeline ? date : `${name} #${number}`,
-    startTime: isTimeline ? '' : dateFormat(new Date(startTime).getTime()),
+    itemName: isTimeline ? moment(date).format(TIMELINE_TOOLTIP_DATE_FORMAT) : `${name} #${number}`,
+    startTime: isTimeline ? '' : moment(toTimestamp(startTime)).format(TOOLTIP_DATE_FORMAT),
+    wrapperClassName: cx('tooltip'),
     growth,
     growthClass,
     total,

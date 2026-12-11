@@ -22,6 +22,8 @@ import {
   toPluginTier,
   toTrustTier,
 } from 'common/constants/pluginTiers';
+import { PLUGIN_TYPE_BUILTIN } from 'controllers/plugins/uiExtensions/constants';
+import { arePluginIntegrationsAllowed } from 'components/integrations/utils';
 import { compareVersions } from '../versionsTable/utils';
 
 export const PREMIUM_ACCESS = PLUGIN_ACCESS_TIERS.PREMIUM;
@@ -168,6 +170,15 @@ export const sortByGroupAndName = (a, b) =>
 export const sortByTierGroupAndName = (a, b) =>
   (a.tier !== PLUGIN_TIERS.PREMIUM) - (b.tier !== PLUGIN_TIERS.PREMIUM) || sortByGroupAndName(a, b);
 
+/**
+ * Shipped with ReportPortal itself rather than installed from a .jar or from the marketplace.
+ *
+ * <p>Read off the plugin type the instance reports, not off a list of names: a bundled plugin is
+ * absent from the registry index just like a hand-uploaded one, so absence alone cannot tell them
+ * apart, and a name list goes stale the moment another plugin is bundled.
+ */
+export const isBuiltInPlugin = (plugin) => plugin?.pluginType === PLUGIN_TYPE_BUILTIN;
+
 /** An `available` entry of GET /v1/plugins turned into the row shape the list renders. */
 export const toAvailableRow = (entry) => ({
   kind: ROW_KINDS.AVAILABLE,
@@ -215,24 +226,40 @@ export const toInstalledRow = (plugin, mergedEntry, marketplaceTrusted = true) =
     /**
      * Installed from a .jar rather than from the marketplace. Not simply "has no block": that is
      * equally true while the registry is unreachable, and calling a plugin hand-installed because
-     * nobody could be asked would be a guess. Only when the registry answered and had nothing.
+     * nobody could be asked would be a guess. Only when the registry answered and had nothing, and
+     * never for a plugin bundled with ReportPortal, which nobody uploaded.
      */
-    handInstalled: marketplaceTrusted && !mergedEntry?.marketplace,
+    handInstalled: marketplaceTrusted && !mergedEntry?.marketplace && !isBuiltInPlugin(plugin),
     registryId: marketplace?.pluginId || null,
     updateAvailable: marketplace?.updateAvailable?.version || null,
     // the verdict on the newest published version, which is what tells a row that is genuinely
     // current apart from one whose update is being withheld: `updateAvailable` is null in both
     compatible: marketplace?.compatible,
     requires: marketplace?.requires || null,
+    // the verdict on the version running here, which `compatible` above does not speak for
+    installedCompatibility: marketplace?.installedCompatibility || null,
     // who wrote it is the registry's claim like every other one here, so it goes with the block
     trust: toTrustTier(marketplace?.tier),
   };
 };
 
 /**
+ * Whether "configured" is a question this plugin can be asked at all.
+ *
+ * <p>Only a plugin that takes instance integrations can be missing one. A plugin that declares no
+ * integrations — a notification channel set up per project, or an extension that simply runs —
+ * has nothing to configure here, and calling it unconfigured sends an admin looking for a form that
+ * does not exist. The rule is the one the plugin page already uses to show "Add integration", read
+ * from the plugin's own manifest metadata and type, so no plugin is named.
+ */
+const takesIntegrations = (plugin) =>
+  arePluginIntegrationsAllowed(plugin.pluginType, plugin.details?.metadata);
+
+/**
  * @param configuredPlugins names of the plugins that have at least one integration set up. Passing
  *     nothing means the answer is unknown — not "none configured" — so no row claims to be
- *     unconfigured on the strength of a list that was never supplied.
+ *     unconfigured on the strength of a list that was never supplied. A plugin that takes no
+ *     integrations is never configured or unconfigured either.
  */
 export const mergeInstalledRows = (
   plugins,
@@ -246,7 +273,10 @@ export const mergeInstalledRows = (
       mergedInstalled.find((entry) => entry.name === plugin.name),
       marketplaceTrusted,
     ),
-    configured: configuredPlugins ? configuredPlugins.includes(plugin.name) : undefined,
+    configured:
+      configuredPlugins && takesIntegrations(plugin)
+        ? configuredPlugins.includes(plugin.name)
+        : undefined,
   }));
 
 export const isAvailableRow = (row) => row.kind === ROW_KINDS.AVAILABLE;
@@ -274,29 +304,45 @@ export const getRowAction = (row) => {
  * of those as "incompatible" would mark every plugin in the catalogue unusable on an instance that
  * simply never configured `rp.product.version`.
  *
- * <p>`newer` separates the two things a refusal can mean on an installed row. With a newer version
- * published, the row is holding back an update the instance cannot take — the state that was
- * indistinguishable from being up to date, because `updateAvailable` is absent either way. Without
- * one, the plugin this instance is actually running is the one out of range, which is a different
- * sentence and not an offer of anything.
+ * <p>`newer` marks an installed row whose newest build cannot be taken here — the state that was
+ * indistinguishable from being up to date when no `updateAvailable` came with it. service-api may
+ * still offer an older build that does run here; `update` then carries that version (when it
+ * differs from the newest), so the sentence can say which one the UPDATE action targets. `running` marks the plugin this instance is actually running being out of range, which is a
+ * different sentence and not an offer of anything; it carries the operator's ceiling reason if any.
  */
 export const getRowIncompatibility = (row) => {
-  if (row.compatible !== false) {
-    return null;
+  if (isAvailableRow(row)) {
+    return row.compatible === false
+      ? { version: row.latestVersion || null, requires: row.requires || null, newer: false }
+      : null;
   }
 
-  if (isAvailableRow(row)) {
-    return { version: row.latestVersion || null, requires: row.requires || null, newer: false };
+  // the version running here is out of range: it outranks a withheld update, which is about
+  // another version
+  const running = row.installedCompatibility;
+  if (running?.compatible === false) {
+    return {
+      running: true,
+      version: row.details?.version || null,
+      requires: running.requires || null,
+      reason: running.ceilingReason || null,
+    };
   }
 
   const latest = row.marketplace?.latestVersion || null;
   const installed = row.details?.version || null;
 
-  return {
-    version: latest,
-    requires: row.requires || null,
-    newer: Boolean(latest && installed && compareVersions(latest, installed) > 0),
-  };
+  // an installed row only warns about a newer version it is withholding
+  if (row.compatible === false && latest && installed && compareVersions(latest, installed) > 0) {
+    return {
+      version: latest,
+      requires: row.requires || null,
+      newer: true,
+      update: row.updateAvailable && row.updateAvailable !== latest ? row.updateAvailable : null,
+    };
+  }
+
+  return null;
 };
 
 /** Badges an installed row shows; the tier badge of an available row is rendered from `tier`. */

@@ -31,7 +31,7 @@ interface SearchFieldProps {
 
 interface MilestonesTableProps {
   isLoading: boolean;
-  expandedMilestoneIds?: ReadonlySet<number>;
+  milestoneExpandedState?: ReadonlyMap<number, boolean>;
   onMilestoneExpandedChange?: (milestoneId: number, isExpanded: boolean) => void;
 }
 
@@ -207,11 +207,11 @@ describe('MilestonesPage search', () => {
     render(createState({ content: [], isLoading: true }));
     render(createState({ content: [milestone] }));
 
-    expect([...(mockTableProps?.expandedMilestoneIds ?? [])]).toEqual([milestone.id]);
+    expect([...(mockTableProps?.milestoneExpandedState ?? [])]).toEqual([[milestone.id, true]]);
 
     act(() => mockTableProps?.onMilestoneExpandedChange?.(milestone.id, false));
 
-    expect(mockTableProps?.expandedMilestoneIds?.size).toBe(0);
+    expect([...(mockTableProps?.milestoneExpandedState ?? [])]).toEqual([[milestone.id, false]]);
   });
 
   test('writes the typed search into the URL after the debounce delay', () => {

@@ -24,12 +24,12 @@ import {
   setStorageItem,
   updateStorageItem,
 } from 'common/utils/storageUtils';
-import { clearTicketsCache } from 'common/utils/ticketsCache';
+import { clearUserTicketsCache } from 'common/utils/ticketsCache';
 import { clearImageCache } from 'components/main/image/imageBlobCache';
 import { URLS } from 'common/urls';
 import { APPLICATION_SETTINGS } from 'common/constants/localStorageKeys';
 import { showNotification, NOTIFICATION_TYPES } from 'controllers/notification';
-import { fetchAppInfoAction } from 'controllers/appInfo';
+import { fetchAppInfoAction, fetchAppInfoAndWait } from 'controllers/appInfo';
 import {
   OAUTH_SUCCESS,
   pagePropertiesSelector,
@@ -87,6 +87,7 @@ import {
   LOGIN_SUCCESS,
   ANONYMOUS_REDIRECT_PATH_STORAGE_KEY,
   GRAFANA_SESSION_REVOKE_TIMEOUT,
+  LOGOUT_REQUEST_TIMEOUT,
 } from './constants';
 import {
   isAuthorizedSelector,
@@ -107,7 +108,7 @@ function* logoutOnServer(redirectedPage) {
   }
 
   try {
-    yield call(fetch, URLS.logout(), { method: 'POST' });
+    yield call(fetch, URLS.logout(), { method: 'POST', timeout: LOGOUT_REQUEST_TIMEOUT });
   } catch {
     // proceed with local logout regardless of API errors
   }
@@ -132,9 +133,11 @@ export function* handleLogout({ payload, meta }) {
   yield call(logoutOnServer, payload);
   // late responses of the finished session must not repopulate the store
   yield call(abortPendingRequests);
-  // cached BTS ticket details belong to the finished session
-  clearTicketsCache();
-  // so do the attachment images cached for the logs grid
+  // cached BTS ticket details belong to the finished session; other users' caches may belong to
+  // a session another tab has opened in the meantime
+  const userId = yield select(userIdSelector);
+  clearUserTicketsCache(userId);
+  // the attachment images cached for the logs grid belong to the finished session too
   clearImageCache();
   if (isStoredToken(token)) {
     removeStorageItem(ACTIVITY_TIMESTAMP);
@@ -168,7 +171,7 @@ function* watchLogout() {
   }
 }
 
-function* loginSuccessHandler({ payload }) {
+export function* loginSuccessHandler({ payload }) {
   setStorageItem(ACTIVITY_TIMESTAMP, Date.now());
   yield put(clearLoginLockoutAction());
 
@@ -188,6 +191,8 @@ function* loginSuccessHandler({ payload }) {
   yield put(fetchPluginsAction());
   yield put(fetchGlobalIntegrationsAction());
   yield put(authSuccessAction());
+  // the info loaded on the login page is the anonymous subset; load the full one before redirecting
+  yield call(fetchAppInfoAndWait);
 
   const userId = yield select(userIdSelector);
   const user = yield select(userInfoSelector);

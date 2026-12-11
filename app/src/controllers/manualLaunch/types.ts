@@ -51,7 +51,7 @@ export interface GetManualLaunchFoldersParams {
   silent?: boolean;
   filterPriorities?: string;
   filterTags?: string;
-  statusFilter?: ExecutionStatus;
+  statusFilter?: string;
 }
 
 export interface GetManualLaunchTestCaseExecutionsParams {
@@ -60,7 +60,7 @@ export interface GetManualLaunchTestCaseExecutionsParams {
   limit?: string | number;
   folderId?: string | number;
   searchQuery?: string;
-  statusFilter?: ExecutionStatus;
+  statusFilter?: string;
   filterPriorities?: string;
   filterTags?: string;
 }
@@ -70,12 +70,14 @@ export interface GetManualLaunchFilteredFoldersParams {
   searchQuery: string;
   filterPriorities?: string;
   filterTags?: string;
-  statusFilter?: ExecutionStatus;
+  statusFilter?: string;
 }
 
 export interface GetManualLaunchExecutionParams {
   launchId: string | number;
   executionId: string | number;
+  // Background reload: keep the page shown instead of switching it to the loader.
+  silent?: boolean;
 }
 
 export interface ManualLaunchExecutionActionKey {
@@ -234,7 +236,7 @@ export interface ManualScenarioRequirement {
 
 export interface ManualScenario {
   id: number;
-  executionEstimationTime: number;
+  executionEstimationTime: number | null;
   linkToRequirements?: string;
   requirements?: ManualScenarioRequirement[];
   preconditions?: Preconditions;

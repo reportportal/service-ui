@@ -427,8 +427,13 @@ export function* loadMoreSearchedItemsFromWidget({
       currentPageNumber + 1,
     );
   } catch (error) {
-    // keep the items already shown and let the user try "Load more" again
-    yield updateSearchedItemsState(widgetId)({ ...targetWidgetSearch, loadingMore: false });
+    // keep the items shown now and let the user try "Load more" again; the state is read again
+    // because a search that ended meanwhile replaced the snapshot taken before the request
+    const latestSearchDetails = yield select(searchedTestItemsSelector);
+    yield updateSearchedItemsState(widgetId)({
+      ...latestSearchDetails[widgetId],
+      loadingMore: false,
+    });
     yield put(showDefaultErrorNotification(error));
     return;
   }

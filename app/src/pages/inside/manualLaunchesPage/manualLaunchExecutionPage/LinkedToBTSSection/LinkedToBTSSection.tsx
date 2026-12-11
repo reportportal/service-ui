@@ -19,7 +19,7 @@ import { useIntl } from 'react-intl';
 import { Button, IssueList, PlusIcon } from '@reportportal/ui-kit';
 import type { Issue } from '@reportportal/ui-kit/issueList';
 import { isEmpty } from 'es-toolkit/compat';
-import { useDispatch, useSelector } from 'react-redux';
+import { useDispatch, useSelector, useStore } from 'react-redux';
 import { useTracking } from 'react-tracking';
 
 import { createClassnames, fetch } from 'common/utils';
@@ -30,12 +30,15 @@ import {
 } from 'controllers/manualLaunch';
 import { URLS } from 'common/urls';
 import { projectKeySelector } from 'controllers/project';
+import { locationSelector } from 'controllers/pages';
+import { LocationInfo } from 'controllers/pages/typed-selectors';
 import { apiErrorNotificationAction } from 'common/manualLaunches/batchResultNotifications';
 import { useUserPermissions } from 'hooks/useUserPermissions';
 import { useManualLaunchId } from 'hooks/useTypedSelector';
 import { ExecutionStatus } from 'types/testCase';
 
 import { messages as executionPageMessages } from '../messages';
+import { isExecutionStillShown } from '../utils';
 import { messages as executionSidePanelMessages } from '../../manualLaunchDetailsPage/manualLaunchExecutions/executionSidePanel/messages';
 import { useBTSIssuesModal } from '../BTSIssuesModal/useBTSIssuesModal';
 import {
@@ -55,7 +58,7 @@ const convertBTSTicketsToIssues = (tickets: BtsTicket[]): Issue[] =>
         key: String(ticket.ticketId),
         name: String(ticket.ticketId),
         link: ticket.url,
-      }) as Issue,
+      }),
   );
 
 interface LinkedToBTSSectionProps {
@@ -85,6 +88,7 @@ export const LinkedToBTSSection: FC<LinkedToBTSSectionProps> = ({
   const { formatMessage } = useIntl();
   const { trackEvent } = useTracking();
   const dispatch = useDispatch();
+  const store = useStore<{ location: LocationInfo }>();
   const projectKey = useSelector(projectKeySelector);
   const { openModal } = useBTSIssuesModal();
   const { canManageExecutions } = useUserPermissions();
@@ -95,10 +99,19 @@ export const LinkedToBTSSection: FC<LinkedToBTSSectionProps> = ({
   // Tickets being unlinked are hidden right away; the list itself always comes from the store.
   const [removedTicketIds, setRemovedTicketIds] = useState<string[]>([]);
   const [ticketsOfRemoval, setTicketsOfRemoval] = useState(executionTickets);
+  const [executionOfRemoval, setExecutionOfRemoval] = useState(execution.id);
 
-  if (ticketsOfRemoval !== executionTickets) {
+  if (executionOfRemoval !== execution.id) {
+    setExecutionOfRemoval(execution.id);
     setTicketsOfRemoval(executionTickets);
     setRemovedTicketIds([]);
+  } else if (ticketsOfRemoval !== executionTickets) {
+    // A reload after one unlink must not show tickets whose own unlink is still pending:
+    // an id stays hidden until the server no longer returns it or its request fails.
+    setTicketsOfRemoval(executionTickets);
+    setRemovedTicketIds((ids) =>
+      ids.filter((id) => (executionTickets ?? []).some(({ ticketId }) => ticketId === id)),
+    );
   }
 
   const displayedBtsTickets = useMemo(
@@ -128,9 +141,13 @@ export const LinkedToBTSSection: FC<LinkedToBTSSectionProps> = ({
         },
       })
         .then(() => {
-          // Reload the execution so later comment/status saves do not send the unlinked ticket.
-          if (launchId) {
-            dispatch(getManualLaunchExecutionAction({ launchId, executionId }));
+          // Reload the execution so later comment/status saves do not send the unlinked ticket,
+          // unless the user has moved on.
+          if (
+            launchId &&
+            isExecutionStillShown(locationSelector(store.getState()), launchId, executionId)
+          ) {
+            dispatch(getManualLaunchExecutionAction({ launchId, executionId, silent: true }));
           }
         })
         .catch((error: unknown) => {
@@ -138,7 +155,7 @@ export const LinkedToBTSSection: FC<LinkedToBTSSectionProps> = ({
           dispatch(apiErrorNotificationAction(error));
         });
     },
-    [projectKey, testItemId, dispatch, launchId, executionId],
+    [projectKey, testItemId, dispatch, store, launchId, executionId],
   );
 
   const handleOpenBtsModal = useCallback(() => {

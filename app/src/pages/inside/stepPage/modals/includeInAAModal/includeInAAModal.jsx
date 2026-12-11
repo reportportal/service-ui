@@ -16,8 +16,7 @@
 
 import { Component } from 'react';
 import PropTypes from 'prop-types';
-import { sanitizeTemplateHtml } from 'common/utils/sanitizeTemplateHtml';
-import { escapeHtml } from 'common/utils/escapeHtml';
+import DOMPurify from 'dompurify';
 import { connect } from 'react-redux';
 import classNames from 'classnames/bind';
 import { injectIntl, defineMessages } from 'react-intl';
@@ -139,12 +138,10 @@ export class IncludeInAAModal extends Component {
     } = this.props;
     return items.length === 1
       ? Parser(
-          sanitizeTemplateHtml(
-            intl.formatMessage(messages.text, {
-              b: (data) => `<b>${data}</b>`,
-              name: escapeHtml(items[0].name),
-            }),
-          ),
+          intl.formatMessage(messages.text, {
+            b: (data) => DOMPurify.sanitize(`<b>${data}</b>`),
+            name: items[0].name,
+          }),
         )
       : intl.formatMessage(messages.textMultiple);
   };

@@ -30,6 +30,12 @@ export const defaultMilestoneQueryParams = {
   offset: 0,
 };
 
+/**
+ * Sort sent with the Milestones list: unfinished Milestones first, Completed ones at the end,
+ * each group newest start date first. `completed` is a service-api sort criterion.
+ */
+export const MILESTONES_LIST_SORT = ['completed,asc', defaultMilestoneQueryParams.sort];
+
 export enum MilestoneType {
   RELEASE = 'RELEASE',
   SPRINT = 'SPRINT',

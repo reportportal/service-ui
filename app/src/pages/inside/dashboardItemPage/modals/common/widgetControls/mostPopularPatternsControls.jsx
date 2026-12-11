@@ -27,7 +27,12 @@ import { URLS } from 'common/urls';
 import { createClassnames } from 'common/utils';
 import { projectKeySelector } from 'controllers/project';
 import { CHART_MODES, MODES_VALUES } from 'common/constants/chartModes';
-import { bindMessageToValidator, commonValidators, validate } from 'common/utils/validation';
+import {
+  bindMessageToValidator,
+  commonValidators,
+  composeBoundValidators,
+  validate,
+} from 'common/utils/validation';
 import { RadioGroupControl, FiltersControlV2 } from './controls';
 import { getWidgetModeOptions } from './utils/getWidgetModeOptions';
 import styles from './widgetControls.scss';
@@ -58,10 +63,18 @@ const messages = defineMessages({
   },
   attributeKeyValidationError: {
     id: 'MostPopularPatternsControls.attributeKeyValidationError',
-    defaultMessage: 'Value should have size from 1 to 512',
+    defaultMessage: 'Key should have size from 1 to 512',
+  },
+  newKeyButton: {
+    id: 'MostPopularPatternsControls.newKeyButton',
+    defaultMessage: 'New key',
   },
 });
-const attributeKeyValidator = (message) => bindMessageToValidator(validate.attributeValue, message);
+const attributeKeyValidator = (message) =>
+  composeBoundValidators([
+    commonValidators.requiredField,
+    bindMessageToValidator(validate.attributeValue, message),
+  ]);
 
 @injectIntl
 @connect((state) => ({
@@ -127,57 +140,63 @@ export class MostPopularPatternsControls extends Component {
             required
           />
         </FieldProvider>
-        <FieldProvider name="contentParameters.widgetOptions.latest">
-          <RadioGroupControl
-            options={getWidgetModeOptions(
-              [CHART_MODES.ALL_LAUNCHES, CHART_MODES.LATEST_LAUNCHES],
-              intl.formatMessage,
-            )}
-            label={intl.formatMessage(widgetControlsMessages.ModeLabel)}
-            disabled={disabled || isMainControlsDisabled}
-          />
-        </FieldProvider>
-        <FieldProvider
-          name="contentParameters.itemsCount"
-          validate={commonValidators.createNumberOfLaunchesValidator(
-            intl.formatMessage(messages.numberOfLaunchesValidationError),
-          )}
-          format={String}
-          normalize={this.normalizeValue}
-          className={cx('field-number')}
-        >
-          <FieldErrorHint provideHint={false}>
-            <FieldNumber
-              label={intl.formatMessage(messages.numberOfLaunchesLabel)}
-              maxLength={3}
-              defaultWidth={false}
-              disabled={disabled || isMainControlsDisabled}
-            />
-          </FieldErrorHint>
-        </FieldProvider>
-        <FieldProvider
-          name="contentParameters.widgetOptions.attributeKey"
-          validate={attributeKeyValidator(
-            intl.formatMessage(messages.attributeKeyValidationError),
-          )}
-        >
-          <FieldErrorHint provideHint={false}>
-            <AsyncAutocompleteV2
-              getURI={URLS.launchAttributeKeysSearch(projectKey)}
-              minLength={1}
-              maxLength={512}
-              placeholder={intl.formatMessage(messages.attributeKeyFieldPlaceholder)}
-              disabled={disabled || isMainControlsDisabled}
-              menuPortalRoot={document.getElementById('tooltip-root') || document.body}
-              dropdownMatchInputWidth
-              useFixedPositioning={false}
-              inputProps={{
-                label: intl.formatMessage(messages.attributeKeyFieldLabel),
-                clearable: true,
-              }}
-            />
-          </FieldErrorHint>
-        </FieldProvider>
+        {!formAppearance.isMainControlsLocked && (
+          <Fragment>
+            <FieldProvider name="contentParameters.widgetOptions.latest">
+              <RadioGroupControl
+                options={getWidgetModeOptions(
+                  [CHART_MODES.ALL_LAUNCHES, CHART_MODES.LATEST_LAUNCHES],
+                  intl.formatMessage,
+                )}
+                label={intl.formatMessage(widgetControlsMessages.ModeLabel)}
+                disabled={disabled || isMainControlsDisabled}
+              />
+            </FieldProvider>
+            <FieldProvider
+              name="contentParameters.itemsCount"
+              validate={commonValidators.createNumberOfLaunchesValidator(
+                intl.formatMessage(messages.numberOfLaunchesValidationError),
+              )}
+              format={String}
+              normalize={this.normalizeValue}
+              className={cx('field-number')}
+            >
+              <FieldErrorHint provideHint={false}>
+                <FieldNumber
+                  label={intl.formatMessage(messages.numberOfLaunchesLabel)}
+                  maxLength={3}
+                  defaultWidth={false}
+                  disabled={disabled || isMainControlsDisabled}
+                />
+              </FieldErrorHint>
+            </FieldProvider>
+            <FieldProvider
+              name="contentParameters.widgetOptions.attributeKey"
+              validate={attributeKeyValidator(
+                intl.formatMessage(messages.attributeKeyValidationError),
+              )}
+            >
+              <FieldErrorHint provideHint={false}>
+                <AsyncAutocompleteV2
+                  getURI={URLS.launchAttributeKeysSearch(projectKey)}
+                  minLength={1}
+                  maxLength={512}
+                  placeholder={intl.formatMessage(messages.attributeKeyFieldPlaceholder)}
+                  disabled={disabled || isMainControlsDisabled}
+                  menuPortalRoot={document.getElementById('tooltip-root') || document.body}
+                  newItemButtonText={intl.formatMessage(messages.newKeyButton)}
+                  dropdownMatchInputWidth
+                  useFixedPositioning={false}
+                  adaptiveOptionsHeight
+                  inputProps={{
+                    label: intl.formatMessage(messages.attributeKeyFieldLabel),
+                    clearable: true,
+                  }}
+                />
+              </FieldErrorHint>
+            </FieldProvider>
+          </Fragment>
+        )}
       </Fragment>
     );
   }

@@ -368,6 +368,8 @@ export const statisticsLinkSelector = createSelector(
     }
     if (types === null) {
       delete params['filter.in.type'];
+    } else if (Array.isArray(types) && types.length) {
+      params['filter.in.type'] = types.join(',');
     }
 
     return createLink(

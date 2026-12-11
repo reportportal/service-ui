@@ -24,10 +24,9 @@ import type {
   ExtendedTestCase,
   Step,
   TestCasePriority,
+  Attachment,
 } from 'types/testCase';
 import { FolderWithFullPath } from 'controllers/testCase/types';
-
-import { Attachment } from '../common/attachmentList';
 
 // The structure must be corrected after BE integration
 export interface IAttachment {
@@ -64,7 +63,7 @@ export interface RequirementFormRow {
 }
 
 interface ManualScenarioCommon {
-  executionEstimationTime: number;
+  executionEstimationTime: number | null;
   requirements: RequirementRQ[];
   manualScenarioType: ManualScenarioType;
   preconditions?: {
@@ -148,8 +147,8 @@ export const hasTagShape = (attr: Tag | Attribute): attr is Tag => {
   return (
     isObject(attr) &&
     'key' in attr &&
-    isString((attr as Tag).key) &&
-    (!('value' in attr) || isNil(attr.value))
+    isString(attr.key) &&
+    (!('value' in attr) || isNil(attr.value) || attr.value === '' || attr.value === attr.key)
   );
 };
 

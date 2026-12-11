@@ -43,11 +43,20 @@ import styles from './testPlansTable.scss';
 
 const cx = createClassnames(styles);
 
+/**
+ * ui-kit Table treats a missing `sortingColumn` as the primary column and shows its sort arrow.
+ * A column that is not sortable keeps all arrows hidden (except on hover) in the default order.
+ */
+const UNSORTED_COLUMN = { key: '', header: '' };
+
 export const TestPlansTable = ({
   testPlans,
   isLoading,
   showTestPlanBusinessId = true,
   analyticsPlace,
+  sortableColumns = [],
+  sorting = null,
+  onChangeSorting,
   highlightQuery = '',
 }: TestPlansTableProps) => {
   const { formatMessage } = useIntl();
@@ -272,7 +281,14 @@ export const TestPlansTable = ({
           data={currentTestPlans}
           fixedColumns={fixedColumns}
           primaryColumn={primaryColumn}
-          sortableColumns={[]}
+          sortableColumns={sortableColumns}
+          sortingColumn={
+            sorting
+              ? [primaryColumn, ...fixedColumns].find(({ key }) => key === sorting.key)
+              : UNSORTED_COLUMN
+          }
+          sortingDirection={sorting?.direction}
+          onChangeSorting={onChangeSorting}
           className={cx('milestone-test-plan-table__table')}
           rowClassName={cx('milestone-test-plan-table__table-row')}
           headerClassName={cx('milestone-test-plan-table__table-header')}

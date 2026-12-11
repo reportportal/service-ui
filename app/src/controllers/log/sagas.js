@@ -217,12 +217,17 @@ const isNestedStepLoadedAction = (id) => (action) =>
   (action.type === FETCH_NESTED_STEP_SUCCESS || action.type === FETCH_NESTED_STEP_ERROR) &&
   +getNestedStepActionId(action) === +id;
 
+// resolves to whether the step loaded, so a caller can stop instead of asking for it again
 export function* loadStep({ id, errorLogPage }) {
   yield put(loadMoreNestedStepAction({ id, errorLogPage }));
-  yield take(isNestedStepLoadedAction(id));
+  const action = yield take(isNestedStepLoadedAction(id));
+  return action.type === FETCH_NESTED_STEP_SUCCESS;
 }
 
-function* waitLoadAllNestedSteps() {
+// Unfolds every failed nested step with content. A step that fails to load stays unloaded, so the
+// expansion stops there instead of requesting it again and again; the user can still open it later.
+// Resolves to whether every step loaded.
+export function* waitLoadAllNestedSteps() {
   const nestedSteps = yield select(nestedStepsSelector);
   const allNestedSteps = Object.values(nestedSteps);
   if (allNestedSteps.length > 0) {
@@ -238,11 +243,18 @@ function* waitLoadAllNestedSteps() {
       const id = filteredNestedSteps[i].id;
       const { initial } = yield select(nestedStepSelector, id);
       if (initial) {
-        yield loadStep({ id });
-        yield call(waitLoadAllNestedSteps);
+        const isLoaded = yield call(loadStep, { id });
+        if (!isLoaded) {
+          return false;
+        }
+        const isAllLoaded = yield call(waitLoadAllNestedSteps);
+        if (!isAllLoaded) {
+          return false;
+        }
       }
     }
   }
+  return true;
 }
 
 function* navigateToLogPage(query, initialPage) {
