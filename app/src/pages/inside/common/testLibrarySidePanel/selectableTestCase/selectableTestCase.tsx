@@ -66,9 +66,9 @@ export const SelectableTestCase = memo(
       folderId,
     });
 
-    const isDimmed = useTestCaseDragOpacity(testCase.id, folderId);
+    const isDragSource = useTestCaseDragOpacity(testCase.id, folderId);
 
-    const { dragSourceRef, handleDragHandleMouseDown, startDragFromHandle } =
+    const { dragSourceRef, handleDragHandleMouseDown, startDragFromHandle, resetDragFromHandle } =
       useDraggableRow<DragItem>({
         type: dragType,
         item: dragItem,
@@ -86,12 +86,14 @@ export const SelectableTestCase = memo(
       <li
         ref={dragSourceRef}
         className={cx('selectable-test-case', 'selectable-test-case-global', {
-          'selectable-test-case--dimmed': isDimmed,
+          'selectable-test-case--drag-source': isDragSource,
         })}
+        onMouseDownCapture={resetDragFromHandle}
       >
         <div className={cx('selectable-test-case__content')}>
           {!isAddedToTestPlan && (
             <DepthAwareCheckbox
+              className={cx('selectable-test-case__checkbox')}
               depth={depth}
               isChecked={isSelected}
               isDisabled={isAddedToTestPlan}
@@ -102,8 +104,10 @@ export const SelectableTestCase = memo(
           <span
             className={cx('selectable-test-case__name', {
               'selectable-test-case__name--added': isAddedToTestPlan,
+              'selectable-test-case__name--draggable': canDrag,
             })}
             title={testCase.name}
+            onMouseDown={canDrag ? startDragFromHandle : undefined}
           >
             {searchQuery
               ? highlightText(testCase.name, searchQuery, cx('selectable-test-case__highlight'))

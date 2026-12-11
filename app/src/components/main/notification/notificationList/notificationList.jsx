@@ -377,19 +377,6 @@ export const notificationMessages = defineMessages({
     id: 'TestCaseLibraryPage.testCaseDuplicatedSuccess',
     defaultMessage: 'Test Case has been duplicated successfully.',
   },
-  testCasesAddingToTestPlanSuccess: {
-    id: 'TestCaseLibraryPage.testCasesAddedToTestPlanSuccess',
-    defaultMessage: 'Selected Test Cases have been added to the Test Plan successfully.',
-  },
-  testCaseAddingToTestPlanSuccess: {
-    id: 'TestCaseLibraryPage.testCaseAddedToTestPlanSuccess',
-    defaultMessage: 'Selected Test Case has been added to the Test Plan successfully.',
-  },
-  testCasesAddedToTestPlanFromLibrarySuccess: {
-    id: 'TestPlanDetailsPage.testCasesAddedToTestPlanFromLibrarySuccess',
-    defaultMessage:
-      '{count, plural, one {# Test Case was} other {# Test Cases were}} successfully added to Test Plan.',
-  },
   testCaseUpdatedSuccess: {
     id: 'TestCaseLibraryPage.testCaseUpdatedSuccess',
     defaultMessage: 'Test Case has been updated successfully.',
@@ -467,6 +454,27 @@ export const notificationMessages = defineMessages({
     id: 'Common.batchPartialFailure',
     defaultMessage:
       '{successCount} of {totalCount} items were processed, {failureCount} failed. {errors}',
+  },
+  testCaseAddedTo: {
+    id: 'Common.testCaseAddedTo',
+    defaultMessage: 'Test case has been added to {name}.',
+  },
+  testCasesAddedTo: {
+    id: 'Common.testCasesAddedTo',
+    defaultMessage: 'Test cases have been added to {name}.',
+  },
+  testCaseAlreadyExistsIn: {
+    id: 'Common.testCaseAlreadyExistsIn',
+    defaultMessage: 'The selected test case already exists in {name}.',
+  },
+  testCasesAlreadyExistIn: {
+    id: 'Common.testCasesAlreadyExistIn',
+    defaultMessage: 'No changes made. All selected test cases already exist in {name}.',
+  },
+  testCasesPartiallyAddedTo: {
+    id: 'Common.testCasesPartiallyAddedTo',
+    defaultMessage:
+      '{addedCount} test case(s) added to {name}. {skippedCount} test case(s) already existed and were skipped.',
   },
   redirectWarningMessage: {
     id: 'TestCaseLibraryPage.redirectWarningMessage',

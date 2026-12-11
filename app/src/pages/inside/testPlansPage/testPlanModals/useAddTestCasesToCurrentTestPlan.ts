@@ -23,7 +23,11 @@ import { getApiErrorMessage, readBatchResult } from 'common/utils/apiResponse';
 import { URLS } from 'common/urls';
 import { useDebouncedSpinner, useNotification } from 'common/hooks';
 import { projectKeySelector } from 'controllers/project';
-import { batchPartialFailureNotification } from 'controllers/testPlan/batchResult';
+import { activeTestPlanSelector } from 'controllers/testPlan';
+import {
+  addTestCasesResultNotification,
+  batchPartialFailureNotification,
+} from 'controllers/testPlan/batchResult';
 import type { BatchAddTestCasesRQ } from 'controllers/testPlan/types';
 import { useTestPlanId } from 'hooks/useTypedSelector';
 
@@ -33,7 +37,8 @@ export const useAddTestCasesToCurrentTestPlan = () => {
   const dispatch = useDispatch();
   const projectKey = useSelector(projectKeySelector);
   const testPlanId = useTestPlanId();
-  const { showSuccessNotification, showErrorNotification } = useNotification();
+  const testPlanName = useSelector(activeTestPlanSelector)?.name ?? '';
+  const { showErrorNotification } = useNotification();
   const { isLoading, showSpinner, hideSpinner } = useDebouncedSpinner();
   const reloadActiveTestPlan = useReloadActiveTestPlan();
 
@@ -62,20 +67,18 @@ export const useAddTestCasesToCurrentTestPlan = () => {
         reloadActiveTestPlan();
 
         if (batchResult.failureCount > 0) {
-          // keep the library panel open so the user sees what was not added
+          // the library panel keeps the selection so the user sees what was not added
           dispatch(batchPartialFailureNotification(batchResult));
 
           return null;
         }
 
-        showSuccessNotification({
-          messageId: 'testCasesAddedToTestPlanFromLibrarySuccess',
-          values: { count: batchResult.successCount },
-        });
+        dispatch(addTestCasesResultNotification(batchResult, testPlanName));
 
-        return isEmpty(batchResult.successIds)
-          ? (request.testCaseIds ?? [])
-          : batchResult.successIds.map(Number);
+        // the plan holds the added test cases and the skipped ones it already had
+        const planTestCaseIds = [...batchResult.successIds, ...(batchResult.skippedIds ?? [])];
+
+        return isEmpty(planTestCaseIds) ? (request.testCaseIds ?? []) : planTestCaseIds.map(Number);
       } catch (error) {
         const message = getApiErrorMessage(error);
 
@@ -97,7 +100,7 @@ export const useAddTestCasesToCurrentTestPlan = () => {
       reloadActiveTestPlan,
       showSpinner,
       hideSpinner,
-      showSuccessNotification,
+      testPlanName,
       showErrorNotification,
     ],
   );

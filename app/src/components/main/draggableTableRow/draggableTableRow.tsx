@@ -70,6 +70,12 @@ export const useDraggableRow = <T extends Record<string, unknown>>({
     startDragFromHandle();
   }, [startDragFromHandle]);
 
+  // For rows with several drag zones: on the row's capture phase, every mouse press starts unarmed,
+  // so a press that ended without a drag does not leave the rest of the row draggable.
+  const resetDragFromHandle = useCallback(() => {
+    isDragFromHandle.current = false;
+  }, []);
+
   useEffect(() => {
     const row = rowRef.current?.closest<HTMLElement>(rowSelector) ?? null;
     if (row) {
@@ -84,6 +90,7 @@ export const useDraggableRow = <T extends Record<string, unknown>>({
     isDragging,
     dragSourceRef,
     startDragFromHandle,
+    resetDragFromHandle,
     handleDragHandleMouseDown,
   };
 };

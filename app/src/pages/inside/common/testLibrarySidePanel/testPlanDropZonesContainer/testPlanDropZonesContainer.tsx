@@ -48,19 +48,17 @@ import { usePanelActions } from '../testLibraryPanelContext';
 import { TestPlanDropZones } from '../testPlanDropZones';
 import { messages } from '../messages';
 import { LARGE_FOLDER_ADD_THRESHOLD } from '../utils/countFolderTestCases';
-import { VoidFn } from '@reportportal/ui-kit/common';
 
 interface TestPlanDropZonesContainerProps {
   testPlanId: number | null;
   // Resolves to the ids of the test cases the plan holds after the add, or null when it failed.
+  // The panel stays open and shows the added test cases as added.
   onAddTestCases: (request: BatchAddTestCasesRQ) => Promise<number[] | null>;
-  onClose: VoidFn;
 }
 
 export const TestPlanDropZonesContainer = ({
   testPlanId,
   onAddTestCases,
-  onClose,
 }: TestPlanDropZonesContainerProps) => {
   const { trackEvent } = useTracking();
   const { formatMessage } = useIntl();
@@ -119,14 +117,13 @@ export const TestPlanDropZonesContainer = ({
 
         if (isSuccess) {
           trackDropSuccess(DND_DROP_TARGET.PLAN_LIST, ids.length);
-          onClose();
         }
       } finally {
         setIsAddToTestPlanLoading(false);
         setIsAddInFlight(false);
       }
     },
-    [isAddInFlight, onAddTestCases, onClose, trackDropSuccess],
+    [isAddInFlight, onAddTestCases, trackDropSuccess],
   );
 
   const addTestCasesAndCreateLaunch = useCallback(
@@ -144,7 +141,6 @@ export const TestPlanDropZonesContainer = ({
 
         if (isSuccess) {
           trackDropSuccess(DND_DROP_TARGET.ADD_AND_CREATE_LAUNCH, ids.length);
-          onClose();
           openAddToLaunchModal({
             selectedRowsIds: ids,
             testCases,
@@ -161,11 +157,11 @@ export const TestPlanDropZonesContainer = ({
         setIsAddInFlight(false);
       }
     },
-    [isAddInFlight, onAddTestCases, onClose, openAddToLaunchModal, testPlanId, trackDropSuccess],
+    [isAddInFlight, onAddTestCases, openAddToLaunchModal, testPlanId, trackDropSuccess],
   );
 
   // Dropped folders are sent as folder ids: the server adds their whole subtrees (test cases already
-  // in the plan count as added), so no test case is downloaded here. During a search a folder kept
+  // in the plan are skipped), so no test case is downloaded here. During a search a folder kept
   // only for its matches adds just the test cases it shows (getFolderAddRequest).
   const addFolder = useCallback(
     async (folders: TransformedFolder[]) => {
@@ -183,14 +179,13 @@ export const TestPlanDropZonesContainer = ({
 
         if (isSuccess) {
           trackDropSuccess(DND_DROP_TARGET.PLAN_LIST, count);
-          onClose();
         }
       } finally {
         setIsAddToTestPlanLoading(false);
         setIsAddInFlight(false);
       }
     },
-    [getFolderAddRequest, isAddInFlight, onAddTestCases, onClose, trackDropSuccess],
+    [getFolderAddRequest, isAddInFlight, onAddTestCases, trackDropSuccess],
   );
 
   const addFolderAndCreateLaunch = useCallback(
@@ -209,7 +204,6 @@ export const TestPlanDropZonesContainer = ({
 
         if (addedTestCaseIds) {
           trackDropSuccess(DND_DROP_TARGET.ADD_AND_CREATE_LAUNCH, count);
-          onClose();
         }
 
         // The launch gets the test cases the plan accepted, not the folders again: a folder can
@@ -235,7 +229,6 @@ export const TestPlanDropZonesContainer = ({
       getFolderAddRequest,
       isAddInFlight,
       onAddTestCases,
-      onClose,
       openAddToLaunchModal,
       testPlanId,
       trackDropSuccess,

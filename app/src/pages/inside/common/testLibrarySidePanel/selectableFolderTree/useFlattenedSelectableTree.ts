@@ -211,7 +211,8 @@ const flattenSelectableTree = ({
           testCase,
           folderId: folder.id,
           depth: depth + 1,
-          isAddedToTestPlan: addedToTestPlanIds.has(testCase.id),
+          // a folder fully in the plan (e.g. dropped as a folder) has all its pages added
+          isAddedToTestPlan: isKnownAllAdded || addedToTestPlanIds.has(testCase.id),
           connectorDepths: [],
           isLastChild: false,
         });

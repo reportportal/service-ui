@@ -35,6 +35,7 @@ import {
   showWarningNotification,
 } from 'controllers/notification';
 import { foldersSelector } from 'controllers/testCase';
+import { addTestCasesResultNotification } from 'controllers/testPlan/batchResult';
 import { fetchAllFolders } from 'controllers/testCase/utils/fetchAllFolders';
 import type { BatchAddTestCasesRQ } from 'controllers/testPlan/types';
 import { countSubtreeTestCases } from 'common/utils/folderUtils';
@@ -129,7 +130,7 @@ const getPlanSyncRequest = (
 
   if (!isEmpty(result.successIds)) {
     addedTestCaseIds = result.successIds.map(Number);
-  } else if (failedTestCaseIds.length === result.failureCount) {
+  } else if (result.successCount > 0 && failedTestCaseIds.length === result.failureCount) {
     addedTestCaseIds = testCaseIds.filter((id) => !failedTestCaseIds.includes(id));
   }
 
@@ -296,7 +297,6 @@ export const useCreateManualLaunch = (
         }
 
         let testCaseIds: number[] = [];
-        let primaryTestCaseName: string | undefined;
 
         // Folders are resolved by the server, so no test case of them is downloaded here.
         if (!shouldCreateWholePlan && !isFolderSubmit) {
@@ -317,16 +317,14 @@ export const useCreateManualLaunch = (
 
             return;
           }
-
-          primaryTestCaseName = submitTestCases.find(
-            (testCase) => testCase.id === testCaseIds[0],
-          )?.name;
         }
 
         if (activeMode === LaunchMode.EXISTING) {
           if (!existingLaunchId) {
             return;
           }
+
+          const launchName = isLaunchObject(formValues.name) ? formValues.name.name : '';
 
           const { result, planSyncError } = await addTestCasesToExistingLaunch(
             projectKey,
@@ -337,17 +335,7 @@ export const useCreateManualLaunch = (
           if (result.failureCount > 0) {
             dispatch(batchPartialFailureNotificationAction(result));
           } else {
-            dispatch(
-              showSuccessNotification({
-                message:
-                  // a single test case is named only when its name is known
-                  isFolderSubmit || testCaseIds.length > 1 || !primaryTestCaseName
-                    ? formatMessage(messages.testCasesAddedSuccess)
-                    : formatMessage(messages.testCaseAddedSuccess, {
-                        testCaseName: primaryTestCaseName,
-                      }),
-              }),
-            );
+            dispatch(addTestCasesResultNotification(result, launchName));
           }
 
           if (planSyncError) {
@@ -360,8 +348,9 @@ export const useCreateManualLaunch = (
             );
           }
 
-          if (result.successCount === 0) {
-            // Nothing was added: keep the modal open so the user can change the selection.
+          if (result.successCount === 0 && result.failureCount > 0) {
+            // Nothing was added because of errors: keep the modal open so the user can change the
+            // selection. Test cases already in the launch are not errors: the add is complete.
             return;
           }
         } else if (activeMode === LaunchMode.NEW) {

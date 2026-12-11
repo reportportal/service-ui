@@ -20,6 +20,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { VoidFn } from '@reportportal/ui-kit/common';
 
 import {
+  foldersSelector,
   getFoldersAction,
   transformedFoldersSelector,
   TransformedFolder,
@@ -27,6 +28,7 @@ import {
 import { activeTestPlanSelector, testPlanFoldersSelector } from 'controllers/testPlan';
 import type { BatchAddTestCasesRQ } from 'controllers/testPlan/types';
 import { TestCase } from 'types/testCase';
+import { getAllSubfolderIds } from 'common/utils/folderUtils';
 
 import {
   PanelActionsContextValue,
@@ -35,7 +37,7 @@ import {
   FolderTestCases,
   NumberSet,
 } from '../testLibraryPanelContext';
-import { getAllCheckboxStates } from '../utils';
+import { getAddedTestCaseIds, getAllCheckboxStates, markTestCasesAdded } from '../utils';
 
 import { useBatchFolderSelection } from './useBatchFolderSelection';
 import { useLibrarySearch } from './useLibrarySearch';
@@ -45,8 +47,8 @@ interface UseTestLibraryPanelProps {
   isOpen: boolean;
   shouldHideAddedTestCases: boolean;
   searchQuery?: string;
+  // Resolves to the ids of the test cases the plan holds after the add, or null when it failed.
   onAddTestCases: (request: BatchAddTestCasesRQ) => Promise<number[] | null>;
-  onClose: VoidFn;
 }
 
 interface UseTestLibraryPanelUtils {
@@ -56,6 +58,7 @@ interface UseTestLibraryPanelUtils {
   folders: ReturnType<typeof transformedFoldersSelector>;
   hasSelection: boolean;
   clearSelection: VoidFn;
+  addTestCases: (request: BatchAddTestCasesRQ) => Promise<number[] | null>;
   addToTestPlan: () => Promise<boolean>;
   selectedTestCases: TestCase[];
   testPlanId: number | null;
@@ -80,7 +83,6 @@ export const useTestLibraryPanel = ({
   shouldHideAddedTestCases,
   searchQuery = '',
   onAddTestCases,
-  onClose,
 }: UseTestLibraryPanelProps): UseTestLibraryPanelUtils => {
   const dispatch = useDispatch();
   const [selectedTestCasesIds, setSelectedTestCasesIds] = useState<NumberSet>(new Set());
@@ -89,6 +91,8 @@ export const useTestLibraryPanel = ({
   const [testCasesMap, setTestCasesMap] = useState<Map<number, FolderTestCases>>(new Map());
   const [scrollElement, setScrollElement] = useState<HTMLElement | null>(null);
   const [batchLoadingFolderIds, setBatchLoadingFolderIds] = useState<NumberSet>(new Set());
+  // Test cases added while the panel is open: also shown as added in the results of a search.
+  const [addedTestCaseIds, setAddedTestCaseIds] = useState<NumberSet>(new Set());
   // Folders the user expanded or collapsed during a search (toggled against the default: every
   // folder that contains a match is expanded). Kept per query, so a new query starts clean.
   const [searchToggles, setSearchToggles] = useState<{ query: string; ids: NumberSet }>({
@@ -98,8 +102,11 @@ export const useTestLibraryPanel = ({
 
   const isOpenRef = useRef(isOpen);
   const abortControllerRef = useRef(new AbortController());
+  // The latest cache and selection, read when an add request completes.
+  const latestStateRef = useRef({ testCasesMap, selectedTestCasesIds });
 
   const folders = useSelector(transformedFoldersSelector);
+  const flatFolders = useSelector(foldersSelector);
   const activeTestPlan = useSelector(activeTestPlanSelector);
   const testPlanFolders = useSelector(testPlanFoldersSelector);
   const testPlanId = activeTestPlan?.id ?? null;
@@ -130,9 +137,12 @@ export const useTestLibraryPanel = ({
   const panelTestCasesMap = useMemo(
     () =>
       isSearchActive && searchTree
-        ? new Map([...testCasesMap, ...searchTree.testCasesMap])
+        ? markTestCasesAdded(
+            new Map([...testCasesMap, ...searchTree.testCasesMap]),
+            addedTestCaseIds,
+          )
         : testCasesMap,
-    [isSearchActive, searchTree, testCasesMap],
+    [isSearchActive, searchTree, testCasesMap, addedTestCaseIds],
   );
 
   const testPlanCountByFolderId = useMemo(
@@ -179,10 +189,15 @@ export const useTestLibraryPanel = ({
       setExpandedIds(new Set());
       setTestCasesMap(new Map());
       setBatchLoadingFolderIds(new Set());
+      setAddedTestCaseIds(new Set());
     }
   }, [isOpen]);
 
   useEffect(() => () => abortControllerRef.current.abort(), []);
+
+  useEffect(() => {
+    latestStateRef.current = { testCasesMap, selectedTestCasesIds };
+  }, [testCasesMap, selectedTestCasesIds]);
 
   const updateFolderTestCases = useCallback(
     (
@@ -246,6 +261,56 @@ export const useTestLibraryPanel = ({
     setSelectedFolderIds(new Set());
   }, []);
 
+  // The panel stays open after Add: the added test cases are shown as added and leave the
+  // selection. When the whole selection was added, the selection is cleared and the footer hides.
+  // planTestCaseIds: the test cases the plan holds after the add, as reported by the server.
+  const handleTestCasesAdded = useCallback(
+    ({ testCaseIds = [], folderIds = [] }: BatchAddTestCasesRQ, planTestCaseIds: number[]) => {
+      const addedFolderIds = new Set(
+        folderIds.flatMap((folderId) => getAllSubfolderIds(folderId, flatFolders)),
+      );
+      const reportedIds = [...testCaseIds, ...planTestCaseIds];
+      const { testCasesMap: currentMap, selectedTestCasesIds: selectedIds } =
+        latestStateRef.current;
+      const addedIds = getAddedTestCaseIds(currentMap, reportedIds, addedFolderIds);
+      const isWholeSelectionAdded =
+        selectedIds.size > 0 && Array.from(selectedIds).every((id) => addedIds.has(id));
+
+      setTestCasesMap((prevMap) =>
+        markTestCasesAdded(prevMap, getAddedTestCaseIds(prevMap, reportedIds, addedFolderIds)),
+      );
+      setAddedTestCaseIds((prev) => new Set([...prev, ...addedIds]));
+
+      if (isWholeSelectionAdded) {
+        clearSelection();
+
+        return;
+      }
+
+      setSelectedTestCasesIds(
+        (prev) => new Set(Array.from(prev).filter((id) => !addedIds.has(id))),
+      );
+      setSelectedFolderIds(
+        (prev) => new Set(Array.from(prev).filter((id) => !addedFolderIds.has(id))),
+      );
+    },
+    [flatFolders, clearSelection],
+  );
+
+  // Adds from the footer buttons and from the drop zones. A failed add keeps the selection.
+  const addTestCases = useCallback(
+    async (request: BatchAddTestCasesRQ) => {
+      const planTestCaseIds = await onAddTestCases(request);
+
+      if (planTestCaseIds && isOpenRef.current) {
+        handleTestCasesAdded(request, planTestCaseIds);
+      }
+
+      return planTestCaseIds;
+    },
+    [onAddTestCases, handleTestCasesAdded],
+  );
+
   const addToTestPlan = useCallback(async () => {
     const selectedIds = Array.from(selectedTestCasesIds);
 
@@ -253,15 +318,8 @@ export const useTestLibraryPanel = ({
       return false;
     }
 
-    const isSuccess = (await onAddTestCases({ testCaseIds: selectedIds })) !== null;
-
-    if (isSuccess) {
-      clearSelection();
-      onClose();
-    }
-
-    return isSuccess;
-  }, [selectedTestCasesIds, onAddTestCases, clearSelection, onClose]);
+    return (await addTestCases({ testCaseIds: selectedIds })) !== null;
+  }, [selectedTestCasesIds, addTestCases]);
 
   const libraryFolderSelection = useBatchFolderSelection({
     isOpenRef,
@@ -379,6 +437,7 @@ export const useTestLibraryPanel = ({
     selectionCount,
     hasSelection,
     clearSelection,
+    addTestCases,
     addToTestPlan,
     selectedTestCases,
     testPlanId,

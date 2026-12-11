@@ -104,6 +104,28 @@ describe('readBatchResult', () => {
     });
   });
 
+  it('reads the skipped count of an add to a test plan or a launch', () => {
+    expect(
+      readBatchResult({
+        totalCount: 3,
+        successCount: 1,
+        skippedCount: 2,
+        failureCount: 0,
+        successTestCaseIds: [1],
+        skippedTestCaseIds: [2, 3],
+        errors: [],
+      }),
+    ).toEqual({
+      successIds: [1],
+      successCount: 1,
+      failureCount: 0,
+      totalCount: 3,
+      errors: [],
+      skippedCount: 2,
+      skippedIds: [2, 3],
+    });
+  });
+
   it('reads the error message from errorMessage or message', () => {
     const { errors } = readBatchResult({
       errors: [

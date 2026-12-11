@@ -19,8 +19,15 @@
   height: 36px;
   list-style: none;
 
-  &--dimmed {
+  // While dragging, the source row shows only its icon.
+  &--drag-source {
     opacity: 0.3;
+
+    .selectable-test-case__checkbox,
+    .selectable-test-case__name,
+    .selectable-test-case__indicator {
+      visibility: hidden;
+    }
   }
 
   &__content {
@@ -54,6 +61,15 @@
 
     &--added {
       color: var(--rp-ui-base-e-400);
+    }
+
+    // the name is a drag zone, like the handle
+    &--draggable {
+      cursor: grab;
+
+      &:active {
+        cursor: grabbing;
+      }
     }
   }
 

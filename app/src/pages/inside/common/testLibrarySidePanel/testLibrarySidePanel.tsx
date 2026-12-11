@@ -16,6 +16,7 @@
 
 import { useIntl } from 'react-intl';
 import { ChangeEvent, useCallback, useEffect, useRef, useState } from 'react';
+import { useSelector } from 'react-redux';
 import { useTracking } from 'react-tracking';
 import { isEmpty } from 'es-toolkit/compat';
 import Parser from 'html-react-parser';
@@ -41,6 +42,7 @@ import { useModal, useOnClickOutside } from 'common/hooks';
 import OutlineSearchIcon from 'common/img/search-outline-icon-inline.svg';
 import FilledSearchIcon from 'common/img/search-filled-icon-inline.svg';
 import { useUserPermissions } from 'hooks/useUserPermissions';
+import { activeModalSelector } from 'controllers/modal';
 import type { BatchAddTestCasesRQ } from 'controllers/testPlan/types';
 import { commonMessages } from 'pages/inside/common/common-messages';
 import {
@@ -77,6 +79,7 @@ export const TestLibrarySidePanel = ({
   const { trackEvent } = useTracking();
   const { canManageTestCases } = useUserPermissions();
   const [shouldHideAddedTestCases, setShouldHideAddedTestCases] = useState(true);
+  const isModalOpen = Boolean(useSelector(activeModalSelector));
   const [isSearchVisible, setIsSearchVisible] = useState(false);
   const [searchValue, setSearchValue] = useState('');
   const searchWrapperRef = useRef<HTMLDivElement>(null);
@@ -132,6 +135,7 @@ export const TestLibrarySidePanel = ({
     selectionCount,
     hasSelection,
     clearSelection,
+    addTestCases,
     addToTestPlan,
     selectedTestCases,
     testPlanId,
@@ -140,8 +144,15 @@ export const TestLibrarySidePanel = ({
     shouldHideAddedTestCases,
     searchQuery: searchValue,
     onAddTestCases,
-    onClose,
   });
+
+  // The panel stays open under the modals it opens (Add to Launch, confirmations): Escape there
+  // closes only the modal. The rendered value is used, as the modal may close first on the same key.
+  const handleClose = useCallback(() => {
+    if (!isModalOpen) {
+      onClose();
+    }
+  }, [isModalOpen, onClose]);
 
   const { openModal: openAddToLaunchModal } = useModal<AddTestCasesToLaunchModalProps>({
     modalKey: ADD_TEST_CASES_TO_LAUNCH_MODAL_KEY,
@@ -239,11 +250,7 @@ export const TestLibrarySidePanel = ({
             <DraggedItemPreview />
             <SelectableFolderTree />
             {canManageTestCases && (
-              <TestPlanDropZonesContainer
-                testPlanId={testPlanId}
-                onAddTestCases={onAddTestCases}
-                onClose={onClose}
-              />
+              <TestPlanDropZonesContainer testPlanId={testPlanId} onAddTestCases={addTestCases} />
             )}
           </>
         )}
@@ -295,7 +302,7 @@ export const TestLibrarySidePanel = ({
       closeButtonAriaLabel={formatMessage(commonMessages.closePanel)}
       className={cx('test-library-panel')}
       side="right"
-      onClose={onClose}
+      onClose={handleClose}
     />
   );
 };
