@@ -24,6 +24,7 @@ export {
   setStorageItem,
   removeStorageItem,
   updateStorageItem,
+  addStorageItemUpdateListener,
   getSessionItem,
   setSessionItem,
   removeSessionItem,

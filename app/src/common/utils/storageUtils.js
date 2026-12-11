@@ -25,9 +25,32 @@ export function removeStorageItem(key) {
   localStorage && localStorage.removeItem(key);
 }
 
+const storageItemUpdateListeners = new Set();
+
+/**
+ * Calls the listener after every updateStorageItem in this tab with the key, the given fields and
+ * the item before the update. setStorageItem does not call it. Returns a function that removes it.
+ */
+export function addStorageItemUpdateListener(listener) {
+  storageItemUpdateListeners.add(listener);
+
+  return () => storageItemUpdateListeners.delete(listener);
+}
+
 export function updateStorageItem(key, value = {}) {
   const previousItem = getStorageItem(key) || {};
-  return setStorageItem(key, { ...previousItem, ...value });
+  const result = setStorageItem(key, { ...previousItem, ...value });
+
+  // A listener that fails must not keep the item from the other listeners.
+  storageItemUpdateListeners.forEach((listener) => {
+    try {
+      listener(key, value, previousItem);
+    } catch (error) {
+      console.error(`Storage update listener failed for "${key}":`, error);
+    }
+  });
+
+  return result;
 }
 
 export function getSessionItem(key) {

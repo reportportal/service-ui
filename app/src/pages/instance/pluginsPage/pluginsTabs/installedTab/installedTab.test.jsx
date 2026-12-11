@@ -36,6 +36,8 @@ import { PluginsCatalog, ROW_ACTIONS } from '../../pluginsCatalog';
 import { mergeInstalledRows, toAvailableRow } from '../../pluginsCatalog/utils';
 import { IntegrationInfoContainer } from 'components/integrations/containers';
 import { PluginsFilter } from '../../pluginsFilter';
+import { PluginsPageHeader } from '../../pluginsPageHeader';
+import { ActionPanel } from '../../actionPanel';
 import { PluginMarketplaceBlocks } from '../../pluginMarketplaceBlocks';
 import { InstalledTab } from './installedTab';
 
@@ -144,6 +146,48 @@ describe('InstalledTab', () => {
     console.error = consoleError;
   });
 
+  // EPMRPP-124280 #1: the page header carries the search and the upload control
+  describe('the page header', () => {
+    test('searching from the header asks the server, as the list search did', () => {
+      const { call, lastRequest } = render();
+
+      call(PluginsPageHeader, 'onQueryChange', 'jir');
+
+      expect(lastRequest()).toEqual({ q: 'jir', category: null, debounced: true });
+    });
+
+    test('the header offers search and Upload Plugin on the list', () => {
+      const { wrapper } = render();
+      const header = wrapper.find(PluginsPageHeader).first();
+
+      expect(header.prop('showSearch')).toBe(true);
+      expect(header.find('[data-automation-id="pluginsSearch"]').hostNodes()).toHaveLength(1);
+      // the chips are the content column's own line, not part of the header
+      expect(header.find(PluginsFilter)).toHaveLength(0);
+
+      expect(header.find(ActionPanel)).toHaveLength(1);
+      expect(header.find(ActionPanel).text()).toContain('Upload Plugin');
+    });
+
+    test('upload switched off on the instance leaves no control at all', () => {
+      const { wrapper } = render(
+        marketplaceState({ instance: { ...catalogue.instance, uploadAllowed: false } }),
+      );
+
+      expect(wrapper.find(ActionPanel)).toHaveLength(0);
+    });
+
+    test("a plugin's own page keeps the title but has no list to search", () => {
+      const { wrapper, call } = render();
+
+      call(PluginsCatalog, 'onInstalledItemClick', installedRowFrom(catalogue));
+
+      const header = wrapper.find(PluginsPageHeader).first();
+      expect(header.prop('showSearch')).toBe(false);
+      expect(header.find(ActionPanel)).toHaveLength(0);
+    });
+  });
+
   test('asks the server for the catalogue on mount', () => {
     const { requestCount } = render();
 
@@ -153,7 +197,7 @@ describe('InstalledTab', () => {
   test('sends the query to the server, debounced, instead of filtering one fetch locally', () => {
     const { call, lastRequest } = render();
 
-    call(PluginsCatalog, 'onQueryChange', 'jir');
+    call(PluginsPageHeader, 'onQueryChange', 'jir');
 
     expect(lastRequest()).toEqual({ q: 'jir', category: null, debounced: true });
   });
@@ -161,7 +205,7 @@ describe('InstalledTab', () => {
   test('a blank query asks for the whole catalogue again', () => {
     const { call, lastRequest } = render();
 
-    call(PluginsCatalog, 'onQueryChange', '   ');
+    call(PluginsPageHeader, 'onQueryChange', '   ');
 
     expect(lastRequest()).toEqual({ q: null, category: null, debounced: true });
   });
@@ -169,7 +213,7 @@ describe('InstalledTab', () => {
   test('sends the category chip to the server without waiting, keeping the query on screen', () => {
     const { call, lastRequest } = render();
 
-    call(PluginsCatalog, 'onQueryChange', 'jir');
+    call(PluginsPageHeader, 'onQueryChange', 'jir');
     call(PluginsFilter, 'onFilterChange', BTS_GROUP_TYPE);
 
     expect(lastRequest()).toEqual({ q: 'jir', category: BTS_GROUP_TYPE, debounced: undefined });
@@ -188,16 +232,17 @@ describe('InstalledTab', () => {
     expect(lastRequest()).toEqual({ q: null, category: null, debounced: undefined });
   });
 
-  // the zero state's way out goes the same path as the All chip, query and all
-  test('showing all categories from the zero state is the All chip, keeping the query', () => {
-    const { wrapper, call, lastRequest } = render();
+  // EPMRPP-124282: only the list area waits; the header and the chips render straight away
+  test('the first load keeps the header and the chips on screen', () => {
+    const { wrapper } = render(
+      marketplaceState({ catalogueState: MARKETPLACE_CATALOGUE_STATE.LOADING }),
+    );
 
-    call(PluginsCatalog, 'onQueryChange', 'jir');
-    call(PluginsFilter, 'onFilterChange', BTS_GROUP_TYPE);
-    call(PluginsCatalog, 'onCategoryReset');
-
-    expect(lastRequest()).toEqual({ q: 'jir', category: null, debounced: undefined });
-    expect(wrapper.find(PluginsCatalog).first().prop('activeCategory')).toBe(ALL_GROUP_TYPE);
+    expect(wrapper.find(PluginsPageHeader)).toHaveLength(1);
+    expect(wrapper.find(PluginsFilter)).toHaveLength(1);
+    expect(wrapper.find('[data-automation-id="catalogLoader"]').hostNodes().text()).toBe(
+      'Loading plugins…',
+    );
   });
 
   // only a request over an answer already on screen keeps the rows; the first one has none
@@ -384,6 +429,17 @@ describe('InstalledTab', () => {
         expect(badge.prop('tone')).toBe('neutral');
         // beside the heading, not in it: the heading is the plugin's name alone
         expect(wrapper.find(IntegrationInfoContainer).find('h2').text()).toBe('Jira');
+      });
+
+      // EPMRPP-124277: bundled with ReportPortal is not uploaded by hand, and a bundled plugin has
+      // no registry versions to offer, so neither the badge nor the marketplace blocks apply
+      test('a plugin bundled with ReportPortal is not marked hand-installed', () => {
+        const { wrapper, call } = render();
+
+        call(PluginsCatalog, 'onInstalledItemClick', { ...jiraRow, pluginType: 'BUILT_IN' });
+
+        expect(wrapper.find('[data-automation-id="uploadedManuallyBadge"]')).toHaveLength(0);
+        expect(wrapper.find(PluginMarketplaceBlocks)).toHaveLength(0);
       });
 
       /**

@@ -54,7 +54,12 @@ import { useUserPermissions } from 'hooks/useUserPermissions';
 import { TEST_CASE_LIBRARY_PAGE, urlOrganizationAndProjectSelector } from 'controllers/pages';
 import { AdaptiveTagList } from 'pages/inside/productVersionPage/linkedTestCasesTab/tagList';
 import { AttachmentsWithSlider } from 'pages/inside/common/attachmentsWithSlider';
-import { ManualScenario, ExtendedTestCase, Requirement, TestCaseManualScenario } from 'types/testCase';
+import {
+  ManualScenario,
+  ExtendedTestCase,
+  Requirement,
+  TestCaseManualScenario,
+} from 'types/testCase';
 import { useAddTestCasesToTestPlanModal } from 'pages/inside/testCaseLibraryPage/addTestCasesToTestPlanModal/useAddTestCasesToTestPlanModal';
 import { commonMessages as testCaseLibraryCommonMessages } from 'pages/inside/testCaseLibraryPage/commonMessages';
 import { useEditTestCaseModal } from 'pages/inside/testCaseLibraryPage/createTestCaseModal';
@@ -269,6 +274,7 @@ export const TestCaseSidePanel = memo(
       );
       openAddTestCasesToTestPlanModal({
         selectedTestCaseIds: [testCase.id],
+        testCaseName: testCase.name,
       });
     };
 

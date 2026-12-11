@@ -1,0 +1,58 @@
+/*
+ * Copyright 2026 EPAM Systems
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+import { SHOW_DEFAULT_ERROR_NOTIFICATION } from 'controllers/notification/constants';
+import { loadMoreSearchedItemsFromWidget } from './sagas';
+import { searchItemWidgetDetailsAction } from './actionCreators';
+
+describe('controllers/testItem/sagas loadMoreSearchedItemsFromWidget', () => {
+  test('stops loading and keeps the shown items when "Load more" fails', () => {
+    const widgetSearch = { searchCriteria: {}, page: { number: 1 }, content: [{ id: 1 }] };
+    const gen = loadMoreSearchedItemsFromWidget({ payload: { widgetId: 7 } });
+    gen.next(); // select searched items
+    gen.next({ 7: widgetSearch }); // loadingMore: true
+    gen.next(); // fetch
+    gen.throw({ message: 'Server error' }); // select the latest searched items
+    const resetStep = gen.next({ 7: widgetSearch });
+    expect(resetStep.value.PUT.action).toEqual(
+      searchItemWidgetDetailsAction({ 7: { ...widgetSearch, loadingMore: false } }),
+    );
+    expect(gen.next().value.PUT.action.type).toBe(SHOW_DEFAULT_ERROR_NOTIFICATION);
+    expect(gen.next().done).toBe(true);
+  });
+
+  test('keeps the results of a search that ended while "Load more" was pending when it fails', () => {
+    const widgetSearch = {
+      searchCriteria: { name: 'old' },
+      page: { number: 1 },
+      content: [{ id: 1 }],
+    };
+    const newerSearch = {
+      searchCriteria: { name: 'new' },
+      page: { number: 0 },
+      content: [{ id: 2 }],
+    };
+    const gen = loadMoreSearchedItemsFromWidget({ payload: { widgetId: 7 } });
+    gen.next(); // select searched items
+    gen.next({ 7: widgetSearch }); // loadingMore: true
+    gen.next(); // fetch
+    gen.throw({ message: 'Server error' }); // select the latest searched items
+    const resetStep = gen.next({ 7: newerSearch });
+    expect(resetStep.value.PUT.action).toEqual(
+      searchItemWidgetDetailsAction({ 7: { ...newerSearch, loadingMore: false } }),
+    );
+  });
+});
