@@ -14,16 +14,22 @@
  * limitations under the License.
  */
 
+import { isEqual } from 'es-toolkit/compat';
+
 import { getStorageItem, setStorageItem } from 'common/utils/storageUtils';
 
 import {
   TMS_USER_SETTINGS_KEYS,
   TMS_USER_SETTINGS_KEY_PREFIXES,
+  TMS_USER_SETTINGS_MAX_KEYS_PER_REQUEST,
   TMS_USER_SETTINGS_MIGRATED_KEY,
 } from './constants';
 import type { TmsUserSettings } from './types';
 
-const getUserSettingsKey = (userId: string | number) => `${userId}_settings`;
+export const USER_SETTINGS_KEY_SUFFIX = '_settings';
+
+export const getUserSettingsKey = (userId: string | number) =>
+  `${userId}${USER_SETTINGS_KEY_SUFFIX}`;
 
 const getLocalUserSettings = (userId: string | number): TmsUserSettings =>
   (getStorageItem(getUserSettingsKey(userId)) as TmsUserSettings | null) ?? {};
@@ -68,7 +74,7 @@ export const getTmsUserSettingsToMigrate = (
  * Replaces the TMS list settings in local storage with the settings of the project from the
  * server: keys from the server are written, other TMS keys are removed, so the values of another
  * project do not apply. Other user settings stay as they are. All listed keys and prefixes are
- * marked as copied to the server.
+ * marked as copied to the server. Nothing is written when the values are the same.
  */
 export const applyTmsUserSettingsToStorage = (
   userId: string | number,
@@ -79,12 +85,46 @@ export const applyTmsUserSettingsToStorage = (
     Object.entries(settings).filter(([key]) => !isTmsUserSettingKey(key)),
   );
 
-  setStorageItem(getUserSettingsKey(userId), {
+  const nextSettings = {
     ...otherSettings,
     ...pickTmsSettings(serverSettings),
     [TMS_USER_SETTINGS_MIGRATED_KEY]: [
       ...TMS_USER_SETTINGS_KEYS,
       ...TMS_USER_SETTINGS_KEY_PREFIXES,
     ],
-  });
+  };
+
+  // Every write of a changed value is a storage event in the other tabs, which re-read some
+  // settings (the Test Case list sort): write only when something changed.
+  if (!isEqual(nextSettings, settings)) {
+    setStorageItem(getUserSettingsKey(userId), nextSettings);
+  }
+};
+
+/**
+ * TMS list settings that an update of the user settings in local storage changed. A removed value
+ * is null, which removes the key on the server.
+ */
+export const getChangedTmsUserSettings = (
+  update: TmsUserSettings | null | undefined,
+  previousSettings: TmsUserSettings | null | undefined,
+): TmsUserSettings =>
+  Object.fromEntries(
+    Object.entries(pickTmsSettings(update ?? {}))
+      .filter(([key, value]) => !isEqual(value, previousSettings?.[key]))
+      .map(([key, value]) => [key, value ?? null]),
+  );
+
+/** Splits settings into parts the API accepts in one update. */
+export const splitTmsUserSettings = (settings: TmsUserSettings): TmsUserSettings[] => {
+  const entries = Object.entries(settings);
+  const parts: TmsUserSettings[] = [];
+
+  for (let start = 0; start < entries.length; start += TMS_USER_SETTINGS_MAX_KEYS_PER_REQUEST) {
+    parts.push(
+      Object.fromEntries(entries.slice(start, start + TMS_USER_SETTINGS_MAX_KEYS_PER_REQUEST)),
+    );
+  }
+
+  return parts;
 };

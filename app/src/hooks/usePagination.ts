@@ -16,15 +16,14 @@
 
 import { defineMessages, useIntl } from 'react-intl';
 import { useState } from 'react';
-import { useDispatch, useSelector } from 'react-redux';
+import { useSelector } from 'react-redux';
 import { isNumber } from 'es-toolkit/compat';
 
 import {
   DEFAULT_CURRENT_PAGE,
   DEFAULT_ITEMS_PER_PAGE,
 } from 'pages/inside/common/testCaseList/configUtils';
-import { activeProjectKeySelector, userIdSelector } from 'controllers/user';
-import { isTmsUserSettingKey, updateTmsUserSettingsAction } from 'controllers/tmsUserSettings';
+import { userIdSelector } from 'controllers/user';
 import { updateStorageItem, getStorageItem } from 'common/utils';
 
 export const messages = defineMessages({
@@ -69,9 +68,7 @@ export const usePagination = ({
 }: PaginationType) => {
   const { formatMessage } = useIntl();
   const [activePage, setActivePage] = useState<number>(DEFAULT_CURRENT_PAGE);
-  const dispatch = useDispatch();
   const userId = useSelector(userIdSelector) as string;
-  const projectKey = useSelector(activeProjectKeySelector) as string | undefined;
   const [pageSize, setPageSize] = useState(() => {
     if (shouldSaveUserPreferences) {
       const settings = getStorageItem(`${userId}_settings`) as Record<string, unknown> | undefined;
@@ -93,13 +90,10 @@ export const usePagination = ({
       const key = `${namespace}PageSize`;
       const settings = getStorageItem(`${userId}_settings`) as Record<string, unknown> | undefined;
 
-      // Also called on every URL sync: save only a changed value, so the server gets one request.
+      // Also called on every URL sync: save only a changed value. A saved TMS list setting is sent
+      // to the server (controllers/tmsUserSettings).
       if (settings?.[key] !== size) {
         updateStorageItem(`${userId}_settings`, { [key]: size });
-
-        if (projectKey && isTmsUserSettingKey(key)) {
-          dispatch(updateTmsUserSettingsAction(projectKey, { [key]: size }));
-        }
       }
     }
 
