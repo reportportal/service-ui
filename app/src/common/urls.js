@@ -448,6 +448,10 @@ export const URLS = {
   manualLaunchesList: (projectKey) => `${urlBase}/${projectKey}/launch`,
   manualLaunchById: (projectKey, launchId) =>
     `${urlBase}project/${projectKey}/launch/manual/${launchId}`,
+  manualLaunchDuplicate: (projectKey, launchId) =>
+    `${urlBase}project/${projectKey}/launch/manual/${launchId}/duplicate`,
+  manualLaunchTestCaseCount: (projectKey, launchId) =>
+    `${urlBase}project/${projectKey}/launch/manual/${launchId}/test-case/count`,
   manualLaunchesListPagination: (projectKey, query = {}) =>
     `${urlBase}project/${projectKey}/launch/manual${getQueryParams(query)}`,
   manualLaunchFolders: (projectKey, launchId, query = {}) =>

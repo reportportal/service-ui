@@ -1,0 +1,165 @@
+/*
+ * Copyright 2026 EPAM Systems
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+import { act, ReactNode } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { Provider } from 'react-redux';
+import { combineReducers, createStore } from 'redux';
+import { getFormValues, reducer as formReducer } from 'redux-form';
+
+import type { TmsMilestoneRS } from 'controllers/milestone';
+import { mockReactIntl } from 'pages/inside/common/testUtils/sectionTestMocks';
+import { buildMilestone } from 'pages/inside/common/testUtils/milestoneFixtures';
+
+import type { ManualLaunchData } from '../editManualLaunchModal/types';
+import { DUPLICATE_MANUAL_LAUNCH_FORM } from './constants';
+import { DuplicateManualLaunchModal } from './duplicateManualLaunchModal';
+
+type MockProps = Record<string, unknown>;
+
+const mockProps: Record<string, MockProps | undefined> = {};
+const mockMilestone: { value: TmsMilestoneRS | null; isLoading: boolean } = {
+  value: null,
+  isLoading: false,
+};
+
+jest.mock('react-intl', () => mockReactIntl());
+
+jest.mock('@reportportal/ui-kit', () => ({
+  Modal: ({ title, children }: { title: string; children: ReactNode }) => (
+    <div data-title={title}>{children}</div>
+  ),
+  SystemMessage: ({ children }: { children: ReactNode }) => <div data-info>{children}</div>,
+}));
+
+jest.mock('pages/inside/common/launchFormFields/newLaunchFields', () => ({
+  NewLaunchFields: (props: MockProps) => {
+    mockProps.fields = props;
+    return null;
+  },
+}));
+
+jest.mock('./testCaseFilterField', () => ({
+  TestCaseFilterField: (props: MockProps) => {
+    mockProps.filter = props;
+    return null;
+  },
+}));
+
+jest.mock(
+  'pages/inside/testPlansPage/testPlanModals/duplicateTestPlanModal/useSourceMilestone',
+  () => ({
+    useSourceMilestone: () => ({
+      milestone: mockMilestone.value,
+      isLoading: mockMilestone.isLoading,
+    }),
+  }),
+);
+
+jest.mock('components/modalLoadingOverlay', () => ({ ModalLoadingOverlay: () => null }));
+
+jest.mock('hooks/useModalButtons', () => ({
+  useModalButtons: (props: MockProps) => {
+    mockProps.buttons = props;
+    return { okButton: {}, cancelButton: {}, hideModal: jest.fn() };
+  },
+}));
+
+jest.mock('common/hooks', () => ({ useTextareaAutoResize: jest.fn() }));
+
+jest.mock('./useDuplicateManualLaunch', () => ({
+  useDuplicateManualLaunch: () => ({ handleSubmit: jest.fn(), isLoading: false }),
+}));
+
+const milestone = buildMilestone(7, ['Smoke']);
+const sourceLaunch: ManualLaunchData = {
+  id: 5,
+  name: 'Regression',
+  description: 'Nightly',
+  attributes: [{ key: 'team', value: 'qa' }],
+  testPlan: { id: 700, name: 'Smoke', milestone: { id: milestone.id, name: milestone.name } },
+};
+
+describe('DuplicateManualLaunchModal', () => {
+  let container: HTMLDivElement;
+  let root: Root;
+  let store: ReturnType<typeof createStore>;
+
+  const render = async (data: ManualLaunchData) => {
+    await act(async () => {
+      root.render(
+        <Provider store={store}>
+          <DuplicateManualLaunchModal data={data} />
+        </Provider>,
+      );
+      await Promise.resolve();
+    });
+  };
+
+  beforeEach(() => {
+    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+    Object.keys(mockProps).forEach((key) => delete mockProps[key]);
+    mockMilestone.value = milestone;
+    mockMilestone.isLoading = false;
+    store = createStore(combineReducers({ form: formReducer }));
+    container = document.createElement('div');
+    root = createRoot(container);
+  });
+
+  afterEach(() => {
+    act(() => root.unmount());
+  });
+
+  test('opens with the copy name, description, attributes and the Test Plan of the source launch', async () => {
+    await render(sourceLaunch);
+
+    expect(container.querySelector('[data-title]')?.getAttribute('data-title')).toBe(
+      'Duplicate Launch',
+    );
+    expect(container.querySelector('[data-info]')?.textContent).toContain(
+      'as they are now in the Test Case Library',
+    );
+    expect(getFormValues(DUPLICATE_MANUAL_LAUNCH_FORM)(store.getState())).toEqual(
+      expect.objectContaining({
+        name: 'Regression (Copy 1)',
+        description: 'Nightly',
+        attributes: [{ key: 'team', value: 'qa' }],
+        linkToTestPlan: true,
+        milestone,
+        testPlan: { id: 700, name: 'Smoke' },
+      }),
+    );
+    expect(mockProps.fields?.hideTestPlanField).toBe(false);
+    expect(mockProps.filter?.launchId).toBe(5);
+    // the copy can be created at once, without a change
+    expect(mockProps.buttons?.isSubmitButtonDisabled).toBe(false);
+  });
+
+  test('waits for the Milestone of the source Test Plan before Duplicate is enabled', async () => {
+    mockMilestone.isLoading = true;
+    await render(sourceLaunch);
+
+    expect(mockProps.buttons?.isSubmitButtonDisabled).toBe(true);
+  });
+
+  test('a launch without a Test Plan opens with the block off', async () => {
+    await render({ ...sourceLaunch, testPlan: null });
+
+    expect(getFormValues(DUPLICATE_MANUAL_LAUNCH_FORM)(store.getState())).toEqual(
+      expect.objectContaining({ linkToTestPlan: false }),
+    );
+  });
+});

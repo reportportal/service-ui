@@ -14,12 +14,8 @@
  * limitations under the License.
  */
 
-import {
-  getTestPlanChange,
-  TestPlanChange,
-} from 'pages/inside/manualLaunchesPage/editManualLaunchModal/utils';
-
 import { keepTestPlanOnBlur } from './testPlanFieldState';
+import { getTestPlanChange, TestPlanChange } from './testPlanLink';
 
 type Plan = { id: number; name: string };
 
@@ -37,6 +33,7 @@ const nextValue = (
   const result = keepTestPlanOnBlur(state, changes, isLeavingField, toString);
   return 'selectedItem' in result ? result.selectedItem : state.selectedItem;
 };
+const linkedTo = (testPlan: Plan | null | undefined) => ({ linkToTestPlan: true, testPlan });
 
 describe('keepTestPlanOnBlur', () => {
   test('keeps the selected plan and its label when a typed search is left without a selection', () => {
@@ -88,17 +85,15 @@ describe('keepTestPlanOnBlur', () => {
 describe('Edit Launch Test Plan notice', () => {
   test('no notice after a typed search is left without a selection', () => {
     const value = nextValue({ selectedItem: planA, inputValue: 'regr' }, dropSelection, true);
-    expect(getTestPlanChange(planA, value)).toBeNull();
+    expect(getTestPlanChange(planA, linkedTo(value))).toBeNull();
   });
 
-  test('notice when the plan is removed or changed', () => {
-    const removed = nextValue({ selectedItem: planA, inputValue: 'Plan A' }, dropSelection, false);
-    expect(getTestPlanChange(planA, removed)).toBe(TestPlanChange.REMOVED);
+  test('notice when another plan is chosen', () => {
     const changed = nextValue(
       { selectedItem: planA, inputValue: 'Plan' },
       { selectedItem: planB, inputValue: 'Plan B' },
       true,
     );
-    expect(getTestPlanChange(planA, changed)).toBe(TestPlanChange.CHANGED);
+    expect(getTestPlanChange(planA, linkedTo(changed))).toBe(TestPlanChange.CHANGED);
   });
 });

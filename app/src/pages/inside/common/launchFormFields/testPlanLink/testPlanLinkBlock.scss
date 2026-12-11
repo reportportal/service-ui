@@ -1,0 +1,62 @@
+/*
+ * Copyright 2026 EPAM Systems
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+.test-plan-link {
+  margin-top: 24px;
+
+  &__title {
+    margin: 0;
+    font-family: var(--rp-ui-base-font-family);
+    font-weight: 600;
+    font-size: 13px;
+    line-height: 20px;
+    color: var(--rp-ui-base-almost-black);
+  }
+
+  &__description {
+    margin: 4px 0 12px;
+    font-family: var(--rp-ui-base-font-family);
+    font-size: 12px;
+    line-height: 16px;
+    color: var(--rp-ui-base-e-400);
+  }
+
+  // the ui-kit Toggle is 32px wide (the switch alone); the label next to it needs its own width
+  &__toggle {
+    width: fit-content;
+  }
+
+  &__toggle-tooltip {
+    display: inline-block;
+  }
+
+  &__fields {
+    display: flex;
+    flex-direction: column;
+    row-gap: 16px;
+    margin-top: 16px;
+  }
+
+  &__notice {
+    margin-top: 16px;
+
+    :global([class*='system-message'])
+      :global([class*='text-container'])
+      :global([class*='message-header']) {
+      text-transform: none;
+    }
+  }
+}

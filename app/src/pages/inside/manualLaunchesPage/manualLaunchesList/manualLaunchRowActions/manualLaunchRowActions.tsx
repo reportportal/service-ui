@@ -21,6 +21,8 @@ import { VoidFn } from '@reportportal/ui-kit/common';
 
 import { ActionMenu } from 'components/actionMenu';
 import { useEditManualLaunchModal } from '../../editManualLaunchModal';
+import type { ManualLaunchData } from '../../editManualLaunchModal/types';
+import { useDuplicateManualLaunchModal } from '../../duplicateManualLaunchModal';
 import { useRetentionPolicyModal } from '../../retentionPolicyModal';
 import { ManualLaunchItem } from '../../types';
 import { fetch } from 'common/utils';
@@ -57,49 +59,71 @@ export const ManualLaunchRowActions = ({
   });
   const retentionPolicy = metaData.retentionPolicy as string | undefined;
 
-  const editAbortControllerRef = useRef<AbortController | null>(null);
+  const { openModal: openDuplicateModal } = useDuplicateManualLaunchModal({
+    onSuccess: onRefresh,
+  });
+  // Set by service-api#2984 (Quick Run); read defensively until it is merged.
+  const isQuickLaunch = metaData.quickLaunch === true;
 
-  // Leaving the page (or the row) must not open the edit modal of a launch fetched for it.
-  useEffect(() => () => editAbortControllerRef.current?.abort(), []);
+  const fetchAbortControllerRef = useRef<AbortController | null>(null);
 
-  const handleEdit = useCallback(() => {
-    const launchId = metaData.id as number;
+  // Leaving the page (or the row) must not open a modal for a launch fetched for it.
+  useEffect(() => () => fetchAbortControllerRef.current?.abort(), []);
 
-    editAbortControllerRef.current?.abort();
-    const abortController = new AbortController();
-    editAbortControllerRef.current = abortController;
+  // Edit and Duplicate open with the launch as it is now on the server.
+  const fetchLaunchAndOpen = useCallback(
+    (openModal: (launchData: ManualLaunchData) => void) => {
+      const launchId = metaData.id as number;
 
-    const fetchAndOpenModal = async () => {
-      try {
-        const launchData = await fetch<ManualLaunchItem>(
-          URLS.manualLaunchById(projectKey, launchId),
-          { signal: abortController.signal },
-        );
+      fetchAbortControllerRef.current?.abort();
+      const abortController = new AbortController();
+      fetchAbortControllerRef.current = abortController;
 
-        if (abortController.signal.aborted) {
-          return;
+      const fetchAndOpenModal = async () => {
+        try {
+          const launchData = await fetch<ManualLaunchItem>(
+            URLS.manualLaunchById(projectKey, launchId),
+            { signal: abortController.signal },
+          );
+
+          if (abortController.signal.aborted) {
+            return;
+          }
+
+          openModal({
+            id: launchData.id,
+            name: launchData.name,
+            description: launchData.description,
+            testPlan: launchData.testPlan
+              ? {
+                  id: launchData.testPlan.id,
+                  name: launchData.testPlan.name,
+                  milestone: launchData.testPlan.milestone,
+                }
+              : null,
+            attributes: launchData.attributes || [],
+          });
+        } catch (error) {
+          if (!abortController.signal.aborted) {
+            dispatch(apiErrorNotificationAction(error));
+          }
         }
+      };
 
-        const modalData = {
-          id: launchData.id,
-          name: launchData.name,
-          description: launchData.description,
-          testPlan: launchData.testPlan
-            ? { id: launchData.testPlan.id, name: launchData.testPlan.name }
-            : null,
-          attributes: launchData.attributes || [],
-        };
+      fetchAndOpenModal();
+    },
+    [metaData.id, projectKey, dispatch],
+  );
 
-        openEditModal(modalData);
-      } catch (error) {
-        if (!abortController.signal.aborted) {
-          dispatch(apiErrorNotificationAction(error));
-        }
-      }
-    };
+  const handleEdit = useCallback(
+    () => fetchLaunchAndOpen(openEditModal),
+    [fetchLaunchAndOpen, openEditModal],
+  );
 
-    fetchAndOpenModal();
-  }, [openEditModal, metaData.id, projectKey, dispatch]);
+  const handleDuplicate = useCallback(
+    () => fetchLaunchAndOpen(openDuplicateModal),
+    [fetchLaunchAndOpen, openDuplicateModal],
+  );
 
   const handleDelete = useCallback(() => {
     onDelete({ id: metaData.id as number, name: metaData.name as string });
@@ -117,9 +141,11 @@ export const ManualLaunchRowActions = ({
 
   const rowActions = useManualLaunchesListRowActions({
     onEdit: handleEdit,
+    onDuplicate: handleDuplicate,
     onDelete: handleDelete,
     onChangeRetentionPolicy: handleChangeRetentionPolicy,
     retentionPolicy,
+    isQuickLaunch,
   });
 
   return <ActionMenu actions={rowActions} />;

@@ -27,16 +27,21 @@ import { messages as retentionPolicyMessages } from 'pages/inside/manualLaunches
 
 interface UseManualLaunchesListRowActionsParams {
   onEdit: () => void;
+  onDuplicate: () => void;
   onDelete: () => void;
   onChangeRetentionPolicy: () => void;
   retentionPolicy?: string;
+  /** A Quick launch (EPMRPP-116282) cannot be duplicated. */
+  isQuickLaunch?: boolean;
 }
 
 export const useManualLaunchesListRowActions = ({
   onEdit,
+  onDuplicate,
   onDelete,
   onChangeRetentionPolicy,
   retentionPolicy,
+  isQuickLaunch = false,
 }: UseManualLaunchesListRowActionsParams): ActionItem[] => {
   const { formatMessage } = useIntl();
   const { canDeleteLaunch, canEditLaunch } = useUserPermissions();
@@ -49,6 +54,12 @@ export const useManualLaunchesListRowActions = ({
         label: formatMessage(messages.editLaunch),
         onClick: onEdit,
         hasPermission: canEditLaunch,
+      },
+      {
+        label: formatMessage(messages.duplicateLaunch),
+        onClick: onDuplicate,
+        // the same permission as Edit launch; a Quick launch has no copy
+        hasPermission: canEditLaunch && !isQuickLaunch,
       },
       {
         label: formatMessage(
@@ -69,9 +80,11 @@ export const useManualLaunchesListRowActions = ({
     [
       formatMessage,
       onEdit,
+      onDuplicate,
       onDelete,
       onChangeRetentionPolicy,
       isImportant,
+      isQuickLaunch,
       isImportantLaunchesEnabled,
       canDeleteLaunch,
       canEditLaunch,

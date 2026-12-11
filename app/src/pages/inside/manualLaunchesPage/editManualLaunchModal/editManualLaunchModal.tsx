@@ -28,13 +28,19 @@ import { COMMON_LOCALE_KEYS } from 'common/constants/localization';
 import { INCOMPLETE_ATTRIBUTE_ERROR } from 'common/utils/validation/constants';
 import { useTextareaAutoResize } from 'common/hooks';
 import { LoadingSubmitButton } from 'components/loadingSubmitButton';
-import {
-  LaunchFormData,
-  Attribute,
-  TestPlanOption,
-} from 'pages/inside/common/launchFormFields/types';
+import { ModalLoadingOverlay } from 'components/modalLoadingOverlay';
+import { LaunchFormData, Attribute } from 'pages/inside/common/launchFormFields/types';
 import { NewLaunchFields } from 'pages/inside/common/launchFormFields/newLaunchFields';
 import { LAUNCH_FORM_FIELD_NAMES } from 'pages/inside/common/launchFormFields/constants';
+import {
+  getInitialTestPlanLinkValues,
+  getTestPlanChange,
+  InitialTestPlanLink,
+  TEST_PLAN_LINK_FIELD_NAMES,
+  TestPlanChange,
+  TestPlanLinkValues,
+} from 'pages/inside/common/launchFormFields/testPlanLink';
+import { useSourceMilestone } from 'pages/inside/testPlansPage/testPlanModals/duplicateTestPlanModal/useSourceMilestone';
 import { useModalButtons } from 'hooks/useModalButtons';
 import { MANUAL_LAUNCHES_PAGE_EVENTS } from 'components/main/analytics/events/ga4Events/manualLaunchesPageEvents';
 
@@ -42,7 +48,6 @@ import { useEditManualLaunch } from './useEditManualLaunch';
 import { EditManualLaunchModalProps } from './types';
 import { messages } from './messages';
 import { EDIT_MANUAL_LAUNCH_FORM } from './constants';
-import { getTestPlanChange, TestPlanChange } from './utils';
 
 import styles from './editManualLaunchModal.scss';
 
@@ -61,24 +66,51 @@ const TEST_PLAN_CHANGE_MESSAGES = {
   },
 };
 
+interface EditManualLaunchFormProps extends EditManualLaunchModalProps {
+  initialTestPlanLink: InitialTestPlanLink | null;
+  isTestPlanLoading: boolean;
+}
+
 const EditManualLaunchModalComponent = ({
   data,
   onSuccess = noop,
+  initialTestPlanLink,
+  isTestPlanLoading,
   handleSubmit,
   invalid,
   pristine,
   dirty,
-}: EditManualLaunchModalProps & InjectedFormProps<LaunchFormData, EditManualLaunchModalProps>) => {
+}: EditManualLaunchFormProps & InjectedFormProps<LaunchFormData, EditManualLaunchFormProps>) => {
   const { formatMessage } = useIntl();
   const { trackEvent } = useTracking();
   const descriptionRef = useRef<HTMLTextAreaElement | null>(null);
 
   useTextareaAutoResize(descriptionRef);
 
-  const selectedTestPlan = useSelector(
-    (state) => selectFormValue(state, LAUNCH_FORM_FIELD_NAMES.TEST_PLAN) as TestPlanOption | null,
+  // one selector per field: each returns a stored value, so the modal re-renders only on a change
+  const linkToTestPlan = useSelector(
+    (state) =>
+      selectFormValue(
+        state,
+        TEST_PLAN_LINK_FIELD_NAMES.LINK_TO_TEST_PLAN,
+      ) as TestPlanLinkValues['linkToTestPlan'],
   );
-  const testPlanChange = getTestPlanChange(data.testPlan, selectedTestPlan);
+  const testPlanMode = useSelector(
+    (state) =>
+      selectFormValue(state, TEST_PLAN_LINK_FIELD_NAMES.MODE) as TestPlanLinkValues['testPlanMode'],
+  );
+  const selectedTestPlan = useSelector(
+    (state) =>
+      selectFormValue(
+        state,
+        TEST_PLAN_LINK_FIELD_NAMES.TEST_PLAN,
+      ) as TestPlanLinkValues['testPlan'],
+  );
+  const testPlanChange = getTestPlanChange(data.testPlan, {
+    linkToTestPlan,
+    testPlanMode,
+    testPlan: selectedTestPlan,
+  });
   const testPlanNotice = testPlanChange ? (
     <SystemMessage
       mode="warning"
@@ -108,7 +140,7 @@ const EditManualLaunchModalComponent = ({
       </LoadingSubmitButton>
     ),
     isLoading,
-    isSubmitButtonDisabled: invalid || pristine,
+    isSubmitButtonDisabled: invalid || pristine || isTestPlanLoading,
     onSubmit: handleSubmit(onSubmit) as VoidFn,
   });
 
@@ -129,25 +161,27 @@ const EditManualLaunchModalComponent = ({
         <NewLaunchFields
           hideTestPlanField={false}
           descriptionPlaceholder={formatMessage(messages.descriptionPlaceholder)}
-          testPlanPlaceholder={formatMessage(messages.testPlanPlaceholder)}
           descriptionRef={descriptionRef}
-          testPlanMenuClassName="test-plan-dropdown"
           testPlanNotice={testPlanNotice}
+          initialTestPlanLink={initialTestPlanLink}
           autocompleteProps={{
             useFixedPositioning: true,
             keyMenuClassName: 'attribute-key-dropdown',
             valueMenuClassName: 'attribute-value-dropdown',
           }}
         />
+        <ModalLoadingOverlay isVisible={isTestPlanLoading} />
       </form>
     </Modal>
   );
 };
 
-const EditManualLaunchModalReduxForm = reduxForm<LaunchFormData, EditManualLaunchModalProps>({
+const EditManualLaunchModalReduxForm = reduxForm<LaunchFormData, EditManualLaunchFormProps>({
   form: EDIT_MANUAL_LAUNCH_FORM,
   destroyOnUnmount: true,
   enableReinitialize: true,
+  // the Milestone of the linked Test Plan arrives after the form opens
+  keepDirtyOnReinitialize: true,
   validate: (values) => {
     const errors: Partial<Record<keyof LaunchFormData, string>> = {};
 
@@ -164,15 +198,31 @@ const EditManualLaunchModalReduxForm = reduxForm<LaunchFormData, EditManualLaunc
 })(EditManualLaunchModalComponent);
 
 export const EditManualLaunchModal: FC<EditManualLaunchModalProps> = (props) => {
+  const { testPlan } = props.data;
+  // A linked launch opens with its Milestone and Test Plan selected.
+  const { milestone, isLoading: isTestPlanLoading } = useSourceMilestone(testPlan?.milestone?.id);
+
+  const initialTestPlanLink = useMemo(
+    () => (testPlan ? { milestone, testPlan: { id: testPlan.id, name: testPlan.name } } : null),
+    [milestone, testPlan],
+  );
+
   const initialValues = useMemo(
     () => ({
       [LAUNCH_FORM_FIELD_NAMES.NAME]: props.data.name,
       [LAUNCH_FORM_FIELD_NAMES.DESCRIPTION]: props.data.description || '',
-      [LAUNCH_FORM_FIELD_NAMES.TEST_PLAN]: props.data.testPlan || null,
       [LAUNCH_FORM_FIELD_NAMES.ATTRIBUTES]: props.data.attributes || [],
+      ...getInitialTestPlanLinkValues(initialTestPlanLink),
     }),
-    [props.data],
+    [props.data, initialTestPlanLink],
   );
 
-  return <EditManualLaunchModalReduxForm {...props} initialValues={initialValues} />;
+  return (
+    <EditManualLaunchModalReduxForm
+      {...props}
+      initialValues={initialValues}
+      initialTestPlanLink={initialTestPlanLink}
+      isTestPlanLoading={isTestPlanLoading}
+    />
+  );
 };
