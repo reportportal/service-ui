@@ -57,6 +57,8 @@ export class IntegrationInfoContainer extends Component {
     uninstallNote: PropTypes.string,
     /** Overrides the heading, for a caller that knows a better name than the local one. */
     title: PropTypes.string,
+    /** Badge each global integration with the result of a connection test run on open. */
+    checkConnections: PropTypes.bool,
   };
 
   static defaultProps = {
@@ -66,6 +68,7 @@ export class IntegrationInfoContainer extends Component {
     events: {},
     afterInfoSection: null,
     title: null,
+    checkConnections: false,
   };
 
   render() {
@@ -114,6 +117,7 @@ export class IntegrationInfoContainer extends Component {
           title={pluginTitle}
           events={events}
           uninstallNote={this.props.uninstallNote}
+          checkConnections={this.props.checkConnections}
         />
       </Fragment>
     );
