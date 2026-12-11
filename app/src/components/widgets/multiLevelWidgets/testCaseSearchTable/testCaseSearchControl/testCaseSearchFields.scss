@@ -1,0 +1,85 @@
+/*!
+ * Copyright 2026 EPAM Systems
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+$field-width: 200px;
+$name-field-width: 320px;
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.label {
+  font-family: var(--rp-ui-base-font-family);
+  font-weight: var(--rp-ui-base-fw-medium);
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--rp-ui-base-almost-black);
+  white-space: nowrap;
+}
+
+.label-condition {
+  font-weight: var(--rp-ui-base-fw-regular);
+  color: var(--rp-ui-base-e-400);
+}
+
+.tooltip-wrapper {
+  display: block;
+  width: 100%;
+}
+
+.name-field {
+  width: $name-field-width;
+}
+
+.status-field {
+  width: $field-width;
+}
+
+.attribute-editor {
+  // DS editor pieces are module-scoped, so they are reached by their stable markers
+  > div > [data-automation-id='keyField'],
+  > div > [data-automation-id='valueField'] {
+    width: $field-width;
+  }
+
+  > div > [data-automation-id='valueField'] {
+    margin-left: 8px;
+  }
+
+  > div > [class*='separator'] {
+    display: none;
+  }
+
+  &.disabled {
+    pointer-events: none;
+  }
+}
+
+// Same box as the Key + Value pair, so the row does not jump once the attribute is applied
+.attribute-box {
+  display: flex;
+  align-items: center;
+  width: calc(#{$field-width} * 2 + 8px);
+  height: 36px;
+  padding: 0 12px;
+  box-sizing: border-box;
+  border: 1px solid var(--rp-ui-color-field-border-3);
+  border-radius: 3px;
+  background-color: var(--rp-ui-color-field-bg-3);
+}

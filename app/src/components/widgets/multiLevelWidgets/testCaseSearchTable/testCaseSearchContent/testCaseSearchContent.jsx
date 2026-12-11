@@ -18,17 +18,17 @@ import PropTypes from 'prop-types';
 import classNames from 'classnames/bind';
 import { useIntl, FormattedMessage } from 'react-intl';
 import { useSelector } from 'react-redux';
+import { BubblesLoader, Button } from '@reportportal/ui-kit';
 import { ScrollWrapper } from 'components/main/scrollWrapper';
 import { WIDGETS_EVENTS } from 'analyticsEvents/dashboardsPageEvents';
 import { activeDashboardIdSelector } from 'controllers/pages';
 import { ENTITY_START_TIME } from 'components/filterEntities/constants';
 import { StepGrid } from 'pages/inside/stepPage/stepGrid';
-import { Button } from '@reportportal/ui-kit';
-import React from 'react';
-import { SpinningPreloader } from 'components/preloaders/spinningPreloader';
+import { WidgetStateMessage } from 'pages/inside/dashboardItemPage/widgetsGrid/widget/widgetStateMessage';
+import { widgetDocsReferences } from 'common/utils/referenceDictionary';
 import styles from './testCaseSearchContent.scss';
 import { messages } from '../messages';
-import {widgetDocsReferences} from "common/utils/referenceDictionary";
+
 const MAXIMUM_ITEMS = 20;
 
 const cx = classNames.bind(styles);
@@ -53,15 +53,22 @@ export const TestCaseSearchContent = ({
   };
   const isLoadMoreDisabled = data.length >= MAXIMUM_ITEMS;
   const isLoadMoreButtonVisible = !isTableLoading && onLoadMore;
+
+  if (isEmptyState) {
+    return (
+      <div className={cx('empty-state')}>
+        <WidgetStateMessage
+          title={formatMessage(messages.letsSearch)}
+          description={formatMessage(messages.provideParameters)}
+        />
+      </div>
+    );
+  }
+
   return (
-    <ScrollWrapper>
-      {isEmptyState ? (
-        <div className={cx('content')}>
-          <p className={cx('title')}>{formatMessage(messages.letsSearch)}</p>
-          <p className={cx('description')}>{formatMessage(messages.provideParameters)}</p>
-        </div>
-      ) : (
-        <div className={cx('test-case-grid-wrapper')}>
+    <div className={cx('results')}>
+      <ScrollWrapper hideTracksWhenNotNeeded>
+        <div className={cx('results-content')}>
           <StepGrid
             data={data}
             listView={listView}
@@ -73,44 +80,43 @@ export const TestCaseSearchContent = ({
             events={targetEvents}
             errorMessage={error ? formatMessage(messages.errorLoadingData) : null}
           />
-          {isLoadMoreButtonVisible &&
-            (isLoadingMore ? (
-              <div className={cx('spinner-block')}>
-                <SpinningPreloader />
-              </div>
-            ) : (
-              <Button
-                className={cx('load-more', { disabled: isLoadMoreDisabled })}
-                variant={'ghost'}
-                onClick={onLoadMore}
-                disabled={isLoadMoreDisabled}
-              >
-                {formatMessage(messages.loadMore)}
-              </Button>
-            ))}
-          {onLoadMore && isLoadMoreDisabled && (
-            <span className={cx('max-items-info')}>
-              <FormattedMessage
-                {...messages.maximumItems}
-                values={{
-                  a: (chunks) => (
-                    <a
-                      className={cx('documentation-link')}
-                      href={widgetDocsReferences.testExecutionsBaseTCS}
-                      onClick={onLoadMoreMessageDocumentationClick}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      {chunks}
-                    </a>
-                  ),
-                }}
-              />
-            </span>
+          {(isLoadMoreButtonVisible || (onLoadMore && isLoadMoreDisabled)) && (
+            <div className={cx('load-more-block')}>
+              {isLoadMoreButtonVisible &&
+                (isLoadingMore ? (
+                  <div className={cx('loader')}>
+                    <BubblesLoader />
+                  </div>
+                ) : (
+                  <Button variant="ghost" onClick={onLoadMore} disabled={isLoadMoreDisabled}>
+                    {formatMessage(messages.loadMore)}
+                  </Button>
+                ))}
+              {onLoadMore && isLoadMoreDisabled && (
+                <span className={cx('max-items-info')}>
+                  <FormattedMessage
+                    {...messages.maximumItems}
+                    values={{
+                      a: (chunks) => (
+                        <a
+                          className={cx('documentation-link')}
+                          href={widgetDocsReferences.testExecutionsBaseTCS}
+                          onClick={onLoadMoreMessageDocumentationClick}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          {chunks}
+                        </a>
+                      ),
+                    }}
+                  />
+                </span>
+              )}
+            </div>
           )}
         </div>
-      )}
-    </ScrollWrapper>
+      </ScrollWrapper>
+    </div>
   );
 };
 

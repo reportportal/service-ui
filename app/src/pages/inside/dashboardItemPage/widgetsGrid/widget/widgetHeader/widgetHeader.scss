@@ -102,15 +102,19 @@
   white-space: nowrap;
 }
 
-.display-launches {
-  margin-right: 8px;
+// the ui-kit toggle is fixed to the 32px switch, so its label would overflow onto the next controls
+.display-launches.display-launches {
+  width: auto;
+  flex-shrink: 0;
+}
 
-  &-title {
-    color: var(--rp-ui-base-e-400);
-    font-family: var(--rp-ui-base-font-family);
-    font-size: 11px;
-    text-transform: uppercase;
-  }
+.display-launches-title {
+  color: var(--rp-ui-base-almost-black);
+  font-family: var(--rp-ui-base-font-family);
+  font-weight: var(--rp-ui-base-fw-regular);
+  font-size: 13px;
+  line-height: 20px;
+  white-space: nowrap;
 }
 
 .control {
