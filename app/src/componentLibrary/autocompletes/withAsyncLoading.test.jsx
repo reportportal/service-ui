@@ -17,6 +17,7 @@
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 
+import { WithAsyncLoading as InputsWithAsyncLoading } from 'components/inputs/autocompletes/withAsyncLoading';
 import { WithAsyncLoading } from './withAsyncLoading';
 
 // One pending request per call: the test settles them in any order.
@@ -50,11 +51,15 @@ jest.mock('common/utils', () => ({
     }),
 }));
 
-describe('WithAsyncLoading', () => {
+// Both wrappers share LatestRequest, so both must keep only the latest search response.
+describe.each([
+  ['componentLibrary', WithAsyncLoading],
+  ['components/inputs', InputsWithAsyncLoading],
+])('WithAsyncLoading from %s', (_, withAsyncLoading) => {
   let root;
   let autocomplete;
 
-  const Autocomplete = WithAsyncLoading(({ options }) => (
+  const Autocomplete = withAsyncLoading(({ options }) => (
     <ul>
       {options.map((option) => (
         <li key={option}>{option}</li>

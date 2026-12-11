@@ -16,7 +16,8 @@
 
 import { Component } from 'react';
 import PropTypes from 'prop-types';
-import { debounce, fetch, ERROR_CANCELED } from 'common/utils';
+import { debounce } from 'common/utils';
+import { LatestRequest } from 'componentLibrary/autocompletes/latestRequest';
 
 export const WithAsyncLoading = (AutocompleteComponent) =>
   class WrappedAutocomplete extends Component {
@@ -43,60 +44,28 @@ export const WithAsyncLoading = (AutocompleteComponent) =>
       loading: false,
     };
 
-    cancelToken = null;
-
-    // Identifies the latest request: only its response may change the options or clear the handle.
-    requestId = 0;
+    request = new LatestRequest();
 
     componentWillUnmount() {
-      this.cancelToken?.();
+      this.request.cancel();
       this.cancelDebounce?.();
     }
 
     debouncedFetch = debounce((inputValue) => {
       const { getURI, getRequestParams, makeOptions, filterOption } = this.props;
 
-      if (this.cancelToken) {
-        this.cancelToken();
-      }
-
-      this.requestId += 1;
-      const requestId = this.requestId;
-      // A cancelled or overtaken request settles later; it must not touch the newer request.
-      const isLatestRequest = () => requestId === this.requestId;
-
       const value = (inputValue || '').trim();
       const uri = getURI(value);
       const requestParams = getRequestParams(value);
 
-      fetch(uri, {
-        abort: (cancelToken) => {
-          this.cancelToken = cancelToken;
-        },
-        ...requestParams,
-      })
-        .then((response) => {
-          if (!isLatestRequest()) {
-            return;
-          }
-          this.cancelToken = null;
+      this.request.run(uri, requestParams, {
+        onSuccess: (response) =>
           this.setState({
             options: makeOptions(response).filter(filterOption),
             loading: false,
-          });
-        })
-        .catch((error) => {
-          if (!isLatestRequest()) {
-            return;
-          }
-          this.cancelToken = null;
-          if (error.message !== ERROR_CANCELED) {
-            this.setState({
-              options: [],
-              loading: false,
-            });
-          }
-        });
+          }),
+        onError: () => this.setState({ options: [], loading: false }),
+      });
     }, 200);
 
     loadOptions = (inputValue) => {
