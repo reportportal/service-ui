@@ -27,6 +27,7 @@ import { LOGOUT } from 'controllers/auth';
 import {
   GET_MILESTONES,
   MILESTONES_NAMESPACE,
+  MILESTONES_LIST_SORT,
   TmsMilestonePageRS,
   defaultMilestoneQueryParams,
 } from './constants';
@@ -34,7 +35,7 @@ import type { GetMilestonesAction } from './types';
 
 let abortController: AbortController | undefined;
 
-function* getMilestones(action: GetMilestonesAction): Generator {
+export function* getMilestones(action: GetMilestonesAction): Generator {
   const controller = new AbortController();
   abortController?.abort();
   abortController = controller;
@@ -48,17 +49,17 @@ function* getMilestones(action: GetMilestonesAction): Generator {
       meta: { namespace: MILESTONES_NAMESPACE },
     });
 
-    const params = action.payload
-      ? {
-          limit: action.payload.limit,
-          offset: action.payload.offset,
-          sort: defaultMilestoneQueryParams.sort,
-        }
-      : defaultMilestoneQueryParams;
+    const params = {
+      limit: action.payload?.limit ?? defaultMilestoneQueryParams.limit,
+      offset: action.payload?.offset ?? defaultMilestoneQueryParams.offset,
+      sort: MILESTONES_LIST_SORT,
+    };
 
-    const data = (yield call(fetch, URLS.tmsMilestone(projectKey, params), {
-      signal: controller.signal,
-    })) as TmsMilestonePageRS;
+    const data = (yield call(
+      fetch,
+      URLS.tmsMilestone(projectKey, params, { arrayFormat: 'repeat' }),
+      { signal: controller.signal },
+    )) as TmsMilestonePageRS;
 
     yield put(
       fetchSuccessAction(MILESTONES_NAMESPACE, {

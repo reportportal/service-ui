@@ -14,27 +14,37 @@
  * limitations under the License.
  */
 
+@use '../../../../../common/css/mixins';
+
+// horizontal padding of the ui-kit table cell: the name line covers it to fill the column
+$cell-padding: 16px;
+$priority-icon-width: 16px;
+$name-line-gap: 8px;
+
 .name-section {
   display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  padding: 14px 0;
-}
-
-.name-content {
-  flex: 1;
-  min-width: 0;
-  display: flex;
   flex-direction: column;
-  gap: 4px;
-}
-
-.test-name-row {
-  display: flex;
-  align-items: baseline;
   gap: 8px;
   min-width: 0;
-  margin-bottom: 4px;
+  padding-bottom: 14px;
+}
+
+.name-line {
+  @include mixins.button-reset;
+
+  display: flex;
+  align-items: flex-start;
+  gap: $name-line-gap;
+  min-width: 0;
+  margin: 0 (-$cell-padding);
+  padding: 14px $cell-padding 0;
+  text-align: left;
+
+  &:focus-visible {
+    // inset: the table cell clips anything drawn outside it
+    outline: 2px solid var(--rp-ui-base-topaz-focused);
+    outline-offset: -2px;
+  }
 }
 
 .business-id {
@@ -59,12 +69,21 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+
+  .name-line:hover &,
+  .name-line:focus-visible & {
+    color: var(--rp-ui-base-topaz-hover);
+  }
 }
 
 .tags-section {
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
+
+  &--with-priority {
+    padding-left: $priority-icon-width + $name-line-gap;
+  }
 }
 
 .highlight {

@@ -40,12 +40,13 @@ import { SelectedTestCaseRow } from 'pages/inside/common/testCaseList/types';
 import { PopoverControl, PopoverItem } from 'pages/common/popoverControl/popoverControl';
 import { showModalAction } from 'controllers/modal';
 import { locationQuerySelector, payloadSelector, urlFolderIdSelector } from 'controllers/pages';
-import { foldersSelector } from 'controllers/testCase';
+import { foldersSelector, TestCaseSorting } from 'controllers/testCase';
 import { COMMON_LOCALE_KEYS } from 'common/constants/localization';
 import { useUserPermissions } from 'hooks/useUserPermissions';
 import { useHasTestPlans } from 'hooks/useHasTestPlans';
 import { useURLBoundPagination } from 'pages/inside/common/testCaseList/useURLBoundPagination';
 import { useProjectDetails } from 'hooks/useTypedSelector';
+import { hasSearchConditions } from 'pages/inside/common/testCaseList/filterSidePanel/searchConditions/utils';
 
 import { CHANGE_PRIORITY_MODAL_KEY } from './changePriorityModal';
 import { messages } from './messages';
@@ -58,7 +59,9 @@ import { useBatchDeleteTestCasesModal } from './batchDeleteTestCasesModal';
 import { useMoveTestCaseModal } from '../moveTestCaseModal';
 import { useBatchEditTagsModal } from './batchEditTagsModal';
 import { useAddToLaunchModal } from '../addToLaunchModal';
+import { TestCaseSortingControl } from '../testCaseSortingControl';
 
+import { useResetPageOnSortingChange } from './useResetPageOnSortingChange';
 import styles from './allTestCasesPage.scss';
 
 const cx = createClassnames(styles);
@@ -68,6 +71,10 @@ interface AllTestCasesPageProps {
   testCasesPageData: Page;
   isLoading: boolean;
   instanceKey: TMS_INSTANCE_KEY;
+  sorting: TestCaseSorting;
+  onSortingChange: (sorting: TestCaseSorting) => void;
+  // The list of the selected folder also shows the test cases of its subfolders.
+  isSubfoldersList?: boolean;
 }
 
 export const AllTestCasesPage = ({
@@ -75,26 +82,37 @@ export const AllTestCasesPage = ({
   isLoading,
   instanceKey,
   testCasesPageData,
+  sorting,
+  onSortingChange,
+  isSubfoldersList = false,
 }: AllTestCasesPageProps) => {
   const { formatMessage } = useIntl();
   const { trackEvent } = useTracking();
   const { organizationSlug, projectSlug } = useProjectDetails();
   const payload = useSelector(payloadSelector);
   const query = useSelector(locationQuerySelector);
-  const { setPageNumber, setPageSize, captions, activePage, pageSize, totalPages } =
-    useURLBoundPagination({
-      pageData: testCasesPageData,
-      defaultQueryParams: TestCasePageDefaultValues,
-      namespace: TEST_CASE_LIST_NAMESPACE,
-      shouldSaveUserPreferences: true,
-      baseUrl: `/organizations/${organizationSlug}/projects/${projectSlug}/testLibrary${payload.testCasePageRoute ? '/' + payload.testCasePageRoute : ''}`,
-    });
+  const {
+    setPageNumber,
+    setPageSize,
+    resetToFirstPage,
+    captions,
+    activePage,
+    pageSize,
+    totalPages,
+  } = useURLBoundPagination({
+    pageData: testCasesPageData,
+    defaultQueryParams: TestCasePageDefaultValues,
+    namespace: TEST_CASE_LIST_NAMESPACE,
+    shouldSaveUserPreferences: true,
+    baseUrl: `/organizations/${organizationSlug}/projects/${projectSlug}/testLibrary${payload.testCasePageRoute ? '/' + payload.testCasePageRoute : ''}`,
+  });
   const [selectedRows, setSelectedRows] = useState<SelectedTestCaseRow[]>([]);
   const folderId = useSelector(urlFolderIdSelector);
-  // The selection survives paging but not a change of folder, search or filters, so a bulk action
-  // never applies to test cases that are no longer in the list on screen.
+  // The selection survives paging but not a change of folder, search, filters or of the subfolders
+  // list mode, so a bulk action never applies to test cases that are no longer in the list on screen.
   const selectionScopeKey = [
     folderId,
+    isSubfoldersList,
     query?.testCasesSearchParams,
     query?.filterPriorities,
     query?.filterTags,
@@ -106,6 +124,24 @@ export const AllTestCasesPage = ({
     setSelectedRows([]);
   }
   const folders = useSelector(foldersSelector);
+  // A deleted folder takes its test cases with it. The list of a folder can show the test cases of
+  // its subfolders, so deleting one of them keeps the folder and the scope above: drop the selected
+  // test cases of the deleted folders and keep the rest of the selection.
+  const [selectionFolders, setSelectionFolders] = useState(folders);
+
+  if (selectionFolders !== folders) {
+    setSelectionFolders(folders);
+
+    const folderIds = new Set(folders.map(({ id }) => id));
+    const deletedFolderIds = new Set(
+      selectionFolders.filter(({ id }) => !folderIds.has(id)).map(({ id }) => id),
+    );
+
+    if (selectedRows.some((row) => deletedFolderIds.has(row.folderId))) {
+      // An updater, so a reset of the selection in the same render is kept.
+      setSelectedRows((rows) => rows.filter((row) => !deletedFolderIds.has(row.folderId)));
+    }
+  }
   const dispatch = useDispatch();
   const { openModal: openAddToTestPlanModal } = useAddTestCasesToTestPlanModal();
   const { openModal: openAddToLaunchModal } = useAddToLaunchModal();
@@ -143,6 +179,20 @@ export const AllTestCasesPage = ({
   const onClearSelection = useCallback(() => setSelectedRows([]), []);
 
   const handleSelectedRows = (rows: SelectedTestCaseRow[]) => setSelectedRows(rows);
+
+  const handleSortingChange = useCallback(
+    (nextSorting: TestCaseSorting) => {
+      onSortingChange(nextSorting);
+
+      if (Number(query?.offset) > 0) {
+        resetToFirstPage();
+      }
+    },
+    [onSortingChange, query?.offset, resetToFirstPage],
+  );
+
+  // a sorting saved in another tab arrives through the sorting prop, not through this handler
+  useResetPageOnSortingChange(sorting, Number(query?.offset) || 0, resetToFirstPage);
 
   const folderTitle = useMemo(() => {
     const selectedFolder = folders.find((folder) => String(folder.id) === String(folderId));
@@ -238,7 +288,9 @@ export const AllTestCasesPage = ({
     !isLoading &&
     !query?.testCasesSearchParams &&
     !query?.filterPriorities &&
-    !query?.filterTags
+    !query?.filterTags &&
+    !query?.filterRequirements &&
+    !hasSearchConditions(query?.filterSearch)
   ) {
     return <FolderEmptyState folderTitle={folderTitle} />;
   }
@@ -259,6 +311,9 @@ export const AllTestCasesPage = ({
           folderTitle={folderTitle}
           instanceKey={instanceKey}
           handleSelectedRows={handleSelectedRows}
+          headerControls={
+            <TestCaseSortingControl sorting={sorting} onChange={handleSortingChange} />
+          }
         />
       </div>
       {Boolean(testCasesPageData?.totalElements) && (

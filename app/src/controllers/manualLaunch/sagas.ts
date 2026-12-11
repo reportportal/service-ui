@@ -29,6 +29,12 @@ import {
 import { fetchSuccessAction, fetchErrorAction } from 'controllers/fetch';
 import { apiErrorNotificationAction } from 'common/manualLaunches/batchResultNotifications';
 import { FETCH_START } from 'controllers/fetch/constants';
+import {
+  FolderTreeViewModeScope,
+  getFolderFilterForViewMode,
+  getFolderTreeViewMode,
+} from 'common/utils/folderUtils';
+import { userIdSelector } from 'controllers/user';
 import { AppState } from 'types/store';
 import {
   showNotification,
@@ -63,7 +69,6 @@ import {
   MANUAL_LAUNCH_FOLDERS_NAMESPACE,
   MANUAL_LAUNCH_TEST_CASE_EXECUTIONS_NAMESPACE,
   ACTIVE_MANUAL_LAUNCH_EXECUTION_NAMESPACE,
-  TEST_FOLDER_ID_FILTER_KEY,
   MANUAL_LAUNCH_NAME_FILTER_KEY,
   MANUAL_LAUNCH_STATUS_FILTER_KEY,
   MANUAL_LAUNCH_FOLDER_SEARCH_FILTER_KEY,
@@ -72,13 +77,16 @@ import {
   MANUAL_LAUNCH_COMPLETION_FILTER_KEY,
   MANUAL_LAUNCH_RETENTION_POLICY_FILTER_KEY,
   MANUAL_LAUNCH_START_TIME_GT_FILTER_KEY,
-  MANUAL_LAUNCH_END_TIME_LT_FILTER_KEY,
+  MANUAL_LAUNCH_START_TIME_LT_FILTER_KEY,
   MANUAL_LAUNCH_TEST_PLAN_ID_FILTER_KEY,
   MANUAL_LAUNCH_COMPOSITE_ATTRIBUTE_FILTER_KEY,
   defaultManualLaunchesQueryParams,
+  MANUAL_LAUNCHES_SORT_KEY,
+  MANUAL_LAUNCHES_DEFAULT_SORT,
   MANUAL_LAUNCH_TO_RUN_STATUS_QUERY_VALUE,
 } from './constants';
 import {
+  formatExecutionStatusForNotification,
   isAttachmentRemoved,
   isLaunchNotFoundApiError,
   isNotFoundApiError,
@@ -124,7 +132,7 @@ interface GetManualLaunchesAction extends Action<typeof GET_MANUAL_LAUNCHES> {
   payload?: GetManualLaunchesParams;
 }
 
-function* getManualLaunches(action: GetManualLaunchesAction): Generator {
+export function* getManualLaunches(action: GetManualLaunchesAction): Generator {
   try {
     const projectKey = (yield select(projectKeySelector)) as string;
 
@@ -176,7 +184,7 @@ function* getManualLaunches(action: GetManualLaunchesAction): Generator {
       }
 
       if (isNumber(filterEndTimeTo)) {
-        params[MANUAL_LAUNCH_END_TIME_LT_FILTER_KEY] = filterEndTimeTo;
+        params[MANUAL_LAUNCH_START_TIME_LT_FILTER_KEY] = filterEndTimeTo;
       }
 
       if (filterTestPlan) {
@@ -189,6 +197,8 @@ function* getManualLaunches(action: GetManualLaunchesAction): Generator {
     } else {
       params = { ...defaultManualLaunchesQueryParams };
     }
+
+    params[MANUAL_LAUNCHES_SORT_KEY] = MANUAL_LAUNCHES_DEFAULT_SORT;
 
     const data = (yield call(
       fetch,
@@ -408,6 +418,20 @@ interface GetManualLaunchTestCaseExecutionsAction extends Action<
   payload: GetManualLaunchTestCaseExecutionsParams;
 }
 
+/**
+ * Folder filter of the executions list: the folder only, or in the "All test cases within
+ * subfolders" view mode the folder and all its subfolders (the server finds the subfolders).
+ */
+function* getExecutionFolderFilter(
+  launchId: string | number,
+  folderId: string | number,
+): Generator<unknown, Record<string, string | number>, unknown> {
+  const userId = (yield select(userIdSelector)) as string | undefined;
+  const viewMode = getFolderTreeViewMode(userId, FolderTreeViewModeScope.MANUAL_LAUNCH, launchId);
+
+  return getFolderFilterForViewMode(folderId, viewMode);
+}
+
 function* getManualLaunchTestCaseExecutions(
   action: GetManualLaunchTestCaseExecutionsAction,
 ): Generator {
@@ -447,7 +471,12 @@ function* getManualLaunchTestCaseExecutions(
     }
 
     if (!isNil(folderId)) {
-      params[TEST_FOLDER_ID_FILTER_KEY] = folderId;
+      const folderFilter = (yield call(getExecutionFolderFilter, launchId, folderId)) as Record<
+        string,
+        string | number
+      >;
+
+      Object.assign(params, folderFilter);
     }
 
     const trimmedSearch = searchQuery?.trim();
@@ -958,9 +987,14 @@ function* updateManualLaunchExecutionStatus(
     const trimmedComment = isString(comment) ? comment.trim() : '';
     const hasNewAttachments = !isEmpty(uploadedAttachments);
 
+    // Play and Run Test send no comment data: the PATCH then changes only the status. An
+    // executionComment with an empty comment would overwrite the saved comment on the server.
+    const isStatusOnlyChange =
+      isUndefined(comment) && isEmpty(attachments) && isUndefined(removedServerAttachmentIds);
+
     if (statusUpper === MANUAL_LAUNCH_TO_RUN_STATUS_QUERY_VALUE) {
       applyToRunCommentClearIfNeeded(requestData, clearExecutionCommentAndBts);
-    } else {
+    } else if (!isStatusOnlyChange) {
       const activeExecution = (yield select(
         activeManualLaunchExecutionSelector,
       )) as TestCaseExecution | null;
@@ -993,16 +1027,13 @@ function* updateManualLaunchExecutionStatus(
 
     yield call(reloadManualLaunchStatistics, projectKey, launchId);
 
-    const capitalizedStatus =
-      statusUpper.charAt(0).toUpperCase() + statusUpper.slice(1).toLowerCase();
-
     yield put(
       showNotification({
         messageId: 'executionStatusUpdated',
         type: NOTIFICATION_TYPES.SUCCESS,
         typographyColor: NOTIFICATION_TYPOGRAPHY_COLOR_TYPES.WHITE,
         duration: WARNING_NOTIFICATION_DURATION,
-        values: { status: capitalizedStatus },
+        values: { status: formatExecutionStatusForNotification(statusUpper) },
       }),
     );
 

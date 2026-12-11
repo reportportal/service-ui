@@ -33,16 +33,13 @@ import type { TreeDragItem, TreeDropPosition } from '@reportportal/ui-kit/common
 import { TMS_INSTANCE_KEY } from 'pages/inside/common/constants';
 import { createClassnames } from 'common/utils';
 import { useStorageFolders } from 'hooks/useStorageFolders';
-import { useFlatViewPreference } from 'hooks/useFlatViewPreference';
 import { TransformedFolder, foldersSelector } from 'controllers/testCase';
+import { FolderTreeViewMode } from 'common/utils/folderUtils';
 import { ScrollWrapper } from 'components/main/scrollWrapper';
 import OutlineSearchIcon from 'common/img/search-outline-icon-inline.svg';
 import FilledSearchIcon from 'common/img/search-filled-icon-inline.svg';
-import NoResultsIcon from 'common/img/newIcons/no-results-icon-inline.svg';
 import { COMMON_LOCALE_KEYS } from 'common/constants/localization';
-import { messages as testCaseListMessages } from 'pages/inside/common/testCaseList/messages';
 import FolderDropIcon from 'common/img/folder-drop-inline.svg';
-import { EmptyPageState } from 'pages/common/emptyPageState';
 
 import { messages } from './messages';
 import { VirtualFolderTree } from './folderTree/virtualFolderTree';
@@ -55,18 +52,31 @@ import type { ExpandedOptionsProps } from './types';
 import { useFolderSearch } from './useFolderSearch';
 import { useSearchFilteredFolders } from './useSearchFilteredFolders';
 import { useExpandCollapseAll } from './useExpandCollapseAll';
+import { useResizableFolderTree } from './useResizableFolderTree';
 import { FOLDER_DRAG_TYPE, EXTERNAL_TREE_DROP_TYPE } from './constants';
-import { createTestCaseDropHandler, getHiddenActiveFolderIndicatorId } from './utils';
+import {
+  createTestCaseDropHandler,
+  getHiddenActiveFolderIndicatorId,
+  getSubfolderTotalsById,
+  resetFolderTestsCount,
+} from './utils';
 
 import styles from './expandedOptions.scss';
 
 const cx = createClassnames(styles);
 
+const DEFAULT_VIEW_MODES = [
+  FolderTreeViewMode.TREE,
+  FolderTreeViewMode.FLAT,
+  FolderTreeViewMode.SUBFOLDERS,
+];
+
 export const ExpandedOptions = ({
   folders,
   activeFolderId,
   instanceKey,
-  flatViewScopeId,
+  viewMode,
+  viewModes = DEFAULT_VIEW_MODES,
   children,
   searchQuery: pageSearchQuery,
   searchExtraFilters,
@@ -80,15 +90,20 @@ export const ExpandedOptions = ({
   onDuplicateFolder,
   onMoveTestCase,
   onDuplicateTestCase,
+  onViewModeChange,
   onFolderTreeViewControl,
   pendingFolderIds,
 }: ExpandedOptionsProps) => {
   const { formatMessage } = useIntl();
   const { expandedIds, onToggleFolder, setExpandedIds } = useStorageFolders(instanceKey);
-  const { isFlatView, setIsFlatView } = useFlatViewPreference({
-    instanceKey,
-    flatViewScopeId,
-  });
+  const isFlatView = viewMode === FolderTreeViewMode.FLAT;
+  const {
+    width: folderTreeWidth,
+    isResizing: isFolderTreeResizing,
+    handlePointerDown: handleResizePointerDown,
+    handleDoubleClick: handleResizeDoubleClick,
+    handleKeyDown: handleResizeKeyDown,
+  } = useResizableFolderTree();
   const allFolders = useSelector(foldersSelector);
   const [scrollEdges, setScrollEdges] = useState<ScrollOverflowEdges>(NO_SCROLL_OVERFLOW_EDGES);
 
@@ -142,8 +157,20 @@ export const ExpandedOptions = ({
     [isDragAndDropEnabled],
   );
 
-  const folderSearchSource = hasFolderSidebarFilters ? searchFilteredFolders : folders;
-  const folderSearchExpandedIds = hasFolderSidebarFilters ? searchFilteredExpandedIds : expandedIds;
+  const isSidebarResolving = isSearchFilteredLoading;
+  const hasNoFilteredMatches =
+    hasFolderSidebarFilters && !isSidebarResolving && !hasSearchFilteredFolders;
+  // A search or filter with no matches keeps the whole tree on screen with zero counters and the
+  // user's own expand state (EPMRPP-123508).
+  const isFilteredTreeShown = hasFolderSidebarFilters && !hasNoFilteredMatches;
+
+  const treeFolders = useMemo(
+    () => (hasNoFilteredMatches ? resetFolderTestsCount(folders) : folders),
+    [hasNoFilteredMatches, folders],
+  );
+
+  const folderSearchSource = isFilteredTreeShown ? searchFilteredFolders : treeFolders;
+  const folderSearchExpandedIds = isFilteredTreeShown ? searchFilteredExpandedIds : expandedIds;
 
   const {
     searchQuery,
@@ -160,7 +187,7 @@ export const ExpandedOptions = ({
   } = useFolderSearch({
     folders: folderSearchSource,
     expandedIds: folderSearchExpandedIds,
-    onToggleFolder: hasFolderSidebarFilters ? handleToggleSearchFilteredFolder : onToggleFolder,
+    onToggleFolder: isFilteredTreeShown ? handleToggleSearchFilteredFolder : onToggleFolder,
   });
 
   const allItemsTitle =
@@ -182,12 +209,7 @@ export const ExpandedOptions = ({
 
   const totalTestCases = hasFolderSidebarFilters ? filteredTotalTestCases : allTestCasesTotal;
 
-  const isSidebarResolving = isSearchFilteredLoading;
-  const showNoSearchResults =
-    hasFolderSidebarFilters && !isSidebarResolving && !hasSearchFilteredFolders;
-  const hideSidebar =
-    hideFolderSidebar ||
-    (hasFolderSidebarFilters && (isSidebarResolving || !hasSearchFilteredFolders));
+  const hideSidebar = hideFolderSidebar;
 
   useEffect(() => {
     if (hideSidebar) {
@@ -227,11 +249,16 @@ export const ExpandedOptions = ({
     useExpandCollapseAll({
       filteredFolders,
       effectiveExpandedIds,
-      hasFolderSidebarFilters,
+      hasFolderSidebarFilters: isFilteredTreeShown,
       setExpandedIds,
       setAllExpandedInFilter,
       setAllCollapsedInFilter,
     });
+
+  const subfolderTotalsById = useMemo(
+    () => getSubfolderTotalsById(folderSearchSource),
+    [folderSearchSource],
+  );
 
   const hiddenActiveFolderIndicatorId = useMemo(() => {
     if (isFlatView || searchQuery) {
@@ -246,22 +273,6 @@ export const ExpandedOptions = ({
   }, [isFlatView, searchQuery, folderSearchSource, activeFolderId, effectiveExpandedIds]);
 
   const renderContentArea = () => {
-    if (showNoSearchResults) {
-      return (
-        <div className={cx('expanded-options__content-scroll')}>
-          <div className={cx('expanded-options__content')}>
-            <div className={cx('expanded-options__no-search-results')}>
-              <EmptyPageState
-                label={formatMessage(COMMON_LOCALE_KEYS.NO_RESULTS)}
-                description={formatMessage(testCaseListMessages.noResultsDescription)}
-                emptyIcon={NoResultsIcon}
-              />
-            </div>
-          </div>
-        </div>
-      );
-    }
-
     if (hasFolderSidebarFilters && isSidebarResolving) {
       return (
         <div className={cx('expanded-options__content-scroll')}>
@@ -293,13 +304,19 @@ export const ExpandedOptions = ({
           }}
         />
       )}
-      <div className={cx('expanded-options', { 'expanded-options--no-sidebar': hideSidebar })}>
+      <div
+        className={cx('expanded-options', { 'expanded-options--no-sidebar': hideSidebar })}
+        style={{ '--folder-tree-width': `${folderTreeWidth}px` } as CSSProperties}
+      >
         {hideSidebar || (
           <div
             className={cx('expanded-options__sidebar')}
             style={
               {
-                '--folder-tree-scrollbar-gutter': `${scrollEdges.scrollbarGutter}px`,
+                // The tree scroll area ends 8px before the panel edge (resize handle), see virtualFolderTree.scss
+                '--folder-tree-scrollbar-gutter': `${
+                  scrollEdges.scrollbarGutter ? scrollEdges.scrollbarGutter + 8 : 0
+                }px`,
               } as CSSProperties
             }
           >
@@ -376,10 +393,12 @@ export const ExpandedOptions = ({
                 activeFolderId={activeFolderId}
                 instanceKey={instanceKey}
                 isSearchFilteredLoading={isSearchFilteredLoading}
-                hasSearchFilteredFolders={hasSearchFilteredFolders}
+                hasSearchFilteredFolders={hasSearchFilteredFolders || hasNoFilteredMatches}
                 hasAnyMatch={hasAnyMatch}
                 enableDragAndDrop={isDragAndDropEnabled}
                 isFlatView={isFlatView}
+                subfolderTotalsById={subfolderTotalsById}
+                showSubfolderTotalsOnly={viewMode === FolderTreeViewMode.SUBFOLDERS}
                 hiddenActiveFolderIndicatorId={hiddenActiveFolderIndicatorId}
                 pendingFolderIds={pendingFolderIds}
                 canDropOn={isDragAndDropEnabled ? canDropOn : undefined}
@@ -389,13 +408,26 @@ export const ExpandedOptions = ({
                 onScrollEdgesChange={handleScrollEdgesChange}
               />
             </div>
+            <button
+              type="button"
+              aria-label={formatMessage(messages.resizeFolderTree)}
+              className={cx('expanded-options__resize-handle', {
+                'expanded-options__resize-handle--active': isFolderTreeResizing,
+              })}
+              onPointerDown={handleResizePointerDown}
+              onDoubleClick={handleResizeDoubleClick}
+              onKeyDown={handleResizeKeyDown}
+            >
+              <span className={cx('expanded-options__resize-line')} />
+            </button>
             {!isEmpty(filteredFolders) && (
               <FolderTreeFooter
-                isFlatView={isFlatView}
+                viewMode={viewMode}
+                viewModes={viewModes}
                 isExpandAllDisabled={isExpandAllDisabled}
                 isCollapseAllDisabled={isCollapseAllDisabled}
                 showBottomFade={scrollEdges.canScrollDown}
-                onFlatViewChange={setIsFlatView}
+                onViewModeChange={onViewModeChange}
                 onExpandAll={handleExpandAll}
                 onCollapseAll={handleCollapseAll}
                 onTrackViewControl={onFolderTreeViewControl}

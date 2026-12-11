@@ -25,7 +25,7 @@ import { SHOW_NOTIFICATION } from 'controllers/notification/constants';
 import { MANUAL_LAUNCHES_PAGE } from 'controllers/pages';
 import { fetchSagas } from 'controllers/fetch/sagas';
 import { notificationSagas } from 'controllers/notification/sagas';
-import { manualLaunchesSagas } from './sagas';
+import { getManualLaunches, manualLaunchesSagas } from './sagas';
 import {
   getManualLaunchAction,
   getManualLaunchesAction,
@@ -37,6 +37,7 @@ import {
 import { manualLaunchesReducer } from './reducer';
 import {
   ACTIVE_MANUAL_LAUNCH_EXECUTION_NAMESPACE,
+  GET_MANUAL_LAUNCHES,
   ACTIVE_MANUAL_LAUNCH_NAMESPACE,
   MANUAL_LAUNCHES_NAMESPACE,
   MANUAL_LAUNCH_FOLDERS_NAMESPACE,
@@ -109,6 +110,11 @@ const dispatchToRunStatusChanges = (
     );
   });
 };
+
+const getPatchBody = () =>
+  (mockedFetch.mock.calls as Array<[string, { method?: string; data?: unknown }?]>).find(
+    ([, options]) => options?.method === 'PATCH',
+  )?.[1]?.data;
 
 const twoExecutionsListState = {
   data: { content: [{ id: 1 }, { id: 2 }], page: { totalElements: 2 } },
@@ -476,18 +482,47 @@ describe('controllers/manualLaunch/sagas', () => {
         launchId: 10,
         executionId: 2,
         status: 'PASSED',
+        comment: '',
         preserveExistingCommentIfFormSkipped: true,
       }),
     );
     await flush();
 
-    const patch = (
-      mockedFetch.mock.calls as Array<[string, { method?: string; data?: unknown }?]>
-    ).find(([, options]) => options?.method === 'PATCH');
-    const body = patch?.[1]?.data as { executionComment: { comment: string } };
+    const body = getPatchBody() as { executionComment: { comment: string } };
     expect(body.executionComment.comment).toBe('comment of B');
     expect(JSON.stringify(body)).toContain('B-1');
     expect(JSON.stringify(body)).not.toContain('A-1');
+  });
+
+  // Play on the list row and Run Test in the side panel send no comment: the PATCH changes only the
+  // status, so the saved comment, its attachments and the BTS tickets stay on the server.
+  test('a status change without comment data sends only the status', async () => {
+    mockedFetch.mockImplementation(() => Promise.resolve({ id: 2, status: 'IN_PROGRESS' }));
+    const savedExecution = {
+      id: 2,
+      executionComment: { comment: 'saved comment', attachments: [{ id: 7 }] },
+      btsTickets: [{ ticketId: 'B-1' }],
+    };
+    const { store } = setupStore({
+      project: { info: { projectKey: 'demo' } },
+      location: { type: 'MANUAL_LAUNCH_DETAILS_PAGE', payload: { launchId: 10 } },
+      activeManualLaunchExecution: { data: savedExecution },
+      manualLaunchTestCaseExecutions: {
+        data: { content: [savedExecution], page: { totalElements: 1 } },
+      },
+    });
+
+    store.dispatch(
+      updateManualLaunchExecutionStatusAction({
+        projectKey: 'demo',
+        launchId: 10,
+        executionId: 2,
+        status: 'IN_PROGRESS',
+      }),
+    );
+    await flush();
+
+    expect(getPatchBody()).toEqual({ status: 'IN_PROGRESS' });
   });
 
   describe('launch load errors', () => {
@@ -935,5 +970,76 @@ describe('controllers/manualLaunch/sagas', () => {
 
       expect(shownStatuses(dispatched)).toEqual(['TO_RUN']);
     });
+  });
+
+  describe('the start time filter of the launch list', () => {
+    const requestedQuery = () =>
+      new URL((mockedFetch.mock.calls as Array<[string]>)[0][0], 'http://host').searchParams;
+
+    const loadLaunches = async (params: Parameters<typeof getManualLaunchesAction>[0]) => {
+      mockedFetch.mockResolvedValue({ content: [], page: {} });
+      const { store } = setupStore({ project: { info: { projectKey: 'demo' } } });
+
+      store.dispatch(getManualLaunchesAction(params));
+      await flush();
+    };
+
+    // Both ends of the "Start time" range filter the launch start time; the "to" end used to be
+    // sent as filter.lt.endTime, which also dropped launches that are still running.
+    test('both ends of the range are sent as startTime conditions', async () => {
+      await loadLaunches({
+        limit: 10,
+        offset: 0,
+        filterStartTimeFrom: 1000,
+        filterEndTimeTo: 2000,
+      });
+
+      const query = requestedQuery();
+      expect(query.get('filter.gt.startTime')).toBe('1000');
+      expect(query.get('filter.lt.startTime')).toBe('2000');
+      expect(query.has('filter.lt.endTime')).toBe(false);
+    });
+
+    test('no time condition is sent when the range is not set', async () => {
+      await loadLaunches({ limit: 10, offset: 0 });
+
+      const query = requestedQuery();
+      expect(query.has('filter.gt.startTime')).toBe(false);
+      expect(query.has('filter.lt.startTime')).toBe(false);
+    });
+  });
+});
+
+const PROJECT_KEY = 'my-organization.it2';
+
+const getListUrl = (payload?: Parameters<typeof getManualLaunches>[0]['payload']) => {
+  const saga = getManualLaunches({ type: GET_MANUAL_LAUNCHES, payload });
+
+  saga.next(); // select project key
+  saga.next(PROJECT_KEY); // FETCH_START
+
+  // redux-saga 0.x call effect: { CALL: { args } }
+  const effect = saga.next().value as { CALL: { args: [string] } };
+  const [url] = effect.CALL.args;
+
+  return new URL(url, 'http://localhost');
+};
+
+describe('getManualLaunches', () => {
+  test('requests the list newest first when the payload has paging and filters', () => {
+    const url = getListUrl({ offset: 20, limit: 20, searchQuery: 'smoke' });
+
+    expect(url.pathname).toBe(`/api/v1/project/${PROJECT_KEY}/launch/manual`);
+    expect(url.searchParams.get('sort')).toBe('startTime,DESC');
+    expect(url.searchParams.get('offset')).toBe('20');
+    expect(url.searchParams.get('filter.cnt.name')).toBe('smoke');
+  });
+
+  test('requests the list newest first without a payload', () => {
+    const url = getListUrl();
+
+    expect(url.searchParams.get('sort')).toBe('startTime,DESC');
+    expect(url.searchParams.get('offset')).toBe('0');
+    expect(url.searchParams.get('limit')).toBe('20');
   });
 });

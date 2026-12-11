@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { memo, useState } from 'react';
+import { memo, ReactNode, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useIntl } from 'react-intl';
 import { useSelector } from 'react-redux';
@@ -40,6 +40,7 @@ import { EXTERNAL_TREE_DROP_TYPE } from 'pages/inside/common/expandedOptions/con
 import { DraggableTestCaseNameCell } from './draggableTestCaseNameCell';
 import { TestCaseExecutionCell } from './testCaseExecutionCell';
 import { TestCaseSidePanel } from './testCaseSidePanel';
+import { hasSearchConditions } from './filterSidePanel/searchConditions/utils';
 import { messages } from './messages';
 
 import styles from './testCaseList.scss';
@@ -55,6 +56,7 @@ interface TestCaseListProps {
   selectable?: boolean;
   instanceKey: TMS_INSTANCE_KEY;
   handleSelectedRows: (rows: SelectedTestCaseRow[]) => void;
+  headerControls?: ReactNode;
 }
 
 export const TestCaseList = memo(
@@ -67,6 +69,7 @@ export const TestCaseList = memo(
     selectable = true,
     instanceKey,
     handleSelectedRows,
+    headerControls,
   }: TestCaseListProps) => {
     const { formatMessage } = useIntl();
     const { trackEvent } = useTracking();
@@ -139,19 +142,16 @@ export const TestCaseList = memo(
       name: {
         content: testCase.name,
         component: (
-          <button
-            type="button"
-            className={cx('cell-wrapper', { selected: testCase.id === selectedTestCaseId })}
-            onClick={() => handleRowOpen(testCase.id)}
-          >
+          <div className={cx('cell-wrapper', { selected: testCase.id === selectedTestCaseId })}>
             <DraggableTestCaseNameCell
               testCase={testCase}
               priority={testCase.priority?.toLowerCase() as TestCasePriority}
               name={testCase.name}
               tags={testCase?.attributes?.map(({ key }) => key)}
               searchQuery={searchQuery}
+              onOpen={() => handleRowOpen(testCase.id)}
             />
-          </button>
+          </div>
         ),
       },
       lastExecution: {
@@ -185,16 +185,16 @@ export const TestCaseList = memo(
     const hasActiveSearchOrFilters =
       !!location?.query?.testCasesSearchParams ||
       !!location?.query?.filterPriorities ||
-      !!location?.query?.filterTags;
-    const showNoSearchResults = !isLoading && isEmpty(testCases) && hasActiveSearchOrFilters;
+      !!location?.query?.filterTags ||
+      !!location?.query?.filterRequirements ||
+      hasSearchConditions(location?.query?.filterSearch);
 
     return (
       <div className={cx('test-case-list')}>
-        {!showNoSearchResults && (
-          <div className={cx('controls')}>
-            <div className={cx('controls-title')}>{folderTitle}</div>
-          </div>
-        )}
+        <div className={cx('controls')}>
+          <div className={cx('controls-title')}>{folderTitle}</div>
+          {headerControls}
+        </div>
         {isLoading ? (
           <div className={cx('test-case-list', 'loading')}>
             <BubblesLoader />
@@ -212,7 +212,7 @@ export const TestCaseList = memo(
                     <EmptyPageState
                       label={formatMessage(COMMON_LOCALE_KEYS.NO_RESULTS)}
                       description={formatMessage(messages.noResultsDescription)}
-                      emptyIcon={NoResultsIcon as unknown as string}
+                      emptyIcon={NoResultsIcon}
                     />
                   ) : (
                     formatMessage(messages.noResultsEmptyMessage)
