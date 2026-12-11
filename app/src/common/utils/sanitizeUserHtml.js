@@ -16,314 +16,158 @@
 
 import DOMPurify from 'dompurify';
 
-/*
- * Sanitiser for member-authored content (log messages, descriptions, comments, tooltips).
- * Other policies: sanitizePluginHtml (plugin metadata: text and http(s) links only),
- * sanitizeTemplateHtml (formatted notification/modal messages: inline formatting and links).
- *
- * One DOMPurify pass with an allow-list on a private instance: no <style> elements, no SVG/MathML,
- * inline styles filtered by property, classes limited to code-fence languages, ids/names prefixed
- * so user content cannot take over the app's root element ids.
- */
-const purifier = DOMPurify(window);
-
-export const USER_CONTENT_ALLOWED_TAGS = [
-  'a',
-  'abbr',
-  'b',
-  'blockquote',
-  'br',
-  'caption',
-  'code',
-  'col',
-  'colgroup',
-  'dd',
-  'del',
-  'details',
-  'div',
-  'dl',
-  'dt',
-  'em',
-  'figcaption',
-  'figure',
-  'h1',
-  'h2',
-  'h3',
-  'h4',
-  'h5',
-  'h6',
-  'hr',
-  'i',
-  'img',
-  'ins',
-  'kbd',
-  'li',
-  'mark',
-  'ol',
-  'p',
-  'pre',
-  's',
-  'samp',
-  'small',
-  'span',
-  'strike',
-  'strong',
-  'sub',
-  'summary',
-  'sup',
-  'table',
-  'tbody',
-  'td',
-  'tfoot',
-  'th',
-  'thead',
-  'tr',
-  'tt',
-  'u',
-  'ul',
-  'var',
-  'wbr',
+const USER_CONTENT_FORBIDDEN_TAGS = [
+  'form',
+  'input',
+  'button',
+  'select',
+  'textarea',
+  'option',
+  'fieldset',
+  'legend',
+  'iframe',
+  'object',
+  'embed',
 ];
 
-export const USER_CONTENT_ALLOWED_ATTR = [
-  'href',
-  'title',
-  'alt',
-  'src',
-  'width',
-  'height',
-  'align',
-  'valign',
-  'colspan',
-  'rowspan',
-  'start',
-  'type',
-  'open',
-  'class',
-  'id',
-  'lang',
-  'dir',
-  'style',
-];
+// position and z-index would let user content cover the page with its own markup, a fake
+// sign-in form for example.
+const UNSAFE_CSS_PROPERTIES = new Set(['position', 'z-index']);
 
-const USER_CONTENT_CONFIG = {
-  ALLOWED_TAGS: USER_CONTENT_ALLOWED_TAGS,
-  ALLOWED_ATTR: USER_CONTENT_ALLOWED_ATTR,
-  ALLOW_DATA_ATTR: false,
-  ALLOW_ARIA_ATTR: false,
-  // Pinned so a library upgrade cannot widen it; relative links stay allowed.
-  // data: stays allowed on <img> only (DOMPurify DATA_URI_TAGS) for base64 screenshots.
-  ALLOWED_URI_REGEXP: /^(?:(?:https?|ftp|mailto):|[^a-z]|[a-z+.-]+(?:[^a-z+.\-:]|$))/i,
-  FORBID_TAGS: [
-    'style',
-    'form',
-    'input',
-    'button',
-    'select',
-    'textarea',
-    'option',
-    'fieldset',
-    'legend',
-    'iframe',
-    'object',
-    'embed',
-    'base',
-    'meta',
-    'link',
-    'script',
-    'svg',
-    'math',
-    'video',
-    'audio',
-    'source',
-    'track',
-    'picture',
-    'template',
-    'slot',
-    'dialog',
-  ],
-  FORBID_ATTR: [
-    'srcset',
-    'sizes',
-    'background',
-    'ping',
-    'formaction',
-    'action',
-    'poster',
-    'usemap',
-    'name',
-    'xlink:href',
-  ],
-  SANITIZE_DOM: true,
-  SANITIZE_NAMED_PROPS: true,
+// The browser's own CSS parser splits the CSS, so a CSS escape (posit\69 on) or a comment cannot
+// hide a property from the check. The names are decoded once more for parsers that keep escapes.
+const decodeCssName = (name) =>
+  name
+    .replace(/\/\*[\s\S]*?(?:\*\/|$)/g, '')
+    .replace(/\\([0-9a-f]{1,6})[ \t\n\r\f]?/gi, (_, hex) => {
+      const codePoint = parseInt(hex, 16);
+      return codePoint > 0 && codePoint <= 0x10ffff ? String.fromCodePoint(codePoint) : '�';
+    })
+    .replace(/\\(.)/g, '$1')
+    .trim()
+    .toLowerCase();
+
+const removeUnsafeDeclarations = (style) => {
+  for (let index = style.length - 1; index >= 0; index -= 1) {
+    const name = style[index];
+
+    if (UNSAFE_CSS_PROPERTIES.has(decodeCssName(name))) {
+      style.removeProperty(name);
+    }
+  }
 };
 
-const ALLOWED_CSS_PROPERTIES = new Set([
-  'color',
-  'background-color',
-  'font-weight',
-  'font-style',
-  'font-size',
-  'font-family',
-  'text-decoration',
-  'text-align',
-  'vertical-align',
-  'white-space',
-  'word-break',
-  'overflow-wrap',
-  'width',
-  'height',
-  'max-width',
-  'max-height',
-  'min-width',
-  'margin',
-  'margin-top',
-  'margin-right',
-  'margin-bottom',
-  'margin-left',
-  'padding',
-  'padding-top',
-  'padding-right',
-  'padding-bottom',
-  'padding-left',
-  'border',
-  'border-top',
-  'border-right',
-  'border-bottom',
-  'border-left',
-  'border-color',
-  'border-width',
-  'border-style',
-  'border-radius',
-  'border-collapse',
-  'display',
-  'float',
-  'clear',
-  'list-style-type',
-  'text-transform',
-  'line-height',
-  'letter-spacing',
-]);
-const CSS_VALUE_RE = /^[\w\s#%.,()'"+-]+$/;
-const CSS_VALUE_FORBIDDEN_RE = /url\s*\(|expression\s*\(|\/\*|@|\\|javascript|\bimage\s*\(/i;
-const CSS_SIZE_PROPERTIES = new Set(['width', 'height', 'max-width', 'max-height', 'min-width']);
-const CSS_SIZE_RE = /^\d+(\.\d+)?(px|%|em|rem)?$/;
-const DISPLAY_ALLOWED = new Set([
-  'inline',
-  'block',
-  'inline-block',
-  'none',
-  'table',
-  'table-row',
-  'table-cell',
-  'list-item',
-  'flex',
-  'inline-flex',
-]);
-const CLASS_TOKEN_RE = /^language-[\w-]+$/;
+const IMPORT_RULE = 3;
 
-export const sanitizeStyleAttribute = (value) =>
-  String(value)
-    .split(';')
-    .map((declaration) => {
-      const separatorIndex = declaration.indexOf(':');
-      if (separatorIndex < 0) {
-        return null;
-      }
-      const name = declaration.slice(0, separatorIndex).trim().toLowerCase();
-      const propertyValue = declaration
-        .slice(separatorIndex + 1)
-        .replace(/!important/gi, '')
-        .trim();
-      if (
-        !ALLOWED_CSS_PROPERTIES.has(name) ||
-        !propertyValue ||
-        !CSS_VALUE_RE.test(propertyValue) ||
-        CSS_VALUE_FORBIDDEN_RE.test(propertyValue)
-      ) {
-        return null;
-      }
-      if (name === 'display' && !DISPLAY_ALLOWED.has(propertyValue.toLowerCase())) {
-        return null;
-      }
-      if (CSS_SIZE_PROPERTIES.has(name) && !CSS_SIZE_RE.test(propertyValue)) {
-        return null;
-      }
-      return `${name}:${propertyValue}`;
-    })
-    .filter(Boolean)
-    .join(';');
+// Walks style rules, nested rules and grouping rules (@media, @supports, ...). An @import rule is
+// removed: the stylesheet it loads cannot be checked.
+const removeUnsafeRules = (container) => {
+  for (let index = container.cssRules.length - 1; index >= 0; index -= 1) {
+    const rule = container.cssRules[index];
 
-const sanitizeClassAttribute = (value) =>
-  String(value)
-    .split(/\s+/)
-    .filter((token) => CLASS_TOKEN_RE.test(token))
-    .join(' ');
+    if (rule.type === IMPORT_RULE) {
+      container.deleteRule(index);
+    } else {
+      if (rule.style) {
+        removeUnsafeDeclarations(rule.style);
+      }
+      if (rule.cssRules) {
+        removeUnsafeRules(rule);
+      }
+    }
+  }
+};
 
-purifier.setConfig(USER_CONTENT_CONFIG);
+// A document that is never shown: CSS is parsed there and nothing from it is applied or loaded.
+let cssDocument = null;
+const getCssDocument = () => {
+  cssDocument = cssDocument || document.implementation.createHTMLDocument('');
+  return cssDocument;
+};
+
+const sanitizeStyleAttributeValue = (value) => {
+  const element = getCssDocument().createElement('div');
+  element.style.cssText = value;
+  removeUnsafeDeclarations(element.style);
+
+  return element.style.cssText;
+};
+
+// The parsed CSS is written back as text inside <style>. A "<" decoded from an escape, for example
+// content: "<\/style>", would end the style element there, so it is written as a CSS escape.
+const escapeStyleText = (css) => css.replace(/<(?=[/!?a-z])/gi, '\\3c ');
+
+const serializeStyleSheet = (sheet) => {
+  removeUnsafeRules(sheet);
+
+  return escapeStyleText(Array.from(sheet.cssRules, (rule) => rule.cssText).join('\n'));
+};
+
+// A constructed style sheet is not attached to any document and ignores @import.
+const createDetachedStyleSheet = (css) => {
+  try {
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync(css);
+    return sheet;
+  } catch {
+    return null;
+  }
+};
+
+const sanitizeStyleSheetText = (css) => {
+  const detachedSheet = createDetachedStyleSheet(css);
+
+  if (detachedSheet) {
+    return serializeStyleSheet(detachedSheet);
+  }
+
+  const ownerDocument = getCssDocument();
+  const style = ownerDocument.createElement('style');
+  style.textContent = css;
+  ownerDocument.head.appendChild(style);
+
+  try {
+    // without a parsed sheet the block is dropped rather than kept unchecked
+    return style.sheet ? serializeStyleSheet(style.sheet) : '';
+  } finally {
+    style.remove();
+  }
+};
+
+const purifier = DOMPurify(window);
+
+purifier.addHook('uponSanitizeElement', (node, data) => {
+  if (data.tagName === 'style') {
+    node.textContent = sanitizeStyleSheetText(node.textContent || '');
+  }
+});
 
 purifier.addHook('uponSanitizeAttribute', (_node, data) => {
-  let sanitizedValue;
-  if (data.attrName === 'style') {
-    sanitizedValue = sanitizeStyleAttribute(data.attrValue);
-  } else if (data.attrName === 'class') {
-    sanitizedValue = sanitizeClassAttribute(data.attrValue);
-  } else {
+  if (data.attrName !== 'style') {
     return;
   }
-  if (sanitizedValue) {
-    data.attrValue = sanitizedValue;
-  } else {
+
+  const sanitizedStyle = sanitizeStyleAttributeValue(data.attrValue);
+
+  if (!sanitizedStyle) {
     data.keepAttr = false;
+    return;
   }
+
+  data.attrValue = sanitizedStyle;
 });
 
-purifier.addHook('afterSanitizeAttributes', (node) => {
-  if (node.tagName === 'A' && node.hasAttribute('href')) {
-    node.setAttribute('target', '_blank');
-    node.setAttribute('rel', 'noopener noreferrer');
-  }
-  if (node.tagName === 'IMG') {
-    node.setAttribute('referrerpolicy', 'no-referrer');
-    node.setAttribute('loading', 'lazy');
-  }
-});
-
-const CACHE_LIMIT = 1000;
-// Values with embedded base64 screenshots can be megabytes long, so the cache is also bounded by
-// the characters it retains (input plus output): larger values are not cached at all.
-const CACHE_ENTRY_MAX_SIZE = 64 * 1024;
-const CACHE_TOTAL_MAX_SIZE = 8 * 1024 * 1024;
-const cache = new Map();
-let cacheTotalSize = 0;
-
-export const sanitizeUserHtml = (html) => {
+// <style> blocks are parsed together with the rest of the HTML, as the browser does: a variant of
+// the end tag (</style >) cannot end the block early and smuggle markup past the sanitiser.
+// FORCE_BODY keeps a <style> block at the start of the content.
+export const sanitizeUserHtml = (html, config = {}) => {
   if (!html) {
     return '';
   }
-  const cached = cache.get(html);
-  if (cached !== undefined) {
-    cache.delete(html);
-    cache.set(html, cached);
-    return cached;
-  }
-  const sanitized = purifier.sanitize(String(html));
-  const size = String(html).length + sanitized.length;
-  if (typeof html !== 'string' || size > CACHE_ENTRY_MAX_SIZE) {
-    return sanitized;
-  }
-  // Map iterates in insertion order, so the least recently used entries come first
-  for (const [key, value] of cache) {
-    if (cache.size < CACHE_LIMIT && cacheTotalSize + size <= CACHE_TOTAL_MAX_SIZE) {
-      break;
-    }
-    cache.delete(key);
-    cacheTotalSize -= key.length + value.length;
-  }
-  cache.set(html, sanitized);
-  cacheTotalSize += size;
-  return sanitized;
-};
 
-export const getSanitizeUserHtmlCacheSize = () => cache.size;
-export const getSanitizeUserHtmlCacheTotalSize = () => cacheTotalSize;
+  return purifier.sanitize(html, {
+    FORBID_TAGS: USER_CONTENT_FORBIDDEN_TAGS,
+    FORCE_BODY: true,
+    ...config,
+  });
+};

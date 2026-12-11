@@ -14,12 +14,6 @@
  * limitations under the License.
  */
 
-// user HTML may carry inline margins and sizes: keep what it draws inside the tooltip
-.text-tooltip {
-  overflow: hidden;
-  contain: paint;
-}
-
 .text-tooltip b {
   font-family: $FONT-SEMIBOLD;
 }
