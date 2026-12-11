@@ -27,8 +27,8 @@ const cx = classNames.bind(styles);
 
 const messages = defineMessages({
   categories: {
-    id: 'PluginsFilter.categories',
-    defaultMessage: 'Category:',
+    id: 'PluginsFilter.categoriesLabel',
+    defaultMessage: 'Categories:',
   },
 });
 

@@ -31,7 +31,13 @@
 }
 
 .official {
-  background-color: $COLOR--topaz;
+  border-radius: 0;
+
+  svg {
+    display: block;
+    width: 16px;
+    height: 16px;
+  }
 }
 
 // Grey, not a second brand colour: a reviewed third party is neither a warning nor an

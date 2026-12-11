@@ -87,9 +87,14 @@ export const usePagination = ({
 
   const changePageSize = (size: number) => {
     if (shouldSaveUserPreferences) {
-      updateStorageItem(`${userId}_settings`, {
-        [`${namespace}PageSize`]: size,
-      });
+      const key = `${namespace}PageSize`;
+      const settings = getStorageItem(`${userId}_settings`) as Record<string, unknown> | undefined;
+
+      // Also called on every URL sync: save only a changed value. A saved TMS list setting is sent
+      // to the server (controllers/tmsUserSettings).
+      if (settings?.[key] !== size) {
+        updateStorageItem(`${userId}_settings`, { [key]: size });
+      }
     }
 
     setPageSize(size);

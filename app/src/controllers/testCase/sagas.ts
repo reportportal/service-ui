@@ -28,6 +28,7 @@ import {
   take,
 } from 'redux-saga/effects';
 import { Task } from 'redux-saga';
+import { omit } from 'es-toolkit';
 import { isEmpty } from 'es-toolkit/compat';
 import { URLS } from 'common/urls';
 import { fetch, delayedPut } from 'common/utils';
@@ -46,7 +47,12 @@ import {
 } from 'controllers/notification';
 import { FETCH_PROJECT_SUCCESS, projectKeySelector } from 'controllers/project';
 import { SPINNER_DEBOUNCE } from 'pages/inside/common/constants';
+import { TestCasePageDefaultValues } from 'pages/inside/common/testCaseList/constants';
 import { buildTestCaseFilterParams } from 'pages/inside/common/testCaseList/filterSidePanel/utils';
+import {
+  addSearchValue,
+  buildTestCaseSearchParams,
+} from 'pages/inside/common/testCaseList/filterSidePanel/searchConditions/utils';
 import { hideModalAction } from 'controllers/modal';
 import {
   GET_FOLDERS,
@@ -85,12 +91,21 @@ import {
   setTestCasesAction,
   deleteFolderSuccessAction,
   renameFolderSuccessAction,
+  getTestCaseByFolderIdAction,
   expandFoldersToLevelAction,
   setFilteredFoldersAction,
   startLoadingFilteredFoldersAction,
   stopLoadingFilteredFoldersAction,
 } from './actionCreators';
-import { getAllFolderIdsToDelete } from 'common/utils/folderUtils';
+import {
+  FolderTreeViewMode,
+  FolderTreeViewModeScope,
+  getAllFolderIdsToDelete,
+  getFolderFilterForViewMode,
+  getFolderTreeViewMode,
+  getParentFoldersIds,
+} from 'common/utils/folderUtils';
+import { userIdSelector } from 'controllers/user';
 import { fetchAllFolders } from './utils/fetchAllFolders';
 import { TestCase } from 'types/testCase';
 import { Page } from 'types/common';
@@ -98,6 +113,7 @@ import {
   areFoldersFetchedSelector,
   foldersSelector,
   testCaseDetailsSelector,
+  testCasesPageSelector,
 } from 'controllers/testCase/selectors';
 import {
   TEST_CASE_LIBRARY_PAGE,
@@ -108,24 +124,51 @@ import {
   locationSelector,
 } from 'controllers/pages';
 import { MANUAL_LAUNCH_FOLDER_SEARCH_FILTER_KEY } from 'controllers/manualLaunch/constants';
+import { getTestCaseSortParam, getTestCaseSorting } from './sorting';
+
+function* selectTestCaseSortParam(): Generator<unknown, string, unknown> {
+  const userId = (yield select(userIdSelector)) as string | undefined;
+
+  return getTestCaseSortParam(getTestCaseSorting(userId));
+}
 
 function* getTestCasesByFolderId(action: GetTestCasesByFolderIdAction): Generator {
   const controller = new AbortController();
   yield put(startLoadingTestCasesAction());
 
   try {
-    const { folderId, offset, limit, testCasesSearchParams, filterPriorities, filterTags } =
-      action.payload;
+    const {
+      folderId,
+      offset,
+      limit,
+      testCasesSearchParams,
+      filterPriorities,
+      filterTags,
+      filterRequirements,
+      filterSearch,
+    } = action.payload;
     const projectKey = (yield select(projectKeySelector)) as string;
+    const userId = (yield select(userIdSelector)) as string | undefined;
+    const viewMode = getFolderTreeViewMode(userId, FolderTreeViewModeScope.TEST_CASE_LIBRARY);
+    const folderFilter = getFolderFilterForViewMode(folderId, viewMode);
+    const sort = (yield call(selectTestCaseSortParam)) as string;
     const result = (yield call(
       fetch,
-      URLS.testCases(projectKey, {
-        'filter.eq.testFolderId': folderId,
-        'filter.cnt.name': testCasesSearchParams,
-        ...buildTestCaseFilterParams(filterPriorities, filterTags),
-        offset,
-        limit,
-      }),
+      URLS.testCases(
+        projectKey,
+        addSearchValue(
+          {
+            ...folderFilter,
+            ...buildTestCaseFilterParams(filterPriorities, filterTags, filterRequirements),
+            ...buildTestCaseSearchParams(filterSearch),
+            offset,
+            limit,
+            sort,
+          },
+          'filter.cnt.name',
+          testCasesSearchParams,
+        ),
+      ),
       { signal: controller.signal },
     )) as {
       content: TestCase[];
@@ -231,16 +274,33 @@ function* getAllTestCases(action: GetAllTestCasesAction): Generator {
   yield put(startLoadingTestCasesAction());
 
   try {
-    const { offset, limit, testCasesSearchParams, filterPriorities, filterTags } = action.payload;
+    const {
+      offset,
+      limit,
+      testCasesSearchParams,
+      filterPriorities,
+      filterTags,
+      filterRequirements,
+      filterSearch,
+    } = action.payload;
     const projectKey = (yield select(projectKeySelector)) as string;
+    const sort = (yield call(selectTestCaseSortParam)) as string;
     const result = (yield call(
       fetch,
-      URLS.testCases(projectKey, {
-        offset,
-        limit,
-        'filter.cnt.name': testCasesSearchParams,
-        ...buildTestCaseFilterParams(filterPriorities, filterTags),
-      }),
+      URLS.testCases(
+        projectKey,
+        addSearchValue(
+          {
+            offset,
+            limit,
+            ...buildTestCaseFilterParams(filterPriorities, filterTags, filterRequirements),
+            ...buildTestCaseSearchParams(filterSearch),
+            sort,
+          },
+          'filter.cnt.name',
+          testCasesSearchParams,
+        ),
+      ),
       { signal: controller.signal },
     )) as {
       content: TestCase[];
@@ -389,6 +449,61 @@ function* createFolder(action: CreateFolderAction) {
   yield call(handleFolderCreation, action.payload, 'testCaseFolderCreatedSuccess');
 }
 
+/**
+ * In the "All test cases within subfolders" mode the list of the selected folder also shows the test
+ * cases of its subfolders, so deleting one of them changes the list. Request it again from the first
+ * page with the search and filters of the current page, the same way the page requests it.
+ */
+function* reloadSubfoldersList(folderId: number): Generator {
+  const userId = (yield select(userIdSelector)) as string | undefined;
+
+  if (
+    getFolderTreeViewMode(userId, FolderTreeViewModeScope.TEST_CASE_LIBRARY) !==
+    FolderTreeViewMode.SUBFOLDERS
+  ) {
+    return;
+  }
+
+  const {
+    type,
+    payload,
+    query = {},
+  } = (yield select(locationSelector)) as {
+    type?: string;
+    payload?: { testCasePageRoute?: string };
+    query?: Record<string, string | undefined>;
+  };
+
+  // The user may have opened another folder or page while the request was in progress: the query
+  // of the current route then belongs to another list, so leave that list alone.
+  if (type !== TEST_CASE_LIBRARY_PAGE || payload?.testCasePageRoute !== `folder/${folderId}`) {
+    return;
+  }
+
+  // The list may now end before the current page, so open the first page; the page requests the
+  // list again when its offset changes.
+  if (Number(query.offset) > 0) {
+    yield put({ type: TEST_CASE_LIBRARY_PAGE, payload, query: omit(query, ['offset']) });
+
+    return;
+  }
+
+  const page = (yield select(testCasesPageSelector)) as Page | null;
+
+  yield put(
+    getTestCaseByFolderIdAction({
+      folderId,
+      limit: Number(query.limit) || page?.size || TestCasePageDefaultValues.limit,
+      offset: TestCasePageDefaultValues.offset,
+      testCasesSearchParams: query.testCasesSearchParams,
+      filterPriorities: query.filterPriorities,
+      filterTags: query.filterTags,
+      filterRequirements: query.filterRequirements,
+      filterSearch: query.filterSearch,
+    }),
+  );
+}
+
 function* deleteFolder(action: DeleteFolderAction) {
   try {
     yield put(startLoadingFolderAction());
@@ -406,11 +521,21 @@ function* deleteFolder(action: DeleteFolderAction) {
       method: 'DELETE',
     });
 
-    if (isActiveFolder || deletedFolderIds.includes(activeFolderId)) {
+    const isActiveFolderDeleted = isActiveFolder || deletedFolderIds.includes(activeFolderId);
+    const isActiveFolderAncestor =
+      !isActiveFolderDeleted &&
+      Boolean(activeFolderId) &&
+      getParentFoldersIds(id, folders).includes(activeFolderId);
+
+    if (isActiveFolderDeleted) {
       yield call(setAllTestCases);
     }
 
     yield put(deleteFolderSuccessAction({ deletedFolderIds }));
+
+    if (isActiveFolderAncestor) {
+      yield call(reloadSubfoldersList, activeFolderId);
+    }
     yield put(hideModalAction());
     yield put(
       showSuccessNotification({
@@ -480,10 +605,11 @@ function* getFilteredFolders(action: GetFilteredFoldersAction) {
   try {
     yield put(startLoadingFilteredFoldersAction());
 
-    const filters: Record<string, string | number> = { ...extraFilters };
-    if (searchQuery) {
-      filters[MANUAL_LAUNCH_FOLDER_SEARCH_FILTER_KEY] = searchQuery;
-    }
+    const filters = addSearchValue<Record<string, string | number | string[]>>(
+      { ...extraFilters },
+      MANUAL_LAUNCH_FOLDER_SEARCH_FILTER_KEY,
+      searchQuery,
+    );
 
     const folders = (yield call(fetchAllFolders, {
       projectKey,
@@ -494,7 +620,8 @@ function* getFilteredFolders(action: GetFilteredFoldersAction) {
 
     const urlFolderId = (yield select(urlFolderIdSelector)) as string;
 
-    if (urlFolderId && !folders.some(({ id }) => id === Number(urlFolderId))) {
+    // Nothing matches: the full tree stays with the selected folder (EPMRPP-123508).
+    if (urlFolderId && !isEmpty(folders) && !folders.some(({ id }) => id === Number(urlFolderId))) {
       const organizationSlug = (yield select(urlOrganizationSlugSelector)) as string;
       const projectSlug = (yield select(urlProjectSlugSelector)) as string;
       const location = (yield select(locationSelector)) as { query?: Record<string, string> };

@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 
+@use '../columns' as columns;
+
 .row {
   display: flex;
   align-items: center;
@@ -27,16 +29,11 @@
   font-size: 13px;
   line-height: 20px;
 
-  .col {
-    box-sizing: border-box;
-    padding: 0 16px;
+  @include columns.tests-table-columns;
 
+  .col {
     &.col-name {
-      width: 40%;
       color: var(--rp-ui-color-primary-text);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
       text-decoration: none;
       cursor: pointer;
 
@@ -46,14 +43,6 @@
         max-width: 100%;
         overflow: hidden;
         gap: 3px;
-
-        .test-text {
-          overflow: hidden;
-          text-overflow: ellipsis;
-          white-space: nowrap;
-          flex-shrink: 1;
-          min-width: 0;
-        }
 
         .external-icon {
           opacity: 0;
@@ -75,47 +64,19 @@
           opacity: 1;
         }
       }
-
-      @media (max-width: $SCREEN_XS_MAX) {
-        width: 40%;
-      }
     }
 
     &.col-count {
       display: flex;
       align-items: center;
       gap: 8px;
-      width: 24%;
-
-      @media (max-width: $SCREEN_XS_MAX) {
-        width: 40%;
-      }
-    }
-
-    &.col-percents,
-    &.col-duration {
-      width: 16%;
-      text-align: right;
-
-      @media (max-width: $SCREEN_XS_MAX) {
-        width: 20%;
-      }
-    }
-
-    &.col-duration {
-      width: 20%;
     }
 
     &.col-status {
       display: flex;
       align-items: center;
       gap: 8px;
-      width: 20%;
       text-transform: capitalize;
-
-      @media (max-width: $SCREEN_XS_MAX) {
-        width: 20%;
-      }
 
       .status-dot {
         width: 12px;
@@ -135,53 +96,14 @@
     }
 
     &.col-date {
-      width: 20%;
       white-space: normal;
       cursor: pointer;
-
-      @media (max-width: $SCREEN_XS_MAX) {
-        display: none;
-      }
 
       .date {
         min-height: 0;
         color: var(--rp-ui-color-text);
         font-family: var(--rp-ui-base-font-family);
         line-height: 20px;
-      }
-
-      .relative {
-        display: none;
-      }
-
-      &:hover {
-        .absolute {
-          display: none;
-        }
-
-        .relative {
-          display: inline;
-        }
-      }
-
-      &.date-from-now {
-        .absolute {
-          display: none;
-        }
-
-        .relative {
-          display: inline;
-        }
-
-        &:hover {
-          .absolute {
-            display: inline;
-          }
-
-          .relative {
-            display: none;
-          }
-        }
       }
     }
   }

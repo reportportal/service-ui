@@ -45,7 +45,7 @@ export const MANUAL_LAUNCH_ITEM_STATUS_FILTER_KEY = 'filter.in.itemStatus' as co
 export const MANUAL_LAUNCH_COMPLETION_FILTER_KEY = 'filter.eq.completion' as const;
 export const MANUAL_LAUNCH_RETENTION_POLICY_FILTER_KEY = 'filter.eq.retentionPolicy' as const;
 export const MANUAL_LAUNCH_START_TIME_GT_FILTER_KEY = 'filter.gt.startTime' as const;
-export const MANUAL_LAUNCH_END_TIME_LT_FILTER_KEY = 'filter.lt.endTime' as const;
+export const MANUAL_LAUNCH_START_TIME_LT_FILTER_KEY = 'filter.lt.startTime' as const;
 export const MANUAL_LAUNCH_TEST_PLAN_ID_FILTER_KEY = 'filter.eq.testPlanId' as const;
 export const MANUAL_LAUNCH_COMPOSITE_ATTRIBUTE_FILTER_KEY =
   'filter.has.compositeAttribute' as const;
@@ -57,6 +57,10 @@ export const START_LOADING_MANUAL_LAUNCH_FILTERED_FOLDERS =
 export const STOP_LOADING_MANUAL_LAUNCH_FILTERED_FOLDERS =
   'stopLoadingManualLaunchFilteredFolders' as const;
 export const CLEAR_MANUAL_LAUNCH_FILTERED_FOLDERS = 'clearManualLaunchFilteredFolders' as const;
+
+export const MANUAL_LAUNCHES_SORT_KEY = 'sort' as const;
+/** Newest launches first, so a launch created from the list is on page 1. */
+export const MANUAL_LAUNCHES_DEFAULT_SORT = 'startTime,DESC' as const;
 
 export const defaultManualLaunchesQueryParams = {
   limit: 20,

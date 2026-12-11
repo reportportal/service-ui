@@ -14,8 +14,12 @@
  * limitations under the License.
  */
 
+import type { SearchCondition } from './searchConditions';
+
 export interface FilterApplyPayload {
   priorities: string[];
   tags: string[];
+  requirements: string[];
   statuses: string[];
+  searchConditions?: SearchCondition[];
 }
