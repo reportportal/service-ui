@@ -17,6 +17,7 @@
 export {
   GET_MILESTONES,
   MILESTONES_NAMESPACE,
+  MILESTONES_SEARCH_QUERY_KEY,
   defaultMilestoneQueryParams,
   MilestoneType,
   MilestoneStatus,
@@ -33,6 +34,15 @@ export { getMilestonesAction } from './actionCreators';
 export type { PaginationOffsetLimit } from 'types/common';
 export { milestoneSagas } from './sagas';
 export { milestoneReducer } from './reducer';
-export { milestonesSelector, milestonesPageSelector, milestonesLoadingSelector } from './selectors';
+export {
+  milestonesSelector,
+  milestonesPageSelector,
+  milestonesLoadingSelector,
+  milestonesSearchQuerySelector,
+} from './selectors';
 export type { MilestoneState, MilestoneSelectorsRootState, GetMilestonesAction } from './types';
-export { milestoneTestPlansAsTestPlanDtos } from './utils';
+export {
+  milestoneTestPlansAsTestPlanDtos,
+  isSearchMatch,
+  filterMilestoneTestPlansBySearch,
+} from './utils';

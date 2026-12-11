@@ -18,24 +18,37 @@ import { useIntl } from 'react-intl';
 import { isNotNil } from 'es-toolkit';
 import { isEmpty } from 'es-toolkit/compat';
 import { useSelector, useDispatch } from 'react-redux';
-import { useEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTracking } from 'react-tracking';
 import { Button, RefreshIcon } from '@reportportal/ui-kit';
 
 import { MILESTONES_PAGE_EVENTS } from 'analyticsEvents/milestonesPageEvents';
 import { PAGE_VIEW_CONTENT_TYPE } from 'components/main/analytics/events/common/ga4Utils';
+import { createClassnames, debounce } from 'common/utils';
+import { SEARCH_DELAY } from 'common/constants/delayTime';
+import { COMMON_LOCALE_KEYS } from 'common/constants/localization';
+import NoResultsIcon from 'common/img/newIcons/no-results-icon-inline.svg';
+import { SearchField } from 'components/fields/searchField';
+import { EmptyPageState } from 'pages/common';
+import { messages as testCaseListMessages } from 'pages/inside/common/testCaseList/messages';
 
 import { SettingsLayout } from 'layouts/settingsLayout';
 import { ScrollWrapper } from 'components/main/scrollWrapper';
 import { PreservedText } from 'components/preservedText';
 import { ProjectDetails } from 'pages/organization/constants';
 import { projectNameSelector } from 'controllers/project';
-import { PROJECT_DASHBOARD_PAGE, urlOrganizationAndProjectSelector } from 'controllers/pages';
+import {
+  PROJECT_DASHBOARD_PAGE,
+  locationSelector,
+  updatePagePropertiesAction,
+  urlOrganizationAndProjectSelector,
+} from 'controllers/pages';
 import {
   getMilestonesAction,
   milestonesSelector,
   milestonesLoadingSelector,
   defaultMilestoneQueryParams,
+  MILESTONES_SEARCH_QUERY_KEY,
   TmsMilestoneRS,
   MilestoneStatus,
 } from 'controllers/milestone';
@@ -56,6 +69,10 @@ import { BetaBadge } from '../common/betaBadge';
 import { PageHeaderWithBreadcrumbsAndActions } from '../common/pageHeaderWithBreadcrumbsAndActions';
 import { commonMessages } from './commonMessages';
 import { useInitialMilestonesFetch } from './useInitialMilestonesFetch';
+
+import styles from './milestonesPage.scss';
+
+const cx = createClassnames(styles);
 
 export const MilestonesPage = () => {
   const { formatMessage } = useIntl();
@@ -80,6 +97,55 @@ export const MilestonesPage = () => {
   ];
   const { offset, limit } = useQueryParams(defaultMilestoneQueryParams);
   const queryParams = useMemo(() => ({ offset, limit }), [offset, limit]);
+  const location = useSelector(locationSelector);
+  const appliedSearchQuery = location?.query?.[MILESTONES_SEARCH_QUERY_KEY] || '';
+  const [searchValue, setSearchValue] = useState(appliedSearchQuery);
+
+  useEffect(() => {
+    setSearchValue(appliedSearchQuery);
+  }, [appliedSearchQuery]);
+
+  // The search goes to the URL; the route thunk refetches, and the saga adds the server filter.
+  const debouncedUpdateSearch = useMemo(
+    () =>
+      debounce((value: string) => {
+        const trimmed = value.trim();
+
+        dispatch(
+          updatePagePropertiesAction({
+            [MILESTONES_SEARCH_QUERY_KEY]: trimmed,
+            ...(trimmed !== appliedSearchQuery && { offset: 0 }),
+          }),
+        );
+      }, SEARCH_DELAY),
+    [dispatch, appliedSearchQuery],
+  );
+
+  // Cancels the pending URL update, so a search typed just before leaving the page (e.g. a click
+  // on a Test Plan) is not written into the next page's URL.
+  const cancelPendingSearchRef = useRef<(() => void) | null>(null);
+
+  const handleFilterChange = useCallback(
+    (value: string) => {
+      cancelPendingSearchRef.current?.();
+      cancelPendingSearchRef.current = debouncedUpdateSearch(value);
+    },
+    [debouncedUpdateSearch],
+  );
+
+  useEffect(() => () => cancelPendingSearchRef.current?.(), []);
+
+  const isSearchLoading = searchValue.trim() !== appliedSearchQuery || milestonesLoading;
+
+  // Kept here, outside the list: the cards are unmounted while the list reloads, and the state
+  // they had before a search is restored when the search is cleared.
+  const [milestoneExpandedState, setMilestoneExpandedState] = useState<
+    ReadonlyMap<number, boolean>
+  >(() => new Map());
+
+  const handleMilestoneExpandedChange = useCallback((milestoneId: number, isExpanded: boolean) => {
+    setMilestoneExpandedState((state) => new Map(state).set(milestoneId, isExpanded));
+  }, []);
 
   useInitialMilestonesFetch(queryParams);
 
@@ -117,7 +183,22 @@ export const MilestonesPage = () => {
                   openChangeMilestoneStatusModal({ milestone, targetStatus })
               : undefined
           }
+          searchQuery={appliedSearchQuery}
+          milestoneExpandedState={milestoneExpandedState}
+          onMilestoneExpandedChange={handleMilestoneExpandedChange}
         />
+      );
+    }
+
+    if (appliedSearchQuery) {
+      return (
+        <div className={cx('milestones-page__no-results')}>
+          <EmptyPageState
+            emptyIcon={NoResultsIcon}
+            label={formatMessage(COMMON_LOCALE_KEYS.NO_RESULTS)}
+            description={formatMessage(testCaseListMessages.noResultsDescription)}
+          />
+        </div>
       );
     }
 
@@ -136,7 +217,17 @@ export const MilestonesPage = () => {
           titleAddon={<BetaBadge />}
           breadcrumbDescriptors={breadcrumbDescriptors}
           actions={
-            <>
+            <div className={cx('milestones-page__header-actions')}>
+              {(appliedSearchQuery || searchValue || milestonesLoading || !isEmpty(milestones)) && (
+                <SearchField
+                  className={cx('milestones-page__search')}
+                  isLoading={isSearchLoading}
+                  searchValue={searchValue}
+                  placeholder={formatMessage(commonMessages.searchPlaceholder)}
+                  setSearchValue={setSearchValue}
+                  onFilterChange={handleFilterChange}
+                />
+              )}
               <Button
                 variant="text"
                 data-automation-id="refreshPageButton"
@@ -155,7 +246,7 @@ export const MilestonesPage = () => {
                   {formatMessage(commonMessages.createMilestone)}
                 </Button>
               )}
-            </>
+            </div>
           }
         />
         {renderContent()}

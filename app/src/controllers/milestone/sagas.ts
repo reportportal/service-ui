@@ -28,9 +28,11 @@ import {
   GET_MILESTONES,
   MILESTONES_NAMESPACE,
   MILESTONES_LIST_SORT,
+  MILESTONES_SEARCH_FILTER,
   TmsMilestonePageRS,
   defaultMilestoneQueryParams,
 } from './constants';
+import { milestonesSearchQuerySelector } from './selectors';
 import type { GetMilestonesAction } from './types';
 
 let abortController: AbortController | undefined;
@@ -49,10 +51,12 @@ export function* getMilestones(action: GetMilestonesAction): Generator {
       meta: { namespace: MILESTONES_NAMESPACE },
     });
 
+    const searchQuery = (yield select(milestonesSearchQuerySelector)) as string;
     const params = {
       limit: action.payload?.limit ?? defaultMilestoneQueryParams.limit,
       offset: action.payload?.offset ?? defaultMilestoneQueryParams.offset,
       sort: MILESTONES_LIST_SORT,
+      ...(searchQuery && { [MILESTONES_SEARCH_FILTER]: searchQuery }),
     };
 
     const data = (yield call(

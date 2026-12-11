@@ -28,4 +28,6 @@ export interface TestPlansTableProps {
   sortableColumns?: string[];
   sorting?: SortConfig | null;
   onChangeSorting?: (sortConfig?: SortConfig) => void;
+  /** Search query whose matches are highlighted in Test Plan names. */
+  highlightQuery?: string;
 }

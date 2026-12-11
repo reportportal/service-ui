@@ -1913,6 +1913,7 @@
   "MilestoneTestPlanPicker.noMilestonesCreatedYet": "Вехі яшчэ не створаны",
   "MilestoneTestPlanPicker.noTestPlansInMilestone": "Гэтая веха не мае тэставых планаў",
   "MilestoneTestPlanPicker.selectMilestonePlaceholder": "Выберыце веху",
+  "MilestonesPage.searchPlaceholder": "Пошук па назве вехі або тэставага плана",
   "MilestonesTable.showAllTestPlans": "Show All {count}",
   "MilestonesTable.showLessTestPlans": "Show Less",
   "MostConsuming.table.header.duration": "Працягласць",

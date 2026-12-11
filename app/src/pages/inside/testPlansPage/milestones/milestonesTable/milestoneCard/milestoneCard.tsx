@@ -22,7 +22,8 @@ import { Button, ChevronDownDropdownIcon, PlusIcon } from '@reportportal/ui-kit'
 
 import { MILESTONES_PAGE_EVENTS, PLACE_TP_ROW } from 'analyticsEvents/milestonesPageEvents';
 import { createClassnames } from 'common/utils';
-import { MilestoneStatus } from 'controllers/milestone';
+import { MilestoneStatus, filterMilestoneTestPlansBySearch } from 'controllers/milestone';
+import { highlightText } from 'common/utils/textHighlight';
 import { useUserPermissions } from 'hooks/useUserPermissions';
 
 import { formatIsoDateShortDashed } from '../../milestoneDateUtils';
@@ -59,15 +60,28 @@ export const MilestoneCard = ({
   onDuplicateMilestone,
   onDeleteMilestone,
   onChangeMilestoneStatus,
+  searchQuery = '',
+  isExpandedWithoutSearch,
+  onExpandedWithoutSearchChange,
 }: MilestoneCardProps) => {
   const { formatMessage } = useIntl();
   const { trackEvent } = useTracking();
-  // Unfinished Milestones open expanded; the user's toggle lasts while the list is shown.
-  const [expanded, setExpanded] = useState(
-    normalizeMilestoneStatus(milestone.status) !== String(MilestoneStatus.COMPLETED),
-  );
+  const isSearchActive = Boolean(searchQuery.trim());
+  // Unfinished Milestones open expanded until the user toggles them.
+  const expandedWithoutSearch =
+    isExpandedWithoutSearch ??
+    normalizeMilestoneStatus(milestone.status) !== String(MilestoneStatus.COMPLETED);
+  // Search results are shown expanded, so the matching Test Plans are visible.
+  // Without a search the card keeps the state the user gave it before the search.
+  const [expanded, setExpanded] = useState(isSearchActive || expandedWithoutSearch);
+  const [prevSearchQuery, setPrevSearchQuery] = useState(searchQuery);
   const [showAllTestPlans, setShowAllTestPlans] = useState(false);
   const [testPlansSort, setTestPlansSort] = useState<MilestoneTestPlansSort | null>(null);
+
+  if (searchQuery !== prevSearchQuery) {
+    setPrevSearchQuery(searchQuery);
+    setExpanded(isSearchActive || expandedWithoutSearch);
+  }
   const { canManageTestPlans } = useUserPermissions();
   const { openModal: openCreateTestPlanModal } = useCreateTestPlanModal();
   const handleMenuCreateTestPlan = useCallback(
@@ -82,10 +96,13 @@ export const MilestoneCard = ({
   const testPlanRows = useMemo(
     () =>
       sortMilestoneTestPlans(
-        milestoneTestPlansAsTestPlanDtos(milestone.testPlans, milestone.id),
+        milestoneTestPlansAsTestPlanDtos(
+          filterMilestoneTestPlansBySearch(milestone, searchQuery),
+          milestone.id,
+        ),
         testPlansSort,
       ),
-    [milestone.id, milestone.testPlans, testPlansSort],
+    [milestone, searchQuery, testPlansSort],
   );
   const hasHiddenTestPlans = testPlanRows.length > MILESTONE_TEST_PLANS_PREVIEW_COUNT;
   const visibleTestPlanRows = useMemo(
@@ -103,10 +120,16 @@ export const MilestoneCard = ({
   };
 
   const toggleExpanded = () => {
-    if (!expanded) {
+    const isExpanded = !expanded;
+
+    if (isExpanded) {
       trackEvent(MILESTONES_PAGE_EVENTS.CLICK_MILESTONE_ROW_EXPAND);
     }
-    setExpanded((isExpanded) => !isExpanded);
+    setExpanded(isExpanded);
+
+    if (!isSearchActive) {
+      onExpandedWithoutSearchChange?.(milestone.id, isExpanded);
+    }
   };
 
   const handleEmptyStateCreateTestPlan = () => {
@@ -140,7 +163,7 @@ export const MilestoneCard = ({
             <MilestoneTypeIcon type={milestone.type} />
             <div className={cx('milestone-card__title-block')}>
               <div className={cx('milestone-card__name')} title={milestone.name}>
-                {milestone.name}
+                {highlightText(milestone.name, searchQuery, cx('milestone-card__name-highlight'))}
               </div>
               <div className={cx('milestone-card__dates')}>{dateRange}</div>
             </div>
@@ -216,6 +239,7 @@ export const MilestoneCard = ({
                   sortableColumns={SORTABLE_TEST_PLAN_COLUMNS}
                   sorting={testPlansSort}
                   onChangeSorting={handleChangeTestPlansSort}
+                  highlightQuery={searchQuery}
                 />
               </div>
               {(hasHiddenTestPlans || canManageTestPlans) && (
