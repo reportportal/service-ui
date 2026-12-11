@@ -84,6 +84,7 @@ export const TestCaseSearchNameField = ({ entity, error, disabled, disabledToolt
         <FieldText
           value={value}
           placeholder={placeholder}
+          aria-label={title}
           maxLength={maxLength}
           disabled={disabled}
           error={formattedError}
@@ -138,9 +139,11 @@ export const TestCaseSearchAttributeField = ({ entity, disabled, disabledTooltip
     onChange({ value: formatAttribute(attribute), condition });
   };
 
-  const handleRemove = () => {
+  const handleRemove = (index) => {
+    const remaining = attributes.filter((_, attributeIndex) => attributeIndex !== index);
+
     resetEditor();
-    onChange({ value: '', condition });
+    onChange({ value: remaining.map(formatAttribute).join(','), condition });
   };
 
   return (
@@ -149,12 +152,12 @@ export const TestCaseSearchAttributeField = ({ entity, disabled, disabledTooltip
       <FieldTooltip content={disabled ? disabledTooltip : null}>
         {attributes.length ? (
           <div className={cx('attribute-box')}>
-            {attributes.map((attribute) => (
+            {attributes.map((attribute, index) => (
               <Attribute
                 key={formatAttribute(attribute)}
                 attribute={attribute}
                 disabled={disabled}
-                onRemove={handleRemove}
+                onRemove={() => handleRemove(index)}
               />
             ))}
           </div>
