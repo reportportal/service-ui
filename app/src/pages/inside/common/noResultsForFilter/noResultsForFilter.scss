@@ -48,6 +48,12 @@
   line-height: 22px;
 }
 
+.no-results-for-filter-expression {
+  max-width: 199px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .no-results-for-filter-hint {
   margin: 0 0 10px;
   color: $COLOR--gray-47;

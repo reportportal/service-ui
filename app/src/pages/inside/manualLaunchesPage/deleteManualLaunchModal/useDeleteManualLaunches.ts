@@ -19,7 +19,7 @@ import { useDispatch, useSelector, useStore } from 'react-redux';
 import { VoidFn } from '@reportportal/ui-kit/common/types/commonTypes';
 
 import { URLS } from 'common/urls';
-import { fetch } from 'common/utils';
+import { escapeHtml, fetch } from 'common/utils';
 import { readBatchResult } from 'common/utils/apiResponse';
 import { useDebouncedSpinner } from 'common/hooks';
 import {
@@ -39,7 +39,6 @@ import {
 import { AppState } from 'types/store';
 
 import { DeleteManualLaunchModalData } from './types';
-import { escapeHtml } from 'common/utils/escapeHtml';
 
 interface UseDeleteManualLaunchesOptions {
   onSuccess?: VoidFn;

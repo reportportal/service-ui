@@ -16,7 +16,6 @@ import { fetchSuccessAction } from 'controllers/fetch';
 import { useNavigateToFolder } from '../hooks/useNavigateToFolder';
 import { NewFolderData, isNewFolderData } from '../utils/getFolderFromFormValues';
 import { messages } from './messages';
-import { escapeHtml } from 'common/utils/escapeHtml';
 
 type ImportQuery = {
   testFolderId?: number;
@@ -128,7 +127,7 @@ export const useImportTestCase = () => {
 
         showSuccessNotification({
           messageId: query.testFolderName ? 'importSuccessToFolder' : 'importSuccess',
-          values: query.testFolderName ? { folderName: escapeHtml(query.testFolderName) } : undefined,
+          values: query.testFolderName ? { folderName: query.testFolderName } : undefined,
         });
       } catch (error: unknown) {
         const apiError = error as ApiError;

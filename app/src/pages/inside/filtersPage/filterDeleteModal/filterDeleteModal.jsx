@@ -18,11 +18,11 @@ import { Component } from 'react';
 import PropTypes from 'prop-types';
 import Parser from 'html-react-parser';
 import classNames from 'classnames/bind';
-import { sanitizeTemplateHtml } from 'common/utils/sanitizeTemplateHtml';
-import { escapeHtml } from 'common/utils/escapeHtml';
+import DOMPurify from 'dompurify';
 import { injectIntl, defineMessages } from 'react-intl';
 import { withModal, ModalLayout } from 'components/main/modal';
 import { COMMON_LOCALE_KEYS } from 'common/constants/localization';
+import { escapeHtml } from 'common/utils/escapeHtml';
 import styles from './filterDeleteModal.scss';
 
 const cx = classNames.bind(styles);
@@ -90,12 +90,10 @@ export class FilterDeleteModal extends Component {
       >
         <p className={cx('message')}>
           {Parser(
-            sanitizeTemplateHtml(
-              intl.formatMessage(messages.deleteFilterText, {
-                b: (data) => `<b>${data}</b>`,
-                name: escapeHtml(filter.name),
-              }),
-            ),
+            intl.formatMessage(messages.deleteFilterText, {
+              b: (data) => DOMPurify.sanitize(`<b>${data}</b>`),
+              name: escapeHtml(filter.name),
+            }),
           )}
         </p>
       </ModalLayout>

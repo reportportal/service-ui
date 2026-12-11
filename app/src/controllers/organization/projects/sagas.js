@@ -46,7 +46,6 @@ import { querySelector } from './selectors';
 import { activeOrganizationIdSelector, activeOrganizationSelector } from '../selectors';
 import { fetchOrganizationProjectsAction } from './actionCreators';
 import { fetchUserInfoAction, idSelector, assignedOrganizationsSelector } from 'controllers/user';
-import { escapeHtml } from 'common/utils/escapeHtml';
 
 function* fetchFilteredProjects() {
   const activeOrganizationId = yield select(activeOrganizationIdSelector);
@@ -87,7 +86,7 @@ function* createProject({ payload: { newProjectName: projectName } }) {
       showNotification({
         messageId: 'addProjectSuccess',
         type: NOTIFICATION_TYPES.SUCCESS,
-        values: { name: escapeHtml(projectName) },
+        values: { name: projectName },
       }),
     );
   } catch (err) {
@@ -96,7 +95,7 @@ function* createProject({ payload: { newProjectName: projectName } }) {
         showNotification({
           messageId: 'projectExists',
           type: NOTIFICATION_TYPES.ERROR,
-          values: { name: escapeHtml(projectName) },
+          values: { name: projectName },
         }),
       );
     } else {
@@ -129,7 +128,7 @@ function* deleteProject({ payload: { projectId, projectName, onError } }) {
       showNotification({
         messageId: 'deleteProjectSuccess',
         type: NOTIFICATION_TYPES.SUCCESS,
-        values: { name: escapeHtml(projectName) },
+        values: { name: projectName },
       }),
     );
   } catch (err) {
@@ -168,7 +167,7 @@ function* renameProject({ payload: { projectId, newProjectName } }) {
       yield put(
         showErrorNotification({
           messageId: 'projectExists',
-          values: { name: escapeHtml(newProjectName) },
+          values: { name: newProjectName },
         }),
       );
     } else {
@@ -239,7 +238,7 @@ function* unassignFromProject({ payload = {} }) {
     yield put(
       showSuccessNotification({
         messageId: 'unassignSuccess',
-        values: { name: escapeHtml(user.fullName) },
+        values: { name: user.fullName },
       }),
     );
 
@@ -267,7 +266,7 @@ function* changeProjectRole({ payload = {} }) {
     yield put(
       showSuccessNotification({
         messageId: 'changeProjectRoleSuccess',
-        values: { name: escapeHtml(user.fullName) },
+        values: { name: user.fullName },
       }),
     );
 

@@ -19,7 +19,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { isNil } from 'es-toolkit/compat';
 
 import { URLS } from 'common/urls';
-import { fetch } from 'common/utils';
+import { escapeHtml, fetch } from 'common/utils';
 import { fetchSuccessAction } from 'controllers/fetch';
 import { projectKeySelector } from 'controllers/project';
 import { NAMESPACE } from 'controllers/testCase/constants';
@@ -37,8 +37,6 @@ import {
 import { useNavigateToFolder } from '../../../hooks/useNavigateToFolder';
 import { useFolderOperationUI } from '../../../hooks/useFolderOperationUI';
 import { getFolderNames } from '../../../utils/getFolderNames';
-import { escapeHtml } from 'common/utils/escapeHtml';
-
 import { DuplicateFolderResponse, getDuplicationFailure } from './duplicationResult';
 
 export const useDuplicateFolder = () => {
@@ -144,7 +142,7 @@ export const useDuplicateFolder = () => {
         successMessageId: duplicationFailure ? undefined : 'testCaseFolderDuplicatedSuccess',
         messageValues: {
           folderName: escapeHtml(originalFolderName),
-          // null selects the "root folder" text of the message, so it is kept as is
+          // null selects the "root folder" wording of the message, so it is passed through
           targetFolderName: targetFolderName && escapeHtml(targetFolderName),
         },
       });

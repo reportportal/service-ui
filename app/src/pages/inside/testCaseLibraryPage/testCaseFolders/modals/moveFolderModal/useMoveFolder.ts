@@ -20,7 +20,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { projectKeySelector } from 'controllers/project';
 import { moveFolderSuccessAction } from 'controllers/testCase/actionCreators';
 import { foldersSelector } from 'controllers/testCase';
-import { fetch } from 'common/utils';
+import { escapeHtml, fetch } from 'common/utils';
 import { URLS } from 'common/urls';
 
 import { useFolderActions } from '../../../hooks/useFolderActions';
@@ -29,7 +29,6 @@ import { useFolderOperationUI } from '../../../hooks/useFolderOperationUI';
 import { processFolderDestination } from '../../../utils/processFolderDestination';
 import { getFolderNames } from '../../../utils/getFolderNames';
 import { MoveFolderApiParams, MoveFolderResponse } from './types';
-import { escapeHtml } from 'common/utils/escapeHtml';
 
 export const useMoveFolder = () => {
   const {
@@ -108,7 +107,7 @@ export const useMoveFolder = () => {
           successMessageId: 'testCaseFolderMovedSuccess',
           messageValues: {
             folderName: escapeHtml(folderName),
-            // null selects the "root folder" text of the message, so it is kept as is
+            // null selects the "root folder" wording of the message, so it is passed through
             targetFolderName: resolvedTargetFolderName && escapeHtml(resolvedTargetFolderName),
           },
         });

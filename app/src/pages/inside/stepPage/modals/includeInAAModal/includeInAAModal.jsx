@@ -16,6 +16,7 @@
 
 import { Component } from 'react';
 import PropTypes from 'prop-types';
+import DOMPurify from 'dompurify';
 import { connect } from 'react-redux';
 import classNames from 'classnames/bind';
 import { injectIntl, defineMessages } from 'react-intl';
@@ -23,10 +24,9 @@ import Parser from 'html-react-parser';
 import { ModalLayout, withModal } from 'components/main/modal';
 import { showNotification, NOTIFICATION_TYPES } from 'controllers/notification';
 import { COMMON_LOCALE_KEYS } from 'common/constants/localization';
-import { fetch } from 'common/utils';
+import { escapeHtml, fetch } from 'common/utils';
 import { URLS } from 'common/urls';
 import { projectKeySelector } from 'controllers/project';
-import { formatItemNameText } from '../common/formatItemNameText';
 import styles from './includeInAAModal.scss';
 
 const cx = classNames.bind(styles);
@@ -137,7 +137,12 @@ export class IncludeInAAModal extends Component {
       data: { items },
     } = this.props;
     return items.length === 1
-      ? Parser(formatItemNameText(intl, messages.text, items[0].name))
+      ? Parser(
+          intl.formatMessage(messages.text, {
+            b: (data) => DOMPurify.sanitize(`<b>${data}</b>`),
+            name: escapeHtml(items[0].name),
+          }),
+        )
       : intl.formatMessage(messages.textMultiple);
   };
 

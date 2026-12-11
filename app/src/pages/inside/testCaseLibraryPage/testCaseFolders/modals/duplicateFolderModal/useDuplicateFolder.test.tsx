@@ -16,8 +16,13 @@
 
 import { act, useEffect } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
+import { Provider } from 'react-redux';
+import { IntlProvider } from 'react-intl';
+import { createStore } from 'redux';
 
 import { NOTIFICATION_TYPES } from 'controllers/notification';
+import { foldersSelector } from 'controllers/testCase';
+import { NotificationList } from 'components/main/notification/notificationList/notificationList';
 
 import { useDuplicateFolder } from './useDuplicateFolder';
 
@@ -27,10 +32,13 @@ const mockFetchAllFolders = jest.fn();
 const mockHandleOperationError = jest.fn();
 const mockShowErrorNotification = jest.fn();
 const mockHandleOperationSuccess = jest.fn();
+const mockUseSelector = jest.fn();
+const mockGetDuplicationFailure = jest.fn();
 
 jest.mock('react-redux', () => ({
+  ...jest.requireActual<Record<string, unknown>>('react-redux'),
   useDispatch: () => mockDispatch,
-  useSelector: () => 'proj',
+  useSelector: (selector: unknown) => mockUseSelector(selector) as unknown,
 }));
 jest.mock('common/utils', () => ({
   ...jest.requireActual<Record<string, unknown>>('common/utils'),
@@ -52,17 +60,42 @@ jest.mock('../../../hooks/useNavigateToFolder', () => ({
   useNavigateToFolder: () => ({ navigateToFolderAfterAction: jest.fn() }),
 }));
 jest.mock('./duplicationResult', () => ({
-  getDuplicationFailure: () => ({
-    successIds: [],
-    successCount: 1,
-    totalCount: 2,
-    failureCount: 1,
-    errors: [
-      { id: 5, message: 'Name is too long' },
-      { id: 6, message: 'Name is too long' },
-    ],
-  }),
+  getDuplicationFailure: () => mockGetDuplicationFailure() as unknown,
 }));
+
+const PARTIAL_FAILURE = {
+  successIds: [],
+  successCount: 1,
+  totalCount: 2,
+  failureCount: 1,
+  errors: [
+    { id: 5, message: 'Name is too long' },
+    { id: 6, message: 'Name is too long' },
+  ],
+};
+
+const NAME = 'x<form><input type="password"></form>';
+
+// Renders a notification the way the app shows it.
+const renderToast = (messageId: string, values: unknown) => {
+  const container = document.createElement('div');
+  const root = createRoot(container);
+  const store = createStore(() => ({
+    notifications: [{ uid: 1, type: NOTIFICATION_TYPES.SUCCESS, messageId, values }],
+  }));
+
+  act(() =>
+    root.render(
+      <Provider store={store}>
+        <IntlProvider locale="en">
+          <NotificationList />
+        </IntlProvider>
+      </Provider>,
+    ),
+  );
+
+  return { container, unmount: () => act(() => root.unmount()) };
+};
 
 describe('useDuplicateFolder', () => {
   let container: HTMLDivElement;
@@ -82,6 +115,8 @@ describe('useDuplicateFolder', () => {
   beforeEach(() => {
     (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     jest.clearAllMocks();
+    mockUseSelector.mockImplementation(() => 'proj');
+    mockGetDuplicationFailure.mockReturnValue(PARTIAL_FAILURE);
     container = document.createElement('div');
     root = createRoot(container);
     act(() => root.render(<Harness />));
@@ -141,4 +176,37 @@ describe('useDuplicateFolder', () => {
     );
     expect(mockHandleOperationSuccess).toHaveBeenCalledTimes(1);
   });
+
+  // Folders are shared within the project, so their names may come from another user.
+  test.each([
+    ['a folder', 2, `Folder '${NAME}' has been successfully duplicated to '${NAME}'.`],
+    ['the root', null, `Folder '${NAME}' has been successfully duplicated to root folder.`],
+  ])(
+    'the success toast shows folder names as text when duplicating to %s',
+    async (_, parentFolderId, text) => {
+      const folders = [
+        { id: 2, name: NAME },
+        { id: 3, name: NAME },
+      ];
+
+      mockUseSelector.mockImplementation((selector) =>
+        selector === foldersSelector ? folders : 'proj',
+      );
+      mockGetDuplicationFailure.mockReturnValue(null);
+      mockFetch.mockResolvedValueOnce({ id: 7, name: 'Copy', parentFolderId });
+      mockFetchAllFolders.mockResolvedValueOnce(folders);
+      act(() => root.render(<Harness />));
+
+      await act(() => hook.duplicateFolder?.({ folderId: 3, folderName: 'Copy' }));
+
+      const [[{ successMessageId, messageValues }]] = mockHandleOperationSuccess.mock.calls as [
+        [{ successMessageId: string; messageValues: unknown }],
+      ];
+      const toast = renderToast(successMessageId, messageValues);
+
+      expect(toast.container.textContent).toContain(text);
+      expect(toast.container.querySelector('form, input')).toBeNull();
+      toast.unmount();
+    },
+  );
 });

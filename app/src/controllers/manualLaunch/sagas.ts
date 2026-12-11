@@ -127,7 +127,6 @@ import {
   startLoadingManualLaunchFilteredFoldersAction,
   stopLoadingManualLaunchFilteredFoldersAction,
 } from './actionCreators';
-import { escapeHtml } from 'common/utils/escapeHtml';
 
 interface GetManualLaunchesAction extends Action<typeof GET_MANUAL_LAUNCHES> {
   payload?: GetManualLaunchesParams;
@@ -742,7 +741,7 @@ function* uploadAttachments(projectKey: string, attachments?: File[]): Generator
           type: NOTIFICATION_TYPES.ERROR,
           typographyColor: NOTIFICATION_TYPOGRAPHY_COLOR_TYPES.WHITE,
           duration: WARNING_NOTIFICATION_DURATION,
-          values: { fileName: escapeHtml(file.name) },
+          values: { fileName: file.name },
         }),
       );
     }

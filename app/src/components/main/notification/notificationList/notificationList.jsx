@@ -22,7 +22,7 @@ import { connect } from 'react-redux';
 import { hideNotification } from 'controllers/notification';
 import { SystemAlert } from '@reportportal/ui-kit';
 import Parser from 'html-react-parser';
-import { sanitizeTemplateHtml } from 'common/utils/sanitizeTemplateHtml';
+import DOMPurify from 'dompurify';
 import { defineMessages, injectIntl } from 'react-intl';
 import styles from './notificationList.scss';
 
@@ -646,10 +646,11 @@ export class NotificationList extends PureComponent {
                     typographyColor={typographyColor}
                     duration={duration}
                     title={Parser(
-                      sanitizeTemplateHtml(
+                      DOMPurify.sanitize(
                         messageId && notificationMessages[messageId]
                           ? formatMessage(notificationMessages[messageId], values)
                           : message,
+                        { ADD_ATTR: ['target'] },
                       ),
                     )}
                     onClose={() => this.props.hideNotification(uid)}

@@ -26,7 +26,7 @@ import {
   type FolderTreeViewControlElementName,
 } from 'analyticsEvents/testCaseLibraryPageEvents';
 
-import { createClassnames, getStorageItem } from 'common/utils';
+import { createClassnames, escapeHtml, getStorageItem } from 'common/utils';
 import { buildFolderFilterParams } from 'pages/inside/common/testCaseList/filterSidePanel/utils';
 import { buildFolderSearchParams } from 'pages/inside/common/testCaseList/filterSidePanel/searchConditions/utils';
 import {
@@ -67,7 +67,6 @@ import { TestCasePageDefaultValues } from 'pages/inside/common/testCaseList/cons
 import { userIdSelector } from 'controllers/user';
 import { ExtendedTestCase } from 'types/testCase';
 import { findFolderById } from 'pages/inside/common/hooks';
-import { escapeHtml } from 'common/utils/escapeHtml';
 
 import { ExpandedOptions } from '../../common/expandedOptions';
 import { commonMessages } from '../commonMessages';
