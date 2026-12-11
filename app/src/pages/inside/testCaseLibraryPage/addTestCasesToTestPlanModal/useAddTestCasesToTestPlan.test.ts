@@ -135,9 +135,15 @@ describe('useAddTestCasesToTestPlan', () => {
       method: 'post',
       data: { folderIds: [FOLDER_ID] },
     });
-    expect(mockShowSuccessNotification).toHaveBeenCalledWith({
-      messageId: 'testCasesAddingToTestPlanSuccess',
-    });
+    expect(mockDispatch).toHaveBeenCalledWith(
+      expect.objectContaining({
+        payload: expect.objectContaining({
+          type: 'success',
+          messageId: 'testCasesAddedTo',
+          values: { name: 'Plan', addedCount: 3, skippedCount: 0 },
+        }) as unknown,
+      }),
+    );
     expect(mockShowErrorNotification).not.toHaveBeenCalled();
   });
 
@@ -151,12 +157,14 @@ describe('useAddTestCasesToTestPlan', () => {
     expect(mockShowErrorNotification).not.toHaveBeenCalled();
   });
 
-  test('a folder whose test cases are already in the plan is a success, not a partial failure', async () => {
+  test('a folder whose test cases are already in the plan informs, not a partial failure', async () => {
     mockFetch.mockResolvedValueOnce({
       totalCount: 2,
-      successCount: 2,
+      successCount: 0,
+      skippedCount: 2,
       failureCount: 0,
-      successTestCaseIds: [1, 2],
+      successTestCaseIds: [],
+      skippedTestCaseIds: [1, 2],
       errors: [],
     });
     render({ folderId: FOLDER_ID, itemCount: 2 });
@@ -168,7 +176,14 @@ describe('useAddTestCasesToTestPlan', () => {
         payload: expect.objectContaining({ messageId: 'batchPartialFailure' }) as unknown,
       }),
     );
-    expect(mockShowSuccessNotification).toHaveBeenCalled();
+    expect(mockDispatch).toHaveBeenCalledWith(
+      expect.objectContaining({
+        payload: expect.objectContaining({
+          type: 'info',
+          messageId: 'testCasesAlreadyExistIn',
+        }) as unknown,
+      }),
+    );
   });
 
   test('a folder above the plan limit shows the limit message and sends nothing', async () => {

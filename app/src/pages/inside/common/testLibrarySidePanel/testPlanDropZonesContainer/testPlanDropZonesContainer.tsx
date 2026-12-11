@@ -165,7 +165,7 @@ export const TestPlanDropZonesContainer = ({
   );
 
   // Dropped folders are sent as folder ids: the server adds their whole subtrees (test cases already
-  // in the plan count as added), so no test case is downloaded here. During a search a folder kept
+  // in the plan are skipped), so no test case is downloaded here. During a search a folder kept
   // only for its matches adds just the test cases it shows (getFolderAddRequest).
   const addFolder = useCallback(
     async (folders: TransformedFolder[]) => {
