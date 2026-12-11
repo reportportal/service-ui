@@ -20,6 +20,7 @@ import PropTypes from 'prop-types';
 import { injectIntl, defineMessages } from 'react-intl';
 import classNames from 'classnames/bind';
 import ErrorIcon from 'common/img/error-inline.svg';
+import { escapeHtml } from 'common/utils/escapeHtml';
 import styles from './noResultsForFilter.scss';
 
 const cx = classNames.bind(styles);
@@ -38,7 +39,7 @@ export const NoResultsForFilter = injectIntl(
         {Parser(
           DOMPurify.sanitize(
             formatMessage(notFoundMessage, {
-              filter: `<span className=${cx('no-results-for-filter-expression')}>${filter}</span>`,
+              filter: `<span className=${cx('no-results-for-filter-expression')}>${escapeHtml(filter)}</span>`,
             }),
           ),
         )}

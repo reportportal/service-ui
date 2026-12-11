@@ -19,7 +19,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { isNil } from 'es-toolkit/compat';
 
 import { URLS } from 'common/urls';
-import { fetch } from 'common/utils';
+import { escapeHtml, fetch } from 'common/utils';
 import { fetchSuccessAction } from 'controllers/fetch';
 import { projectKeySelector } from 'controllers/project';
 import { NAMESPACE } from 'controllers/testCase/constants';
@@ -141,8 +141,9 @@ export const useDuplicateFolder = () => {
         skipFolderRefresh: true,
         successMessageId: duplicationFailure ? undefined : 'testCaseFolderDuplicatedSuccess',
         messageValues: {
-          folderName: originalFolderName,
-          targetFolderName,
+          folderName: escapeHtml(originalFolderName),
+          // null selects the "root folder" wording of the message, so it is passed through
+          targetFolderName: targetFolderName && escapeHtml(targetFolderName),
         },
       });
 
