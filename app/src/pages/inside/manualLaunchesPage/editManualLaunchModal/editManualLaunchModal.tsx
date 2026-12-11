@@ -64,6 +64,7 @@ const TEST_PLAN_CHANGE_MESSAGES = {
 const EditManualLaunchModalComponent = ({
   data,
   onSuccess = noop,
+  successMessage,
   handleSubmit,
   invalid,
   pristine,
@@ -91,6 +92,7 @@ const EditManualLaunchModalComponent = ({
   const { handleSubmit: handleEditLaunch, isLoading } = useEditManualLaunch({
     launchId: data.id,
     onSuccess,
+    successMessage,
   });
 
   const onSubmit = useMemo(
