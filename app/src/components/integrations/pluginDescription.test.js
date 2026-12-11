@@ -91,6 +91,12 @@ describe('pluginDescriptionToText', () => {
     );
   });
 
+  test('paragraphs and list items are kept apart by a space', () => {
+    expect(
+      pluginDescriptionToText('<p>First.</p><p>Second.</p><ul><li>One</li><li>Two</li></ul>'),
+    ).toBe('First. Second. One Two');
+  });
+
   test('entities are decoded once, not shown as markup', () => {
     expect(pluginDescriptionToText('Tom &amp; Jerry &lt;script&gt;')).toBe('Tom & Jerry <script>');
   });
