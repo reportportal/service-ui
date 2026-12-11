@@ -47,6 +47,7 @@ export const MANUAL_LAUNCH_RETENTION_POLICY_FILTER_KEY = 'filter.eq.retentionPol
 export const MANUAL_LAUNCH_START_TIME_GT_FILTER_KEY = 'filter.gt.startTime' as const;
 export const MANUAL_LAUNCH_START_TIME_LT_FILTER_KEY = 'filter.lt.startTime' as const;
 export const MANUAL_LAUNCH_TEST_PLAN_ID_FILTER_KEY = 'filter.eq.testPlanId' as const;
+export const MANUAL_LAUNCH_QUICK_LAUNCH_FILTER_KEY = 'filter.eq.quickLaunch' as const;
 export const MANUAL_LAUNCH_COMPOSITE_ATTRIBUTE_FILTER_KEY =
   'filter.has.compositeAttribute' as const;
 

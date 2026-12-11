@@ -548,6 +548,10 @@ export const notificationMessages = defineMessages({
     id: 'MilestonesPage.testPlanUpdatedSuccess',
     defaultMessage: 'Test Plan has been updated successfully.',
   },
+  quickLaunchCreatedSuccess: {
+    id: 'TestPlanSidePanel.quickLaunchCreatedSuccess',
+    defaultMessage: '{launchName} has been created.',
+  },
   testPlanDuplicatedSuccess: {
     id: 'MilestonesPage.testPlanDuplicatedSuccess',
     defaultMessage: 'Test Plan has been duplicated successfully.',

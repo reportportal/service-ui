@@ -124,6 +124,11 @@ export const TEST_PLANS_PAGE_EVENTS = {
     place: PLACE_DETAILS,
     element_name: 'open_test_case_in_library',
   },
+  CLICK_QUICK_RUN: {
+    ...CLICK,
+    place: PLACE_DETAILS,
+    element_name: 'quick_run',
+  },
   clickStartAddToLaunch: (place: AddToTestLaunchPlace) => ({
     ...CLICK,
     place,

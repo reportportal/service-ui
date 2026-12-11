@@ -120,6 +120,7 @@ export const ManualLaunchRowActions = ({
     onDelete: handleDelete,
     onChangeRetentionPolicy: handleChangeRetentionPolicy,
     retentionPolicy,
+    isQuickLaunch: Boolean(metaData.quickLaunch),
   });
 
   return <ActionMenu actions={rowActions} />;

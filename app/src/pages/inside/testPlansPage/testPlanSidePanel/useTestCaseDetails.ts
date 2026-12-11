@@ -26,6 +26,8 @@ import { useDebouncedSpinner } from 'common/hooks';
 import { ExtendedTestCase } from 'types/testCase';
 import { getIsManualCovered } from 'pages/inside/common/testCaseList/utils';
 
+import { getLastExecutionWithResult } from './quickRunUtils';
+
 interface UseTestCaseDetailsParams {
   testCaseId: number | null;
   testPlanId?: number | null;
@@ -91,9 +93,11 @@ export const useTestCaseDetails = ({ testCaseId, testPlanId }: UseTestCaseDetail
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [projectKey, testCaseId, testPlanId]);
 
+  // An unfinished execution (To run, In progress), for example in the Quick launch, does not
+  // change the coverage.
   const isManualCovered = useMemo(
-    () => getIsManualCovered(testCaseDetails?.lastExecution?.status),
-    [testCaseDetails?.lastExecution?.status],
+    () => getIsManualCovered(getLastExecutionWithResult(testCaseDetails)?.status),
+    [testCaseDetails],
   );
 
   return {

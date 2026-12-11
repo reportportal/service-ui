@@ -117,6 +117,7 @@ export const useManualLaunchesTableData = (
           successTests,
           inProgressTests,
           retentionPolicy,
+          quickLaunch,
         }) => {
           const isSelected = id === selectedLaunchId;
           const statusCounts = {
@@ -252,7 +253,7 @@ export const useManualLaunchesTableData = (
                 />
               ),
             },
-            metaData: { id, name, displayId, retentionPolicy },
+            metaData: { id, name, displayId, retentionPolicy, quickLaunch },
           };
         },
       ),
