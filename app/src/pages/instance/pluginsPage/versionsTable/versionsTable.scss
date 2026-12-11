@@ -88,6 +88,12 @@
   justify-content: flex-end;
 }
 
+.chevron-placeholder {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+
 .chevron {
   display: flex;
   align-items: center;

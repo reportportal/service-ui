@@ -14,15 +14,9 @@
  * limitations under the License.
  */
 
-// service-api's CompatibilityRange and PluginVersions, ported rule for rule: the verdict is the
-// server's, and this side only has to find which of its constraints the verdict turned on, so it
-// must read a range and order two versions exactly as the server did
-
-// longest first, so `>=` is not read as `>` followed by `=25.0`
-const RANGE_OPERATORS = ['>=', '<=', '==', '>', '<', '='];
-// dotted digits, an optional pre-release, optional build metadata; anything else is not a version
-const RANGE_VERSION = /^\d+(\.\d+)*(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$/;
-const MAX_RANGE_VERSION_LENGTH = 256;
+// service-api's PluginVersions ordering, ported rule for rule: whether a version is newer than
+// another is the server's question, so it is answered exactly as the server answers it. Which
+// bound of a range a release fails is not worked out here at all: service-api names it.
 
 /**
  * Java's `String.split`, which the server's parsing is built on: trailing empty parts are dropped,
@@ -41,35 +35,6 @@ const javaSplit = (text, separator) => {
   }
 
   return parts;
-};
-
-const parseConstraint = (text) => {
-  const trimmed = text.trim();
-  const operator = RANGE_OPERATORS.find((candidate) => trimmed.startsWith(candidate));
-  // a bare version is an exact pin
-  const version = operator ? trimmed.slice(operator.length).trim() : trimmed;
-
-  if (version.length > MAX_RANGE_VERSION_LENGTH || !RANGE_VERSION.test(version)) {
-    return null;
-  }
-
-  return { operator: operator || '=', version };
-};
-
-/**
- * Every constraint of a declared range, or null when any one of them is unreadable: the server
- * refuses a range it cannot read as a whole, so a half-read one would explain a different verdict.
- *
- * @returns {Array<{operator: string, version: string}>|null}
- */
-export const parseCompatibilityRange = (range) => {
-  if (typeof range !== 'string' || !range.trim()) {
-    return null;
-  }
-
-  const constraints = javaSplit(range.trim(), ',').map(parseConstraint);
-
-  return constraints.length === 0 || constraints.includes(null) ? null : constraints;
 };
 
 const stripLeadingZeroes = (digits) => digits.replace(/^0+(?=\d)/, '');
@@ -216,35 +181,40 @@ export const compareVersions = compareProductVersions;
 export const sortVersionsNewestFirst = (versions) =>
   [...versions].sort((a, b) => compareVersions(b.version, a.version));
 
-const SATISFIES = {
-  '>=': (comparison) => comparison >= 0,
-  '<=': (comparison) => comparison <= 0,
-  '>': (comparison) => comparison > 0,
-  '<': (comparison) => comparison < 0,
-  '=': (comparison) => comparison === 0,
-  '==': (comparison) => comparison === 0,
-};
-
 /**
- * The first declared constraint the product version fails, as service-api's `failedBounds` would
- * list it, or null when the range is unreadable, the release unknown, or every bound holds.
- *
- * <p>Only the explanation is decided here. Whether a version runs is service-api's verdict; a
- * null here, beside a refusal, means "say only that it does not run", never "it runs".
- *
- * @returns {{operator: string, version: string}|null}
+ * The version an Upgrade offers: the newest one above the installed version that service-api says
+ * runs here (`compatible === true` — an undecided verdict is not offered, because service-api
+ * neither offers nor installs it) and that the marketplace has not blocked. Null when there is
+ * none, and then there is nothing to upgrade to: an incompatible newer build is not an upgrade.
  */
-export const violatedRangeBound = (range, productVersion) => {
-  const constraints = parseCompatibilityRange(range);
-
-  if (!constraints || typeof productVersion !== 'string' || !productVersion.trim()) {
+export const findOfferedVersion = (versions, installedVersion) => {
+  if (!installedVersion || !Array.isArray(versions)) {
     return null;
   }
 
   return (
-    constraints.find(
-      ({ operator, version }) =>
-        !SATISFIES[operator](compareProductVersions(productVersion, version)),
-    ) || null
+    sortVersionsNewestFirst(versions).find(
+      (entry) =>
+        compareVersions(entry.version, installedVersion) > 0 &&
+        entry.compatible === true &&
+        !entry.blocked,
+    )?.version || null
   );
+};
+
+const LOW_ADVISORY_SEVERITIES = ['low', 'medium'];
+
+/**
+ * Whether an advisory is a warning rather than a security risk. Low and medium are yellow; high,
+ * critical and any severity this build does not know are red — an advisory is never played down
+ * on a value nobody defined.
+ */
+export const isLowSeverityAdvisory = (advisory) =>
+  LOW_ADVISORY_SEVERITIES.includes(String(advisory?.severity || '').toLowerCase());
+
+/** Which bound of the declared range a release failed, as service-api names it. */
+export const FAILED_BOUNDS = {
+  LOWER: 'lower',
+  UPPER: 'upper',
+  CEILING: 'ceiling',
 };

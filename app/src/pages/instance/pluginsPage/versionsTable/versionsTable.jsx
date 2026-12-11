@@ -21,7 +21,13 @@ import classNames from 'classnames/bind';
 import { Button, ChevronDownDropdownIcon, DownloadIcon } from '@reportportal/ui-kit';
 import { VersionMark, VERSION_MARK_TONES } from '../versionMark';
 import { RegistryMarkdown } from '../registryMarkdown';
-import { sortVersionsNewestFirst, compareVersions, violatedRangeBound } from './utils';
+import {
+  sortVersionsNewestFirst,
+  compareVersions,
+  findOfferedVersion,
+  isLowSeverityAdvisory,
+  FAILED_BOUNDS,
+} from './utils';
 import styles from './versionsTable.scss';
 
 const cx = classNames.bind(styles);
@@ -85,30 +91,31 @@ const messages = defineMessages({
     id: 'VersionsTable.noReleaseNotes',
     defaultMessage: 'No changes were documented for this version.',
   },
-  // one per operator: an inclusive bound and a strict one name different releases, and "26.0 or
-  // earlier" for `<26.0` would tell an instance on 26.0 that it qualifies
-  needsNewer: {
-    id: 'VersionsTable.needsNewer',
-    defaultMessage: 'Needs ReportPortal {version} or later. This instance runs {productVersion}.',
+  // Which bound failed is service-api's to say (`failedBound`); nothing here reads the range to
+  // work it out. With no bound named, the range is quoted as the server sent it.
+  failedLower: {
+    id: 'VersionsTable.failedLower',
+    defaultMessage: 'Needs a newer ReportPortal release ({requires}).',
   },
-  needsLaterThan: {
-    id: 'VersionsTable.needsLaterThan',
-    defaultMessage:
-      'Needs ReportPortal later than {version}. This instance runs {productVersion}.',
+  failedUpper: {
+    id: 'VersionsTable.failedUpper',
+    defaultMessage: "Doesn't support this ReportPortal release yet ({requires}).",
   },
-  needsOlder: {
-    id: 'VersionsTable.needsOlder',
-    defaultMessage:
-      'Built for ReportPortal {version} or earlier. This instance runs {productVersion}.',
+  failedCeiling: {
+    id: 'VersionsTable.failedCeiling',
+    defaultMessage: 'Capped by the marketplace operator: {reason}',
   },
-  needsBefore: {
-    id: 'VersionsTable.needsBefore',
-    defaultMessage:
-      'Built for ReportPortal before {version}. This instance runs {productVersion}.',
+  failedCeilingNoReason: {
+    id: 'VersionsTable.failedCeilingNoReason',
+    defaultMessage: 'Capped by the marketplace operator ({ceiling}).',
   },
-  needsExactly: {
-    id: 'VersionsTable.needsExactly',
-    defaultMessage: 'Built for ReportPortal {version} only. This instance runs {productVersion}.',
+  requiresAsGiven: {
+    id: 'VersionsTable.requiresAsGiven',
+    defaultMessage: 'Supports ReportPortal {requires}.',
+  },
+  instanceRuns: {
+    id: 'VersionsTable.instanceRuns',
+    defaultMessage: 'This instance runs {productVersion}.',
   },
   incompatibleNoRelease: {
     id: 'VersionsTable.incompatibleNoRelease',
@@ -116,11 +123,14 @@ const messages = defineMessages({
   },
   cappedByMarketplace: {
     id: 'VersionsTable.cappedByMarketplace',
-    defaultMessage: 'The marketplace limits this version to ReportPortal {ceiling}. Their reason: {reason}',
+    defaultMessage:
+      'The marketplace limits the ReportPortal releases this version supports ({ceiling}). Their' +
+      ' reason: {reason}',
   },
   cappedByMarketplaceNoReason: {
     id: 'VersionsTable.cappedByMarketplaceNoReason',
-    defaultMessage: 'The marketplace limits this version to ReportPortal {ceiling}.',
+    defaultMessage:
+      'The marketplace limits the ReportPortal releases this version supports ({ceiling}).',
   },
   blockedWithReason: {
     id: 'VersionsTable.blockedWithReason',
@@ -138,11 +148,8 @@ const messages = defineMessages({
     defaultMessage:
       "Blocked by the marketplace. It keeps running, but can't be reinstalled or downgraded to.",
   },
-  advisory: {
-    id: 'VersionsTable.advisory',
-    defaultMessage:
-      'A {severity} security advisory was attached on {attachedAt}. Upgrade to {latestVersion}.',
-  },
+  // No "upgrade to" or "fixed in": the registry does not say which version fixes an advisory, and
+  // the version on offer may carry one of its own.
   advisoryNoUpgrade: {
     id: 'VersionsTable.advisoryNoUpgrade',
     defaultMessage: 'A {severity} security advisory was attached on {attachedAt}.',
@@ -180,15 +187,6 @@ const rowAction = (version, installedVersion) => {
     : ROW_ACTIONS.DOWNGRADE;
 };
 
-const BOUND_MESSAGE = {
-  '>=': messages.needsNewer,
-  '>': messages.needsLaterThan,
-  '<=': messages.needsOlder,
-  '<': messages.needsBefore,
-  '=': messages.needsExactly,
-  '==': messages.needsExactly,
-};
-
 const ACTION_MESSAGE = {
   [ROW_ACTIONS.INSTALL]: messages.install,
   [ROW_ACTIONS.UPGRADE]: messages.upgrade,
@@ -222,17 +220,9 @@ export const VersionsTable = ({
   const { formatMessage, formatDate } = useIntl();
   const ordered = sortVersionsNewestFirst(versions);
   // The version on offer, as service-api walks it: the newest row above the installed one that is
-  // known to run here and is not blocked. An undecided verdict is not offered, as service-api will
-  // not offer or install it. When the newest build does not run here this is an older one, so it is
-  // not simply the top row.
-  const offeredVersion = installedVersion
-    ? ordered.find(
-        (entry) =>
-          compareVersions(entry.version, installedVersion) > 0
-          && entry.compatible === true
-          && !entry.blocked,
-      )?.version || null
-    : null;
+  // known to run here and is not blocked. When the newest build does not run here this is an older
+  // one, so it is not simply the top row.
+  const offeredVersion = findOfferedVersion(versions, installedVersion);
   // FR-A-04 asks the detail page to expose the changelog of the version on offer without the reader
   // having to find it, so that row opens on load. With nothing on offer the newest build still
   // opens when it is above the installed one; with nothing installed, or already on the newest
@@ -259,31 +249,11 @@ export const VersionsTable = ({
     return null;
   }
 
+  // B4: a version with no known publish date shows no date rather than a guessed or broken one
   const day = (value) =>
-    value ? formatDate(value, { day: 'numeric', month: 'short', year: 'numeric' }) : '';
-
-  const incompatibleReason = (entry) => {
-    // the bound this release actually fails, not the first one written: in `>=25.0, <26.0` on 26.0
-    // the lower bound holds, and naming it reads as a reason the version should run.
-    // Without a release, a readable range or a failing bound, the honest thing is to say only that
-    // it does not run here: the refusal is service-api's, this only explains it
-    const bound = violatedRangeBound(entry.requires, productVersion);
-    if (!bound) {
-      return formatMessage(messages.incompatibleNoRelease);
-    }
-
-    return formatMessage(BOUND_MESSAGE[bound.operator], { version: bound.version, productVersion });
-  };
-
-  // the ceiling as words, like the bound sentences above: `<26.0` is "before 26.0", `<=26.0` is
-  // "26.0 or earlier"
-  const plainCeiling = (ceiling) => {
-    const match = /^\s*(<=?)\s*(\S+)\s*$/.exec(ceiling);
-    if (!match) {
-      return ceiling;
-    }
-    return match[1] === '<=' ? `${match[2]} or earlier` : `before ${match[2]}`;
-  };
+    value && !Number.isNaN(Date.parse(value))
+      ? formatDate(value, { day: 'numeric', month: 'short', year: 'numeric' })
+      : '';
 
   // the operator's cap is why `requires` is narrower than the author declared, so it goes with
   // the verdict wherever one is shown, and stands alone on a version it does not affect here
@@ -291,12 +261,45 @@ export const VersionsTable = ({
     entry.ceiling
       ? formatMessage(
           entry.ceilingReason ? messages.cappedByMarketplace : messages.cappedByMarketplaceNoReason,
-          { ceiling: plainCeiling(entry.ceiling), reason: entry.ceilingReason },
+          { ceiling: entry.ceiling, reason: entry.ceilingReason },
         )
       : null;
 
-  const incompatibleTooltip = (entry) =>
-    [incompatibleReason(entry), cappedNote(entry)].filter(Boolean).join(' ');
+  // Why a version does not run here, in the bound service-api says failed. Without one, the range
+  // as the server sent it; without even that, only that it does not run.
+  const incompatibleReason = (entry) => {
+    const { requires, ceiling, ceilingReason } = entry;
+    let reason = null;
+
+    switch (entry.failedBound) {
+      case FAILED_BOUNDS.LOWER:
+        reason = requires && formatMessage(messages.failedLower, { requires });
+        break;
+      case FAILED_BOUNDS.UPPER:
+        reason = requires && formatMessage(messages.failedUpper, { requires });
+        break;
+      case FAILED_BOUNDS.CEILING:
+        if (ceilingReason) {
+          reason = formatMessage(messages.failedCeiling, { reason: ceilingReason });
+        } else if (ceiling) {
+          reason = formatMessage(messages.failedCeilingNoReason, { ceiling });
+        }
+        break;
+      default:
+        reason = requires && formatMessage(messages.requiresAsGiven, { requires });
+    }
+
+    if (!reason) {
+      return formatMessage(messages.incompatibleNoRelease);
+    }
+
+    const runs = productVersion ? formatMessage(messages.instanceRuns, { productVersion }) : null;
+    // a ceiling named as the failed bound has already been explained; any other verdict still
+    // carries the cap that narrowed it
+    const cap = entry.failedBound === FAILED_BOUNDS.CEILING ? null : cappedNote(entry);
+
+    return [reason, runs, cap].filter(Boolean).join(' ');
+  };
 
   const blockedReason = (entry) => {
     if (!entry.blockedAt) {
@@ -309,15 +312,11 @@ export const VersionsTable = ({
       : formatMessage(messages.blockedOn, { blockedAt });
   };
 
-  const advisoryReason = ({ advisory, version }) => {
-    const common = { severity: advisory.severity, attachedAt: day(advisory.attachedAt) };
-
-    // nothing to move to when no build newer than this one runs here: the offered version itself
-    // is not an upgrade from the row that is that version
-    return offeredVersion && compareVersions(offeredVersion, version) > 0
-      ? formatMessage(messages.advisory, { ...common, latestVersion: offeredVersion })
-      : formatMessage(messages.advisoryNoUpgrade, common);
-  };
+  const advisoryReason = ({ advisory }) =>
+    formatMessage(messages.advisoryNoUpgrade, {
+      severity: advisory.severity,
+      attachedAt: day(advisory.attachedAt),
+    });
 
   const renderInstalledState = () => (
     <span className={cx('state')} data-automation-id="installedVersionMarker">
@@ -375,8 +374,11 @@ export const VersionsTable = ({
         <span />
       </div>
       {shown.map((entry) => {
-        const isOpen = expanded === entry.version;
-        const notes = changelog?.version === entry.version ? changelog.lines || [] : [];
+        // The wire carries release notes for one version only, so only that row expands: a
+        // chevron on every row would promise notes the registry never sent.
+        const hasNotes = Boolean(changelog) && changelog.version === entry.version;
+        const isOpen = hasNotes && expanded === entry.version;
+        const notes = hasNotes ? changelog.lines || [] : [];
 
         return (
           <div
@@ -387,16 +389,21 @@ export const VersionsTable = ({
           >
             <div className={cx('row')}>
               <span className={cx('cell', 'version-cell')}>
-                <button
-                  type="button"
-                  className={cx('chevron', { open: isOpen })}
-                  aria-expanded={isOpen}
-                  aria-label={entry.version}
-                  data-automation-id="expandVersion"
-                  onClick={() => setExpanded(isOpen ? null : entry.version)}
-                >
-                  <ChevronDownDropdownIcon />
-                </button>
+                {hasNotes ? (
+                  <button
+                    type="button"
+                    className={cx('chevron', { open: isOpen })}
+                    aria-expanded={isOpen}
+                    aria-label={entry.version}
+                    data-automation-id="expandVersion"
+                    onClick={() => setExpanded(isOpen ? null : entry.version)}
+                  >
+                    <ChevronDownDropdownIcon />
+                  </button>
+                ) : (
+                  // keeps the version numbers in one column whether or not a row expands
+                  <span className={cx('chevron-placeholder')} />
+                )}
                 <span className={cx('number')}>{entry.version}</span>
                 {/* red, because a withdrawn version is about risk rather than about fit */}
                 {entry.blocked && (
@@ -410,7 +417,7 @@ export const VersionsTable = ({
                   <VersionMark
                     tone={VERSION_MARK_TONES.INCOMPATIBLE}
                     automationId="incompatibleVersionMark"
-                    tooltipContent={incompatibleTooltip(entry)}
+                    tooltipContent={incompatibleReason(entry)}
                   />
                 )}
                 {entry.compatible !== false && entry.ceiling && (
@@ -420,9 +427,14 @@ export const VersionsTable = ({
                     tooltipContent={cappedNote(entry)}
                   />
                 )}
+                {/* red for a high or critical advisory, yellow for low and medium */}
                 {entry.advisory && (
                   <VersionMark
-                    tone={VERSION_MARK_TONES.DANGER}
+                    tone={
+                      isLowSeverityAdvisory(entry.advisory)
+                        ? VERSION_MARK_TONES.INCOMPATIBLE
+                        : VERSION_MARK_TONES.DANGER
+                    }
                     automationId="advisoryVersionMark"
                     tooltipContent={advisoryReason(entry)}
                   />
