@@ -16,7 +16,8 @@
 
 import { Component } from 'react';
 import PropTypes from 'prop-types';
-import { debounce, fetch, ERROR_CANCELED } from 'common/utils';
+import { debounce } from 'common/utils';
+import { LatestRequest } from 'componentLibrary/autocompletes/latestRequest';
 
 export const WithAsyncLoading = (AutocompleteComponent) =>
   class WrappedAutocomplete extends Component {
@@ -43,40 +44,28 @@ export const WithAsyncLoading = (AutocompleteComponent) =>
       loading: false,
     };
 
-    cancelToken = null;
+    request = new LatestRequest();
 
     componentWillUnmount() {
-      this.cancelToken?.();
+      this.request.cancel();
       this.cancelDebounce?.();
     }
 
     debouncedFetch = debounce((inputValue) => {
       const { getURI, makeOptions, filterOption } = this.props;
-      if (this.cancelToken) {
-        this.cancelToken();
-      }
       const uri = getURI(inputValue);
-      fetch(uri, {
-        abort: (cancelToken) => {
-          this.cancelToken = cancelToken;
-        },
-      })
-        .then((response) => {
-          this.cancelToken = null;
-          this.setState({
-            options: makeOptions(response).filter(filterOption),
-            loading: false,
-          });
-        })
-        .catch((error) => {
-          if (error.message !== ERROR_CANCELED) {
+      this.request.run(
+        uri,
+        {},
+        {
+          onSuccess: (response) =>
             this.setState({
-              options: [],
+              options: makeOptions(response).filter(filterOption),
               loading: false,
-            });
-          }
-          this.cancelToken = null;
-        });
+            }),
+          onError: () => this.setState({ options: [], loading: false }),
+        },
+      );
     }, 200);
 
     loadOptions = (inputValue) => {
