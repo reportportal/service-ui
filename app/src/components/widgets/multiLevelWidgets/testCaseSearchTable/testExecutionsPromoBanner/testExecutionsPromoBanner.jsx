@@ -19,6 +19,7 @@ import Parser from 'html-react-parser';
 import PropTypes from 'prop-types';
 import React from 'react';
 import { useIntl } from 'react-intl';
+import { Button } from '@reportportal/ui-kit';
 import NavigationIcon from 'common/img/navigation-icon-inline.svg';
 import OpenInNewTabIcon from 'common/img/open-in-new-tab-inline.svg';
 import { widgetDocsReferences } from 'common/utils/referenceDictionary';
@@ -51,9 +52,9 @@ export const TestExecutionsPromoBanner = ({ onOpenNewSearch, documentationClickE
         >
           <span>{formatMessage(messages.documentationButton)}</span>
         </LinkComponent>
-        <button type="button" className={cx('open-new-search-btn')} onClick={onOpenNewSearch}>
+        <Button variant="primary" adjustWidthOn="content" onClick={onOpenNewSearch}>
           {formatMessage(messages.openNewSearchButton)}
-        </button>
+        </Button>
       </div>
     </div>
   );

@@ -15,20 +15,21 @@
  */
 
 .filter-controls {
-  padding: 13px 0 0 21px;
   display: flex;
-  align-items: center;
+  flex-shrink: 0;
   flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 16px;
 }
 
-.filter-entity {
-  width: auto;
-}
-
+// Sits on the input line: below the 20px field label and its 4px gap
 .separator {
-  padding: 10px 10px 0 0;
-  font-family: $FONT-REGULAR;
-  font-size: 12px;
-  color: $COLOR--gray-60;
+  margin-top: 24px;
+  font-family: var(--rp-ui-base-font-family);
+  font-weight: var(--rp-ui-base-fw-regular);
+  font-size: 11px;
+  line-height: 36px;
+  color: var(--rp-ui-base-e-400);
   text-transform: uppercase;
 }
