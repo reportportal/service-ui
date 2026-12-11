@@ -22,7 +22,7 @@ import classNames from 'classnames/bind';
 import RotateImage from 'common/img/rotate-inline.svg';
 import { COMMON_LOCALE_KEYS } from 'common/constants/localization';
 import { ModalLayout, withModal } from 'components/main/modal';
-import { ATTACHMENT_IMAGE_MODAL_ID } from 'controllers/log/attachments';
+import { ATTACHMENT_IMAGE_MODAL_ID, isInlineSafeContentType } from 'controllers/log/attachments';
 import { messages } from './messages';
 import styles from './attachmentImageModal.scss';
 
@@ -34,6 +34,7 @@ export class AttachmentImageModal extends Component {
   static propTypes = {
     data: PropTypes.shape({
       image: PropTypes.string,
+      contentType: PropTypes.string,
       fileName: PropTypes.string,
     }).isRequired,
     intl: PropTypes.object.isRequired,
@@ -104,10 +105,19 @@ export class AttachmentImageModal extends Component {
   render() {
     const {
       intl: { formatMessage },
-      data: { image, fileName },
+      data: { image, contentType, fileName },
     } = this.props;
     const imageStyle = this.getRotatedImageStyle();
     const title = fileName || formatMessage(messages.title);
+    const imageElement = (
+      <img
+        ref={this.imageRef}
+        className={cx('image-item')}
+        style={imageStyle}
+        alt="attachment"
+        src={image}
+      />
+    );
 
     return (
       <ModalLayout
@@ -118,20 +128,20 @@ export class AttachmentImageModal extends Component {
       >
         <div className={cx('attachment-modal-content-wrapper')}>
           <div className={cx('attachment-image-wrapper')}>
-            <a
-              href={image}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={cx('attachment-image')}
-            >
-              <img
-                ref={this.imageRef}
-                className={cx('image-item')}
-                style={imageStyle}
-                alt="attachment"
-                src={image}
-              />
-            </a>
+            {/* An image that is a document itself (SVG) would run in the application origin if
+                opened as a page, so it is only shown here. */}
+            {isInlineSafeContentType(contentType) ? (
+              <a
+                href={image}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={cx('attachment-image')}
+              >
+                {imageElement}
+              </a>
+            ) : (
+              <span className={cx('attachment-image')}>{imageElement}</span>
+            )}
           </div>
         </div>
       </ModalLayout>

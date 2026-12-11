@@ -110,20 +110,52 @@ export const isFileActionAllowed = (contentType, action) => {
   return !!allowedFileTypes.some((type) => type === extension || type === extensionFromPattern);
 };
 
-// Mirrors the server's inline-safe list: anything else is opened as plain text so an attachment
-// can never become a document (HTML, SVG, XML) running in the application origin.
-const INLINE_SAFE_CONTENT_TYPE =
-  /^(?:image\/(?!svg)[\w.+-]+|video\/[\w.+-]+|audio\/[\w.+-]+|application\/pdf|text\/plain)$/i;
+// Content types a browser shows as an image, a media player, a PDF viewer or text when a blob of
+// that type is opened as a page. Everything else (HTML, SVG, any XML, unknown types) could run as
+// a document in the application origin, so it is opened as plain text instead.
+const INLINE_SAFE_TEXT_TYPES = new Set([
+  'text/plain',
+  'application/json',
+  'text/json',
+  'text/csv',
+  'application/javascript',
+  'application/x-javascript',
+  'text/javascript',
+  'text/css',
+]);
+const INLINE_SAFE_MEDIA_TYPE = /^(?:image\/(?!svg)|video\/|audio\/)[\w.+-]+$|^application\/pdf$/;
+const XML_TYPE_SUFFIX = /\+xml$/;
+const CHARSET_VALUE = /^"?([\w.:-]+)"?$/;
 
-const CHARSET_PARAMETER_RE = /;\s*charset\s*=\s*"?([\w.:-]+)"?\s*(?:;|$)/i;
+const parseContentType = (contentType) => {
+  const [essence, ...parameters] = (contentType || '').split(';');
+  const charsetParameter = parameters.find((parameter) => /^\s*charset\s*=/i.test(parameter));
+  const charsetMatch =
+    charsetParameter &&
+    CHARSET_VALUE.exec(charsetParameter.slice(charsetParameter.indexOf('=') + 1).trim());
 
-// Only the MIME essence decides what is safe; for text a well-formed charset is kept, because the
-// bytes are not transcoded and dropping it would make the browser guess the encoding.
+  return {
+    mimeType: essence.trim().toLowerCase(),
+    charset: charsetMatch ? charsetMatch[1].toLowerCase() : null,
+  };
+};
+
+const isInlineSafeMediaType = (mimeType) =>
+  !XML_TYPE_SUFFIX.test(mimeType) && INLINE_SAFE_MEDIA_TYPE.test(mimeType);
+
+export const isInlineSafeContentType = (contentType) => {
+  const { mimeType } = parseContentType(contentType);
+
+  return INLINE_SAFE_TEXT_TYPES.has(mimeType) || isInlineSafeMediaType(mimeType);
+};
+
 export const getInlineSafeContentType = (contentType) => {
-  const mimeType = (contentType || '').split(';')[0].trim();
-  if (!INLINE_SAFE_CONTENT_TYPE.test(mimeType)) {
-    return 'text/plain';
+  const { mimeType, charset } = parseContentType(contentType);
+
+  if (isInlineSafeMediaType(mimeType)) {
+    return mimeType;
   }
-  const charset = mimeType.toLowerCase() === 'text/plain' && CHARSET_PARAMETER_RE.exec(contentType);
-  return charset ? `${mimeType};charset=${charset[1]}` : mimeType;
+  const textType = INLINE_SAFE_TEXT_TYPES.has(mimeType) ? mimeType : 'text/plain';
+
+  return charset ? `${textType};charset=${charset}` : textType;
 };
