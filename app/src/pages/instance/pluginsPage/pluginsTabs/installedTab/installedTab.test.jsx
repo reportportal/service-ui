@@ -1094,4 +1094,48 @@ describe('InstalledTab', () => {
       });
     });
   });
+
+  // the plugin page reads the description in the same order as its catalogue row
+  describe('the description on an installed plugin page', () => {
+    const pluginText = 'Posts and links issues, as the plugin itself puts it.';
+    const jiraWith = (response, description = pluginText) =>
+      mergeInstalledRows(
+        [{ ...localJira, details: { ...localJira.details, description } }],
+        response.installed,
+      )[0];
+    const openDescription = (row) => {
+      const { wrapper, call } = render();
+
+      call(PluginsCatalog, 'onInstalledItemClick', row);
+
+      return wrapper.find(IntegrationInfoContainer).find('div.info-section p.description');
+    };
+
+    test("is the registry's when the registry describes the plugin", () => {
+      const row = jiraWith(catalogue);
+
+      expect(row.marketplace.description).toBeTruthy();
+      expect(openDescription(row).text()).toBe(row.marketplace.description);
+    });
+
+    test("is the plugin's own when the registry has nothing to say about it", () => {
+      const row = jiraWith(catalogueOffline);
+
+      expect(row.marketplace).toBeNull();
+      expect(openDescription(row).text()).toBe(pluginText);
+    });
+
+    test("shows the plugin's own text as text, never as markup", () => {
+      const description = openDescription(
+        jiraWith(
+          catalogueOffline,
+          'Jira <img src="x" onerror="alert(1)"><script>alert(2)</script>issues',
+        ),
+      );
+
+      expect(description.text()).toBe('Jira issues');
+      expect(description.find('img')).toHaveLength(0);
+      expect(description.find('script')).toHaveLength(0);
+    });
+  });
 });

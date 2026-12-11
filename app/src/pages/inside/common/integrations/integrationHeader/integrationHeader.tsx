@@ -16,10 +16,10 @@
 
 import { ReactNode } from 'react';
 import { useIntl } from 'react-intl';
-import Parser from 'html-react-parser';
 import { useTracking } from 'react-tracking';
 import { Breadcrumbs } from '@reportportal/ui-kit';
 import { PLUGIN_DESCRIPTIONS_MAP } from 'components/integrations/messages';
+import { pluginDescriptionToText } from 'components/integrations/pluginDescription';
 import { PluginIcon } from 'components/integrations/elements/pluginIcon';
 import NavLink from 'components/main/navLink';
 import { createClassnames, createExternalLink } from 'common/utils';
@@ -92,7 +92,7 @@ export const IntegrationHeader = ({
     </>
   ) : (
     <>
-      {details.description && Parser(details.description)} Link to{' '}
+      {pluginDescriptionToText(details.description)} Link to{' '}
       <a
         onClick={handleDocumentationClick}
         target="_blank"
