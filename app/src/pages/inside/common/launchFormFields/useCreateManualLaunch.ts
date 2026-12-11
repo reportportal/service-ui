@@ -41,6 +41,7 @@ import { countSubtreeTestCases } from 'common/utils/folderUtils';
 import { addByFolderLaunchLimitSelector, addByFolderPlanLimitSelector } from 'controllers/appInfo';
 
 import { getIsManualCovered } from 'pages/inside/common/testCaseList/utils';
+import type { BatchSelection } from 'pages/inside/common/bulkSelection';
 import { CreateManualLaunchDto, isLaunchObject, LaunchFormData, LaunchMode } from './types';
 import { ExtendedTestCase } from 'types/testCase';
 import { ManualLaunchItem } from 'pages/inside/manualLaunchesPage/types';
@@ -80,11 +81,13 @@ export const buildCreateManualLaunchDto = ({
   formValues,
   testCaseIds,
   folderIds,
+  selection,
   testPlanId,
 }: {
   formValues: LaunchFormData;
   testCaseIds: number[];
   folderIds?: number[];
+  selection?: BatchSelection;
   testPlanId?: number | null;
 }): CreateManualLaunchDto => ({
   name: isString(formValues.name) ? formValues.name : '',
@@ -93,6 +96,7 @@ export const buildCreateManualLaunchDto = ({
   mode: 'DEFAULT',
   testCaseIds,
   ...(!isEmpty(folderIds) && { folderIds }),
+  ...(selection && { selection }),
   attributes: (formValues.attributes || []).filter((attr) => attr.key && attr.value),
   description: formValues.description || '',
   ...(isNumber(testPlanId) && { testPlan: { id: testPlanId } }),
@@ -108,6 +112,9 @@ export const createNewManualLaunch = async (
   });
 };
 
+// "Select all" sends the selection; the plan sync then uses the IDs the server added.
+type AddTestCasesToLaunchRQ = BatchAddTestCasesRQ & { selection?: BatchSelection };
+
 interface AddToExistingLaunchResult {
   result: BatchResult;
   // Set when the test cases were added to the launch but syncing them to its test plan failed.
@@ -117,7 +124,7 @@ interface AddToExistingLaunchResult {
 // Only the test cases that really landed in the launch go to its test plan. Folders go as they are:
 // the server adds their subtrees idempotently, so the plan gets the same test cases in one request.
 const getPlanSyncRequest = (
-  { testCaseIds = [], folderIds }: BatchAddTestCasesRQ,
+  { testCaseIds = [], folderIds }: AddTestCasesToLaunchRQ,
   result: BatchResult,
 ): BatchAddTestCasesRQ | null => {
   if (!isEmpty(folderIds)) {
@@ -136,13 +143,25 @@ const getPlanSyncRequest = (
   return isEmpty(addedTestCaseIds) ? null : { testCaseIds: addedTestCaseIds };
 };
 
+const getExistingLaunchRequest = ({
+  folderIds,
+  selection,
+  testCaseIds,
+}: AddTestCasesToLaunchRQ): AddTestCasesToLaunchRQ => {
+  if (!isEmpty(folderIds)) {
+    return { folderIds };
+  }
+
+  return selection ? { selection } : { testCaseIds };
+};
+
 const fetchLaunchDetail = (projectKey: string, launchId: number): Promise<ManualLaunchItem> =>
   fetch(URLS.manualLaunchById(projectKey, launchId));
 
 const addTestCasesToExistingLaunch = async (
   projectKey: string,
   launchId: number,
-  request: BatchAddTestCasesRQ,
+  request: AddTestCasesToLaunchRQ,
 ): Promise<AddToExistingLaunchResult> => {
   const response: unknown = await fetch(URLS.batchAddTestCasesToLaunch(projectKey, launchId), {
     method: 'POST',
@@ -182,6 +201,7 @@ export const useCreateManualLaunch = (
   onClearSelection?: () => void,
   onSubmitSuccess?: (mode: LaunchMode) => void,
   selectedTestCaseIds?: number[],
+  selection?: BatchSelection,
 ) => {
   const [isLoading, setIsLoading] = useState(false);
   const dispatch = useDispatch();
@@ -225,9 +245,18 @@ export const useCreateManualLaunch = (
     async (formValues: LaunchFormData) => {
       setIsLoading(true);
 
+      // The server applies "uncovered tests only" to a selection of a Test Plan list
+      const submitSelection =
+        selection && formValues.uncoveredTestsOnly
+          ? { ...selection, uncoveredOnly: true }
+          : selection;
+
       const resolvedTestPlanId = testPlanId ?? formValues.testPlan?.id;
       const isWholeTestPlanSubmit =
-        isNumber(resolvedTestPlanId) && !isFolderSubmit && !selectedTestCaseIds?.length;
+        isNumber(resolvedTestPlanId) &&
+        !isFolderSubmit &&
+        !selectedTestCaseIds?.length &&
+        !selection;
       const shouldCreateWholePlan =
         activeMode === LaunchMode.NEW && isWholeTestPlanSubmit && !formValues.uncoveredTestsOnly;
 
@@ -298,8 +327,9 @@ export const useCreateManualLaunch = (
         let testCaseIds: number[] = [];
         let primaryTestCaseName: string | undefined;
 
-        // Folders are resolved by the server, so no test case of them is downloaded here.
-        if (!shouldCreateWholePlan && !isFolderSubmit) {
+        // Folders and a "Select all" selection are resolved by the server, so no test case of
+        // them is downloaded here.
+        if (!shouldCreateWholePlan && !isFolderSubmit && !selection) {
           const submitTestCases = await getTestCasesForSubmit();
 
           if (!submitTestCases) {
@@ -331,7 +361,7 @@ export const useCreateManualLaunch = (
           const { result, planSyncError } = await addTestCasesToExistingLaunch(
             projectKey,
             existingLaunchId,
-            isFolderSubmit ? { folderIds } : { testCaseIds },
+            getExistingLaunchRequest({ folderIds, selection: submitSelection, testCaseIds }),
           );
 
           if (result.failureCount > 0) {
@@ -341,7 +371,7 @@ export const useCreateManualLaunch = (
               showSuccessNotification({
                 message:
                   // a single test case is named only when its name is known
-                  isFolderSubmit || testCaseIds.length > 1 || !primaryTestCaseName
+                  isFolderSubmit || selection || testCaseIds.length > 1 || !primaryTestCaseName
                     ? formatMessage(messages.testCasesAddedSuccess)
                     : formatMessage(messages.testCaseAddedSuccess, {
                         testCaseName: primaryTestCaseName,
@@ -369,6 +399,7 @@ export const useCreateManualLaunch = (
             formValues,
             testCaseIds,
             folderIds,
+            selection: submitSelection,
             testPlanId: resolvedTestPlanId,
           });
 
@@ -407,6 +438,7 @@ export const useCreateManualLaunch = (
       addByFolderLaunchLimit,
       addByFolderPlanLimit,
       selectedTestCaseIds,
+      selection,
       selectedLaunchId,
       activeMode,
       finishSuccessfully,

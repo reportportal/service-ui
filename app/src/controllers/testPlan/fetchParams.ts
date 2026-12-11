@@ -50,3 +50,18 @@ export const getTestPlanDetailsFetchParams = (
     testCasesSearchParams: state.location?.query?.testCasesSearchParams,
   };
 };
+
+/**
+ * Filter parameters of the test case list of a test plan. "Select all" sends the same
+ * parameters, so the server selects the test cases the list shows.
+ */
+export const buildTestPlanTestCasesFilterParams = ({
+  folderFilter,
+  testCasesSearchParams,
+}: Pick<GetTestPlanParams, 'testCasesSearchParams'> & {
+  // The folder as the tree view mode of the plan sends it (getFolderFilterForViewMode)
+  folderFilter?: Record<string, string | number>;
+}) => ({
+  ...folderFilter,
+  'filter.cnt.name': testCasesSearchParams || undefined,
+});

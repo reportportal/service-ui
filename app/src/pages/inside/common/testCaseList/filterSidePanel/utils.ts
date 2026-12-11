@@ -119,8 +119,7 @@ const buildFilterParams = (
 export const parsePrioritiesFromQuery = (raw?: string): string[] =>
   raw ? raw.split(',').map((p) => p.toLowerCase()) : [];
 
-export const parseTagsFromQuery = (raw?: string): string[] =>
-  raw ? raw.split(',') : [];
+export const parseTagsFromQuery = (raw?: string): string[] => (raw ? raw.split(',') : []);
 
 export const buildTestCaseFilterParams = (
   filterPriorities?: string,
@@ -146,7 +145,9 @@ export const buildFolderFilterParams = (
     filterRequirements,
   );
 
-export const normalizePrioritiesForExecutionApi = (filterPriorities?: string): string | undefined => {
+export const normalizePrioritiesForExecutionApi = (
+  filterPriorities?: string,
+): string | undefined => {
   if (!filterPriorities?.trim()) {
     return undefined;
   }

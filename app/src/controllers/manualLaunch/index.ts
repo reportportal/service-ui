@@ -42,6 +42,7 @@ export * from './types';
 export {
   buildGetManualLaunchFoldersParams,
   buildGetManualLaunchTestCaseExecutionsParams,
+  buildManualLaunchExecutionFilterParams,
   getManualLaunchDetailsFetchParams,
   getManualLaunchesFetchParams,
 } from './manualLaunchDetailsFetchParams';

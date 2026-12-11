@@ -16,6 +16,7 @@
 
 import { VoidFn } from '@reportportal/ui-kit/common/types/commonTypes';
 import { TestCaseExecution } from 'controllers/manualLaunch';
+import type { BatchSelection } from 'pages/inside/common/bulkSelection';
 
 export interface SingleDeleteExecutionData {
   type: 'single';
@@ -26,6 +27,9 @@ export interface SingleDeleteExecutionData {
 export interface BatchDeleteExecutionData {
   type: 'batch';
   executionIds: number[];
+  // "Select all": the executions of the list of the launch; count is their number
+  selection?: BatchSelection;
+  count?: number;
   launchId: string | number;
   onClearSelection?: VoidFn;
   onKeepSelection?: (executionIds: number[]) => void;

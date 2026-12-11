@@ -22,6 +22,8 @@ import { AddTestCasesToLaunchModalProps } from './types';
 
 export const useAddTestCasesToLaunchModal = ({
   selectedRowsIds,
+  selection,
+  selectedCount,
   testCases,
   testPlanId,
   onClearSelection,
@@ -33,6 +35,8 @@ export const useAddTestCasesToLaunchModal = ({
     renderModal: () => (
       <AddTestCasesToLaunchModal
         selectedRowsIds={selectedRowsIds}
+        selection={selection}
+        selectedCount={selectedCount}
         testCases={testCases}
         testPlanId={testPlanId}
         onClearSelection={onClearSelection}

@@ -14,12 +14,10 @@
  * limitations under the License.
  */
 
-import { useState, useMemo } from 'react';
 import { useIntl } from 'react-intl';
 import { useSelector } from 'react-redux';
 import { useTracking } from 'react-tracking';
-import { isEmpty } from 'es-toolkit/compat';
-import { Pagination, Button, Selection } from '@reportportal/ui-kit';
+import { Pagination, Button } from '@reportportal/ui-kit';
 
 import {
   TEST_PLANS_PAGE_EVENTS,
@@ -30,7 +28,7 @@ import { createClassnames } from 'common/utils';
 import { TestCaseList } from 'pages/inside/common/testCaseList';
 import { ITEMS_PER_PAGE_OPTIONS } from 'pages/inside/common/testCaseList/constants';
 import { COMMON_LOCALE_KEYS } from 'common/constants/localization';
-import { SelectedTestCaseRow } from 'pages/inside/common/testCaseList/types';
+import { BulkSelectionPanel } from 'pages/inside/common/bulkSelection';
 import { BULK_ADD_TO_LAUNCH_MIN_SELECTION } from 'pages/inside/common/constants';
 import {
   defaultTestPlanTestCasesQueryParams,
@@ -45,6 +43,7 @@ import { useRemoveTestCasesFromTestPlanModal } from '../../../testPlanModals';
 import { removeTestCasesFromTestPlanMessages } from '../../../testPlanModals/removeTestCasesFromTestPlanModal/messages';
 import { useAddTestCasesToLaunchModal } from './addTestCasesToLaunchModal';
 import { AllTestCasesPageProps } from './types';
+import { useTestPlanListSelection } from './useTestPlanListSelection';
 import styles from './allTestCasesPage.scss';
 
 const cx = createClassnames(styles);
@@ -71,17 +70,30 @@ export const AllTestCasesPage = ({
       baseUrl: `/organizations/${organizationSlug}/projects/${projectSlug}/milestones/${payload.testPlanId}${testPlanRoute}`,
     });
 
-  const [selectedRows, setSelectedRows] = useState<SelectedTestCaseRow[]>([]);
-  const selectedRowIds = useMemo(() => selectedRows.map((row) => row.id), [selectedRows]);
-  const onClearSelection = () => setSelectedRows([]);
+  const {
+    selectedRows,
+    selectedRowIds,
+    selectedCount,
+    selection,
+    isAnyRowSelected,
+    canSelectAll,
+    handleSelectedRows,
+    selectAll,
+    clearSelection: onClearSelection,
+  } = useTestPlanListSelection({
+    testCases,
+    totalCount: testPlansTestCasesPageData?.totalElements ?? 0,
+    totalPages,
+    testPlanId: Number(testPlanId),
+  });
 
   const { openModal: openRemoveTestCasesModal } = useRemoveTestCasesFromTestPlanModal();
   const addToLaunchSource =
-    selectedRowIds.length >= BULK_ADD_TO_LAUNCH_MIN_SELECTION
-      ? ACTION_SOURCE.BULK
-      : ACTION_SOURCE.SINGLE;
+    selectedCount >= BULK_ADD_TO_LAUNCH_MIN_SELECTION ? ACTION_SOURCE.BULK : ACTION_SOURCE.SINGLE;
   const { openModal: openAddToLaunchModal } = useAddTestCasesToLaunchModal({
     selectedRowsIds: selectedRowIds,
+    selection,
+    selectedCount,
     testCases,
     testPlanId,
     onClearSelection,
@@ -89,20 +101,20 @@ export const AllTestCasesPage = ({
     place: PLACE_DETAILS,
   });
 
-  const isAnyRowSelected = !isEmpty(selectedRows);
-
   const handleOpenRemoveModal = () => {
     openRemoveTestCasesModal({
       selectedTestCaseIds: selectedRowIds,
-      testCaseName: selectedRows.length === 1 ? selectedRows[0]?.name : undefined,
+      selection,
+      count: selectedCount,
+      testCaseName: !selection && selectedRows.length === 1 ? selectedRows[0]?.name : undefined,
       onClearSelection,
       source: ACTION_SOURCE.BULK,
     });
   };
 
   const handleOpenAddToLaunchModal = () => {
-    if (selectedRowIds.length >= BULK_ADD_TO_LAUNCH_MIN_SELECTION) {
-      trackEvent(TEST_PLANS_PAGE_EVENTS.clickStartBulkAddToLaunch(selectedRowIds.length));
+    if (selectedCount >= BULK_ADD_TO_LAUNCH_MIN_SELECTION) {
+      trackEvent(TEST_PLANS_PAGE_EVENTS.clickStartBulkAddToLaunch(selectedCount));
     }
     openAddToLaunchModal();
   };
@@ -120,7 +132,7 @@ export const AllTestCasesPage = ({
           isLoading={loading}
           selectedRowIds={selectedRowIds}
           selectedRows={selectedRows}
-          handleSelectedRows={setSelectedRows}
+          handleSelectedRows={handleSelectedRows}
           folderTitle={folderName || formatMessage(COMMON_LOCALE_KEYS.ALL_TEST_CASES_TITLE)}
           selectable
           instanceKey={instanceKey}
@@ -143,7 +155,12 @@ export const AllTestCasesPage = ({
       )}
       {isAnyRowSelected && (
         <div className={cx('selection')}>
-          <Selection selectedCount={selectedRowIds.length} onClearSelection={onClearSelection} />
+          <BulkSelectionPanel
+            selectedCount={selectedCount}
+            onClearSelection={onClearSelection}
+            totalCount={testPlansTestCasesPageData?.totalElements}
+            onSelectAll={canSelectAll ? selectAll : undefined}
+          />
           <div className={cx('selection-controls')}>
             <Button
               variant="ghost"

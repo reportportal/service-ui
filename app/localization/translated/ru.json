@@ -1,5 +1,7 @@
 {
   "AALabel.investigatedByAA": "Проанализировано Авто-Анализом",
+  "BulkSelection.clearSelection": "Очистить выбор",
+  "BulkSelection.selectAll": "Выбрать все {count}",
   "CumulativeTrendChart.drillDown": "Детализировать",
   "CumulativeTrendChart.showFilter": "Показать фильтр",
   "DashboardEmptyResults.emptyActionText": "Создать дашборд",

@@ -57,7 +57,7 @@ export const validateAddToTestPlanForm = ({
 export const AddTestCasesToTestPlanModal = ({
   change,
   handleSubmit,
-  data: { folderId, itemCount, selectedTestCaseIds, testCaseName },
+  data: { folderId, itemCount, selectedTestCaseIds, testCaseName, selection, selectedCount },
   invalid,
 }: AddTestCasesToTestPlanModalProps &
   InjectedFormProps<AddTestCasesToTestPlanFormData, AddTestCasesToTestPlanModalProps>) => {
@@ -65,7 +65,9 @@ export const AddTestCasesToTestPlanModal = ({
   const dispatch = useDispatch();
 
   const isFromFolder = folderId && !selectedTestCaseIds;
-  const testCaseCount = isFromFolder ? itemCount : selectedTestCaseIds?.length || 0;
+  const testCaseCount = isFromFolder
+    ? itemCount
+    : (selectedCount ?? selectedTestCaseIds?.length ?? 0);
 
   const {
     isAddTestCasesToTestPlanLoading,
@@ -78,6 +80,8 @@ export const AddTestCasesToTestPlanModal = ({
     folderId,
     itemCount,
     selectedTestCaseIds,
+    selection,
+    selectedCount,
     change,
   });
 
