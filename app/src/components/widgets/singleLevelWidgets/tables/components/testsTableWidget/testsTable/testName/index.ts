@@ -1,5 +1,5 @@
 /*
- * Copyright 2019 EPAM Systems
+ * Copyright 2026 EPAM Systems
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -14,21 +14,4 @@
  * limitations under the License.
  */
 
-import * as React from 'react';
-import { number } from 'prop-types';
-import { FormattedMessage } from 'react-intl';
-import classNames from 'classnames/bind';
-import styles from './count.scss';
-
-const cx = classNames.bind(styles);
-
-export const Count = ({ count, total }) => (
-  <div className={cx('count')}>
-    {count} <FormattedMessage id="Common.of" defaultMessage="of" /> {total}
-  </div>
-);
-
-Count.propTypes = {
-  count: number.isRequired,
-  total: number.isRequired,
-};
+export { TestName } from './testName';

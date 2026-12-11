@@ -14,88 +14,16 @@
  * limitations under the License.
  */
 
+@use '../columns' as columns;
+
 .tests-table-header {
   display: flex;
   height: 32px;
   border-bottom: 1px solid var(--rp-ui-base-e-100);
   font-family: var(--rp-ui-base-font-family);
   font-size: 11px;
+  line-height: 32px;
   color: var(--rp-ui-color-text-secondary);
 
-  .col {
-    box-sizing: border-box;
-    padding: 0 16px;
-    line-height: 32px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-
-    &.col-name {
-      width: 40%;
-
-      @media (max-width: $SCREEN_XS_MAX) {
-        width: 40%;
-      }
-    }
-
-    &.col-count {
-      width: 24%;
-
-      .short {
-        display: none;
-      }
-
-      @media (max-width: $SCREEN_XS_MAX) {
-        width: 40%;
-
-        .full {
-          display: none;
-        }
-
-        .short {
-          display: inline;
-        }
-      }
-    }
-
-    &.col-percents,
-    &.col-status,
-    &.col-duration {
-      width: 16%;
-
-      .short {
-        display: none;
-      }
-
-      @media (max-width: $SCREEN_XS_MAX) {
-        width: 20%;
-
-        .full {
-          display: none;
-        }
-
-        .short {
-          display: inline;
-        }
-      }
-    }
-
-    &.col-percents,
-    &.col-duration {
-      text-align: right;
-    }
-
-    &.col-status,
-    &.col-duration {
-      width: 20%;
-    }
-
-    &.col-date {
-      width: 20%;
-
-      @media (max-width: $SCREEN_XS_MAX) {
-        display: none;
-      }
-    }
-  }
+  @include columns.tests-table-columns;
 }
