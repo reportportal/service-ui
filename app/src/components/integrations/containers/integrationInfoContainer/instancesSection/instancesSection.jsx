@@ -39,7 +39,9 @@ import {
   arePluginIntegrationsAllowed,
   isIntegrationSupportsMultipleInstances,
   isPluginBuiltin,
+  isConnectionTestSupported,
 } from 'components/integrations/utils';
+import { getTestIntegrationConnection } from 'controllers/plugins/utils';
 import { LDAP } from 'common/constants/pluginNames';
 import { applyIntegrationFormPrepare } from 'components/integrations/integrationFormPrepareMap';
 import { InstancesList } from './instancesList';
@@ -117,15 +119,22 @@ const messages = defineMessages({
   },
   // States the fact rather than the refusal: a bundled plugin is part of the instance, so there is
   // nothing here that could be removed and nothing the admin should go looking for elsewhere.
-  uninstallBuiltinNote: {
-    id: 'InstancesSection.uninstallBuiltinNote',
+  // Plugin Detail. Installed. Core (27032:9148), as drawn
+  uninstallCoreNote: {
+    id: 'InstancesSection.uninstallCoreNote',
     defaultMessage:
-      'This plugin ships with ReportPortal and is part of the instance, so it cannot be removed.'
-      + ' Switch it off above if you do not want it used.',
+      'This plugin is part of the ReportPortal core and cannot be uninstalled. You can switch it'
+      + ' off instead.',
   },
   uninstallBuiltinHint: {
     id: 'InstancesSection.uninstallBuiltinHint',
     defaultMessage: 'Bundled with ReportPortal — it was not installed and cannot be uninstalled',
+  },
+  uninstallBuiltinNote: {
+    id: 'InstancesSection.uninstallBuiltinNote',
+    defaultMessage:
+      'This plugin ships with ReportPortal and is part of the instance, so it cannot be removed.' +
+      ' Switch it off above if you do not want it used.',
   },
 });
 
@@ -148,6 +157,10 @@ export class InstancesSection extends Component {
     /** Closing sentence of the uninstall dialog — what the way back is, which only the caller
      * knows. Omitted, the dialog asks and says no more. */
     uninstallNote: PropTypes.string,
+    /** Test each global integration's connection on open and badge the card with the result. */
+    checkConnections: PropTypes.bool,
+    /** A bundled plugin gets the explanation only — no Uninstall button, disabled or not. */
+    coreUninstallAsText: PropTypes.bool,
     intl: PropTypes.object.isRequired,
     instanceType: PropTypes.string.isRequired,
     pluginType: PropTypes.string.isRequired,
@@ -174,6 +187,8 @@ export class InstancesSection extends Component {
   };
 
   static defaultProps = {
+    checkConnections: false,
+    coreUninstallAsText: false,
     pluginDetails: {},
     projectIntegrations: [],
     globalIntegrations: [],
@@ -190,7 +205,23 @@ export class InstancesSection extends Component {
     this.multiple =
       isIntegrationSupportsMultipleInstances(instanceType) || pluginDetails?.metadata?.multiple;
     this.builtin = isPluginBuiltin(instanceType);
+    // The instance-level form of the request the integration settings page sends: no project or
+    // organization, so the server checks the caller as an administrator.
+    this.testConnection =
+      props.checkConnections &&
+      props.isGlobal &&
+      isConnectionTestSupported(instanceType)
+        ? getTestIntegrationConnection({ pluginName: instanceType, context: {} })
+        : null;
   }
+
+  uninstallNoteMessage = () => {
+    if (!this.builtin) {
+      return messages.uninstallPluginNote;
+    }
+
+    return this.props.coreUninstallAsText ? messages.uninstallCoreNote : messages.uninstallBuiltinNote;
+  };
 
   removePlugin = () => {
     const { pluginId, removePluginSuccessCallback, instanceType } = this.props;
@@ -313,6 +344,7 @@ export class InstancesSection extends Component {
       pluginDetails: { metadata },
       pluginType,
       isEnabled,
+      coreUninstallAsText,
     } = this.props;
     const isProjectIntegrationsExists = !!projectIntegrations.length;
     const disabled = !canUpdateSettings(userRoles);
@@ -357,6 +389,7 @@ export class InstancesSection extends Component {
               )}
               items={globalIntegrations}
               onItemClick={onItemClick}
+              testConnection={this.testConnection}
               {...(isGlobal
                 ? {}
                 : {
@@ -378,31 +411,31 @@ export class InstancesSection extends Component {
             )}
           </Fragment>
         )}
-        {/* Installed. Core (27032:9148): a bundled plugin cannot be uninstalled, and the block used
-            to be omitted for it — which leaves an admin looking for the control and finding
-            nothing, with no way to learn why. STATUS_SYSTEM.md §5 puts the reason in one place: the
-            disabled action itself, with its tooltip. */}
+        {/* Installed. Core (27032:9148): a bundled plugin cannot be uninstalled, and the block
+            stays so an admin looking for the control learns why. Where the caller asks for it, the
+            reason is the text alone, as drawn — no button, disabled or otherwise, no tooltip.
+            Otherwise the older form: a disabled action carrying the reason as its tooltip. */}
         {isGlobal && (
           <Fragment>
             <h3 className={cx('uninstall-plugin-title')}>
               {formatMessage(messages.uninstallPluginTitle)}
             </h3>
-            <p className={cx('uninstall-plugin-note')}>
-              {formatMessage(
-                this.builtin ? messages.uninstallBuiltinNote : messages.uninstallPluginNote,
-              )}
+            <p className={cx('uninstall-plugin-note')} data-automation-id="uninstallPluginNote">
+              {formatMessage(this.uninstallNoteMessage())}
             </p>
-            <BigButton
-              className={cx('uninstall-plugin-button')}
-              color={'tomato'}
-              roundedCorners
-              disabled={this.builtin}
-              title={this.builtin ? formatMessage(messages.uninstallBuiltinHint) : undefined}
-              data-automation-id="uninstallPluginButton"
-              onClick={this.builtin ? undefined : this.removePluginClickHandler}
-            >
-              {formatMessage(COMMON_LOCALE_KEYS.UNINSTALL)}
-            </BigButton>
+            {!(this.builtin && coreUninstallAsText) && (
+              <BigButton
+                className={cx('uninstall-plugin-button')}
+                color={'tomato'}
+                roundedCorners
+                disabled={this.builtin}
+                title={this.builtin ? formatMessage(messages.uninstallBuiltinHint) : undefined}
+                data-automation-id="uninstallPluginButton"
+                onClick={this.builtin ? undefined : this.removePluginClickHandler}
+              >
+                {formatMessage(COMMON_LOCALE_KEYS.UNINSTALL)}
+              </BigButton>
+            )}
           </Fragment>
         )}
         {!disabled && !isGlobal && (

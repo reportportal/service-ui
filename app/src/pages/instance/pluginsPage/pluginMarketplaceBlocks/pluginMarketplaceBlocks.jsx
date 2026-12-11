@@ -25,7 +25,7 @@ import { RegistryOfflineAlert } from '../registryOfflineAlert';
 import { CatalogueUnavailableAlert } from '../catalogueUnavailableAlert';
 import { isMarketplaceTrusted } from '../pluginsCatalog';
 import { VersionsTable } from '../versionsTable';
-import { RegistryMarkdown } from '../registryMarkdown';
+import { FAILED_BOUNDS, isLowSeverityAdvisory } from '../versionsTable/utils';
 import { formatPublishDate } from './utils';
 import styles from './pluginMarketplaceBlocks.scss';
 
@@ -73,11 +73,6 @@ const messages = defineMessages({
     id: 'PluginMarketplaceBlocks.loadingPlugin',
     defaultMessage: 'Loading plugin…',
   },
-  // the version number is part of the heading, not a line inside the card
-  changelogHeader: {
-    id: 'PluginMarketplaceBlocks.changelogHeader',
-    defaultMessage: "What's new in {version}",
-  },
   advisoryHeader: {
     id: 'PluginMarketplaceBlocks.advisoryHeader',
     defaultMessage: 'Security advisory — {severity}',
@@ -105,10 +100,34 @@ const messages = defineMessages({
     id: 'PluginMarketplaceBlocks.installedIncompatibleHeader',
     defaultMessage: "This version doesn't support this ReportPortal release",
   },
+  // The bound that failed is service-api's to name (`failedBound`); with none named, the range is
+  // quoted as the server sent it. Nothing here reads the range to work the bound out.
   installedIncompatibleBody: {
     id: 'PluginMarketplaceBlocks.installedIncompatibleBody',
     defaultMessage:
-      "Version {version} supports ReportPortal {requires}; this instance runs {productVersion}. The plugin is still installed and ReportPortal doesn't switch it off, but it may not work correctly. Install a version that supports this release.",
+      'Version {version} supports ReportPortal {requires}; this instance runs {productVersion}.',
+  },
+  installedIncompatibleLower: {
+    id: 'PluginMarketplaceBlocks.installedIncompatibleLower',
+    defaultMessage:
+      'Version {version} needs a newer ReportPortal release ({requires}); this instance runs {productVersion}.',
+  },
+  installedIncompatibleUpper: {
+    id: 'PluginMarketplaceBlocks.installedIncompatibleUpper',
+    defaultMessage:
+      "Version {version} doesn't support ReportPortal {productVersion} yet ({requires}).",
+  },
+  installedIncompatibleCeiling: {
+    id: 'PluginMarketplaceBlocks.installedIncompatibleCeiling',
+    defaultMessage:
+      'The marketplace operator capped version {version} below ReportPortal {productVersion} ({ceiling}).',
+  },
+  // A warning, not an error: when ReportPortal outgrows a version, the plugin keeps running
+  // (FR-A-04, FR-OP-16), the same honesty as the offline alert.
+  installedIncompatibleKeepsRunning: {
+    id: 'PluginMarketplaceBlocks.installedIncompatibleKeepsRunning',
+    defaultMessage:
+      "The plugin keeps running — ReportPortal doesn't switch it off — but it may not work correctly. Install a version that supports this release.",
   },
   installedIncompatibleReason: {
     id: 'PluginMarketplaceBlocks.installedIncompatibleReason',
@@ -155,7 +174,7 @@ const messages = defineMessages({
 
 /**
  * Everything on a plugin's page that comes out of the registry: the three marketplace alerts, the
- * screenshots strip, the version history and the changelog.
+ * screenshots strip and the version history, whose rows carry the changelog.
  *
  * None of it is rendered unless the registry half of the response can be believed, and that is
  * decided by the same helper the catalogue uses. A block with no data is left out entirely rather
@@ -196,6 +215,27 @@ export const PluginMarketplaceBlocks = ({
         removed: null,
       };
   const date = (value) => formatPublishDate(formatDate, value);
+  const advisoryMode = isLowSeverityAdvisory(advisory) ? 'warning' : 'error';
+
+  // which bound failed, when service-api names it; otherwise the range exactly as it was sent
+  const installedIncompatibleBody = () => {
+    const values = {
+      version: installedVersion || '',
+      requires: installedCompatibility?.requires || '',
+      ceiling: installedCompatibility?.ceiling || '',
+      productVersion: productVersion || '',
+    };
+    const byBound = {
+      [FAILED_BOUNDS.LOWER]: messages.installedIncompatibleLower,
+      [FAILED_BOUNDS.UPPER]: messages.installedIncompatibleUpper,
+      [FAILED_BOUNDS.CEILING]: messages.installedIncompatibleCeiling,
+    };
+
+    return formatMessage(
+      byBound[installedCompatibility?.failedBound] || messages.installedIncompatibleBody,
+      values,
+    );
+  };
 
   return (
     <div className={cx('plugin-marketplace-blocks')}>
@@ -257,10 +297,38 @@ export const PluginMarketplaceBlocks = ({
       )}
       {!loading && (
         <div className={cx('sections')}>
+          {/* One rule for every alert (STATUS_SYSTEM): red for a blocked version, a removed
+              plugin and a high or critical advisory; yellow for a low or medium advisory and for
+              a version this release does not support. Action-blocking first: blocked, removed,
+              then the advisory, then the warnings. */}
+          {blocked && (
+            <div className={cx('alert')} data-automation-id="pluginBlockedAlert" data-tone="error">
+              <SystemMessage mode="error" header={formatMessage(messages.blockedHeader)}>
+                {formatMessage(messages.blockedBody, {
+                  date: date(blocked.blockedAt),
+                  reason: blocked.reason || '',
+                })}
+              </SystemMessage>
+            </div>
+          )}
+          {removed && (
+            <div className={cx('alert')} data-automation-id="pluginRemovedAlert" data-tone="error">
+              <SystemMessage mode="error" header={formatMessage(messages.removedHeader)}>
+                {formatMessage(messages.removedBody, {
+                  date: date(removed.removed),
+                  reason: removed.removalReason || '',
+                })}
+              </SystemMessage>
+            </div>
+          )}
           {advisory && (
-            <div className={cx('alert')} data-automation-id="pluginAdvisoryAlert">
+            <div
+              className={cx('alert')}
+              data-automation-id="pluginAdvisoryAlert"
+              data-tone={advisoryMode}
+            >
               <SystemMessage
-                mode="error"
+                mode={advisoryMode}
                 header={formatMessage(messages.advisoryHeader, {
                   severity: advisory.severity || '',
                 })}
@@ -275,28 +343,19 @@ export const PluginMarketplaceBlocks = ({
               </SystemMessage>
             </div>
           )}
-          {blocked && (
-            <div className={cx('alert')} data-automation-id="pluginBlockedAlert">
-              <SystemMessage mode="warning" header={formatMessage(messages.blockedHeader)}>
-                {formatMessage(messages.blockedBody, {
-                  date: date(blocked.blockedAt),
-                  reason: blocked.reason || '',
-                })}
-              </SystemMessage>
-            </div>
-          )}
           {/* only an explicit false: `{}` is a failed registry read, which proves nothing */}
           {trusted && installedCompatibility?.compatible === false && (
-            <div className={cx('alert')} data-automation-id="pluginInstalledIncompatibleAlert">
+            <div
+              className={cx('alert')}
+              data-automation-id="pluginInstalledIncompatibleAlert"
+              data-tone="warning"
+            >
               <SystemMessage
                 mode="warning"
                 header={formatMessage(messages.installedIncompatibleHeader)}
               >
-                {formatMessage(messages.installedIncompatibleBody, {
-                  version: installedVersion || '',
-                  requires: installedCompatibility.requires || '',
-                  productVersion: productVersion || '',
-                })}
+                {installedIncompatibleBody()}{' '}
+                {formatMessage(messages.installedIncompatibleKeepsRunning)}
                 {installedCompatibility.ceilingReason && (
                   <>
                     <br />
@@ -305,16 +364,6 @@ export const PluginMarketplaceBlocks = ({
                     })}
                   </>
                 )}
-              </SystemMessage>
-            </div>
-          )}
-          {removed && (
-            <div className={cx('alert')} data-automation-id="pluginRemovedAlert">
-              <SystemMessage mode="warning" header={formatMessage(messages.removedHeader)}>
-                {formatMessage(messages.removedBody, {
-                  date: date(removed.removed),
-                  reason: removed.removalReason || '',
-                })}
               </SystemMessage>
             </div>
           )}
@@ -344,22 +393,8 @@ export const PluginMarketplaceBlocks = ({
               )}
             </section>
           )}
-          {changelog && (
-            <section className={cx('block')} data-automation-id="pluginChangelog">
-              <h3 className={cx('block-header')}>
-                {formatMessage(messages.changelogHeader, { version: changelog.version })}
-              </h3>
-              <div className={cx('card')}>
-                {/* the registry's markdown, under this block's h3 */}
-                <RegistryMarkdown
-                  lines={changelog.lines || []}
-                  headingLevel={4}
-                  className={cx('changelog-body')}
-                  data-automation-id="pluginChangelogBody"
-                />
-              </div>
-            </section>
-          )}
+          {/* No "What's new" card: the changelog is read in the versions table, on the row it
+              belongs to. */}
           <VersionsTable
             versions={versions}
             installedVersion={installedVersion}
@@ -386,6 +421,8 @@ PluginMarketplaceBlocks.propTypes = {
     requires: PropTypes.string,
     ceiling: PropTypes.string,
     ceilingReason: PropTypes.string,
+    /** Which bound failed — lower, upper or ceiling — when service-api names it. */
+    failedBound: PropTypes.string,
   }),
   detail: PropTypes.shape({
     /** The registry's own answer about the plugin, `access` and `tier` among it. */

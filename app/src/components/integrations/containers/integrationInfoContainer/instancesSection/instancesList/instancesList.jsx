@@ -29,6 +29,7 @@ export const InstancesList = ({
   disabled,
   disabledHint,
   blocked,
+  testConnection,
 }) => {
   const onClick = (item) => {
     onItemClick({ ...item, blocked }, item.name ?? '');
@@ -42,12 +43,14 @@ export const InstancesList = ({
         {items.map((item) => (
           <InstancesListItem
             key={item.id}
+            id={item.id}
             disabled={disabled}
             data={item}
             title={item.name}
             creator={item.creator}
             creationInfo={moment(item.creationDate).format('ll')}
             onClick={() => onClick(item)}
+            testConnection={testConnection}
           />
         ))}
       </ul>
@@ -62,10 +65,13 @@ InstancesList.propTypes = {
   disabled: PropTypes.bool,
   disabledHint: PropTypes.string,
   blocked: PropTypes.bool,
+  /** Passed to every card; see InstancesListItem. */
+  testConnection: PropTypes.func,
 };
 
 InstancesList.defaultProps = {
   disabled: false,
   disabledHint: '',
   blocked: false,
+  testConnection: null,
 };

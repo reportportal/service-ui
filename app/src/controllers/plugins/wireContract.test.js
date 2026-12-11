@@ -32,7 +32,7 @@ import pluginDetailOffline from './__fixtures__/plugin-detail-offline.json';
  * whose wire shape changed, or they were never regenerated after it changed and now describe a
  * service that no longer exists. `__fixtures__/README.md` says how to regenerate them.
  */
-const CONTRACT_HASH = 'c2267dd6a2baab54185c3625258d200dd8bb0052730de729b0390a04596932fe';
+const CONTRACT_HASH = '061a56eee1f251749836a4c5e8683443cc1446a61ff39d8a4f7ce2bc3823f046';
 
 const INSTALL_ROUTE = 'POST /v1/plugins/{registryId}/install';
 const LICENCE_ROUTE = 'PUT /v1/plugins/licence';

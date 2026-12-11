@@ -44,8 +44,16 @@
 }
 
 .item-data {
-  .integration-name {
+  min-width: 0;
+
+  .title-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
     margin-bottom: 5px;
+  }
+
+  .integration-name {
     color: $COLOR--black-2;
     font-size: 15px;
     font-family: $FONT-SEMIBOLD;
@@ -65,4 +73,9 @@
   svg {
     fill: var(--rp-ui-base-grey-700);
   }
+}
+
+.connection-checking {
+  display: inline-flex;
+  align-items: center;
 }

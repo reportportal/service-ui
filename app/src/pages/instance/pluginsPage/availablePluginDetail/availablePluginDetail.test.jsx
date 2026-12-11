@@ -105,33 +105,74 @@ describe('AvailablePluginDetail', () => {
     expect(find(wrapper, 'discoverPremiumAction')).toHaveLength(0);
   });
 
-  // the line beside the tier follows `locked` as the action does: a configured licence makes
-  // Install live, and the line may not still tell the admin to upgrade
-  describe('the access line beside the tier', () => {
-    const description = (wrapper) =>
-      find(wrapper, 'pluginDetailTierDescription').hostNodes().text();
+  // BA D1/D2: no Free pill and no "available with your current plan"; no line that says a
+  // licence covers a premium plugin, since it is checked only at download. Only the locked case,
+  // with no licence configured here, is told what it takes.
+  describe('the access row', () => {
+    const accessRow = (wrapper) => find(wrapper, 'pluginDetailAccessRow').hostNodes();
+    const description = (wrapper) => find(wrapper, 'pluginDetailTierDescription').hostNodes();
 
-    test('a free plugin is available with the current plan', () => {
-      expect(description(render({ plugin: slack }))).toBe('Available with your current plan');
+    test('a free plugin shows no pill and no line', () => {
+      const wrapper = render({ plugin: slack });
+
+      expect(accessRow(wrapper)).toHaveLength(0);
+      expect(wrapper.text()).not.toMatch(/\bFree\b|current plan/);
     });
 
-    test('a premium plugin with no licence here asks for an upgrade', () => {
+    test('a premium plugin with no licence here shows the pill and asks for an upgrade', () => {
+      const wrapper = render({ plugin: azure });
+
       expect(azure.locked).toBe(true);
-      expect(description(render({ plugin: azure }))).toBe(
-        'Upgrade your subscription to access this plugin',
+      expect(wrapper.find('span.premium')).not.toHaveLength(0);
+      expect(description(wrapper).text()).toBe('Upgrade your subscription to access this plugin');
+    });
+
+    test('a premium plugin with a licence configured shows the pill and claims nothing', () => {
+      const wrapper = render({ plugin: { ...azure, locked: false } });
+
+      expect(wrapper.find('span.premium')).not.toHaveLength(0);
+      expect(description(wrapper)).toHaveLength(0);
+      expect(wrapper.text()).not.toMatch(/licen[cs]e (covers|is checked)|covers this plugin/i);
+    });
+  });
+
+  // BA D7: while the page loads there is no header — only the loader and its caption
+  test('loading shows no header, only "Loading plugin…"', () => {
+    const wrapper = render({ plugin: azure, loading: true });
+
+    expect(find(wrapper, 'pluginDetailTitle')).toHaveLength(0);
+    expect(find(wrapper, 'installAction')).toHaveLength(0);
+    expect(find(wrapper, 'discoverPremiumAction')).toHaveLength(0);
+    expect(find(wrapper, 'pluginDetailLoader').hostNodes().text()).toBe('Loading plugin…');
+  });
+
+  // BA B5
+  describe('the documentation footer', () => {
+    const href = (wrapper, id) => find(wrapper, id).hostNodes().prop('href');
+
+    test('names the managing-plugins page for every plugin', () => {
+      expect(href(render(), 'managingPluginsDocsLink')).toBe(
+        'https://reportportal.io/docs/integrations/ManagePlugins/',
       );
     });
 
-    // entitlement is checked only at download, so the line says the licence will be checked,
-    // never that it covers this plugin
-    test('a premium plugin with a licence configured says the licence is checked on install', () => {
-      const text = description(render({ plugin: { ...azure, locked: false } }));
+    test("prefers the registry's homepage for the plugin's own page", () => {
+      const wrapper = render({ plugin: azure, detail: pluginDetail });
 
-      expect(text).toBe(
-        "Uses this instance's licence, checked against this plugin when you install",
+      expect(href(wrapper, 'pluginDocsDocsLink')).toBe(pluginDetail.plugin.homepage);
+    });
+
+    test('falls back to the documentation map, and omits a Global link it cannot confirm', () => {
+      const wrapper = render({ plugin: azure });
+
+      expect(href(wrapper, 'pluginDocsDocsLink')).toBe(
+        'https://reportportal.io/docs/integrations/bug-tracking/AzureDevOps/',
       );
-      expect(text).not.toMatch(/upgrade/i);
-      expect(text).not.toMatch(/covers|included|entitled/i);
+      expect(find(wrapper, 'globalIntegrationsDocsLink')).toHaveLength(0);
+    });
+
+    test('is not drawn while loading', () => {
+      expect(find(render({ loading: true }), 'pluginDocsFooter')).toHaveLength(0);
     });
   });
 
@@ -148,7 +189,9 @@ describe('AvailablePluginDetail', () => {
       const mark = find(render({ plugin: partner }), 'pluginTrustMark').first();
 
       expect(mark.prop('data-trust')).toBe(PLUGIN_TRUST_TIERS.PARTNER);
-      expect(mark.prop('title')).toMatch(/third-party vendor/i);
+      expect(mark.prop('title')).toBe(
+        'Partner — published by a third-party vendor; reviewed by the ReportPortal team.',
+      );
     });
 
     // the axes are independent, so the pricier one must not be able to answer for the other
@@ -254,8 +297,9 @@ describe('AvailablePluginDetail', () => {
       expect(installButton(wrapper).disabled).toBe(false);
     });
 
-    test('an answer that has not landed, or cannot be believed, decides nothing', () => {
-      [{ loading: true }, { offline: true }, { failed: true }].forEach((state) => {
+    // while loading there is no header at all (D7), so only the two settled states are asked
+    test('an answer that cannot be believed decides nothing', () => {
+      [{ offline: true }, { failed: true }].forEach((state) => {
         const wrapper = render({ detail: outgrown, productVersion: '26.0', ...state });
 
         expect(installButton(wrapper).disabled).toBe(false);

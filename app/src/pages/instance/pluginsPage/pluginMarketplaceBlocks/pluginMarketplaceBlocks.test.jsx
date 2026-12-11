@@ -165,54 +165,22 @@ describe('PluginMarketplaceBlocks', () => {
     });
   });
 
+  // BA D9: no "What's new in X" card; the changelog is read on its row of the versions table
   describe('changelog', () => {
-    test('the heading carries the version it describes', () => {
-      expect(find(render(), 'pluginChangelog').text()).toContain("What's new in 1.6.0");
-    });
-
-    // the server sends the document as lines; each comes back as a block of its own
-    test('every changelog line is rendered', () => {
-      const paragraphs = find(render(), 'pluginChangelogBody').hostNodes().find('p');
-
-      expect(paragraphs.map((node) => node.text())).toEqual(detail.changelog.lines);
-    });
-
-    // as reported on Test Executions 6.0.0: the markdown was printed rather than rendered
-    test('is rendered as markdown, under the block heading, with long links able to wrap', () => {
-      const body = find(
-        render({
-          detail: {
-            ...detail,
-            changelog: {
-              version: '6.0.0',
-              lines: [
-                '# RC 6.0.0',
-                "## What's Changed",
-                '* Retry **flaky** launches',
-                '**Full Changelog**: https://git.epam.com/epm-rpp/plugin/compare/5.9.0...6.0.0',
-              ],
-            },
-          },
-        }),
-        'pluginChangelogBody',
-      ).hostNodes();
-      const link = body.find('a');
-
-      expect(body.find('h4').text()).toBe('RC 6.0.0');
-      expect(body.find('h5').text()).toBe("What's Changed");
-      expect(body.find('h1')).toHaveLength(0);
-      expect(body.find('li strong').text()).toBe('flaky');
-      expect(link.prop('href')).toBe('https://git.epam.com/epm-rpp/plugin/compare/5.9.0...6.0.0');
-      expect(link.prop('target')).toBe('_blank');
-      expect(link.prop('rel')).toBe('noopener noreferrer');
-      expect(body.hasClass('registry-markdown')).toBe(true);
-      expect(body.text()).not.toMatch(/[#*]{1,2} ?/);
-    });
-
-    test('the changelog block is absent when there is none', () => {
-      const wrapper = render({ detail: without('changelog') });
+    test('there is no separate changelog card', () => {
+      const wrapper = render();
 
       expect(find(wrapper, 'pluginChangelog')).toHaveLength(0);
+      expect(wrapper.text()).not.toContain("What's new");
+    });
+
+    test('the notes are in the versions table, on the version they belong to', () => {
+      const wrapper = render({ installedVersion: '1.5.2' });
+      const row = wrapper.find(
+        `[data-automation-id="pluginVersionRow"][data-version="${detail.changelog.version}"]`,
+      );
+
+      expect(find(row, 'releaseNotesBody').hostNodes().text()).toContain(detail.changelog.lines[0]);
     });
   });
 
@@ -253,6 +221,54 @@ describe('PluginMarketplaceBlocks', () => {
       const wrapper = render({ loading: true });
 
       expect(find(wrapper, 'pluginDetailLoader').first().text()).toContain('Loading plugin');
+    });
+  });
+
+  // BA D4: red for blocked, removed and a high or critical advisory; yellow for a low or medium
+  // advisory and for a version this release does not support. Blocked, removed, then advisory.
+  describe('alert colours and order', () => {
+    const tone = (wrapper, id) => find(wrapper, id).hostNodes().prop('data-tone');
+    const loud = { ...detail, removed: removedDetail.removed };
+    const order = (wrapper) =>
+      wrapper
+        .find('[data-tone]')
+        .hostNodes()
+        .map((node) => node.prop('data-automation-id'))
+        .filter((id) => /^plugin.*Alert$/.test(id));
+
+    test('a blocked version and a removed plugin are errors', () => {
+      const wrapper = render({ detail: loud });
+
+      expect(tone(wrapper, 'pluginBlockedAlert')).toBe('error');
+      expect(tone(wrapper, 'pluginRemovedAlert')).toBe('error');
+    });
+
+    test.each([
+      ['critical', 'error'],
+      ['high', 'error'],
+      ['medium', 'warning'],
+      ['low', 'warning'],
+    ])('a %s advisory is drawn as %s', (severity, expected) => {
+      const wrapper = render({ detail: { ...detail, advisory: { ...detail.advisory, severity } } });
+
+      expect(tone(wrapper, 'pluginAdvisoryAlert')).toBe(expected);
+    });
+
+    test('blocked comes first, then removed, then the advisory, then the warning', () => {
+      const wrapper = render({
+        detail: loud,
+        installedVersion: '1.5.2',
+        productVersion: '26.1',
+        installedCompatibility: { compatible: false, requires: '<26.0' },
+      });
+
+      expect(order(wrapper)).toEqual([
+        'pluginBlockedAlert',
+        'pluginRemovedAlert',
+        'pluginAdvisoryAlert',
+        'pluginInstalledIncompatibleAlert',
+      ]);
+      expect(tone(wrapper, 'pluginInstalledIncompatibleAlert')).toBe('warning');
     });
   });
 
@@ -308,7 +324,9 @@ describe('PluginMarketplaceBlocks', () => {
         },
       });
 
+      // BA B1: no "Fixed in"
       expect(find(wrapper, 'pluginAdvisoryAlert').text()).not.toContain('9.9.9');
+      expect(find(wrapper, 'pluginAdvisoryAlert').text()).not.toMatch(/fixed in/i);
       expect(find(wrapper, 'pluginBlockedAlert').text()).not.toContain('never sent');
       expect(find(wrapper, 'pluginRemovedAlert').text()).not.toContain('Jan 5, 2026');
     });
@@ -334,6 +352,31 @@ describe('PluginMarketplaceBlocks', () => {
       expect(text).toContain('Version 1.5.2 supports ReportPortal >=25.1, <26.0');
       expect(text).toContain('this instance runs 26.1');
       expect(text).toContain('Marketplace note: Breaks the launch view on 26.0');
+    });
+
+    // BA D6: a warning, and the plugin keeps running
+    test('says the plugin keeps running', () => {
+      expect(alert({ installedCompatibility: capped }).text()).toContain(
+        'The plugin keeps running',
+      );
+    });
+
+    // service-api names the bound that failed; nothing here parses the range to find it
+    test.each([
+      ['lower', 'Version 1.5.2 needs a newer ReportPortal release (>=25.1, <26.0)'],
+      ['upper', "Version 1.5.2 doesn't support ReportPortal 26.1 yet (>=25.1, <26.0)"],
+      ['ceiling', 'The marketplace operator capped version 1.5.2 below ReportPortal 26.1 (<26.0)'],
+    ])('a failed %s bound is named', (failedBound, sentence) => {
+      const text = alert({ installedCompatibility: { ...capped, failedBound } }).text();
+
+      expect(text).toContain(sentence);
+      expect(text).toContain('The plugin keeps running');
+    });
+
+    test('without a failed bound the range is quoted as sent', () => {
+      expect(alert({ installedCompatibility: capped }).text()).toContain(
+        'Version 1.5.2 supports ReportPortal >=25.1, <26.0; this instance runs 26.1.',
+      );
     });
 
     test('without a ceiling reason there is no note', () => {
