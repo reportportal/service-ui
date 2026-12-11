@@ -20,6 +20,7 @@ export {
   MARKETPLACE_CATALOGUE_STATE,
   REGISTRY_STATUS,
   ORGANIZATION_DASHBOARDS_PAGE_SLUG,
+  ADD_LICENCE_MODAL_ID,
 } from './constants';
 export {
   fetchPluginsAction,
@@ -101,6 +102,8 @@ export {
   marketplaceLicenceCustomerIdSelector,
   marketplaceLicenceLoadingSelector,
   marketplaceLicenceErrorSelector,
+  marketplaceLicenceFetchingSelector,
+  marketplaceLicenceRejectionSelector,
 } from './selectors';
 export { pluginSagas } from './sagas';
 export {

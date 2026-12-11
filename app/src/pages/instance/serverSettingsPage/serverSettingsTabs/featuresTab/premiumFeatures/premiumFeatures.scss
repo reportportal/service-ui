@@ -121,13 +121,8 @@
   }
 }
 
-.saved > * {
-  width: 100%;
-}
-
-.error {
-  margin: 0;
-  color: $COLOR--red-failed-2;
-  font-size: 13px;
-  line-height: 20px;
+.loader {
+  display: flex;
+  justify-content: center;
+  padding: 8px 0;
 }

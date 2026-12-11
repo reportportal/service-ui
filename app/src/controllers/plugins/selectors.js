@@ -338,3 +338,13 @@ export const marketplaceLicenceLoadingSelector = (state) =>
 
 export const marketplaceLicenceErrorSelector = (state) =>
   marketplaceLicenceSelector(state).error || null;
+
+// true until the first GET has answered, and again while a later one is in flight
+export const marketplaceLicenceFetchingSelector = (state) => {
+  const { fetching, loaded } = marketplaceLicenceSelector(state);
+
+  return Boolean(fetching) || !loaded;
+};
+
+export const marketplaceLicenceRejectionSelector = (state) =>
+  marketplaceLicenceSelector(state).rejection || null;

@@ -53,9 +53,11 @@ import {
   FETCH_MARKETPLACE_PLUGIN_DETAIL_START,
   FETCH_MARKETPLACE_PLUGIN_DETAIL_SUCCESS,
   FETCH_MARKETPLACE_PLUGIN_DETAIL_ERROR,
+  FETCH_MARKETPLACE_LICENCE,
   FETCH_MARKETPLACE_LICENCE_SUCCESS,
   MARKETPLACE_LICENCE_START,
   MARKETPLACE_LICENCE_ERROR,
+  MARKETPLACE_LICENCE_REJECTED,
   REGISTRY_STATUS,
 } from './constants';
 
@@ -314,8 +316,15 @@ export const marketplacePluginDetailReducer = (
 const INITIAL_LICENCE_STATE = {
   configured: false,
   customerId: null,
+  // `fetching` is the GET in flight; `loaded` is whether it has answered at least once. Until then
+  // the section cannot tell "no licence" from "not asked yet", so it shows a loader rather than
+  // the empty state.
+  fetching: false,
+  loaded: false,
   loading: false,
   error: null,
+  // The server's refusal of the last save, shown under the key field of the Add License dialog.
+  rejection: null,
 };
 
 /**
@@ -327,17 +336,24 @@ export const marketplaceLicenceReducer = (
   { type, payload } = {},
 ) => {
   switch (type) {
+    case FETCH_MARKETPLACE_LICENCE:
+      return { ...state, fetching: true };
     case MARKETPLACE_LICENCE_START:
-      return { ...state, loading: true, error: null };
+      return { ...state, loading: true, error: null, rejection: null };
     case FETCH_MARKETPLACE_LICENCE_SUCCESS:
       return {
         configured: payload.configured,
         customerId: payload.customerId,
+        fetching: false,
+        loaded: true,
         loading: false,
         error: null,
+        rejection: null,
       };
     case MARKETPLACE_LICENCE_ERROR:
-      return { ...state, loading: false, error: payload };
+      return { ...state, fetching: false, loaded: true, loading: false, error: payload };
+    case MARKETPLACE_LICENCE_REJECTED:
+      return { ...state, loading: false, rejection: payload };
     default:
       return state;
   }

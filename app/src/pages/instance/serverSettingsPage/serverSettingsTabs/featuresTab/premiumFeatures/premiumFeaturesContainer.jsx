@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { isAdminSelector } from 'controllers/user';
 import {
@@ -23,8 +23,8 @@ import {
   deleteMarketplaceLicenceAction,
   isMarketplaceLicenceConfiguredSelector,
   marketplaceLicenceCustomerIdSelector,
+  marketplaceLicenceFetchingSelector,
   marketplaceLicenceLoadingSelector,
-  marketplaceLicenceErrorSelector,
 } from 'controllers/plugins';
 import { showModalAction } from 'controllers/modal';
 import { useMarketplaceEnabled } from 'hooks/useMarketplaceEnabled';
@@ -39,14 +39,8 @@ export const PremiumFeaturesContainer = () => {
   const isAdmin = useSelector(isAdminSelector);
   const configured = useSelector(isMarketplaceLicenceConfiguredSelector);
   const customerId = useSelector(marketplaceLicenceCustomerIdSelector);
+  const fetching = useSelector(marketplaceLicenceFetchingSelector);
   const loading = useSelector(marketplaceLicenceLoadingSelector);
-  const error = useSelector(marketplaceLicenceErrorSelector);
-
-  // Whether the *operator* just stored a licence, which is a narrower thing than the store having
-  // one. The slice cannot tell the two apart: it is equally "configured" after a save and after
-  // the GET on mount, and the success alert must only answer the first.
-  const [submitted, setSubmitted] = useState(false);
-  const [wasLoading, setWasLoading] = useState(loading);
 
   useEffect(() => {
     // the endpoint is admin-only, so only an admin asks, and only where the licence can matter
@@ -54,14 +48,6 @@ export const PremiumFeaturesContainer = () => {
       dispatch(fetchMarketplaceLicenceAction());
     }
   }, [dispatch, isAdmin, isMarketplaceEnabled]);
-
-  // loading dropping back is the request answering, and the store writes the answer in the same
-  // action — so an error and a stored licence can never both be claimed for one save.
-  if (loading !== wasLoading) {
-    setWasLoading(loading);
-  }
-
-  const saved = submitted && !loading && !error && configured;
 
   if (!isMarketplaceEnabled) {
     return null;
@@ -72,17 +58,10 @@ export const PremiumFeaturesContainer = () => {
       isAdmin={isAdmin}
       configured={configured}
       customerId={customerId}
+      fetching={fetching}
       loading={loading}
-      error={error}
-      saved={saved}
-      onSubmit={(credentials) => {
-        setSubmitted(true);
-        dispatch(setMarketplaceLicenceAction(credentials));
-      }}
-      onRemove={() => {
-        setSubmitted(false);
-        dispatch(deleteMarketplaceLicenceAction());
-      }}
+      onSubmit={(credentials) => dispatch(setMarketplaceLicenceAction(credentials))}
+      onRemove={() => dispatch(deleteMarketplaceLicenceAction())}
       showModal={(modal) => dispatch(showModalAction(modal))}
     />
   );

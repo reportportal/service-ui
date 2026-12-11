@@ -47,6 +47,7 @@ import {
   deleteMarketplaceLicenceAction,
   marketplaceLicenceStartAction,
   marketplaceLicenceErrorAction,
+  marketplaceLicenceRejectedAction,
 } from './actionCreators';
 import {
   fetchMarketplaceCatalogue,
@@ -750,30 +751,137 @@ describe('controllers/plugins/sagas marketplace', () => {
       expect(JSON.stringify(dispatched)).not.toContain('c2VjcmV0');
     });
 
-    test('a rejected submit is reported and leaves the stored state alone', async () => {
-      fetch.mockRejectedValue(new Error('Forbidden'));
+    const ADD_DIALOG_OPEN = { modal: { activeModal: { id: 'addLicenceModal' } } };
+    const KEY_REJECTED = {
+      errorCode: 40016,
+      status: 400,
+      message:
+        "Error in handled Request. Please, check specified parameters: 'the licence private key is not base64'",
+    };
+    // a notification is compared by what it says, the raw message included
+    const toasts = (dispatched) =>
+      dispatched
+        .filter((action) => action.type === 'showNotification')
+        .map(({ payload }) => ({
+          messageId: payload.messageId,
+          message: payload.message,
+          type: payload.type,
+        }));
 
-      const dispatched = await run(
-        setMarketplaceLicence,
-        setMarketplaceLicenceAction({ customerId: 'acme', privateKey: 'c2VjcmV0' }),
-      );
+    describe('saving', () => {
+      const save = (state = ADD_DIALOG_OPEN) =>
+        run(
+          setMarketplaceLicence,
+          setMarketplaceLicenceAction({ customerId: 'acme', privateKey: 'c2VjcmV0' }),
+          state,
+        );
 
-      expect(dispatched).toContainEqual(marketplaceLicenceErrorAction('Forbidden'));
-      expect(dispatched).toContainEqual(showDefaultErrorNotification(new Error('Forbidden')));
-      expect(dispatched).not.toContainEqual(
-        fetchMarketplaceLicenceSuccessAction({ configured: true, customerId: 'acme' }),
-      );
+      test('a stored licence closes the dialog and is confirmed by one toast', async () => {
+        fetch.mockResolvedValue({ configured: true, customerId: 'acme' });
+
+        const dispatched = await save();
+
+        expect(dispatched).toContainEqual({ type: 'hideModal' });
+        expect(notifications(dispatched)).toEqual([
+          { messageId: 'updateMarketplaceLicenceSuccess', type: NOTIFICATION_TYPES.SUCCESS },
+        ]);
+      });
+
+      test('the toast says the key is checked at the first install', () => {
+        expect(notificationMessages.updateMarketplaceLicenceSuccess.defaultMessage).toBe(
+          'License has been successfully added. You can now install premium plugins — the license is checked the first time you do.',
+        );
+      });
+
+      test('a dialog the admin already closed is not closed again', async () => {
+        fetch.mockResolvedValue({ configured: true, customerId: 'acme' });
+
+        const dispatched = await save({});
+
+        expect(dispatched).not.toContainEqual({ type: 'hideModal' });
+      });
+
+      test('a refused key keeps the dialog open with the server message, and no toast', async () => {
+        fetch.mockRejectedValue(KEY_REJECTED);
+
+        const dispatched = await save();
+
+        expect(dispatched).toContainEqual(marketplaceLicenceRejectedAction(KEY_REJECTED.message));
+        expect(dispatched).not.toContainEqual({ type: 'hideModal' });
+        expect(notifications(dispatched)).toEqual([]);
+        expect(dispatched).not.toContainEqual(
+          fetchMarketplaceLicenceSuccessAction({ configured: true, customerId: 'acme' }),
+        );
+      });
+
+      test('any other failure is reported as a failure and keeps the dialog', async () => {
+        fetch.mockRejectedValue(new Error('Forbidden'));
+
+        const dispatched = await save();
+
+        expect(dispatched).toContainEqual(marketplaceLicenceErrorAction('Forbidden'));
+        expect(dispatched).toContainEqual(showDefaultErrorNotification(new Error('Forbidden')));
+        expect(dispatched).not.toContainEqual({ type: 'hideModal' });
+      });
     });
 
-    test('removing the credentials DELETEs and stores the answer', async () => {
-      fetch.mockResolvedValue({ configured: false, customerId: null });
+    describe('removing', () => {
+      test('DELETEs, stores the answer and confirms it', async () => {
+        fetch.mockResolvedValue({ configured: false, customerId: null });
 
-      const dispatched = await run(deleteMarketplaceLicence, deleteMarketplaceLicenceAction());
+        const dispatched = await run(deleteMarketplaceLicence, deleteMarketplaceLicenceAction());
 
-      expect(fetch).toHaveBeenCalledWith('../api/v1/plugins/licence', { method: 'delete' });
-      expect(dispatched).toContainEqual(
-        fetchMarketplaceLicenceSuccessAction({ configured: false, customerId: null }),
-      );
+        expect(fetch).toHaveBeenCalledWith('../api/v1/plugins/licence', { method: 'delete' });
+        expect(dispatched).toContainEqual(
+          fetchMarketplaceLicenceSuccessAction({ configured: false, customerId: null }),
+        );
+        expect(notifications(dispatched)).toEqual([
+          { messageId: 'removeMarketplaceLicenceSuccess', type: NOTIFICATION_TYPES.SUCCESS },
+        ]);
+        expect(notificationMessages.removeMarketplaceLicenceSuccess.defaultMessage).toBe(
+          'License has been successfully removed.',
+        );
+      });
+
+      test('a failure the server explained is told in its words', async () => {
+        fetch.mockRejectedValue({ status: 403, message: 'You do not have enough permissions.' });
+
+        const dispatched = await run(deleteMarketplaceLicence, deleteMarketplaceLicenceAction());
+
+        expect(toasts(dispatched)).toEqual([
+          {
+            messageId: '',
+            message: 'You do not have enough permissions.',
+            type: NOTIFICATION_TYPES.ERROR,
+          },
+        ]);
+      });
+
+      // the transport's own message ("Request failed with status code 503") is not the server's
+      test("a failure with no message of the server's own is told in ours", async () => {
+        fetch.mockRejectedValue(new Error('Request failed with status code 503'));
+
+        const dispatched = await run(deleteMarketplaceLicence, deleteMarketplaceLicenceAction());
+
+        expect(toasts(dispatched)).toEqual([
+          {
+            messageId: 'removeMarketplaceLicenceFailed',
+            message: '',
+            type: NOTIFICATION_TYPES.ERROR,
+          },
+        ]);
+        expect(notificationMessages.removeMarketplaceLicenceFailed.defaultMessage).toBe(
+          'License could not be removed. Please try again.',
+        );
+      });
+
+      test('a request cancelled on purpose is not reported', async () => {
+        fetch.mockRejectedValue(new Error('REQUEST_CANCELED'));
+
+        const dispatched = await run(deleteMarketplaceLicence, deleteMarketplaceLicenceAction());
+
+        expect(notifications(dispatched)).toEqual([]);
+      });
     });
 
     test('a submit announces itself so the form can be held while it is in flight', async () => {
