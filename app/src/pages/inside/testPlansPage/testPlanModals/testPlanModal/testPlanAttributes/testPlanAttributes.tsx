@@ -15,7 +15,7 @@
  */
 
 import { useIntl } from 'react-intl';
-import { Field } from 'redux-form';
+import { Field, Validator } from 'redux-form';
 import { useSelector } from 'react-redux';
 import { useCallback } from 'react';
 
@@ -61,7 +61,13 @@ const AttributeListField = ({ input, meta, ...rest }: AttributeListFieldProps) =
   />
 );
 
-export const TestPlanAttributes = () => {
+interface TestPlanAttributesProps {
+  /** Form field of the attributes: another name lets a form hold them next to its own attributes. */
+  name?: string;
+  validate?: Validator;
+}
+
+export const TestPlanAttributes = ({ name = 'attributes', validate }: TestPlanAttributesProps) => {
   const { formatMessage } = useIntl();
   const projectKey = useSelector(projectKeySelector);
 
@@ -81,7 +87,8 @@ export const TestPlanAttributes = () => {
     <div>
       <FieldElement label={formatMessage(messages.testPlanAttributes)} withoutProvider>
         <Field
-          name="attributes"
+          name={name}
+          validate={validate}
           component={AttributeListField}
           showButton
           newAttrMessage={formatMessage(commonMessages.addAttributes)}

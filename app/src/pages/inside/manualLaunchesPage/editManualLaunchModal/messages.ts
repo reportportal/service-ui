@@ -25,10 +25,6 @@ export const messages = defineMessages({
     id: 'EditManualLaunchModal.descriptionPlaceholder',
     defaultMessage: 'Describe the launch',
   },
-  testPlanPlaceholder: {
-    id: 'EditManualLaunchModal.testPlanPlaceholder',
-    defaultMessage: 'Select the Test Plan',
-  },
   testPlanChangedTitle: {
     id: 'EditManualLaunchModal.testPlanChangedTitle',
     defaultMessage: 'Test plan changed',

@@ -57,7 +57,7 @@ export const validateAddToTestPlanForm = ({
 export const AddTestCasesToTestPlanModal = ({
   change,
   handleSubmit,
-  data: { folderId, itemCount, selectedTestCaseIds, testCaseName },
+  data: { folderId, itemCount, selectedTestCaseIds, testCaseName, infoMessage },
   invalid,
 }: AddTestCasesToTestPlanModalProps &
   InjectedFormProps<AddTestCasesToTestPlanFormData, AddTestCasesToTestPlanModalProps>) => {
@@ -115,6 +115,7 @@ export const AddTestCasesToTestPlanModal = ({
       <form onSubmit={handleSubmit(addTestCasesToTestPlan) as AddTestCasesSubmitHandler}>
         <div>
           {description && <p className={cx('description')}>{description}</p>}
+          {infoMessage}
           <MilestoneTestPlanPicker
             milestone={selectedMilestone}
             testPlan={selectedTestPlan}

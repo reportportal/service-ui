@@ -94,6 +94,10 @@ export const messages = defineMessages({
     id: 'LaunchFormFields.launchCreatedSuccess',
     defaultMessage: 'Launch "{launchName}" has been created successfully',
   },
+  launchAndTestPlanCreatedSuccess: {
+    id: 'LaunchFormFields.launchAndTestPlanCreatedSuccess',
+    defaultMessage: 'Launch "{launchName}" and test plan "{testPlanName}" have been created.',
+  },
   launchCreationFailed: {
     id: 'LaunchFormFields.launchCreationFailed',
     defaultMessage: 'Failed to create launch',

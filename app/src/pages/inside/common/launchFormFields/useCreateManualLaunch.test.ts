@@ -22,8 +22,10 @@ import { fetch } from 'common/utils';
 import { NOTIFICATION_TYPES } from 'controllers/notification';
 import { hideModalAction } from 'controllers/modal';
 import { ExtendedTestCase } from 'types/testCase';
+import { buildMilestone } from 'pages/inside/common/testUtils/milestoneFixtures';
 import { buildCreateManualLaunchDto, useCreateManualLaunch } from './useCreateManualLaunch';
 import { LaunchFormData, LaunchMode } from './types';
+import { TestPlanLinkMode } from './testPlanLink';
 
 const mockDispatch = jest.fn();
 const PLAN_LIMIT = 50000;
@@ -47,6 +49,15 @@ jest.mock('react-redux', () => ({
   ...jest.requireActual<Record<string, unknown>>('react-redux'),
   useDispatch: () => mockDispatch,
   useSelector: (selector: (state: unknown) => unknown) => selector(mockState),
+}));
+
+const mockResetHasTestPlansCache = jest.fn();
+
+jest.mock('hooks/useHasTestPlans', () => ({
+  ...jest.requireActual<Record<string, unknown>>('hooks/useHasTestPlans'),
+  resetHasTestPlansCache: () => {
+    mockResetHasTestPlansCache();
+  },
 }));
 
 jest.mock('common/utils', () => ({
@@ -555,6 +566,7 @@ describe('useCreateManualLaunch: add folders', () => {
         await handleSubmit({
           name: 'New launch',
           attributes: [],
+          linkToTestPlan: true,
           testPlan: { id: TEST_PLAN_ID, name: 'plan' },
         });
       });
@@ -604,19 +616,90 @@ describe('useCreateManualLaunch: add folders', () => {
   });
 });
 
+describe('useCreateManualLaunch: Test plan block of a new launch', () => {
+  const MILESTONE = buildMilestone(4, ['Smoke']);
+  const keptValues = {
+    milestone: MILESTONE,
+    testPlan: { id: TEST_PLAN_ID, name: 'Smoke' },
+    newTestPlan: {
+      name: ' Sprint plan ',
+      description: 'Plan of the sprint',
+      attributes: [
+        { key: 'team', value: 'qa' },
+        { value: '', edited: true },
+      ],
+    },
+  };
+
+  const successMessages = () =>
+    mockDispatch.mock.calls
+      .map(([action]: [{ payload?: { type?: string; message?: string } }]) => action.payload)
+      .filter((payload) => payload?.type === NOTIFICATION_TYPES.SUCCESS)
+      .map((payload) => payload?.message);
+
+  beforeEach(() => {
+    mockDispatch.mockClear();
+    mockResetHasTestPlansCache.mockClear();
+    mockedFetch.mockReset();
+    mockFetchByUrl({ [URLS.manualLaunch('demo')]: () => Promise.resolve({ id: LAUNCH_ID }) });
+  });
+
+  test.each([
+    {
+      case: 'the toggle is off, although values were entered',
+      link: { linkToTestPlan: false, testPlanMode: TestPlanLinkMode.NEW },
+      testPlan: undefined,
+      message: 'Launch "New launch" has been created successfully',
+      isNewPlan: false,
+    },
+    {
+      case: 'an existing Test Plan is chosen',
+      link: { linkToTestPlan: true, testPlanMode: TestPlanLinkMode.EXISTING },
+      testPlan: { id: TEST_PLAN_ID },
+      message: 'Launch "New launch" has been created successfully',
+      isNewPlan: false,
+    },
+    {
+      case: 'a new Test Plan is created with the launch',
+      link: { linkToTestPlan: true, testPlanMode: TestPlanLinkMode.NEW },
+      testPlan: {
+        name: 'Sprint plan',
+        description: 'Plan of the sprint',
+        milestoneId: MILESTONE.id,
+        attributes: [{ key: 'team', value: 'qa' }],
+      },
+      message: 'Launch "New launch" and test plan "Sprint plan" have been created.',
+      isNewPlan: true,
+    },
+  ])('sends only the visible fields when $case', async ({ link, testPlan, message, isNewPlan }) => {
+    const handleSubmit = renderHook(jest.fn(), { mode: LaunchMode.NEW, selectedTestCaseIds: [1] });
+
+    await act(async () => {
+      await handleSubmit({ name: 'New launch', attributes: [], ...keptValues, ...link });
+    });
+
+    const [, { data }] = mockedFetch.mock.calls[0] as [string, { data: Record<string, unknown> }];
+    expect(data.testCaseIds).toEqual([1]);
+    expect(data.testPlan).toEqual(testPlan);
+    expect(successMessages()).toEqual([message]);
+    // "Add to Test Plan" checks again whether a plan in a Milestone exists
+    expect(mockResetHasTestPlansCache).toHaveBeenCalledTimes(isNewPlan ? 1 : 0);
+  });
+});
+
 const newLaunchFormValues: LaunchFormData = {
   name: 'it2 launch',
   description: 'Regression run',
-  attributes: [
-    { key: 'os', value: 'linux' },
-    { key: 'browser', value: '' },
-    { value: 'no-key' },
-  ],
+  attributes: [{ key: 'os', value: 'linux' }, { key: 'browser', value: '' }, { value: 'no-key' }],
 };
 
 describe('buildCreateManualLaunchDto', () => {
   it('sends the Test Plan when one is given and no test cases', () => {
-    const dto = buildCreateManualLaunchDto({ formValues: newLaunchFormValues, testCaseIds: [], testPlanId: 17 });
+    const dto = buildCreateManualLaunchDto({
+      formValues: newLaunchFormValues,
+      testCaseIds: [],
+      testPlanId: 17,
+    });
 
     expect(dto).toMatchObject({
       name: 'it2 launch',
@@ -631,7 +714,11 @@ describe('buildCreateManualLaunchDto', () => {
   });
 
   it('omits the Test Plan when none is selected', () => {
-    const dto = buildCreateManualLaunchDto({ formValues: newLaunchFormValues, testCaseIds: [], testPlanId: undefined });
+    const dto = buildCreateManualLaunchDto({
+      formValues: newLaunchFormValues,
+      testCaseIds: [],
+      testPlanId: undefined,
+    });
 
     expect(dto).not.toHaveProperty('testPlan');
   });

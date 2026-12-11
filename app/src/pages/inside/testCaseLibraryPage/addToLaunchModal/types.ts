@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import { ReactNode } from 'react';
 import { VoidFn } from '@reportportal/ui-kit/common';
 
 import { AddToLaunchPlace } from 'analyticsEvents/testCaseLibraryPageEvents';
@@ -22,6 +23,10 @@ interface BaseAddToLaunchModalProps {
   isUncoveredTestsCheckboxAvailable?: boolean;
   place?: AddToLaunchPlace;
   onClearSelection?: VoidFn;
+  /** Name of a single Test Case that is not in the library list (e.g. added from a launch). */
+  testCaseName?: string;
+  /** Shown under the intro, e.g. when the Test Cases come from a Manual Launch. */
+  infoMessage?: ReactNode;
 }
 
 export type AddToLaunchModalProps =
