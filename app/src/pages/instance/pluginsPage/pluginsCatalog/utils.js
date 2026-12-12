@@ -136,8 +136,8 @@ export const getDisplayName = ({ details, marketplace, name }) =>
 /**
  * The one-line description under the name. An available row has only the registry's — there is
  * no jar yet to read one from. An installed row reads the same order as the plugin's own page:
- * ReportPortal's text, then the registry's, then the plugin's, so a plugin the registry does not
- * know, or any plugin while it is out of reach, still says what it is.
+ * the plugin's own text, then ReportPortal's, then the registry's, so it describes the build that
+ * is installed, and a plugin the registry does not know still says what it is.
  */
 export const getDescription = (row) =>
   isAvailableRow(row) ? row.description || '' : getInstalledPluginDescription(row) || '';

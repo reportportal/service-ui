@@ -259,10 +259,23 @@ describe('PluginsCatalog', () => {
         expect(onlyRowDescription(wrapper).text()).toBe(pluginText);
       });
 
-      test('the registry still comes first when it does describe the plugin', () => {
+      // EPMRPP-124323: the text of GET /plugin, not the registry's, describes an installed plugin
+      test("the plugin's own description comes ahead of the registry's", () => {
         const jira = installedRow('jira');
         const wrapper = render({
           installedPlugins: [withOwnDescription(jira)],
+          marketplaceInstalled: [jira],
+          availablePlugins: [],
+        });
+
+        expect(jira.marketplace.description).toBeTruthy();
+        expect(onlyRowDescription(wrapper).text()).toBe(pluginText);
+      });
+
+      test("the registry's description is left for a plugin that has none of its own", () => {
+        const jira = installedRow('jira');
+        const wrapper = render({
+          installedPlugins: [localPlugin(jira)],
           marketplaceInstalled: [jira],
           availablePlugins: [],
         });

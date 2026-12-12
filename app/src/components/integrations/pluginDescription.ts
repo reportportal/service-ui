@@ -52,18 +52,19 @@ interface InstalledPlugin {
 
 /**
  * What an installed plugin is described as, in one order for every marketplace screen:
- * ReportPortal's own translated text, then the registry's, then the text the plugin carries.
+ * the text the plugin carries, then ReportPortal's own translated text, then the registry's.
  *
- * <p>The registry comes before the plugin's own text so a plugin reads the same installed as it
- * did on offer; the plugin's text is what is left for a plugin the registry does not know — one
- * bundled with ReportPortal or uploaded by hand — or for any plugin while the registry is out of
- * reach. `marketplace` is expected to be null whenever the registry's half cannot be trusted.
+ * <p>The plugin's own text comes first: it describes the build that is actually installed, while
+ * the registry describes whatever version it offers now. ReportPortal's text covers a plugin that
+ * says nothing about itself, and the registry's is what is left for the rest. `marketplace` is
+ * expected to be null whenever the registry's half cannot be trusted.
  */
 export const getInstalledPluginDescription = ({
   name,
   details,
   marketplace,
 }: InstalledPlugin): ReactNode =>
+  pluginDescriptionToText(details?.description) ||
   (name && PLUGIN_DESCRIPTIONS_MAP[name]) ||
   marketplace?.description ||
-  pluginDescriptionToText(details?.description);
+  '';

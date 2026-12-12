@@ -1111,10 +1111,17 @@ describe('InstalledTab', () => {
       return wrapper.find(IntegrationInfoContainer).find('div.info-section p.description');
     };
 
-    test("is the registry's when the registry describes the plugin", () => {
+    // EPMRPP-124323
+    test("is the plugin's own even when the registry describes the plugin", () => {
       const row = jiraWith(catalogue);
 
       expect(row.marketplace.description).toBeTruthy();
+      expect(openDescription(row).text()).toBe(pluginText);
+    });
+
+    test("is the registry's when the plugin has none of its own", () => {
+      const row = jiraWith(catalogue, null);
+
       expect(openDescription(row).text()).toBe(row.marketplace.description);
     });
 

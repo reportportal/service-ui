@@ -21,8 +21,9 @@ import { getInstalledPluginDescription, pluginDescriptionToText } from './plugin
 const REGISTRY_TEXT = 'Described by the registry.';
 const PLUGIN_TEXT = 'Described by the plugin itself.';
 
+// EPMRPP-124323: an installed plugin reads its own description first
 describe('getInstalledPluginDescription', () => {
-  test("ReportPortal's own text comes first, ahead of the registry and the plugin", () => {
+  test("the plugin's own text comes first, ahead of ReportPortal's and the registry's", () => {
     expect(PLUGIN_DESCRIPTIONS_MAP[JIRA]).toBeTruthy();
     expect(
       getInstalledPluginDescription({
@@ -30,15 +31,28 @@ describe('getInstalledPluginDescription', () => {
         marketplace: { description: REGISTRY_TEXT },
         details: { description: PLUGIN_TEXT },
       }),
-    ).toBe(PLUGIN_DESCRIPTIONS_MAP[JIRA]);
+    ).toBe(PLUGIN_TEXT);
   });
 
-  test("the registry's text comes before the plugin's own", () => {
+  test("ReportPortal's text is used when the plugin says nothing about itself", () => {
+    const jira = { name: JIRA, marketplace: { description: REGISTRY_TEXT } };
+
+    expect(getInstalledPluginDescription(jira)).toBe(PLUGIN_DESCRIPTIONS_MAP[JIRA]);
+    expect(getInstalledPluginDescription({ ...jira, details: {} })).toBe(
+      PLUGIN_DESCRIPTIONS_MAP[JIRA],
+    );
+    // a description that is only markup has no text to show
+    expect(getInstalledPluginDescription({ ...jira, details: { description: '<br/>' } })).toBe(
+      PLUGIN_DESCRIPTIONS_MAP[JIRA],
+    );
+  });
+
+  test("the registry's text is what is left for the rest", () => {
     expect(
       getInstalledPluginDescription({
         name: 'plugin-custom',
         marketplace: { description: REGISTRY_TEXT },
-        details: { description: PLUGIN_TEXT },
+        details: { description: null },
       }),
     ).toBe(REGISTRY_TEXT);
   });
@@ -56,7 +70,8 @@ describe('getInstalledPluginDescription', () => {
   test("the plugin's own text is given as plain text", () => {
     expect(
       getInstalledPluginDescription({
-        name: 'plugin-custom',
+        name: JIRA,
+        marketplace: { description: REGISTRY_TEXT },
         details: { description: 'Posts <b>issues</b><img src="x" onerror="alert(1)">' },
       }),
     ).toBe('Posts issues');
