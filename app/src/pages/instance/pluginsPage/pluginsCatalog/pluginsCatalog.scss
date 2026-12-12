@@ -18,6 +18,13 @@
   width: 100%;
 }
 
+// a search that matched nothing has no Categories row above it (EPMRPP-124321): the frame
+// (27048:39186) puts the zero state 168px below the top of the content column. Scoped under the
+// root so it outranks .plugins-catalog-empty's own padding further down.
+.plugins-catalog .plugins-catalog-empty-search {
+  padding-top: 168px;
+}
+
 .plugins-catalog-loader {
   display: flex;
   flex-direction: column;

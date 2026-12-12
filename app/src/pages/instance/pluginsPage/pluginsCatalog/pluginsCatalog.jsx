@@ -26,14 +26,12 @@ import { PluginsListItems } from '../pluginsListItems';
 import { RegistryOfflineAlert } from '../registryOfflineAlert';
 import { CatalogueUnavailableAlert } from '../catalogueUnavailableAlert';
 import {
-  filterRows,
   isMarketplaceTrusted,
-  mergeInstalledRows,
-  sortByGroupAndName,
   sortByTierGroupAndName,
   toAvailableRow,
   withInstallState,
 } from './utils';
+import { getInstalledRows } from './catalogRows';
 import styles from './pluginsCatalog.scss';
 
 const cx = classNames.bind(styles);
@@ -87,17 +85,16 @@ export const PluginsCatalog = ({
   // the one rule, shared with the plugin page: enforced here rather than trusting the payload
   // to arrive with the block nulled
   const marketplaceTrusted = isMarketplaceTrusted({ offline, failed });
+  // the same rows the page reads to tell whether a search came back empty
   const installedRows = withInstallState(
-    filterRows(
-      mergeInstalledRows(
-        installedPlugins,
-        marketplaceInstalled,
-        marketplaceTrusted,
-        configuredPlugins,
-      ),
+    getInstalledRows({
+      installedPlugins,
+      marketplaceInstalled,
+      marketplaceTrusted,
+      configuredPlugins,
       activeCategory,
       query,
-    ).sort(sortByGroupAndName),
+    }),
     installState,
   );
 
@@ -212,7 +209,9 @@ export const PluginsCatalog = ({
                 the header search and the chips above stay where they are to widen the view. */}
             {showZeroState && (
               <div
-                className={cx('plugins-catalog-empty')}
+                className={cx('plugins-catalog-empty', {
+                  'plugins-catalog-empty-search': hasQuery,
+                })}
                 data-automation-id={hasQuery ? 'noSearchResults' : 'noCategoryResults'}
               >
                 <EmptyPageState

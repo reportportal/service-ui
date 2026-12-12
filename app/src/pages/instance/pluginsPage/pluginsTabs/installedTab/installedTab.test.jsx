@@ -211,7 +211,8 @@ describe('InstalledTab', () => {
   });
 
   test('sends the category chip to the server without waiting, keeping the query on screen', () => {
-    const { call, lastRequest } = render();
+    // the query has matches, so the chips stay on screen (EPMRPP-124321)
+    const { call, lastRequest } = render(marketplaceState({ available: catalogue.available }));
 
     call(PluginsPageHeader, 'onQueryChange', 'jir');
     call(PluginsFilter, 'onFilterChange', BTS_GROUP_TYPE);
@@ -274,6 +275,77 @@ describe('InstalledTab', () => {
     call(PluginsCatalog, 'onRetry');
 
     expect(lastRequest()).toEqual({ q: null, category: null, debounced: undefined });
+  });
+
+  // EPMRPP-124321: Catalog. List. No Search Results (27048:39186) draws the zero state with no
+  // Categories row above it
+  describe('Catalog.List.No Search Results', () => {
+    const categories = (wrapper) => wrapper.find(PluginsFilter);
+    const mobileCategories = (wrapper) => wrapper.find('.plugins-filter-mobile').hostNodes();
+    const zeroState = (wrapper, id) => wrapper.find(`[data-automation-id="${id}"]`).hostNodes();
+
+    test('a search that matches nothing hides the Categories row', () => {
+      const { wrapper, call } = render();
+
+      call(PluginsPageHeader, 'onQueryChange', 'nothing matches this');
+
+      expect(zeroState(wrapper, 'noSearchResults')).toHaveLength(1);
+      expect(categories(wrapper)).toHaveLength(0);
+      expect(mobileCategories(wrapper)).toHaveLength(0);
+      expect(wrapper.text()).not.toContain('Categories:');
+    });
+
+    test('clearing the query brings the Categories row back', () => {
+      const { wrapper, call } = render();
+
+      call(PluginsPageHeader, 'onQueryChange', 'nothing matches this');
+      call(PluginsPageHeader, 'onQueryChange', '');
+
+      expect(categories(wrapper)).toHaveLength(1);
+      expect(mobileCategories(wrapper)).toHaveLength(1);
+    });
+
+    test('a search with matches keeps the Categories row', () => {
+      const { wrapper, call } = render(marketplaceState({ available: catalogue.available }));
+
+      call(PluginsPageHeader, 'onQueryChange', 'slack');
+
+      expect(zeroState(wrapper, 'noSearchResults')).toHaveLength(0);
+      expect(categories(wrapper)).toHaveLength(1);
+    });
+
+    // no frame draws a chip with no match, and without the chips there is no way back to the
+    // other categories, so the chip-only zero state keeps them
+    test('a chip that matches nothing keeps the Categories row', () => {
+      const { wrapper, call } = render();
+
+      call(PluginsFilter, 'onFilterChange', BTS_GROUP_TYPE);
+
+      expect(zeroState(wrapper, 'noCategoryResults')).toHaveLength(1);
+      expect(categories(wrapper)).toHaveLength(1);
+    });
+
+    test('a search still in flight keeps the Categories row above the loader', () => {
+      const { wrapper, call } = render(
+        marketplaceState({ catalogueState: MARKETPLACE_CATALOGUE_STATE.LOADING }),
+      );
+
+      call(PluginsPageHeader, 'onQueryChange', 'nothing matches this');
+
+      expect(wrapper.find('[data-automation-id="catalogLoader"]').hostNodes()).toHaveLength(1);
+      expect(categories(wrapper)).toHaveLength(1);
+    });
+
+    test('a failed search keeps the Categories row under its alert', () => {
+      const { wrapper, call } = render(
+        marketplaceState({ catalogueState: MARKETPLACE_CATALOGUE_STATE.FAILED, error: 'Error' }),
+      );
+
+      call(PluginsPageHeader, 'onQueryChange', 'nothing matches this');
+
+      expect(zeroState(wrapper, 'noSearchResults')).toHaveLength(0);
+      expect(categories(wrapper)).toHaveLength(1);
+    });
   });
 
   // Catalog.List.Upload Disabled — "identical to Default except the Upload Plugin control is
