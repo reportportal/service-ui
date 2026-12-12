@@ -29,7 +29,9 @@ import {
 import { getPluginsFilter, PLUGIN_FILTER_GROUP_VALUES } from 'common/constants/pluginsFilter';
 import catalogue from 'controllers/plugins/__fixtures__/catalogue.json';
 import catalogueOffline from 'controllers/plugins/__fixtures__/catalogue-offline.json';
-import { PLUGIN_TIERS } from 'common/constants/pluginTiers';
+import { PLUGIN_TIERS, PLUGIN_TRUST_TIERS } from 'common/constants/pluginTiers';
+import { EMAIL } from 'common/constants/pluginNames';
+import { PLUGIN_TYPE_BUILTIN } from 'controllers/plugins/uiExtensions/constants';
 import { EmptyPageState } from 'pages/common/emptyPageState';
 import { PluginsCatalog } from './pluginsCatalog';
 import { ROW_ACTIONS } from './utils';
@@ -303,6 +305,71 @@ describe('PluginsCatalog', () => {
       });
     });
 
+    // EPMRPP-124322 #2: Catalog. List. Default draws Email Server with the official seal and a
+    // description, and an Uploaded Manually row with a description but no seal
+    describe('rows the registry does not list', () => {
+      const email = {
+        name: EMAIL,
+        type: 'EMAIL',
+        enabled: true,
+        groupType: NOTIFICATION_GROUP_TYPE,
+        pluginType: PLUGIN_TYPE_BUILTIN,
+        details: { name: 'Email Server', version: '5.0.0' },
+      };
+      const grafanaText = 'Shows ReportPortal launch statistics on Grafana dashboards.';
+      const grafana = {
+        name: 'grafana',
+        type: 'GRAFANA',
+        enabled: true,
+        groupType: OTHER_GROUP_TYPE,
+        pluginType: 'EXTENSION',
+        details: { name: 'Grafana', version: '1.0.0', description: grafanaText },
+      };
+      const rowOf = (wrapper, name) =>
+        group(wrapper, ALL_GROUP_TYPE)
+          .find('[data-automation-id="pluginRow"]')
+          .filterWhere((node) => node.find('.plugins-name').text() === name);
+      const trustMark = (row) => row.find('span[data-automation-id="pluginTrustMark"]');
+      const descriptionOf = (row) =>
+        row.find('[data-automation-id="pluginDescription"]').hostNodes();
+      const renderBoth = (props = {}) =>
+        render({
+          installedPlugins: [email, grafana],
+          marketplaceInstalled: catalogue.installed,
+          availablePlugins: [],
+          ...props,
+        });
+
+      test('Email Server, bundled with ReportPortal, carries the official seal', () => {
+        const row = rowOf(renderBoth(), 'Email Server');
+
+        expect(trustMark(row)).toHaveLength(1);
+        expect(trustMark(row).prop('data-trust')).toBe(PLUGIN_TRUST_TIERS.OFFICIAL);
+      });
+
+      test('Email Server keeps its seal while the registry is offline', () => {
+        const row = rowOf(renderBoth({ offline: true }), 'Email Server');
+
+        expect(trustMark(row).prop('data-trust')).toBe(PLUGIN_TRUST_TIERS.OFFICIAL);
+      });
+
+      test("Email Server is described by ReportPortal's text when it carries none of its own", () => {
+        const row = rowOf(renderBoth(), 'Email Server');
+
+        expect(descriptionOf(row).text()).toMatch(
+          /^Reinforce your ReportPortal instance with Email/,
+        );
+      });
+
+      test('an Uploaded Manually row shows its own description and no seal', () => {
+        const row = rowOf(renderBoth(), 'Grafana');
+
+        expect(row.find('span[data-badge="UPLOADED_MANUALLY"]')).toHaveLength(1);
+        expect(descriptionOf(row).text()).toBe(grafanaText);
+        expect(trustMark(row)).toHaveLength(0);
+      });
+    });
+
     // EPMRPP-124280 #6: the design's title line is the name and its marks only. The registry's
     // author and the version are not printed beside the name; the version is its hover title.
     test('a row prints no author or version line beside the name', () => {
@@ -373,9 +440,9 @@ describe('PluginsCatalog', () => {
         availablePlugins: [],
       });
 
-      expect(
-        wrapper.find('[data-automation-id="pluginRowState"]').first().prop('data-state'),
-      ).toBe('DISABLED');
+      expect(wrapper.find('[data-automation-id="pluginRowState"]').first().prop('data-state')).toBe(
+        'DISABLED',
+      );
       expect(wrapper.find('[data-automation-id="pluginBadge"]')).toHaveLength(0);
     });
 
