@@ -205,8 +205,9 @@ export const PluginsCatalog = ({
               )}
             </div>
             {/* Catalog. List. No Search Results (27048:39189): the illustration, "No results
-                found" and one sentence, the same for a query and a chip. No buttons, as drawn:
-                the header search and the chips above stay where they are to widen the view. */}
+                found" and one sentence, the same for a query and a chip. No buttons, as drawn.
+                A search with no results hides the chips (InstalledTab); a chip with no match
+                keeps them, so the other categories stay one click away. */}
             {showZeroState && (
               <div
                 className={cx('plugins-catalog-empty', {
