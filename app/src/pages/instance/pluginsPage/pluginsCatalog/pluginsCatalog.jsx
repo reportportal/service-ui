@@ -49,10 +49,6 @@ const messages = defineMessages({
     id: 'PluginsCatalog.loadingPlugins',
     defaultMessage: 'Loading plugins…',
   },
-  updating: {
-    id: 'PluginsCatalog.updating',
-    defaultMessage: 'Updating…',
-  },
 });
 
 export const PluginsCatalog = ({
@@ -60,7 +56,6 @@ export const PluginsCatalog = ({
   marketplaceInstalled,
   availablePlugins,
   loading = false,
-  refreshing = false,
   offline = false,
   failed = false,
   registryHost = null,
@@ -112,17 +107,15 @@ export const PluginsCatalog = ({
         installState,
       );
 
-  // a refetch keeps what is on screen, dimmed, until the answer lands; only a first load, with
-  // nothing yet to show, gives the whole list area to the loader
-  const busy = loading || refreshing;
-  const firstLoad = busy && !refreshing;
+  // every request, the first one and each refetch for a query or a chip alike, gives the whole
+  // list area to the same loader: rows from the previous answer are not kept on screen
   const hasQuery = query.trim().length > 0;
   const hasCategory = activeCategory !== ALL_GROUP_TYPE;
   // an empty screen after a failure is explained by the alert, not by a no-results state
   const isEmpty = !failed && installedRows.length === 0 && availableRows.length === 0;
   // a chip narrows the page just as a query does, so a chip that matches nothing gets the same
   // page-level zero state instead of a blank list that reads as a failed load
-  const showZeroState = !busy && isEmpty && (hasQuery || hasCategory);
+  const showZeroState = !loading && isEmpty && (hasQuery || hasCategory);
 
   return (
     <div className={cx('plugins-catalog')}>
@@ -132,11 +125,11 @@ export const PluginsCatalog = ({
       <div
         className={cx('plugins-catalog-list')}
         data-automation-id="catalogList"
-        aria-busy={busy}
+        aria-busy={loading}
       >
-        {firstLoad ? (
+        {loading ? (
           // Catalog. List. Loading (27023:9524): the kit's dots loader with its caption, centred
-          // under the chips, which render straight away with the header
+          // under the chips, which stay on screen with the header while the list waits
           <div
             className={cx('plugins-catalog-loader')}
             data-automation-id="catalogLoader"
@@ -149,29 +142,7 @@ export const PluginsCatalog = ({
           </div>
         ) : (
           <>
-            {/* over the rows rather than above them, so the list does not jump when it comes and
-                goes; the click registered, and nothing flashes away while the answer is awaited */}
-            {refreshing && (
-              <div
-                className={cx('plugins-catalog-refresh-loader')}
-                data-automation-id="catalogRefreshLoader"
-                role="status"
-              >
-                <BubblesLoader />
-                <span className={cx('plugins-catalog-visually-hidden')}>
-                  {formatMessage(messages.updating)}
-                </span>
-              </div>
-            )}
-            {/* the Available half is still the answer to the previous chip or query, so the
-                whole list is dimmed until the new one arrives; inert, not just pointer-events,
-                so a stale Install cannot be reached by Tab and Enter either. React 18 drops a
-                boolean `inert` with a warning, so the presence attribute is written as '' */}
-            <div
-              className={cx('plugins-catalog-groups', { 'plugins-catalog-groups-stale': refreshing })}
-              data-automation-id="catalogGroups"
-              inert={refreshing ? '' : undefined}
-            >
+            <div className={cx('plugins-catalog-groups')} data-automation-id="catalogGroups">
               {/* a group renders only when it has at least one plugin: no heading, no placeholder */}
               {installedRows.length > 0 && (
                 <div
@@ -233,9 +204,8 @@ PluginsCatalog.propTypes = {
   installedPlugins: PropTypes.array.isRequired,
   marketplaceInstalled: PropTypes.array.isRequired,
   availablePlugins: PropTypes.array.isRequired,
+  /** A catalogue request is in flight: the first one or any refetch. */
   loading: PropTypes.bool,
-  /** A request is in flight over rows already on screen: they stay, dimmed, until it settles. */
-  refreshing: PropTypes.bool,
   offline: PropTypes.bool,
   failed: PropTypes.bool,
   registryHost: PropTypes.string,

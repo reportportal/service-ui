@@ -245,18 +245,19 @@ describe('InstalledTab', () => {
     );
   });
 
-  // only a request over an answer already on screen keeps the rows; the first one has none
-  test('a refetch over a loaded catalogue is a refresh, the first request is not', () => {
+  // a refetch over an answer already on screen waits exactly as the first request does
+  test('a refetch over a loaded catalogue shows the same loader as the first request', () => {
     const loading = { catalogueState: MARKETPLACE_CATALOGUE_STATE.LOADING };
-    const first = render(marketplaceState(loading)).wrapper.find(PluginsCatalog).first();
-    const refetch = render(marketplaceState({ ...loading, answered: true }))
-      .wrapper.find(PluginsCatalog)
-      .first();
+    const first = render(marketplaceState(loading)).wrapper;
+    const refetch = render(marketplaceState({ ...loading, answered: true })).wrapper;
 
-    expect(first.prop('loading')).toBe(true);
-    expect(first.prop('refreshing')).toBe(false);
-    expect(refetch.prop('loading')).toBe(true);
-    expect(refetch.prop('refreshing')).toBe(true);
+    [first, refetch].forEach((wrapper) => {
+      expect(wrapper.find(PluginsCatalog).first().prop('loading')).toBe(true);
+      expect(wrapper.find(PluginsFilter)).toHaveLength(1);
+      expect(wrapper.find('[data-automation-id="catalogLoader"]').hostNodes().text()).toBe(
+        'Loading plugins…',
+      );
+    });
   });
 
   test('a failed catalogue reaches the screen, and its retry asks again', () => {

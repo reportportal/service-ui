@@ -85,11 +85,6 @@ const rowNames = (scope) =>
 const actions = (scope) =>
   scope.find('[data-automation-id="pluginRowAction"]').map((node) => node.prop('data-action'));
 const listArea = (wrapper) => wrapper.find('[data-automation-id="catalogList"]').hostNodes();
-const staleGroups = (wrapper) =>
-  wrapper
-    .find('[data-automation-id="catalogGroups"]')
-    .hostNodes()
-    .hasClass('plugins-catalog-groups-stale');
 // enzyme's simulate() goes through findDOMNode, whose React 18 warning jestsetup turns into
 // a throw, so handlers are invoked through the prop they are wired to instead
 const click = (node) => node.prop('onClick')({ stopPropagation: () => {} });
@@ -461,17 +456,6 @@ describe('PluginsCatalog', () => {
       expect(loader.prop('role')).toBe('status');
     });
 
-    // a search over rows already on screen keeps them, dimmed, rather than blanking the list
-    test('a refetch keeps the rows and shows no first-load caption', () => {
-      const wrapper = render({ loading: true, refreshing: true });
-
-      expect(wrapper.find('[data-automation-id="catalogLoader"]')).toHaveLength(0);
-      expect(wrapper.find('[data-automation-id="catalogRefreshLoader"]').hostNodes()).toHaveLength(
-        1,
-      );
-      expect(rowNames(wrapper).length).toBeGreaterThan(0);
-    });
-
     test('uses the ui-kit loader instead of a skeleton', () => {
       const wrapper = render({ loading: true });
 
@@ -484,46 +468,34 @@ describe('PluginsCatalog', () => {
 
       expect(rowNames(wrapper)).toEqual([]);
       expect(listArea(wrapper).prop('aria-busy')).toBe(true);
-      expect(wrapper.find('[data-automation-id="catalogRefreshLoader"]')).toHaveLength(0);
     });
   });
 
-  // a chip or a query refetches the catalogue: what is on screen stays, dimmed, so the click
-  // visibly registered without the list flashing away
-  describe('a refetch over rows already on screen', () => {
-    const refreshing = { loading: true, refreshing: true };
+  // EPMRPP-124282: a chip or a query refetches the catalogue, and the list waits for that answer
+  // exactly as it waits for the first one; the rows of the previous answer are not kept, dimmed
+  describe('a refetch for a query or a chip', () => {
+    const expectLoader = (wrapper) => {
+      const loader = wrapper.find('[data-automation-id="catalogLoader"]').hostNodes();
 
-    test('keeps the rows, dimmed and busy, with a compact loader instead of the full one', () => {
-      const wrapper = render(refreshing);
-
-      expect(groupNames(wrapper)).toEqual([ALL_GROUP_TYPE, AVAILABLE_PLUGINS_TYPE]);
-      expect(staleGroups(wrapper)).toBe(true);
+      expect(loader).toHaveLength(1);
+      expect(loader.find(BubblesLoader)).toHaveLength(1);
+      expect(loader.text()).toBe('Loading plugins…');
+      expect(rowNames(wrapper)).toEqual([]);
+      expect(groupNames(wrapper)).toEqual([]);
       expect(listArea(wrapper).prop('aria-busy')).toBe(true);
-      expect(wrapper.find('[data-automation-id="catalogRefreshLoader"]').hostNodes()).toHaveLength(
-        1,
-      );
-      expect(wrapper.find('[data-automation-id="catalogLoader"]')).toHaveLength(0);
-      expect(wrapper.find('[data-automation-id="catalogSkeleton"]')).toHaveLength(0);
+    };
+
+    test('a search shows the design loader instead of the previous rows', () => {
+      expectLoader(render({ loading: true, query: 'jira' }));
     });
 
-    test('the locally held Installed half follows the new chip at once', () => {
-      // the previous answer is still in the store for Available; the installed half is filtered
-      // here, so it does not have to wait for the server
-      const wrapper = render({ ...refreshing, activeCategory: BTS_GROUP_TYPE });
-
-      expect(rowNames(group(wrapper, ALL_GROUP_TYPE))).toEqual([
-        'GitLab',
-        'Jira',
-        'Rally',
-        'Xray',
-        'Zephyr',
-      ]);
-      expect(staleGroups(wrapper)).toBe(true);
+    test('a chip shows the design loader instead of the previous rows', () => {
+      expectLoader(render({ loading: true, activeCategory: BTS_GROUP_TYPE }));
     });
 
     test('waits for the answer instead of calling the narrowed view empty', () => {
       const wrapper = render({
-        ...refreshing,
+        loading: true,
         activeCategory: AUTHORIZATION_GROUP_TYPE,
         query: 'nothing matches this',
         availablePlugins: [],
@@ -531,31 +503,12 @@ describe('PluginsCatalog', () => {
 
       expect(wrapper.find('[data-automation-id="noCategoryResults"]')).toHaveLength(0);
       expect(wrapper.find('[data-automation-id="noSearchResults"]')).toHaveLength(0);
+      expectLoader(wrapper);
     });
 
-    test('stale rows are out of the keyboard order as well as the pointer', () => {
-      // pointer-events alone leaves Tab and Enter on a stale Install
-      const groups = (wrapper) =>
-        wrapper.find('[data-automation-id="catalogGroups"]').hostNodes().getDOMNode();
-
-      expect(groups(render(refreshing)).hasAttribute('inert')).toBe(true);
-      expect(groups(render()).hasAttribute('inert')).toBe(false);
-    });
-
-    test('announces the update to assistive technology', () => {
-      const status = render(refreshing)
-        .find('[data-automation-id="catalogRefreshLoader"]')
-        .hostNodes();
-
-      expect(status.prop('role')).toBe('status');
-      expect(status.text()).toBe('Updating…');
-    });
-
-    test('an offline answer stays offline while the next one is awaited', () => {
-      // spec rule 5: the refetch has not said the registry is back, so nothing on the stale
-      // rows may claim a marketplace verdict, and the alert saying so stays up
+    test('an offline answer keeps its alert while the next one is awaited', () => {
       const wrapper = render({
-        ...refreshing,
+        loading: true,
         offline: true,
         registryHost: catalogueOffline.registry.host,
         installedPlugins: catalogueOffline.installed.map(localPlugin),
@@ -564,36 +517,28 @@ describe('PluginsCatalog', () => {
       });
 
       expect(wrapper.find('[data-automation-id="registryOfflineAlert"]').exists()).toBe(true);
-      expect(rowNames(group(wrapper, ALL_GROUP_TYPE))).toEqual(['Jira', 'Custom Scanner']);
-      expect(wrapper.text()).not.toMatch(/uploaded manually/i);
-      expect(wrapper.find('span[data-automation-id="pluginBadge"]')).toHaveLength(0);
+      expectLoader(wrapper);
     });
 
-    test('the same list drops the stale treatment and the old rows when the answer lands', () => {
-      const rerender = (wrapper, props) => {
-        wrapper.setProps({ children: <PluginsCatalog {...defaultProps} {...props} /> });
-        wrapper.update();
-      };
-      const groupsNode = (wrapper) =>
-        wrapper.find('[data-automation-id="catalogGroups"]').hostNodes().getDOMNode();
-      // the Notifications chip was just clicked: Available is still the answer for All
-      const wrapper = render({ ...refreshing, activeCategory: NOTIFICATION_GROUP_TYPE });
-      const node = groupsNode(wrapper);
+    test('the loader gives way to the new rows when the answer lands', () => {
+      const wrapper = render({ loading: true, activeCategory: NOTIFICATION_GROUP_TYPE });
 
-      expect(rowNames(wrapper)).toEqual(['Azure DevOps', 'Slack', 'Sauce Labs']);
-      expect(staleGroups(wrapper)).toBe(true);
-      expect(node.hasAttribute('inert')).toBe(true);
+      expectLoader(wrapper);
 
-      rerender(wrapper, { activeCategory: NOTIFICATION_GROUP_TYPE, availablePlugins: [slack] });
+      wrapper.setProps({
+        children: (
+          <PluginsCatalog
+            {...defaultProps}
+            activeCategory={NOTIFICATION_GROUP_TYPE}
+            availablePlugins={[slack]}
+          />
+        ),
+      });
+      wrapper.update();
 
-      // the very same element, not a fresh mount that never carried the treatment
-      expect(groupsNode(wrapper)).toBe(node);
+      expect(wrapper.find('[data-automation-id="catalogLoader"]')).toHaveLength(0);
       expect(rowNames(wrapper)).toEqual(['Slack']);
-      expect(staleGroups(wrapper)).toBe(false);
-      expect(node.hasAttribute('inert')).toBe(false);
-      expect(node.className).not.toContain('plugins-catalog-groups-stale');
       expect(listArea(wrapper).getDOMNode().getAttribute('aria-busy')).toBe('false');
-      expect(wrapper.find('[data-automation-id="catalogRefreshLoader"]')).toHaveLength(0);
     });
   });
 
