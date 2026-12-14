@@ -15,7 +15,19 @@
  */
 
 import { string, node, shape, arrayOf, bool, number, oneOf, oneOfType } from 'prop-types';
-import { FAILED, PASSED, SKIPPED } from 'common/constants/launchStatuses';
+import {
+  FAILED,
+  PASSED,
+  SKIPPED,
+  INTERRUPTED,
+  STOPPED,
+  CANCELLED,
+  IN_PROGRESS,
+  RESETED,
+  INFO,
+  WARN,
+  TO_RUN,
+} from 'common/constants/launchStatuses';
 
 export const PTLaunch = shape({
   id: string.isRequired,
@@ -24,7 +36,19 @@ export const PTLaunch = shape({
   issueType: string,
 });
 
-export const PTStatus = oneOf([FAILED.toUpperCase(), PASSED.toUpperCase(), SKIPPED.toUpperCase()]);
+export const PTStatus = oneOf([
+  FAILED.toUpperCase(),
+  PASSED.toUpperCase(),
+  SKIPPED.toUpperCase(),
+  INTERRUPTED.toUpperCase(),
+  STOPPED.toUpperCase(),
+  CANCELLED.toUpperCase(),
+  IN_PROGRESS.toUpperCase(),
+  RESETED.toUpperCase(),
+  INFO.toUpperCase(),
+  WARN.toUpperCase(),
+  TO_RUN.toUpperCase(),
+]);
 
 export const PTTest = shape({
   name: string,

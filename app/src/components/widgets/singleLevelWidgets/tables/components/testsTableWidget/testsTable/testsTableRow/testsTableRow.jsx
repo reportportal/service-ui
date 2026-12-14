@@ -15,14 +15,16 @@
  */
 
 import React, { Component } from 'react';
-import { func, string, number, array, object, oneOfType, bool } from 'prop-types';
+import { func, string, number, array, object, oneOfType, bool, oneOf } from 'prop-types';
 import classNames from 'classnames/bind';
 import { injectIntl } from 'react-intl';
 import Parser from 'html-react-parser';
 import ExternalLinkIcon from 'common/img/open-in-rounded-inline.svg';
 import { AbsRelTime } from 'components/main/absRelTime';
 import { PTTest } from '../../pTypes';
+import { TABLE_SIZE } from '../constants';
 import { Count } from '../count';
+import { TestName } from '../testName';
 import styles from './testsTableRow.scss';
 
 const cx = classNames.bind(styles);
@@ -43,6 +45,7 @@ export class TestsTableRow extends Component {
     onItemClick: func,
     opensLinkInNewTab: bool,
     passFullRowOnItemClick: bool,
+    size: oneOf(Object.values(TABLE_SIZE)),
   };
 
   static defaultProps = {
@@ -55,6 +58,7 @@ export class TestsTableRow extends Component {
     onItemClick: null,
     opensLinkInNewTab: false,
     passFullRowOnItemClick: false,
+    size: TABLE_SIZE.DEFAULT,
   };
 
   itemClickHandler = () => {
@@ -81,6 +85,7 @@ export class TestsTableRow extends Component {
       duration,
       getMatrixTooltip,
       opensLinkInNewTab,
+      size,
       intl: { formatMessage },
     } = this.props;
     const { total, uniqueId } = data;
@@ -88,10 +93,10 @@ export class TestsTableRow extends Component {
     const matrixTooltip = getMatrixTooltip?.(count, total, formatMessage);
 
     return (
-      <div className={cx('row')}>
+      <div className={cx('row', { [size]: size !== TABLE_SIZE.DEFAULT })}>
         <div className={cx('col', 'col-name')} onClick={this.itemClickHandler}>
           <span className={cx('test-name-wrapper')}>
-            <span className={cx('test-text')}>{name}</span>
+            <TestName name={name} />
             {opensLinkInNewTab && <i className={cx('external-icon')}>{Parser(ExternalLinkIcon)}</i>}
           </span>
         </div>
@@ -109,12 +114,14 @@ export class TestsTableRow extends Component {
           </div>
         )}
         {duration && <div className={cx('col', 'col-duration')}>{duration}</div>}
-        <div className={cx('col', 'col-date')}>
-          <AbsRelTime
-            startTime={Array.isArray(time) ? time[time.length - 1] : time}
-            customClass={cx('date')}
-          />
-        </div>
+        {size !== TABLE_SIZE.NARROW && (
+          <div className={cx('col', 'col-date')}>
+            <AbsRelTime
+              startTime={Array.isArray(time) ? time[time.length - 1] : time}
+              customClass={cx('date')}
+            />
+          </div>
+        )}
       </div>
     );
   }

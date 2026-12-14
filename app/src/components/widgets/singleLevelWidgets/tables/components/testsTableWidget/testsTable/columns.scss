@@ -1,0 +1,93 @@
+/*!
+ * Copyright 2026 EPAM Systems
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+@mixin tests-table-columns {
+  --tests-table-cell-padding: 16px;
+  --tests-table-edge-padding: 16px;
+
+  .col {
+    box-sizing: border-box;
+    padding: 0 var(--tests-table-cell-padding);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+
+    &:first-child {
+      padding-left: var(--tests-table-edge-padding);
+    }
+
+    &:last-child {
+      padding-right: var(--tests-table-edge-padding);
+    }
+  }
+
+  .col-name {
+    flex: 1 1 40%;
+    min-width: 0;
+  }
+
+  .col-count {
+    flex: 0 1 24%;
+    min-width: calc(2 * var(--tests-table-cell-padding) + 125px);
+  }
+
+  .col-percents {
+    flex: 0 1 16%;
+    min-width: calc(2 * var(--tests-table-cell-padding) + 60px);
+    text-align: right;
+  }
+
+  .col-status {
+    flex: 0 1 17%;
+    min-width: calc(2 * var(--tests-table-cell-padding) + 66px);
+  }
+
+  .col-duration {
+    flex: 0 1 16%;
+    min-width: calc(2 * var(--tests-table-cell-padding) + 50px);
+    text-align: right;
+  }
+
+  .col-date {
+    flex: 0 1 18%;
+    min-width: calc(2 * var(--tests-table-cell-padding) + 80px);
+  }
+
+  &.compact {
+    --tests-table-cell-padding: 8px;
+    --tests-table-edge-padding: 12px;
+
+    .col-count {
+      flex: 0 0 128px;
+      min-width: 0;
+    }
+  }
+
+  &.narrow {
+    --tests-table-cell-padding: 4px;
+    --tests-table-edge-padding: 12px;
+
+    .col-count {
+      flex: 0 0 120px;
+      min-width: 0;
+    }
+
+    .col-percents {
+      flex: 0 0 72px;
+      min-width: 0;
+    }
+  }
+}
