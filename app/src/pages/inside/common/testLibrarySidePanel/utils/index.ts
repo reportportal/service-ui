@@ -27,3 +27,4 @@ export { isFolderFullyCached } from './isFolderFullyCached';
 export { partitionFoldersByCache } from './partitionFoldersByCache';
 export { addToSet, removeFromSet } from './setUtils';
 export { startDragOnKeyboard } from './startDragOnKeyboard';
+export { getAddedTestCaseIds, markTestCasesAdded } from './markTestCasesAdded';
