@@ -33,7 +33,6 @@ import {
   marketplaceAvailablePluginsSelector,
   marketplaceInstalledPluginsSelector,
   marketplaceCatalogueLoadingSelector,
-  marketplaceCatalogueRefreshingSelector,
   marketplaceRegistryHostSelector,
   justInstalledMarketplacePluginSelector,
   marketplaceInstallingPluginsSelector,
@@ -84,6 +83,7 @@ import {
   getDisplayName,
   isBuiltInPlugin,
   isMarketplaceTrusted,
+  isSearchWithoutResults,
   mergeInstalledRows,
 } from '../../pluginsCatalog';
 import { PluginMarketplaceBlocks } from '../../pluginMarketplaceBlocks';
@@ -249,7 +249,6 @@ const isLeavingBlockedVersion = (row) =>
     marketplaceInstalled: marketplaceInstalledPluginsSelector(state),
     availablePlugins: marketplaceAvailablePluginsSelector(state),
     catalogueLoading: marketplaceCatalogueLoadingSelector(state),
-    catalogueRefreshing: marketplaceCatalogueRefreshingSelector(state),
     registryOffline: isMarketplaceRegistryOfflineSelector(state),
     catalogueFailed: hasMarketplaceCatalogueFailedSelector(state),
     registryHost: marketplaceRegistryHostSelector(state),
@@ -297,7 +296,6 @@ export class InstalledTab extends Component {
     marketplaceInstalled: PropTypes.array.isRequired,
     availablePlugins: PropTypes.array.isRequired,
     catalogueLoading: PropTypes.bool.isRequired,
-    catalogueRefreshing: PropTypes.bool.isRequired,
     registryOffline: PropTypes.bool.isRequired,
     catalogueFailed: PropTypes.bool.isRequired,
     fetchMarketplaceCatalogueAction: PropTypes.func.isRequired,
@@ -676,31 +674,44 @@ export class InstalledTab extends Component {
           marketplaceInstalled,
           availablePlugins,
           catalogueLoading,
-          catalogueRefreshing,
           registryOffline,
           catalogueFailed,
           registryHost,
         } = this.props;
+        // Catalog. List. No Search Results draws no Categories row: the zero state stands alone,
+        // and clearing the query in the header brings the chips back
+        const showCategories = !isSearchWithoutResults({
+          installedPlugins: plugins,
+          marketplaceInstalled,
+          availablePlugins,
+          loading: catalogueLoading,
+          offline: registryOffline,
+          failed: catalogueFailed,
+          configuredPlugins: this.props.configuredPlugins,
+          activeCategory: activeFilterItem,
+          query: this.state.searchQuery,
+        });
 
         return (
           <div className={cx('plugins-content-wrapper')}>
             {/* The chips head the content column on their own line; search and the upload
                 control are in the page header above. */}
-            <div className={cx('plugins-header')}>
-              <PluginsFilter
-                filterItems={filterItems}
-                activeItem={activeFilterItem}
-                onFilterChange={this.handleFilterChange}
-              />
-            </div>
+            {showCategories && (
+              <div className={cx('plugins-header')}>
+                <PluginsFilter
+                  filterItems={filterItems}
+                  activeItem={activeFilterItem}
+                  onFilterChange={this.handleFilterChange}
+                />
+              </div>
+            )}
             <div className={cx('plugins-content')}>
-              {this.renderFilterMobileBlock()}
+              {showCategories && this.renderFilterMobileBlock()}
               <PluginsCatalog
                 installedPlugins={plugins}
                 marketplaceInstalled={marketplaceInstalled}
                 availablePlugins={availablePlugins}
                 loading={catalogueLoading}
-                refreshing={catalogueRefreshing}
                 offline={registryOffline}
                 failed={catalogueFailed}
                 registryHost={registryHost}

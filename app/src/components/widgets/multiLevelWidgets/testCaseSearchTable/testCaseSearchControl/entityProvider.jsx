@@ -1,11 +1,4 @@
 import { useIntl } from 'react-intl';
-import { useSelector } from 'react-redux';
-import { activeProjectSelector } from 'controllers/user';
-import {
-  EntityDropdown,
-  EntityInputConditional,
-  EntityInputConditionalAttributes,
-} from 'components/filterEntities';
 import {
   CONDITION_HAS,
   CONDITION_IN,
@@ -14,7 +7,6 @@ import {
   ENTITY_NAME,
   ENTITY_STATUS,
 } from 'components/filterEntities/constants';
-import { URLS } from 'common/urls';
 import { commonValidators } from 'common/utils/validation';
 import { FAILED, IN_PROGRESS, INTERRUPTED, PASSED, SKIPPED } from 'common/constants/testStatuses';
 import { statusLocalization } from 'common/constants/localization/statusLocalization';
@@ -22,12 +14,10 @@ import { messages } from '../messages';
 
 export const useEntityConfig = (entityType, filterValues) => {
   const { formatMessage } = useIntl();
-  const projectId = useSelector(activeProjectSelector);
 
   const entityConfig = {
     [ENTITY_NAME]: {
       id: ENTITY_NAME,
-      component: EntityInputConditional,
       value: filterValues[ENTITY_NAME] || {
         condition: CONDITION_SWT,
       },
@@ -37,21 +27,13 @@ export const useEntityConfig = (entityType, filterValues) => {
       removable: false,
       static: true,
       customProps: {
-        isCustomConditions: true,
-        conditions: [
-          {
-            value: CONDITION_SWT,
-            label: formatMessage(messages.startsWithOperator),
-            shortLabel: formatMessage(messages.startsWithOperator),
-          },
-        ],
+        conditionLabel: formatMessage(messages.startsWithOperator),
         placeholder: formatMessage(messages.testNamePlaceholder),
-        hideConditionArrow: true,
+        maxLength: 128,
       },
     },
     [ENTITY_ATTRIBUTE]: {
       id: ENTITY_ATTRIBUTE,
-      component: EntityInputConditionalAttributes,
       value: filterValues[ENTITY_ATTRIBUTE] || {
         condition: CONDITION_HAS,
       },
@@ -60,19 +42,12 @@ export const useEntityConfig = (entityType, filterValues) => {
       active: true,
       removable: false,
       customProps: {
-        projectId,
-        keyURLCreator: URLS.testItemAttributeKeysSearch,
-        valueURLCreator: (project, key) => URLS.testItemAttributeValuesSearch(project, '', key),
-        conditions: [CONDITION_HAS],
-        canAddSinglePair: true,
         isAttributeValueRequired: true,
         isAttributeKeyRequired: false,
-        withValidationMessage: false,
       },
     },
     [ENTITY_STATUS]: {
       id: ENTITY_STATUS,
-      component: EntityDropdown,
       value: filterValues[ENTITY_STATUS] || {
         condition: CONDITION_IN,
       },
@@ -102,8 +77,6 @@ export const useEntityConfig = (entityType, filterValues) => {
             value: IN_PROGRESS.toUpperCase(),
           },
         ],
-        multiple: true,
-        selectAll: true,
         placeholder: formatMessage(messages.statusPlaceholder),
       },
     },
