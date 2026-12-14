@@ -2807,6 +2807,7 @@
   "WidgetHeader.lastRefresh": "已更新",
   "WidgetHeader.moreActions": "更多操作",
   "WidgetHeader.refresh": "刷新",
+  "WidgetHeader.widgetDetails": "小部件详情",
   "WidgetHeader.widgetType": "小部件类型",
   "WidgetModes.allLaunches": "全部测试任务",
   "WidgetModes.areaViewMode": "面积图",

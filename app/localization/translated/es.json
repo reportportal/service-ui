@@ -2809,6 +2809,7 @@
   "WidgetHeader.lastRefresh": "Actualizado",
   "WidgetHeader.moreActions": "Más acciones",
   "WidgetHeader.refresh": "Actualizar",
+  "WidgetHeader.widgetDetails": "Detalles del widget",
   "WidgetHeader.widgetType": "Tipo de widget",
   "WidgetModes.allLaunches": "Todas las ejecuciones",
   "WidgetModes.areaViewMode": "Diagrama",

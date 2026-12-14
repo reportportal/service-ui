@@ -55,6 +55,10 @@ const messages = defineMessages({
     id: 'WidgetHeader.description',
     defaultMessage: 'Description',
   },
+  widgetDetails: {
+    id: 'WidgetHeader.widgetDetails',
+    defaultMessage: 'Widget details',
+  },
 });
 
 const INFO_TOOLTIP_WIDTH = 240;
@@ -131,6 +135,8 @@ export const WidgetHeader = ({
             placement="right"
             width={INFO_TOOLTIP_WIDTH}
             wrapperClassName={cx('info-icon')}
+            wrapperRole="button"
+            wrapperAriaLabel={formatMessage(messages.widgetDetails)}
             portalRoot={document.getElementById('tooltip-root') ?? undefined}
             dataAutomationId="widgetInfoTooltip"
           >

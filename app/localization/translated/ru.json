@@ -2860,6 +2860,7 @@
   "WidgetHeader.lastRefresh": "Обновлено",
   "WidgetHeader.moreActions": "Другие действия",
   "WidgetHeader.refresh": "Обновить",
+  "WidgetHeader.widgetDetails": "Сведения о виджете",
   "WidgetHeader.widgetType": "Тип виджета",
   "WidgetModes.allLaunches": "Все запуски",
   "WidgetModes.areaViewMode": "Диаграмма",
