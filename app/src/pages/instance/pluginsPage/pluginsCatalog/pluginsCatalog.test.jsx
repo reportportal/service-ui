@@ -29,7 +29,9 @@ import {
 import { getPluginsFilter, PLUGIN_FILTER_GROUP_VALUES } from 'common/constants/pluginsFilter';
 import catalogue from 'controllers/plugins/__fixtures__/catalogue.json';
 import catalogueOffline from 'controllers/plugins/__fixtures__/catalogue-offline.json';
-import { PLUGIN_TIERS } from 'common/constants/pluginTiers';
+import { PLUGIN_TIERS, PLUGIN_TRUST_TIERS } from 'common/constants/pluginTiers';
+import { EMAIL } from 'common/constants/pluginNames';
+import { PLUGIN_TYPE_BUILTIN } from 'controllers/plugins/uiExtensions/constants';
 import { EmptyPageState } from 'pages/common/emptyPageState';
 import { PluginsCatalog } from './pluginsCatalog';
 import { ROW_ACTIONS } from './utils';
@@ -85,11 +87,6 @@ const rowNames = (scope) =>
 const actions = (scope) =>
   scope.find('[data-automation-id="pluginRowAction"]').map((node) => node.prop('data-action'));
 const listArea = (wrapper) => wrapper.find('[data-automation-id="catalogList"]').hostNodes();
-const staleGroups = (wrapper) =>
-  wrapper
-    .find('[data-automation-id="catalogGroups"]')
-    .hostNodes()
-    .hasClass('plugins-catalog-groups-stale');
 // enzyme's simulate() goes through findDOMNode, whose React 18 warning jestsetup turns into
 // a throw, so handlers are invoked through the prop they are wired to instead
 const click = (node) => node.prop('onClick')({ stopPropagation: () => {} });
@@ -223,6 +220,151 @@ describe('PluginsCatalog', () => {
       expect(descriptionOf(rowNamed(DISPLAY_NAMES.gitlab))).toHaveLength(0);
     });
 
+    describe('an installed row the registry cannot describe', () => {
+      const pluginText = 'Scans test results for known issues.';
+      const withOwnDescription = (row, description = pluginText) => {
+        const plugin = localPlugin(row);
+
+        return { ...plugin, details: { ...plugin.details, description } };
+      };
+      const onlyRowDescription = (wrapper) =>
+        group(wrapper, ALL_GROUP_TYPE)
+          .find('[data-automation-id="pluginDescription"]')
+          .hostNodes();
+
+      test('a plugin the registry does not know shows its own description', () => {
+        const scanner = installedRow('custom-scanner');
+        const wrapper = render({
+          installedPlugins: [withOwnDescription(scanner)],
+          marketplaceInstalled: [scanner],
+          availablePlugins: [],
+        });
+
+        expect(scanner.marketplace?.description).toBeUndefined();
+        expect(onlyRowDescription(wrapper).text()).toBe(pluginText);
+      });
+
+      test('with the registry offline, a plugin it would describe shows its own description', () => {
+        const jira = installedRow('jira');
+        const wrapper = render({
+          installedPlugins: [withOwnDescription(jira)],
+          marketplaceInstalled: [jira],
+          availablePlugins: [],
+          offline: true,
+        });
+
+        expect(onlyRowDescription(wrapper).text()).toBe(pluginText);
+      });
+
+      // EPMRPP-124323: the text of GET /plugin, not the registry's, describes an installed plugin
+      test("the plugin's own description comes ahead of the registry's", () => {
+        const jira = installedRow('jira');
+        const wrapper = render({
+          installedPlugins: [withOwnDescription(jira)],
+          marketplaceInstalled: [jira],
+          availablePlugins: [],
+        });
+
+        expect(jira.marketplace.description).toBeTruthy();
+        expect(onlyRowDescription(wrapper).text()).toBe(pluginText);
+      });
+
+      test("the registry's description is left for a plugin that has none of its own", () => {
+        const jira = installedRow('jira');
+        const wrapper = render({
+          installedPlugins: [localPlugin(jira)],
+          marketplaceInstalled: [jira],
+          availablePlugins: [],
+        });
+
+        expect(onlyRowDescription(wrapper).text()).toBe(jira.marketplace.description);
+      });
+
+      test("the plugin's description is shown as text, never as markup", () => {
+        const scanner = installedRow('custom-scanner');
+        const wrapper = render({
+          installedPlugins: [
+            withOwnDescription(
+              scanner,
+              'Safe <img src="x" onerror="alert(1)"><script>alert(2)</script>text',
+            ),
+          ],
+          marketplaceInstalled: [scanner],
+          availablePlugins: [],
+        });
+        const description = onlyRowDescription(wrapper);
+
+        expect(description.text()).toBe('Safe text');
+        expect(description.find('img')).toHaveLength(0);
+        expect(description.find('script')).toHaveLength(0);
+      });
+    });
+
+    // EPMRPP-124322 #2: Catalog. List. Default draws Email Server with the official seal and a
+    // description, and an Uploaded Manually row with a description but no seal
+    describe('rows the registry does not list', () => {
+      const email = {
+        name: EMAIL,
+        type: 'EMAIL',
+        enabled: true,
+        groupType: NOTIFICATION_GROUP_TYPE,
+        pluginType: PLUGIN_TYPE_BUILTIN,
+        details: { name: 'Email Server', version: '5.0.0' },
+      };
+      const grafanaText = 'Shows ReportPortal launch statistics on Grafana dashboards.';
+      const grafana = {
+        name: 'grafana',
+        type: 'GRAFANA',
+        enabled: true,
+        groupType: OTHER_GROUP_TYPE,
+        pluginType: 'EXTENSION',
+        details: { name: 'Grafana', version: '1.0.0', description: grafanaText },
+      };
+      const rowOf = (wrapper, name) =>
+        group(wrapper, ALL_GROUP_TYPE)
+          .find('[data-automation-id="pluginRow"]')
+          .filterWhere((node) => node.find('.plugins-name').text() === name);
+      const trustMark = (row) => row.find('span[data-automation-id="pluginTrustMark"]');
+      const descriptionOf = (row) =>
+        row.find('[data-automation-id="pluginDescription"]').hostNodes();
+      const renderBoth = (props = {}) =>
+        render({
+          installedPlugins: [email, grafana],
+          marketplaceInstalled: catalogue.installed,
+          availablePlugins: [],
+          ...props,
+        });
+
+      test('Email Server, bundled with ReportPortal, carries the official seal', () => {
+        const row = rowOf(renderBoth(), 'Email Server');
+
+        expect(trustMark(row)).toHaveLength(1);
+        expect(trustMark(row).prop('data-trust')).toBe(PLUGIN_TRUST_TIERS.OFFICIAL);
+      });
+
+      test('Email Server keeps its seal while the registry is offline', () => {
+        const row = rowOf(renderBoth({ offline: true }), 'Email Server');
+
+        expect(trustMark(row).prop('data-trust')).toBe(PLUGIN_TRUST_TIERS.OFFICIAL);
+      });
+
+      test("Email Server is described by ReportPortal's text when it carries none of its own", () => {
+        const row = rowOf(renderBoth(), 'Email Server');
+
+        expect(descriptionOf(row).text()).toMatch(
+          /^Reinforce your ReportPortal instance with Email/,
+        );
+      });
+
+      test('an Uploaded Manually row shows its own description and no seal', () => {
+        const row = rowOf(renderBoth(), 'Grafana');
+
+        expect(row.find('span[data-badge="UPLOADED_MANUALLY"]')).toHaveLength(1);
+        expect(descriptionOf(row).text()).toBe(grafanaText);
+        expect(trustMark(row)).toHaveLength(0);
+      });
+    });
+
     // EPMRPP-124280 #6: the design's title line is the name and its marks only. The registry's
     // author and the version are not printed beside the name; the version is its hover title.
     test('a row prints no author or version line beside the name', () => {
@@ -293,9 +435,9 @@ describe('PluginsCatalog', () => {
         availablePlugins: [],
       });
 
-      expect(
-        wrapper.find('[data-automation-id="pluginRowState"]').first().prop('data-state'),
-      ).toBe('DISABLED');
+      expect(wrapper.find('[data-automation-id="pluginRowState"]').first().prop('data-state')).toBe(
+        'DISABLED',
+      );
       expect(wrapper.find('[data-automation-id="pluginBadge"]')).toHaveLength(0);
     });
 
@@ -461,17 +603,6 @@ describe('PluginsCatalog', () => {
       expect(loader.prop('role')).toBe('status');
     });
 
-    // a search over rows already on screen keeps them, dimmed, rather than blanking the list
-    test('a refetch keeps the rows and shows no first-load caption', () => {
-      const wrapper = render({ loading: true, refreshing: true });
-
-      expect(wrapper.find('[data-automation-id="catalogLoader"]')).toHaveLength(0);
-      expect(wrapper.find('[data-automation-id="catalogRefreshLoader"]').hostNodes()).toHaveLength(
-        1,
-      );
-      expect(rowNames(wrapper).length).toBeGreaterThan(0);
-    });
-
     test('uses the ui-kit loader instead of a skeleton', () => {
       const wrapper = render({ loading: true });
 
@@ -484,46 +615,34 @@ describe('PluginsCatalog', () => {
 
       expect(rowNames(wrapper)).toEqual([]);
       expect(listArea(wrapper).prop('aria-busy')).toBe(true);
-      expect(wrapper.find('[data-automation-id="catalogRefreshLoader"]')).toHaveLength(0);
     });
   });
 
-  // a chip or a query refetches the catalogue: what is on screen stays, dimmed, so the click
-  // visibly registered without the list flashing away
-  describe('a refetch over rows already on screen', () => {
-    const refreshing = { loading: true, refreshing: true };
+  // EPMRPP-124282: a chip or a query refetches the catalogue, and the list waits for that answer
+  // exactly as it waits for the first one; the rows of the previous answer are not kept, dimmed
+  describe('a refetch for a query or a chip', () => {
+    const expectLoader = (wrapper) => {
+      const loader = wrapper.find('[data-automation-id="catalogLoader"]').hostNodes();
 
-    test('keeps the rows, dimmed and busy, with a compact loader instead of the full one', () => {
-      const wrapper = render(refreshing);
-
-      expect(groupNames(wrapper)).toEqual([ALL_GROUP_TYPE, AVAILABLE_PLUGINS_TYPE]);
-      expect(staleGroups(wrapper)).toBe(true);
+      expect(loader).toHaveLength(1);
+      expect(loader.find(BubblesLoader)).toHaveLength(1);
+      expect(loader.text()).toBe('Loading plugins…');
+      expect(rowNames(wrapper)).toEqual([]);
+      expect(groupNames(wrapper)).toEqual([]);
       expect(listArea(wrapper).prop('aria-busy')).toBe(true);
-      expect(wrapper.find('[data-automation-id="catalogRefreshLoader"]').hostNodes()).toHaveLength(
-        1,
-      );
-      expect(wrapper.find('[data-automation-id="catalogLoader"]')).toHaveLength(0);
-      expect(wrapper.find('[data-automation-id="catalogSkeleton"]')).toHaveLength(0);
+    };
+
+    test('a search shows the design loader instead of the previous rows', () => {
+      expectLoader(render({ loading: true, query: 'jira' }));
     });
 
-    test('the locally held Installed half follows the new chip at once', () => {
-      // the previous answer is still in the store for Available; the installed half is filtered
-      // here, so it does not have to wait for the server
-      const wrapper = render({ ...refreshing, activeCategory: BTS_GROUP_TYPE });
-
-      expect(rowNames(group(wrapper, ALL_GROUP_TYPE))).toEqual([
-        'GitLab',
-        'Jira',
-        'Rally',
-        'Xray',
-        'Zephyr',
-      ]);
-      expect(staleGroups(wrapper)).toBe(true);
+    test('a chip shows the design loader instead of the previous rows', () => {
+      expectLoader(render({ loading: true, activeCategory: BTS_GROUP_TYPE }));
     });
 
     test('waits for the answer instead of calling the narrowed view empty', () => {
       const wrapper = render({
-        ...refreshing,
+        loading: true,
         activeCategory: AUTHORIZATION_GROUP_TYPE,
         query: 'nothing matches this',
         availablePlugins: [],
@@ -531,31 +650,12 @@ describe('PluginsCatalog', () => {
 
       expect(wrapper.find('[data-automation-id="noCategoryResults"]')).toHaveLength(0);
       expect(wrapper.find('[data-automation-id="noSearchResults"]')).toHaveLength(0);
+      expectLoader(wrapper);
     });
 
-    test('stale rows are out of the keyboard order as well as the pointer', () => {
-      // pointer-events alone leaves Tab and Enter on a stale Install
-      const groups = (wrapper) =>
-        wrapper.find('[data-automation-id="catalogGroups"]').hostNodes().getDOMNode();
-
-      expect(groups(render(refreshing)).hasAttribute('inert')).toBe(true);
-      expect(groups(render()).hasAttribute('inert')).toBe(false);
-    });
-
-    test('announces the update to assistive technology', () => {
-      const status = render(refreshing)
-        .find('[data-automation-id="catalogRefreshLoader"]')
-        .hostNodes();
-
-      expect(status.prop('role')).toBe('status');
-      expect(status.text()).toBe('Updating…');
-    });
-
-    test('an offline answer stays offline while the next one is awaited', () => {
-      // spec rule 5: the refetch has not said the registry is back, so nothing on the stale
-      // rows may claim a marketplace verdict, and the alert saying so stays up
+    test('an offline answer keeps its alert while the next one is awaited', () => {
       const wrapper = render({
-        ...refreshing,
+        loading: true,
         offline: true,
         registryHost: catalogueOffline.registry.host,
         installedPlugins: catalogueOffline.installed.map(localPlugin),
@@ -564,36 +664,28 @@ describe('PluginsCatalog', () => {
       });
 
       expect(wrapper.find('[data-automation-id="registryOfflineAlert"]').exists()).toBe(true);
-      expect(rowNames(group(wrapper, ALL_GROUP_TYPE))).toEqual(['Jira', 'Custom Scanner']);
-      expect(wrapper.text()).not.toMatch(/uploaded manually/i);
-      expect(wrapper.find('span[data-automation-id="pluginBadge"]')).toHaveLength(0);
+      expectLoader(wrapper);
     });
 
-    test('the same list drops the stale treatment and the old rows when the answer lands', () => {
-      const rerender = (wrapper, props) => {
-        wrapper.setProps({ children: <PluginsCatalog {...defaultProps} {...props} /> });
-        wrapper.update();
-      };
-      const groupsNode = (wrapper) =>
-        wrapper.find('[data-automation-id="catalogGroups"]').hostNodes().getDOMNode();
-      // the Notifications chip was just clicked: Available is still the answer for All
-      const wrapper = render({ ...refreshing, activeCategory: NOTIFICATION_GROUP_TYPE });
-      const node = groupsNode(wrapper);
+    test('the loader gives way to the new rows when the answer lands', () => {
+      const wrapper = render({ loading: true, activeCategory: NOTIFICATION_GROUP_TYPE });
 
-      expect(rowNames(wrapper)).toEqual(['Azure DevOps', 'Slack', 'Sauce Labs']);
-      expect(staleGroups(wrapper)).toBe(true);
-      expect(node.hasAttribute('inert')).toBe(true);
+      expectLoader(wrapper);
 
-      rerender(wrapper, { activeCategory: NOTIFICATION_GROUP_TYPE, availablePlugins: [slack] });
+      wrapper.setProps({
+        children: (
+          <PluginsCatalog
+            {...defaultProps}
+            activeCategory={NOTIFICATION_GROUP_TYPE}
+            availablePlugins={[slack]}
+          />
+        ),
+      });
+      wrapper.update();
 
-      // the very same element, not a fresh mount that never carried the treatment
-      expect(groupsNode(wrapper)).toBe(node);
+      expect(wrapper.find('[data-automation-id="catalogLoader"]')).toHaveLength(0);
       expect(rowNames(wrapper)).toEqual(['Slack']);
-      expect(staleGroups(wrapper)).toBe(false);
-      expect(node.hasAttribute('inert')).toBe(false);
-      expect(node.className).not.toContain('plugins-catalog-groups-stale');
       expect(listArea(wrapper).getDOMNode().getAttribute('aria-busy')).toBe('false');
-      expect(wrapper.find('[data-automation-id="catalogRefreshLoader"]')).toHaveLength(0);
     });
   });
 
