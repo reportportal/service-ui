@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import PropTypes from 'prop-types';
 import classNames from 'classnames/bind';
 import { defineMessages, useIntl } from 'react-intl';
@@ -116,12 +116,15 @@ export const TestCaseSearchAttributeField = ({ entity, disabled, disabledTooltip
   const [hasDraft, setHasDraft] = useState(false);
   const [editorKey, setEditorKey] = useState(0);
   const editorContainerRef = useRef(null);
+  const syncDraftTimeoutRef = useRef(null);
   const {
     title,
     value: { value, condition },
     customProps: { isAttributeKeyRequired, isAttributeValueRequired },
   } = entity;
   const attributes = parseQueryAttributes({ value });
+
+  useEffect(() => () => clearTimeout(syncDraftTimeoutRef.current), []);
 
   const syncDraft = () => {
     if (editorContainerRef.current) {
@@ -166,7 +169,9 @@ export const TestCaseSearchAttributeField = ({ entity, disabled, disabledTooltip
             ref={editorContainerRef}
             className={cx('attribute-editor', { disabled })}
             onInput={syncDraft}
-            onBlur={() => setTimeout(syncDraft)}
+            onBlur={() => {
+              syncDraftTimeoutRef.current = setTimeout(syncDraft);
+            }}
           >
             <AttributeEditor
               key={editorKey}
