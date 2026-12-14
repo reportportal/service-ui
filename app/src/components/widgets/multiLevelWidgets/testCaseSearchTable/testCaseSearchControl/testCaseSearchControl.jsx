@@ -15,18 +15,21 @@
  */
 
 import { FilterEntitiesContainer } from 'components/filterEntities/containers';
-import { EntitiesGroup } from 'components/filterEntities/entitiesGroup';
 import classNames from 'classnames/bind';
 import PropTypes from 'prop-types';
 import { useIntl } from 'react-intl';
 import { ENTITY_NAME, ENTITY_ATTRIBUTE } from 'components/filterEntities/constants';
-import { useCallback } from 'react';
 import { COMMON_LOCALE_KEYS } from 'common/constants/localization';
 import {
   TestCaseSearchAttributeEntity,
   TestCaseSearchNameEntity,
   TestCaseSearchStatusEntity,
 } from './entityProvider';
+import {
+  TestCaseSearchAttributeField,
+  TestCaseSearchNameField,
+  TestCaseSearchStatusField,
+} from './testCaseSearchFields';
 import styles from './testCaseSearchControl.scss';
 import { messages } from '../messages';
 
@@ -34,8 +37,8 @@ const cx = classNames.bind(styles);
 
 export const TestCaseSearchControl = ({ filter = {}, onSearchChange, onClear, onStatusChange }) => {
   const isFilterEmpty = !filter || (!filter.name && !filter.compositeAttribute);
-  const isSearchByAttribute = !isFilterEmpty && filter.compositeAttribute;
-  const isSearchByName = !isFilterEmpty && filter.name;
+  const isSearchByAttribute = !isFilterEmpty && !!filter.compositeAttribute;
+  const isSearchByName = !isFilterEmpty && !!filter.name;
   const { formatMessage } = useIntl();
   const handleEntitiesChange = (entity) => {
     if (entity?.[ENTITY_NAME]?.value || entity?.[ENTITY_ATTRIBUTE]?.value) {
@@ -45,61 +48,53 @@ export const TestCaseSearchControl = ({ filter = {}, onSearchChange, onClear, on
     }
   };
 
-  const filterContainer = useCallback(
-    ({
-      entityProvider,
-      isDisabled = false,
-      onEntitiesChange = handleEntitiesChange,
-      tooltipText = '',
-    }) => {
-      return (
-        <FilterEntitiesContainer
-          onChange={onEntitiesChange}
-          entities={filter}
-          entitiesProvider={entityProvider}
-          render={({
-            onFilterAdd,
-            onFilterRemove,
-            onFilterValidate,
-            onFilterChange,
-            filterErrors,
-            filterEntities,
-          }) => (
-            <EntitiesGroup
-              browserTooltipTitle={isDisabled ? tooltipText : ''}
-              className={cx('filter-entity')}
-              disabled={isDisabled}
-              onChange={onFilterChange}
-              onValidate={onFilterValidate}
-              onRemove={onFilterRemove}
-              onAdd={onFilterAdd}
-              errors={filterErrors}
-              entities={filterEntities}
-              staticMode
-            />
-          )}
+  const renderFilterField = ({
+    entityProvider,
+    FieldComponent,
+    isDisabled = false,
+    onEntitiesChange = handleEntitiesChange,
+    tooltipText = '',
+  }) => (
+    <FilterEntitiesContainer
+      onChange={onEntitiesChange}
+      entities={filter}
+      entitiesProvider={entityProvider}
+      render={({ filterEntities: [entity], filterErrors, onFilterValidate, onFilterChange }) => (
+        <FieldComponent
+          entity={entity}
+          error={filterErrors[entity.id]}
+          disabled={isDisabled}
+          disabledTooltip={tooltipText}
+          onChange={(value) => {
+            if (entity.validationFunc) {
+              onFilterValidate(entity.id, entity.validationFunc({ ...entity, value: value.value }));
+            }
+            onFilterChange(entity.id, value);
+          }}
         />
-      );
-    },
-    [filter],
+      )}
+    />
   );
 
   return (
     <div className={cx('filter-controls')}>
-      {filterContainer({
+      {renderFilterField({
         entityProvider: TestCaseSearchNameEntity,
+        FieldComponent: TestCaseSearchNameField,
         isDisabled: isSearchByAttribute,
         tooltipText: formatMessage(messages.oneOption),
       })}
       <span className={cx('separator')}>{formatMessage(COMMON_LOCALE_KEYS.OR)}</span>
-      {filterContainer({
+      {renderFilterField({
         entityProvider: TestCaseSearchAttributeEntity,
+        FieldComponent: TestCaseSearchAttributeField,
         isDisabled: isSearchByName,
         tooltipText: formatMessage(messages.oneOption),
       })}
       <span className={cx('separator')}>{formatMessage(COMMON_LOCALE_KEYS.AND)}</span>
-      {filterContainer({
+      {renderFilterField({
         entityProvider: TestCaseSearchStatusEntity,
+        FieldComponent: TestCaseSearchStatusField,
         isDisabled: isFilterEmpty,
         onEntitiesChange: onStatusChange,
         tooltipText: formatMessage(messages.testNameOrAttributeRequired),
