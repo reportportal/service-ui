@@ -14,10 +14,12 @@
  * limitations under the License.
  */
 
+import { MilestoneStatus } from 'controllers/milestone';
 import type { TmsMilestoneRS } from 'controllers/milestone';
 import type { TestPlanDto } from 'controllers/testPlan/types';
 
 import { daysUntilIsoDate } from '../milestoneDateUtils';
+import { normalizeMilestoneStatus } from '../milestoneStatus';
 
 export { milestoneTestPlansAsTestPlanDtos } from 'controllers/milestone';
 
@@ -38,9 +40,40 @@ export const aggregateMilestoneCoverage = (
   return { coveredPct, plansCount: plans.length };
 };
 
-export const daysLeftUntil = (endDateIso: string | null | undefined): number | null => {
-  const days = daysUntilIsoDate(endDateIso, new Date());
-  return days === null ? null : Math.max(0, days);
+/** Days left at or below which the Days left counter is highlighted as a warning. */
+export const MILESTONE_DEADLINE_WARNING_DAYS = 3;
+
+export type MilestoneDeadlineState = 'default' | 'warning' | 'overdue';
+
+export interface MilestoneDeadline {
+  /** Days left, or days after the deadline when overdue; null without a deadline. */
+  days: number | null;
+  state: MilestoneDeadlineState;
+}
+
+/**
+ * The Days left counter of a Milestone, counted in UTC days. A Milestone that is not Completed is
+ * a warning in its last 3 days (and on the deadline day) and overdue after its deadline.
+ */
+export const getMilestoneDeadline = (
+  { endDate, status }: Pick<TmsMilestoneRS, 'endDate' | 'status'>,
+  now: Date = new Date(),
+): MilestoneDeadline => {
+  const days = daysUntilIsoDate(endDate, now);
+
+  if (days === null) {
+    return { days: null, state: 'default' };
+  }
+
+  if (normalizeMilestoneStatus(status) === String(MilestoneStatus.COMPLETED)) {
+    return { days: Math.max(0, days), state: 'default' };
+  }
+
+  if (days < 0) {
+    return { days: -days, state: 'overdue' };
+  }
+
+  return { days, state: days <= MILESTONE_DEADLINE_WARNING_DAYS ? 'warning' : 'default' };
 };
 
 /** Number of Test Plans an expanded Milestone shows before "Show All N". */

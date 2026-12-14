@@ -30,7 +30,7 @@ import { formatIsoDateShortDashed } from '../../milestoneDateUtils';
 import { normalizeMilestoneStatus } from '../../milestoneStatus';
 import {
   aggregateMilestoneCoverage,
-  daysLeftUntil,
+  getMilestoneDeadline,
   getNextMilestoneTestPlansSort,
   MILESTONE_TEST_PLANS_PREVIEW_COUNT,
   milestoneTestPlansAsTestPlanDtos,
@@ -89,7 +89,11 @@ export const MilestoneCard = ({
     [openCreateTestPlanModal],
   );
   const { coveredPct, plansCount } = aggregateMilestoneCoverage(milestone);
-  const daysLeft = daysLeftUntil(milestone.endDate);
+  const deadline = getMilestoneDeadline(milestone);
+  const deadlineModifiers = {
+    'milestone-card__metric_warning': deadline.state === 'warning',
+    'milestone-card__metric_overdue': deadline.state === 'overdue',
+  };
 
   const dateRange = `${formatIsoDateShortDashed(milestone.startDate) || NO_DATE} — ${formatIsoDateShortDashed(milestone.endDate) || NO_DATE}`;
 
@@ -174,10 +178,16 @@ export const MilestoneCard = ({
                   {formatMessage(messages.coveredLabel)}
                 </span>
               </div>
-              <div className={cx('milestone-card__metric')}>
-                <span className={cx('milestone-card__metric-value')}>{daysLeft ?? NO_DATE}</span>
+              <div className={cx('milestone-card__metric', deadlineModifiers)}>
+                <span className={cx('milestone-card__metric-value')}>
+                  {deadline.days ?? NO_DATE}
+                </span>
                 <span className={cx('milestone-card__metric-label')}>
-                  {formatMessage(messages.daysLeftLabel)}
+                  {formatMessage(
+                    deadline.state === 'overdue'
+                      ? messages.daysOverdueLabel
+                      : messages.daysLeftLabel,
+                  )}
                 </span>
               </div>
               <div className={cx('milestone-card__metric')}>
