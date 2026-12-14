@@ -19,11 +19,13 @@ import { PLUGIN_FILTER_GROUP_VALUES } from 'common/constants/pluginsFilter';
 import {
   PLUGIN_ACCESS_TIERS,
   PLUGIN_TIERS,
+  PLUGIN_TRUST_TIERS,
   toPluginTier,
   toTrustTier,
 } from 'common/constants/pluginTiers';
 import { PLUGIN_TYPE_BUILTIN } from 'controllers/plugins/uiExtensions/constants';
 import { arePluginIntegrationsAllowed } from 'components/integrations/utils';
+import { getInstalledPluginDescription } from 'components/integrations/pluginDescription';
 import { compareVersions } from '../versionsTable/utils';
 
 export const PREMIUM_ACCESS = PLUGIN_ACCESS_TIERS.PREMIUM;
@@ -132,10 +134,14 @@ export const ROW_BADGES = {
 export const getDisplayName = ({ details, marketplace, name }) =>
   details?.name || marketplace?.name || name || '';
 
-/** The one-line description under the name. Available rows carry their own; installed rows read
- * the registry's, which is absent while offline or unmatched — and then the row simply has none. */
-export const getDescription = ({ description, marketplace }) =>
-  description || marketplace?.description || '';
+/**
+ * The one-line description under the name. An available row has only the registry's — there is
+ * no jar yet to read one from. An installed row reads the same order as the plugin's own page:
+ * the plugin's own text, then ReportPortal's, then the registry's, so it describes the build that
+ * is installed, and a plugin the registry does not know still says what it is.
+ */
+export const getDescription = (row) =>
+  isAvailableRow(row) ? row.description || '' : getInstalledPluginDescription(row) || '';
 
 /**
  * Who wrote the plugin, per the registry.
@@ -238,8 +244,13 @@ export const toInstalledRow = (plugin, mergedEntry, marketplaceTrusted = true) =
     requires: marketplace?.requires || null,
     // the verdict on the version running here, which `compatible` above does not speak for
     installedCompatibility: marketplace?.installedCompatibility || null,
-    // who wrote it is the registry's claim like every other one here, so it goes with the block
-    trust: toTrustTier(marketplace?.tier),
+    // Who wrote it is the registry's claim like every other one here, so it goes with the block.
+    // A plugin bundled with ReportPortal is the one exception: the registry does not list it, but
+    // the instance itself reports it as shipped by the ReportPortal team, so it is official
+    // whether or not the registry can be reached (EPMRPP-124322: Email Server had no seal).
+    trust:
+      toTrustTier(marketplace?.tier) ||
+      (isBuiltInPlugin(plugin) ? PLUGIN_TRUST_TIERS.OFFICIAL : null),
   };
 };
 

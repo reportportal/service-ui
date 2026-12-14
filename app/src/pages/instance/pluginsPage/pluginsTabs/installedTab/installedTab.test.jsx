@@ -231,7 +231,8 @@ describe('InstalledTab', () => {
   });
 
   test('sends the category chip to the server without waiting, keeping the query on screen', () => {
-    const { call, lastRequest } = render();
+    // the query has matches, so the chips stay on screen (EPMRPP-124321)
+    const { call, lastRequest } = render(marketplaceState({ available: catalogue.available }));
 
     call(PluginsPageHeader, 'onQueryChange', 'jir');
     call(PluginsFilter, 'onFilterChange', BTS_GROUP_TYPE);
@@ -265,18 +266,19 @@ describe('InstalledTab', () => {
     );
   });
 
-  // only a request over an answer already on screen keeps the rows; the first one has none
-  test('a refetch over a loaded catalogue is a refresh, the first request is not', () => {
+  // a refetch over an answer already on screen waits exactly as the first request does
+  test('a refetch over a loaded catalogue shows the same loader as the first request', () => {
     const loading = { catalogueState: MARKETPLACE_CATALOGUE_STATE.LOADING };
-    const first = render(marketplaceState(loading)).wrapper.find(PluginsCatalog).first();
-    const refetch = render(marketplaceState({ ...loading, answered: true }))
-      .wrapper.find(PluginsCatalog)
-      .first();
+    const first = render(marketplaceState(loading)).wrapper;
+    const refetch = render(marketplaceState({ ...loading, answered: true })).wrapper;
 
-    expect(first.prop('loading')).toBe(true);
-    expect(first.prop('refreshing')).toBe(false);
-    expect(refetch.prop('loading')).toBe(true);
-    expect(refetch.prop('refreshing')).toBe(true);
+    [first, refetch].forEach((wrapper) => {
+      expect(wrapper.find(PluginsCatalog).first().prop('loading')).toBe(true);
+      expect(wrapper.find(PluginsFilter)).toHaveLength(1);
+      expect(wrapper.find('[data-automation-id="catalogLoader"]').hostNodes().text()).toBe(
+        'Loading plugins…',
+      );
+    });
   });
 
   test('a failed catalogue reaches the screen, and its retry asks again', () => {
@@ -294,6 +296,77 @@ describe('InstalledTab', () => {
     call(PluginsCatalog, 'onRetry');
 
     expect(lastRequest()).toEqual({ q: null, category: null, debounced: undefined });
+  });
+
+  // EPMRPP-124321: Catalog. List. No Search Results (27048:39186) draws the zero state with no
+  // Categories row above it
+  describe('Catalog.List.No Search Results', () => {
+    const categories = (wrapper) => wrapper.find(PluginsFilter);
+    const mobileCategories = (wrapper) => wrapper.find('.plugins-filter-mobile').hostNodes();
+    const zeroState = (wrapper, id) => wrapper.find(`[data-automation-id="${id}"]`).hostNodes();
+
+    test('a search that matches nothing hides the Categories row', () => {
+      const { wrapper, call } = render();
+
+      call(PluginsPageHeader, 'onQueryChange', 'nothing matches this');
+
+      expect(zeroState(wrapper, 'noSearchResults')).toHaveLength(1);
+      expect(categories(wrapper)).toHaveLength(0);
+      expect(mobileCategories(wrapper)).toHaveLength(0);
+      expect(wrapper.text()).not.toContain('Categories:');
+    });
+
+    test('clearing the query brings the Categories row back', () => {
+      const { wrapper, call } = render();
+
+      call(PluginsPageHeader, 'onQueryChange', 'nothing matches this');
+      call(PluginsPageHeader, 'onQueryChange', '');
+
+      expect(categories(wrapper)).toHaveLength(1);
+      expect(mobileCategories(wrapper)).toHaveLength(1);
+    });
+
+    test('a search with matches keeps the Categories row', () => {
+      const { wrapper, call } = render(marketplaceState({ available: catalogue.available }));
+
+      call(PluginsPageHeader, 'onQueryChange', 'slack');
+
+      expect(zeroState(wrapper, 'noSearchResults')).toHaveLength(0);
+      expect(categories(wrapper)).toHaveLength(1);
+    });
+
+    // no frame draws a chip with no match, and without the chips there is no way back to the
+    // other categories, so the chip-only zero state keeps them
+    test('a chip that matches nothing keeps the Categories row', () => {
+      const { wrapper, call } = render();
+
+      call(PluginsFilter, 'onFilterChange', BTS_GROUP_TYPE);
+
+      expect(zeroState(wrapper, 'noCategoryResults')).toHaveLength(1);
+      expect(categories(wrapper)).toHaveLength(1);
+    });
+
+    test('a search still in flight keeps the Categories row above the loader', () => {
+      const { wrapper, call } = render(
+        marketplaceState({ catalogueState: MARKETPLACE_CATALOGUE_STATE.LOADING }),
+      );
+
+      call(PluginsPageHeader, 'onQueryChange', 'nothing matches this');
+
+      expect(wrapper.find('[data-automation-id="catalogLoader"]').hostNodes()).toHaveLength(1);
+      expect(categories(wrapper)).toHaveLength(1);
+    });
+
+    test('a failed search keeps the Categories row under its alert', () => {
+      const { wrapper, call } = render(
+        marketplaceState({ catalogueState: MARKETPLACE_CATALOGUE_STATE.FAILED, error: 'Error' }),
+      );
+
+      call(PluginsPageHeader, 'onQueryChange', 'nothing matches this');
+
+      expect(zeroState(wrapper, 'noSearchResults')).toHaveLength(0);
+      expect(categories(wrapper)).toHaveLength(1);
+    });
   });
 
   // Catalog.List.Upload Disabled — "identical to Default except the Upload Plugin control is
@@ -1228,6 +1301,57 @@ describe('InstalledTab', () => {
       expect(askToDisable({ uiExtensions: { extensionManifests: [] } })).toMatch(
         /^Are you sure you want to disable a plugin/,
       );
+    });
+  });
+
+  // the plugin page reads the description in the same order as its catalogue row
+  describe('the description on an installed plugin page', () => {
+    const pluginText = 'Posts and links issues, as the plugin itself puts it.';
+    const jiraWith = (response, description = pluginText) =>
+      mergeInstalledRows(
+        [{ ...localJira, details: { ...localJira.details, description } }],
+        response.installed,
+      )[0];
+    const openDescription = (row) => {
+      const { wrapper, call } = render();
+
+      call(PluginsCatalog, 'onInstalledItemClick', row);
+
+      return wrapper.find(IntegrationInfoContainer).find('div.info-section p.description');
+    };
+
+    // EPMRPP-124323
+    test("is the plugin's own even when the registry describes the plugin", () => {
+      const row = jiraWith(catalogue);
+
+      expect(row.marketplace.description).toBeTruthy();
+      expect(openDescription(row).text()).toBe(pluginText);
+    });
+
+    test("is the registry's when the plugin has none of its own", () => {
+      const row = jiraWith(catalogue, null);
+
+      expect(openDescription(row).text()).toBe(row.marketplace.description);
+    });
+
+    test("is the plugin's own when the registry has nothing to say about it", () => {
+      const row = jiraWith(catalogueOffline);
+
+      expect(row.marketplace).toBeNull();
+      expect(openDescription(row).text()).toBe(pluginText);
+    });
+
+    test("shows the plugin's own text as text, never as markup", () => {
+      const description = openDescription(
+        jiraWith(
+          catalogueOffline,
+          'Jira <img src="x" onerror="alert(1)"><script>alert(2)</script>issues',
+        ),
+      );
+
+      expect(description.text()).toBe('Jira issues');
+      expect(description.find('img')).toHaveLength(0);
+      expect(description.find('script')).toHaveLength(0);
     });
   });
 });

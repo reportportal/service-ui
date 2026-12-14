@@ -15,8 +15,8 @@
  */
 
 import { defineMessages, useIntl } from 'react-intl';
-import Parser from 'html-react-parser';
 import { PLUGIN_DESCRIPTIONS_MAP } from 'components/integrations/messages';
+import { pluginDescriptionToText } from 'components/integrations/pluginDescription';
 import { PluginIcon } from 'components/integrations/elements/pluginIcon';
 import type { Plugin } from 'controllers/plugins';
 import { createClassnames } from 'common/utils';
@@ -68,7 +68,7 @@ export const IntegrationsListItem = ({
           </span>
         </div>
         <p className={cx('integration-description')}>
-          {PLUGIN_DESCRIPTIONS_MAP[name] || (details.description && Parser(details.description))}
+          {PLUGIN_DESCRIPTIONS_MAP[name] || pluginDescriptionToText(details.description)}
         </p>
       </div>
     </button>

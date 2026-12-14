@@ -170,13 +170,22 @@ export const notificationMessages = defineMessages({
     id: 'PluginsCatalog.marketplacePluginInstalled',
     defaultMessage: 'Version {version} is now active. The plugin is in Installed plugins.',
   },
+  // The one confirmation of a save — there is no inline message under the card. It says that the
+  // key is checked at install rather than at save, at the moment the admin would otherwise assume
+  // the job is finished.
   updateMarketplaceLicenceSuccess: {
     id: 'MarketplaceLicence.updateSuccess',
-    defaultMessage: 'Marketplace licence credentials have been saved',
+    defaultMessage:
+      'License has been successfully added. You can now install premium plugins — the license is checked the first time you do.',
   },
   removeMarketplaceLicenceSuccess: {
     id: 'MarketplaceLicence.removeSuccess',
-    defaultMessage: 'Marketplace licence credentials have been removed',
+    defaultMessage: 'License has been successfully removed.',
+  },
+  // only when the server's answer carried no message of its own
+  removeMarketplaceLicenceFailed: {
+    id: 'MarketplaceLicence.removeFailed',
+    defaultMessage: 'License could not be removed. Please try again.',
   },
   // the endpoint refuses these bodies outright, so the operator is told what is wrong with the
   // request rather than that a request failed
@@ -377,19 +386,6 @@ export const notificationMessages = defineMessages({
     id: 'TestCaseLibraryPage.testCaseDuplicatedSuccess',
     defaultMessage: 'Test Case has been duplicated successfully.',
   },
-  testCasesAddingToTestPlanSuccess: {
-    id: 'TestCaseLibraryPage.testCasesAddedToTestPlanSuccess',
-    defaultMessage: 'Selected Test Cases have been added to the Test Plan successfully.',
-  },
-  testCaseAddingToTestPlanSuccess: {
-    id: 'TestCaseLibraryPage.testCaseAddedToTestPlanSuccess',
-    defaultMessage: 'Selected Test Case has been added to the Test Plan successfully.',
-  },
-  testCasesAddedToTestPlanFromLibrarySuccess: {
-    id: 'TestPlanDetailsPage.testCasesAddedToTestPlanFromLibrarySuccess',
-    defaultMessage:
-      '{count, plural, one {# Test Case was} other {# Test Cases were}} successfully added to Test Plan.',
-  },
   testCaseUpdatedSuccess: {
     id: 'TestCaseLibraryPage.testCaseUpdatedSuccess',
     defaultMessage: 'Test Case has been updated successfully.',
@@ -467,6 +463,27 @@ export const notificationMessages = defineMessages({
     id: 'Common.batchPartialFailure',
     defaultMessage:
       '{successCount} of {totalCount} items were processed, {failureCount} failed. {errors}',
+  },
+  testCaseAddedTo: {
+    id: 'Common.testCaseAddedTo',
+    defaultMessage: 'Test case has been added to {name}.',
+  },
+  testCasesAddedTo: {
+    id: 'Common.testCasesAddedTo',
+    defaultMessage: 'Test cases have been added to {name}.',
+  },
+  testCaseAlreadyExistsIn: {
+    id: 'Common.testCaseAlreadyExistsIn',
+    defaultMessage: 'The selected test case already exists in {name}.',
+  },
+  testCasesAlreadyExistIn: {
+    id: 'Common.testCasesAlreadyExistIn',
+    defaultMessage: 'No changes made. All selected test cases already exist in {name}.',
+  },
+  testCasesPartiallyAddedTo: {
+    id: 'Common.testCasesPartiallyAddedTo',
+    defaultMessage:
+      '{addedCount} test case(s) added to {name}. {skippedCount} test case(s) already existed and were skipped.',
   },
   redirectWarningMessage: {
     id: 'TestCaseLibraryPage.redirectWarningMessage',
