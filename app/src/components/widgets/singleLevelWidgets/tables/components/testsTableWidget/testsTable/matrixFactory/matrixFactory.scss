@@ -26,22 +26,51 @@
     .square {
       width: 4px;
       height: 4px;
-      background-color: var(--rp-ui-base-test-execution-status-passed);
+      background-color: var(--rp-ui-base-chart-status-passed);
 
       &.most-failed {
-        background-color: var(--rp-ui-base-error);
+        background-color: var(--rp-ui-base-chart-status-failed);
       }
 
       &.passed {
-        background-color: var(--rp-ui-base-test-execution-status-passed);
+        background-color: var(--rp-ui-base-chart-status-passed);
       }
 
       &.failed {
-        background-color: var(--rp-ui-base-error);
+        background-color: var(--rp-ui-base-chart-status-failed);
       }
 
       &.skipped {
-        background-color: var(--rp-ui-base-e-200);
+        background-color: var(--rp-ui-base-chart-status-skipped);
+      }
+
+      &.interrupted {
+        background-color: var(--rp-ui-base-chart-status-interrupted);
+      }
+
+      &.stopped {
+        background-color: var(--rp-ui-base-chart-status-stopped);
+      }
+
+      &.to_run {
+        background-color: var(--rp-ui-base-chart-status-to-run);
+      }
+
+      &.cancelled,
+      &.reseted {
+        background-color: var(--rp-ui-base-chart-status-cancelled);
+      }
+
+      &.in_progress {
+        background-color: var(--rp-ui-base-chart-status-in-progress);
+      }
+
+      &.info {
+        background-color: var(--rp-ui-base-chart-status-info);
+      }
+
+      &.warn {
+        background-color: var(--rp-ui-base-chart-status-warn);
       }
     }
   }
