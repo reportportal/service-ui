@@ -25,6 +25,10 @@ export const messages = defineMessages({
     id: 'MilestonesTable.daysLeftLabel',
     defaultMessage: 'Days left',
   },
+  daysOverdueLabel: {
+    id: 'MilestonesTable.daysOverdueLabel',
+    defaultMessage: 'Days overdue',
+  },
   plansLabel: {
     id: 'MilestonesTable.plansLabel',
     defaultMessage: 'Plans',
