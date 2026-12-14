@@ -116,7 +116,7 @@ describe('useCreateManualLaunch: add to existing launch', () => {
           successCount: 2,
           failureCount: 1,
           successTestCaseIds: [1, 3],
-          errors: [{ testCaseId: 2, errorMessage: 'Already in the launch' }],
+          errors: [{ testCaseId: 2, errorMessage: 'Test case does not exist in the project' }],
         }),
       [URLS.manualLaunchById('demo', LAUNCH_ID)]: () =>
         Promise.resolve({ id: LAUNCH_ID, testPlan: { id: TEST_PLAN_ID } }),
@@ -158,6 +158,33 @@ describe('useCreateManualLaunch: add to existing launch', () => {
     expect(onSubmitSuccess).toHaveBeenCalledWith(LaunchMode.EXISTING);
   });
 
+  test('an add where every test case is already in the launch informs and closes the modal', async () => {
+    mockFetchByUrl({
+      [URLS.batchAddTestCasesToLaunch('demo', LAUNCH_ID)]: () =>
+        Promise.resolve({ totalCount: 3, successCount: 0, skippedCount: 3, failureCount: 0 }),
+    });
+    const onSubmitSuccess = jest.fn();
+    const handleSubmit = renderHook(onSubmitSuccess);
+
+    await act(async () => {
+      await handleSubmit(formValues);
+    });
+
+    // nothing was added, so nothing goes to the linked test plan either
+    expect(mockedFetch).toHaveBeenCalledTimes(1);
+    expect(mockDispatch).toHaveBeenCalledWith(
+      expect.objectContaining({
+        payload: expect.objectContaining({
+          type: NOTIFICATION_TYPES.INFO,
+          messageId: 'testCasesAlreadyExistIn',
+          values: { name: 'launch', addedCount: 0, skippedCount: 3 },
+        }) as unknown,
+      }),
+    );
+    expect(mockDispatch).toHaveBeenCalledWith(hideModalAction());
+    expect(onSubmitSuccess).toHaveBeenCalledWith(LaunchMode.EXISTING);
+  });
+
   test('an add where every test case is rejected warns once and keeps the modal open', async () => {
     mockFetchByUrl({
       [URLS.batchAddTestCasesToLaunch('demo', LAUNCH_ID)]: () =>
@@ -167,9 +194,9 @@ describe('useCreateManualLaunch: add to existing launch', () => {
           failureCount: 3,
           successTestCaseIds: [],
           errors: [
-            { testCaseId: 1, errorMessage: 'Already in the launch' },
-            { testCaseId: 2, errorMessage: 'Already in the launch' },
-            { testCaseId: 3, errorMessage: 'Already in the launch' },
+            { testCaseId: 1, errorMessage: 'Test case does not exist in the project' },
+            { testCaseId: 2, errorMessage: 'Test case does not exist in the project' },
+            { testCaseId: 3, errorMessage: 'Test case does not exist in the project' },
           ],
         }),
       [URLS.manualLaunchById('demo', LAUNCH_ID)]: () =>
