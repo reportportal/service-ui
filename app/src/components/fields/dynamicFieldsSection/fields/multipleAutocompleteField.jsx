@@ -38,7 +38,6 @@ export const MultipleAutocompleteField = ({
       organizationId: integrationInfo.organizationId,
       projectId: integrationInfo.projectId,
       projectKey: integrationInfo.projectKey,
-      isGlobal: integrationInfo.isGlobal,
       arguments: { term },
     }),
   });

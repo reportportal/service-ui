@@ -15,60 +15,84 @@
  */
 
 import { useCallback } from 'react';
-import { useDispatch, useSelector } from 'react-redux';
+import { useDispatch, useSelector, useStore } from 'react-redux';
 import { VoidFn } from '@reportportal/ui-kit/common/types/commonTypes';
 
 import { URLS } from 'common/urls';
 import { fetch } from 'common/utils';
+import { readBatchResult } from 'common/utils/apiResponse';
 import { useDebouncedSpinner } from 'common/hooks';
-import { resolveFilterRetentionPolicyForApi } from 'common/manualLaunches/manualLaunchesFilterUrl';
+import {
+  apiErrorNotificationAction,
+  batchPartialFailureNotificationAction,
+  getBatchRetainedIds,
+} from 'common/manualLaunches/batchResultNotifications';
 import { projectKeySelector } from 'controllers/project';
-import { importantLaunchesEnabledSelector } from 'controllers/appInfo';
-import { locationQuerySelector } from 'controllers/pages';
+import { updatePagePropertiesAction } from 'controllers/pages';
 import { hideModalAction } from 'controllers/modal';
-import { showSuccessNotification, showErrorNotification } from 'controllers/notification';
-import { getManualLaunchesAction, defaultManualLaunchesQueryParams } from 'controllers/manualLaunch';
+import { showSuccessNotification } from 'controllers/notification';
+import {
+  getManualLaunchesAction,
+  getManualLaunchesFetchParams,
+  manualLaunchContentSelector,
+} from 'controllers/manualLaunch';
+import { AppState } from 'types/store';
 
 import { DeleteManualLaunchModalData } from './types';
 
 interface UseDeleteManualLaunchesOptions {
   onSuccess?: VoidFn;
-  data: DeleteManualLaunchModalData;
 }
 
-export const useDeleteManualLaunches = ({ onSuccess, data }: UseDeleteManualLaunchesOptions) => {
+export const useDeleteManualLaunches = ({ onSuccess }: UseDeleteManualLaunchesOptions) => {
   const { isLoading, showSpinner, hideSpinner } = useDebouncedSpinner();
   const dispatch = useDispatch();
   const projectKey = useSelector(projectKeySelector);
-  const query = useSelector(locationQuerySelector);
-  const isImportantLaunchesEnabled = useSelector(importantLaunchesEnabledSelector);
+  const store = useStore<AppState>();
 
-  const handleLimitOffset = useCallback(() => {
-    const limit = Number(query?.limit) || defaultManualLaunchesQueryParams.limit;
-    const offset = Number(query?.offset) || defaultManualLaunchesQueryParams.offset;
-
-    const isBatchDelete = data.type !== 'single';
-    const deletedCount = isBatchDelete ? data.launchIds.length : 1;
-
-    const nextOffset =
-      deletedCount >= limit && offset > 0
-        ? Math.max(offset - limit, 0)
-        : offset;
+  // The list the user saw when the deletion started: its page and filters, and its row count.
+  const captureListView = useCallback(() => {
+    const state = store.getState();
 
     return {
-      offset: nextOffset,
-      limit,
-      filterRetentionPolicy: isImportantLaunchesEnabled
-        ? resolveFilterRetentionPolicyForApi(query)
-        : undefined,
+      params: getManualLaunchesFetchParams(state),
+      pageItemsCount: manualLaunchContentSelector(state)?.length ?? 0,
     };
-  }, [query, data, isImportantLaunchesEnabled]);
+  }, [store]);
+
+  const refetchLaunches = useCallback(
+    (deletedCount: number, viewBefore: ReturnType<typeof captureListView>) => {
+      const params = getManualLaunchesFetchParams(store.getState());
+
+      // The user moved to another page or filter (e.g. browser Back) while the DELETE ran: the
+      // deleted count belongs to the old view, so reload the current one where it is.
+      if (JSON.stringify(params) !== JSON.stringify(viewBefore.params)) {
+        dispatch(getManualLaunchesAction(params));
+        return;
+      }
+
+      const offset = Number(params.offset) || 0;
+      const limit = Number(params.limit);
+
+      // The whole page was deleted: step back a page through the URL, the route reloads the list.
+      if (offset > 0 && deletedCount >= viewBefore.pageItemsCount) {
+        dispatch(updatePagePropertiesAction({ offset: Math.max(offset - limit, 0), limit }));
+        return;
+      }
+
+      dispatch(getManualLaunchesAction(params));
+    },
+    [store, dispatch],
+  );
 
   const deleteLaunches = useCallback(
     async (data: DeleteManualLaunchModalData) => {
       showSpinner();
+      const viewBefore = captureListView();
 
       try {
+        let deletedCount = 1;
+
         if (data.type === 'single') {
           await fetch(URLS.manualLaunchById(projectKey, data.id), {
             method: 'DELETE',
@@ -81,37 +105,40 @@ export const useDeleteManualLaunches = ({ onSuccess, data }: UseDeleteManualLaun
             }),
           );
         } else {
-          await fetch(URLS.manualLaunch(projectKey), {
+          const response = await fetch(URLS.manualLaunch(projectKey), {
             method: 'DELETE',
             data: { launchIds: data.launchIds },
           });
+          const result = readBatchResult(response, data.launchIds.length);
 
-          dispatch(
-            showSuccessNotification({
-              messageId: 'manualLaunchesBatchDeletedSuccess',
-              values: { count: data.launchIds.length },
-            }),
-          );
+          deletedCount = result.successCount;
 
-          data.onClearSelection?.();
+          if (result.failureCount > 0) {
+            // Keep the launches that were not deleted selected so the user can see and retry them.
+            dispatch(batchPartialFailureNotificationAction(result));
+            data.onKeepSelection?.(getBatchRetainedIds(result, data.launchIds));
+          } else {
+            dispatch(
+              showSuccessNotification({
+                messageId: 'manualLaunchesBatchDeletedSuccess',
+                values: { count: data.launchIds.length },
+              }),
+            );
+
+            data.onClearSelection?.();
+          }
         }
 
         dispatch(hideModalAction());
-        dispatch(
-          getManualLaunchesAction(handleLimitOffset()),
-        );
+        refetchLaunches(deletedCount, viewBefore);
         onSuccess?.();
-      } catch {
-        dispatch(
-          showErrorNotification({
-            messageId: 'errorOccurredTryAgain',
-          }),
-        );
+      } catch (error) {
+        dispatch(apiErrorNotificationAction(error));
       } finally {
         hideSpinner();
       }
     },
-    [showSpinner, dispatch, handleLimitOffset, onSuccess, projectKey, hideSpinner],
+    [showSpinner, captureListView, dispatch, refetchLaunches, onSuccess, projectKey, hideSpinner],
   );
 
   return { isLoading, deleteLaunches };

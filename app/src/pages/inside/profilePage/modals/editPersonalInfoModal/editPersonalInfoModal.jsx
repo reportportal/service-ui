@@ -67,6 +67,7 @@ export class EditPersonalInformationModal extends Component {
     data: PropTypes.shape({
       onEdit: PropTypes.func,
       info: PropTypes.object,
+      canEditEmail: PropTypes.bool,
     }).isRequired,
     handleSubmit: PropTypes.func.isRequired,
     initialize: PropTypes.func.isRequired,
@@ -92,7 +93,8 @@ export class EditPersonalInformationModal extends Component {
   };
 
   render() {
-    const { intl, handleSubmit } = this.props;
+    const { intl, handleSubmit, data } = this.props;
+    const canEditEmail = data.canEditEmail !== false;
     const okButton = {
       text: intl.formatMessage(COMMON_LOCALE_KEYS.SUBMIT),
       onClick: (closeModal) => {
@@ -124,6 +126,7 @@ export class EditPersonalInformationModal extends Component {
                   maxLength="128"
                   placeholder={intl.formatMessage(messages.emailPlaceholder)}
                   type="text"
+                  disabled={!canEditEmail}
                 />
               </FieldErrorHint>
             </FieldProvider>

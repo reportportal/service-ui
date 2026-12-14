@@ -1,0 +1,86 @@
+/*
+ * Copyright 2026 EPAM Systems
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+// the ui-kit Popover wrapper takes no class and shrinks to its content: stretch it to the cell
+.launch-status-bar-container {
+  width: 100%;
+
+  > :global([class*='popover-wrapper']) {
+    display: block;
+    width: 100%;
+  }
+}
+
+// the bar is 4 px high: the wrapper adds vertical space so it is easy to hover
+.launch-status-bar {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  padding: 8px 0;
+
+  // inset: the table cell clips anything drawn outside it
+  &:focus-visible {
+    outline: 2px solid var(--rp-ui-base-topaz-focused);
+    outline-offset: -2px;
+  }
+}
+
+// the ui-kit Popover restyled as the ui-kit Tooltip; doubled class to win over the Popover's own
+.launch-status-popover.launch-status-popover {
+  z-index: $Z-INDEX-HINT;
+  min-height: 0;
+  padding: 16px;
+  border-radius: 8px;
+  box-shadow: none;
+  background-color: var(--rp-ui-base-tooltip-bg);
+  color: var(--rp-ui-base-bg-000);
+  font-family: var(--rp-ui-base-font-family);
+  font-size: 11px;
+  font-weight: var(--rp-ui-base-fw-medium);
+  line-height: 16px;
+}
+
+.launch-status-tooltip {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  column-gap: 12px;
+  row-gap: 4px;
+  text-align: left;
+}
+
+.row {
+  display: contents;
+}
+
+.label {
+  grid-column: 1;
+  white-space: nowrap;
+}
+
+.percent,
+.count {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.percent {
+  grid-column: 2;
+}
+
+.count {
+  grid-column: 3;
+}

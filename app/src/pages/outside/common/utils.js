@@ -14,12 +14,16 @@
  * limitations under the License.
  */
 
-import { LDAP } from 'common/constants/pluginNames';
+import { AUTH_PROVIDER_LABELS, LDAP } from 'common/constants/pluginNames';
 import { API_PATH } from 'common/urls';
 import { redirect } from 'redux-first-router';
 import { LOGIN_PAGE } from 'controllers/pages';
 
 export const isLdapAuthType = (authType) => authType?.toLowerCase() === LDAP;
+
+export const getAuthProviderLabel = (authType = '') =>
+  AUTH_PROVIDER_LABELS[authType.toLowerCase()] ??
+  authType.replace(/^plugin-auth-/i, '').toUpperCase();
 
 export const isSoleLdapAuth = (externalAuth = {}) => {
   const authTypes = Object.keys(externalAuth);

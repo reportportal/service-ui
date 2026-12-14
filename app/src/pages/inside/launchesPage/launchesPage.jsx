@@ -19,7 +19,6 @@ import PropTypes from 'prop-types';
 import { connect } from 'react-redux';
 import { injectIntl, defineMessages } from 'react-intl';
 import track from 'react-tracking';
-import isEqual from 'fast-deep-equal';
 import {
   LAUNCHES_PAGE_EVENTS,
   LAUNCHES_MODAL_EVENTS,
@@ -30,7 +29,6 @@ import { fetch } from 'common/utils';
 import { URLS } from 'common/urls';
 import { LAUNCH_ITEM_TYPES } from 'common/constants/launchItemTypes';
 import { ANALYZER_TYPES } from 'common/constants/analyzerTypes';
-import { IN_PROGRESS } from 'common/constants/testStatuses';
 import { PaginationToolbar } from 'components/main/paginationToolbar';
 import { userIdSelector } from 'controllers/user';
 import { isDemoInstanceSelector } from 'controllers/appInfo';
@@ -75,6 +73,12 @@ import { DebugFiltersContainer } from './debugFiltersContainer';
 import { LaunchToolbar } from './LaunchToolbar';
 import { LaunchExportModal } from './modals/launchExportModal';
 import { NoItemsDemo } from './noItemsDemo';
+import {
+  getDeleteLaunchesResult,
+  getFinishedLaunchesUpdate,
+  applyFinishedLaunchesUpdate,
+  getLaunchesInProgressState,
+} from './utils';
 
 const messages = defineMessages({
   success: {
@@ -221,14 +225,7 @@ export class LaunchesPage extends Component {
   };
 
   static getDerivedStateFromProps(nextProps, prevState) {
-    return prevState.prevLaunches !== nextProps.launches
-      ? {
-          prevLaunches: nextProps.launches,
-          launchesInProgress: nextProps.launches
-            .filter((item) => item.status === IN_PROGRESS)
-            .map((item) => item.id),
-        }
-      : null;
+    return getLaunchesInProgressState(nextProps.launches, prevState);
   }
 
   state = {
@@ -236,6 +233,7 @@ export class LaunchesPage extends Component {
     isGridRowHighlighted: false,
     prevLaunches: [],
     launchesInProgress: [],
+    deletedLaunchIds: [],
     finishedLaunchesCount: null,
   };
 
@@ -393,9 +391,25 @@ export class LaunchesPage extends Component {
     fetch(URLS.launches(this.props.projectKey, ids), {
       method: 'delete',
     })
-      .then(() => {
-        this.unselectAndFetchLaunches();
+      .then((response) => {
+        const { failedItems, successCount, totalCount, failureCount, errorsText } =
+          getDeleteLaunchesResult(items, response);
+        const selectedIds = this.props.selectedLaunches.map(({ id }) => id);
+        const failedSelectedItems = failedItems.filter(({ id }) => selectedIds.includes(id));
+        this.props.unselectAllLaunchesAction();
+        if (failedSelectedItems.length) {
+          this.props.selectLaunchesAction(failedSelectedItems);
+        }
+        this.props.fetchLaunchesAction();
         this.props.hideScreenLockAction();
+        if (failureCount > 0) {
+          this.props.showNotification({
+            messageId: 'batchPartialFailure',
+            values: { successCount, totalCount, failureCount, errors: errorsText },
+            type: NOTIFICATION_TYPES.WARNING,
+          });
+          return;
+        }
         this.props.showNotification({
           message:
             items.length === 1
@@ -447,34 +461,22 @@ export class LaunchesPage extends Component {
   fetchLaunchStatus = (launches) => {
     fetch(URLS.launchStatus(this.props.projectKey, launches), {
       method: 'get',
-    }).then((launchesWithStatus) => {
-      const newLaunchesInProgress = this.state.launchesInProgress.filter(
-        (item) => launchesWithStatus[item] === IN_PROGRESS,
-      );
-
-      if (!isEqual(this.state.launchesInProgress, newLaunchesInProgress)) {
-        const { finishedLaunchesCount, launchesInProgress } = this.state;
-        const diff = launchesInProgress.length - newLaunchesInProgress.length;
-        const newFinishedLaunchesCount = finishedLaunchesCount
-          ? finishedLaunchesCount + diff
-          : diff;
-
-        const newLaunchesData = this.props.launches
-          .filter((item) => !item.endTime && !newLaunchesInProgress.includes(item.id))
-          .map((item) => ({
-            ...item,
-            endTime: Date.now(),
-            status: launchesWithStatus[item.id],
-          }));
-
-        this.props.updateLaunchesLocallyAction(newLaunchesData);
-
-        this.setState({
-          launchesInProgress: newLaunchesInProgress,
-          finishedLaunchesCount: newFinishedLaunchesCount,
+    })
+      .then((launchesWithStatus) => {
+        const update = getFinishedLaunchesUpdate({
+          requestedIds: launches,
+          launchesWithStatus,
+          launchesInProgress: this.state.launchesInProgress,
+          launches: this.props.launches,
         });
-      }
-    });
+
+        if (update) {
+          this.props.updateLaunchesLocallyAction(update.finishedLaunches);
+          this.setState((state) => applyFinishedLaunchesUpdate(state, update));
+        }
+      })
+      // a failed poll is retried on the next tick
+      .catch(() => {});
   };
 
   openEditModal = (launch) => {

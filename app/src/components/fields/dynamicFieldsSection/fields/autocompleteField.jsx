@@ -33,7 +33,6 @@ export const AutocompleteField = ({ field, darkView, integrationInfo, ...rest })
       organizationId: integrationInfo.organizationId,
       projectId: integrationInfo.projectId,
       projectKey: integrationInfo.projectKey,
-      isGlobal: integrationInfo.isGlobal,
       arguments: { term },
     }),
   });

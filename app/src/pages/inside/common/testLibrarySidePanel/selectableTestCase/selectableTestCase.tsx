@@ -17,7 +17,7 @@
 import { KeyboardEvent, memo, useCallback } from 'react';
 import { CheckmarkIcon, DragNDropIcon, TestCaseIcon } from '@reportportal/ui-kit';
 
-import { createClassnames } from 'common/utils';
+import { createClassnames, highlightText } from 'common/utils';
 import { TestCase } from 'types/testCase';
 import { useDraggableRow } from 'components/main/draggableTableRow';
 
@@ -38,6 +38,7 @@ interface SelectableTestCaseItemProps {
   depth: number;
   canDrag: boolean;
   folderId: number;
+  searchQuery?: string;
   selectedTestCases: TestCase[];
   onToggle: (id: number) => void;
 }
@@ -51,6 +52,7 @@ export const SelectableTestCase = memo(
     canDrag,
     folderId,
     selectedTestCases,
+    searchQuery,
     onToggle,
   }: SelectableTestCaseItemProps) => {
     const handleChange = useCallback(() => {
@@ -103,7 +105,9 @@ export const SelectableTestCase = memo(
             })}
             title={testCase.name}
           >
-            {testCase.name}
+            {searchQuery
+              ? highlightText(testCase.name, searchQuery, cx('selectable-test-case__highlight'))
+              : testCase.name}
           </span>
           <button
             type="button"

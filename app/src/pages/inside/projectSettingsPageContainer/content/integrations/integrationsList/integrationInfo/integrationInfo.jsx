@@ -142,10 +142,8 @@ export const IntegrationInfo = (props) => {
     [pluginName, organizationId],
   );
 
-  const testGlobalIntegrationConnection = useMemo(
-    () => getTestIntegrationConnection({ pluginName, isGlobal: true }),
-    [pluginName],
-  );
+  // A global integration is tested in this project, so the server checks the caller's role here.
+  const testGlobalIntegrationConnection = testProjectIntegrationConnection;
 
   useEffect(() => {
     let isGlobal = false;

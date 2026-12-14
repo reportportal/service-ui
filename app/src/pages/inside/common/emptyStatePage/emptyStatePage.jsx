@@ -71,6 +71,7 @@ export const EmptyStatePage = ({
   imageType = 'plus',
   documentationDataAutomationId = 'emptyStatePageDocsLink',
   buttons,
+  mainButton = null,
 }) => {
   const { formatMessage } = useIntl();
 
@@ -79,6 +80,7 @@ export const EmptyStatePage = ({
       <span className={cx('img')}>{Parser(images[imageType])}</span>
       <span className={cx('title')}>{title}</span>
       <span className={cx('description', descriptionClassName)}>{description}</span>
+      {mainButton && <div className={cx('main-button')}>{mainButton}</div>}
       {!isEmpty(buttons) && (
         <div
           className={cx('buttons', {
@@ -151,4 +153,5 @@ EmptyStatePage.propTypes = {
       variant: PropTypes.oneOf(['primary', 'ghost', 'danger', 'text']),
     }),
   ),
+  mainButton: PropTypes.node,
 };

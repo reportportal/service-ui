@@ -38,8 +38,8 @@ const messages = defineMessages({
     defaultMessage: "Don't see the plugin you need? Upload your own.",
   },
   [UPLOAD]: {
-    id: 'PluginsPage.upload',
-    defaultMessage: 'Upload plugin',
+    id: 'PluginsPage.uploadPlugin',
+    defaultMessage: 'Upload Plugin',
   },
 });
 

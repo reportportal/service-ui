@@ -15,12 +15,12 @@
  */
 
 import { useRef, useEffect, useMemo, CSSProperties, MutableRefObject } from 'react';
-import { useSelector } from 'react-redux';
 import { useVirtualizer } from '@tanstack/react-virtual';
-import { size } from 'es-toolkit/compat';
+import { BubblesLoader } from '@reportportal/ui-kit';
+import { isEmpty, size } from 'es-toolkit/compat';
 
-import { transformedFoldersSelector } from 'controllers/testCase';
 import { createClassnames } from 'common/utils';
+import { EmptySearchState } from 'pages/common/emptySearchState';
 
 import { usePanelActions, usePanelState } from '../testLibraryPanelContext';
 import { useFolderTestCases } from '../hooks/useFolderTestCases';
@@ -76,10 +76,17 @@ const FolderFetcher = ({
 };
 
 export const SelectableFolderTree = () => {
-  const folders = useSelector(transformedFoldersSelector);
   const { setScrollElement } = usePanelActions();
-  const { expandedFolderIds, testCasesMap, shouldHideAddedTestCases, testPlanCountByFolderId } =
-    usePanelState();
+  const {
+    folders,
+    expandedFolderIds,
+    testCasesMap,
+    shouldHideAddedTestCases,
+    testPlanCountByFolderId,
+    searchQuery,
+    isSearchLoading,
+    searchPartialFolderIds,
+  } = usePanelState();
   const scrollRef = useRef<HTMLDivElement>(null);
   const fetchNextPageMapRef = useRef<FetchNextPageMap>(new Map());
   const fetchRetryMapRef = useRef<FetchRetryMap>(new Map());
@@ -95,13 +102,19 @@ export const SelectableFolderTree = () => {
   const expandedFoldersWithTests = useMemo(
     () =>
       flatRows.reduce<{ folderId: number; testsCount: number }[]>((result, row) => {
-        if (row.type === 'folder' && row.isOpen && row.folder.testsCount > 0) {
+        // Partial folders of a search already hold their matching test cases.
+        if (
+          row.type === 'folder' &&
+          row.isOpen &&
+          row.folder.testsCount > 0 &&
+          !searchPartialFolderIds.has(row.folder.id)
+        ) {
           result.push({ folderId: row.folder.id, testsCount: row.folder.testsCount });
         }
 
         return result;
       }, []),
-    [flatRows],
+    [flatRows, searchPartialFolderIds],
   );
 
   const virtualizer = useVirtualizer({
@@ -153,8 +166,29 @@ export const SelectableFolderTree = () => {
     }
   };
 
+  const renderSearchState = () => {
+    if (isSearchLoading) {
+      return (
+        <div className={cx('selectable-folder-tree__search-state')}>
+          <BubblesLoader />
+        </div>
+      );
+    }
+
+    if (searchQuery && isEmpty(flatRows)) {
+      return (
+        <ul className={cx('selectable-folder-tree__search-state')}>
+          <EmptySearchState />
+        </ul>
+      );
+    }
+
+    return null;
+  };
+
   return (
     <div className={cx('selectable-folder-tree')}>
+      {renderSearchState()}
       {expandedFoldersWithTests.map(({ folderId, testsCount }) => (
         <FolderFetcher
           key={folderId}

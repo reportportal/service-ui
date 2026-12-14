@@ -35,8 +35,13 @@ jest.mock('@reportportal/ui-kit', () => ({
   IssueList: ({ issues }: { issues: unknown[] }) => <div data-bts-tickets={issues.length} />,
 }));
 
-jest.mock('pages/inside/common/attachmentList', () => ({
-  AttachmentList: ({ attachments }: { attachments: unknown[] }) => (
+// ExpandedTextSection measures its text in a layout effect, which the static renderer cannot run
+jest.mock('components/fields/expandedTextSection', () => ({
+  ExpandedTextSection: ({ text }: { text: string }) => <div>{text}</div>,
+}));
+
+jest.mock('pages/inside/common/attachmentsWithSlider', () => ({
+  AttachmentsWithSlider: ({ attachments }: { attachments: unknown[] }) => (
     <div data-attachments={attachments.length} />
   ),
 }));
@@ -165,7 +170,7 @@ describe('ExecutionSidePanel execution info block', () => {
         expect(block.textContent.includes(COMMENT)).toBe(hasComment);
         expect(block.textContent.includes('Linked to BTS')).toBe(hasBts);
         expect(block.querySelector('[data-bts-tickets="1"]') !== null).toBe(hasBts);
-        expect(block.textContent.includes('Attachments 1')).toBe(hasAttachments);
+        expect(block.textContent.includes('Execution attachments 1')).toBe(hasAttachments);
         expect(block.querySelector('[data-attachments="1"]') !== null).toBe(hasAttachments);
       },
     );

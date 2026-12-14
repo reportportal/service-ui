@@ -1,0 +1,64 @@
+/*
+ * Copyright 2026 EPAM Systems
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+.test-case-id {
+  position: relative;
+  display: flex;
+  gap: 4px;
+  align-items: center;
+
+  // The copy button is out of the flex flow, so it takes no space in the header row. It stays
+  // focusable while hidden (opacity, not display: none) and shows on hover or keyboard focus.
+  // It sits flush with the ID (spacing is its own padding), so the pointer never leaves the
+  // hovered item on the way to the button.
+  &__copy {
+    position: absolute;
+    top: 50%;
+    left: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4px;
+    border: none;
+    border-radius: 2px;
+    background-color: var(--rp-ui-base-bg-000);
+    cursor: pointer;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(-50%);
+    transition: opacity 0.2s ease;
+
+    svg {
+      width: 12px;
+      height: 12px;
+    }
+
+    &:hover {
+      background-color: var(--rp-ui-base-bg-100);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--rp-ui-base-topaz-focused);
+      outline-offset: 1px;
+    }
+  }
+
+  &:hover &__copy,
+  &:focus-within &__copy {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}

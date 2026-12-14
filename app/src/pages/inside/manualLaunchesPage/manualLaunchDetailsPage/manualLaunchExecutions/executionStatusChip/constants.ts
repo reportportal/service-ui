@@ -41,3 +41,6 @@ export const STATUS_ICON_MAP = {
   [ExecutionStatus.FAILED]: FailedIcon,
   [ExecutionStatus.SKIPPED]: SkippedIcon,
 };
+
+export const hasExecutionStatusChip = (status: ExecutionStatus): boolean =>
+  !!STATUS_ICON_MAP[status?.toUpperCase() as keyof typeof STATUS_ICON_MAP];

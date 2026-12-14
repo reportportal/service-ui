@@ -150,12 +150,13 @@ const MAIN_CONTENT_COLLAPSIBLE_SECTIONS_CONFIG = ({
             expectedResult={manualScenario.expectedResult}
             instructions={manualScenario.instructions}
             precondition={manualScenario.preconditions?.value}
+            hasSecondaryLabels
           />
         ),
       },
       {
-        titleKey: 'attachments',
-        defaultMessage: messages.noAttachments,
+        titleKey: 'testCaseAttachments',
+        defaultMessage: commonMessages.noAttachmentsAdded,
         childComponent: !isEmpty(manualScenario?.attachments) && (
           <AttachmentsWithSlider
             attachments={manualScenario.attachments}
@@ -212,6 +213,7 @@ export const TestCaseDetailsPage = () => {
   const handleAddToTestPlan = () => {
     openAddTestCasesToTestPlanModal({
       selectedTestCaseIds: [testCaseDetails.id],
+      testCaseName: testCaseDetails.name,
     });
   };
 

@@ -86,4 +86,27 @@ describe('VirtualFolderTree', () => {
     expect(mockFolderProps).toHaveBeenCalledWith(1, false);
     expect(mockFolderProps).toHaveBeenCalledWith(2, true);
   });
+
+  test('shows a loader instead of the rows while the filtered folders load (filter only)', () => {
+    act(() =>
+      root.render(
+        <VirtualFolderTree
+          folders={folders}
+          expandedIds={[]}
+          searchQuery=""
+          activeFolderId={null}
+          instanceKey={TMS_INSTANCE_KEY.TEST_CASE}
+          isSearchFilteredLoading
+          hasSearchFilteredFolders={false}
+          hasAnyMatch
+          onFolderClick={jest.fn()}
+          setAllTestCases={jest.fn()}
+          onToggleFolder={jest.fn()}
+        />,
+      ),
+    );
+
+    expect(mockFolderProps).not.toHaveBeenCalled();
+    expect(container.querySelector('[class*="bubbles-loader"], [class*="loader"]')).not.toBeNull();
+  });
 });

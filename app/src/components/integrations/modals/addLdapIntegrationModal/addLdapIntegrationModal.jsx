@@ -127,6 +127,8 @@ const AddLdapIntegrationModal = ({ data, dirty, valid }) => {
           active: stepNumber === index + 1,
         }))}
         onSubmit={onSubmit}
+        // a "Save & close" stopped by validation must be repeatable: the submit runs on a change
+        onSubmitFail={() => setForceConfirm(false)}
         data={data}
         updateMetaData={updateMetaData}
         stepNumber={stepNumber}

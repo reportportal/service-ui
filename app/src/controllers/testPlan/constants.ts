@@ -26,6 +26,9 @@ export const defaultQueryParams = {
   offset: 0,
 };
 export const defaultSortParam = 'createdDate,desc';
+// Test plans linked to a milestone: the only plans the "Add to Test Plan" modal offers, so the
+// check that enables the button must use the same filter.
+export const MILESTONE_LINKED_PLANS_FILTER = { 'filter.ex.milestoneId': true } as const;
 export const defaultTestPlanTestCasesQueryParams = {
   limit: 50,
   offset: 0,

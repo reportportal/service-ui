@@ -27,6 +27,6 @@ export const messages = defineMessages({
   },
   retry: {
     id: 'TestPlanLoadError.retry',
-    defaultMessage: 'Try again',
+    defaultMessage: 'Try Again',
   },
 });

@@ -18,7 +18,6 @@ import { useMemo } from 'react';
 import { useIntl } from 'react-intl';
 
 import { COMMON_LOCALE_KEYS } from 'common/constants/localization';
-import { commonMessages } from 'pages/inside/common/common-messages';
 
 import { messages } from '../../../messages';
 
@@ -69,8 +68,8 @@ export const useManualLaunchesColumns = () => {
       },
       {
         key: 'testsToRun',
-        header: formatMessage(commonMessages.toRun),
-        width: 80,
+        header: formatMessage(messages.notExecutedColumn),
+        width: 100,
         align: 'center' as const,
       },
     ],

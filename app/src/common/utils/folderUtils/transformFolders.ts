@@ -189,6 +189,36 @@ export const getAllSubfolderIds = (folderId: number, folders: BaseFolder[]): num
   return subfolderIds;
 };
 
+interface FolderWithTestsCount {
+  testsCount?: number;
+  folders?: FolderWithTestsCount[];
+}
+
+/**
+ * Test cases in the given folders of a transformed tree and all their subfolders
+ * (testsCount is per folder).
+ */
+export const countFolderTestCases = (folders: FolderWithTestsCount[]): number =>
+  folders.reduce(
+    (total, folder) =>
+      total + (folder.testsCount || 0) + countFolderTestCases(folder.folders ?? []),
+    0,
+  );
+
+/**
+ * Test cases in the given folders and all their subfolders, read from the flat folder list
+ * (countOfTestCases is per folder): 0 when the list is not loaded.
+ */
+export const countSubtreeTestCases = (folderIds: number[], folders: BaseFolder[]): number => {
+  const subtreeIds = new Set(
+    folderIds.flatMap((folderId) => getAllSubfolderIds(folderId, folders)),
+  );
+
+  return folders
+    .filter(({ id }) => subtreeIds.has(id))
+    .reduce((total, { countOfTestCases }) => total + (countOfTestCases || 0), 0);
+};
+
 export const getParentFolders = <T extends BaseFolder>(folderId: number, folders: T[]) => {
   if (isEmpty(folders)) {
     return [];

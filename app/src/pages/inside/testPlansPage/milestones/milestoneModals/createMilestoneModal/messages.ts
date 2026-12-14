@@ -111,7 +111,7 @@ export const createMilestoneModalMessages = defineMessages({
   },
   saveMilestoneChanges: {
     id: 'MilestonesTable.saveMilestoneChanges',
-    defaultMessage: 'Save changes',
+    defaultMessage: 'Save Changes',
   },
   duplicateMilestoneModalTitle: {
     id: 'MilestonesTable.duplicateMilestoneModalTitle',

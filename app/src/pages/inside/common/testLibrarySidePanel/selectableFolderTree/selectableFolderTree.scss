@@ -24,6 +24,15 @@
     overflow-y: auto;
   }
 
+  &__search-state {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    justify-content: center;
+    margin: 0;
+    padding: 0;
+  }
+
   &__outer {
     position: relative;
     padding: 0;

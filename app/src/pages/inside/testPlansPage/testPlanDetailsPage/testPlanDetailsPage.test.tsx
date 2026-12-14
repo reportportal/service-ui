@@ -105,7 +105,7 @@ jest.mock('controllers/testCase', () => ({
 const flush = () => act(async () => Promise.resolve());
 
 const planRs = { id: 5, name: 'Release plan', displayId: 'TP-5', executionStatistic: { total: 4 } };
-const foldersRs = { content: [{ id: 1, name: 'Folder' }] };
+const foldersRs = { items: [{ id: 1, name: 'Folder', count_of_test_cases: 4 }], total_count: 1 };
 
 describe('TestPlanDetailsPage plan loading', () => {
   let container: HTMLDivElement;
@@ -169,7 +169,7 @@ describe('TestPlanDetailsPage plan loading', () => {
 
   test('keeps the library side panel mounted and the page content while the plan is reloaded', async () => {
     mockFetch.mockImplementation((url: string) =>
-      Promise.resolve(String(url).includes('/tms/folder') ? foldersRs : planRs),
+      Promise.resolve(String(url).includes('/test-folders/searches') ? foldersRs : planRs),
     );
     const store = mount();
 
@@ -189,7 +189,7 @@ describe('TestPlanDetailsPage plan loading', () => {
 
   test('keeps the shown plan and the panel when a forced reload fails', async () => {
     mockFetch.mockImplementation((url: string) =>
-      Promise.resolve(String(url).includes('/tms/folder') ? foldersRs : planRs),
+      Promise.resolve(String(url).includes('/test-folders/searches') ? foldersRs : planRs),
     );
     const store = mount();
 
@@ -217,7 +217,7 @@ describe('TestPlanDetailsPage plan loading', () => {
     expect(query('[data-automation-id="addTestsFromLibraryButton"]')).toBeNull();
 
     mockFetch.mockImplementation((url: string) =>
-      Promise.resolve(String(url).includes('/tms/folder') ? foldersRs : planRs),
+      Promise.resolve(String(url).includes('/test-folders/searches') ? foldersRs : planRs),
     );
     act(() => {
       (query('[data-automation-id="retryLoadTestPlanButton"]') as HTMLElement).click();

@@ -15,11 +15,14 @@
  */
 
 import { mount } from 'enzyme';
+import { act } from 'react';
 import { Provider } from 'react-redux';
 import { createStore } from 'redux';
 import { IntlProvider } from 'react-intl';
 import { SystemMessage } from '@reportportal/ui-kit';
 import { INTEGRATIONS_SETTINGS_COMPONENTS_MAP } from 'components/integrations/settingsComponentsMap';
+import { LDAP } from 'common/constants/pluginNames';
+import { UPDATE_INTEGRATION } from 'controllers/plugins/constants';
 import { IntegrationSettingsContainer } from './integrationSettingsContainer';
 
 const STUB_PLUGIN = 'stubPlugin';
@@ -70,5 +73,70 @@ describe('IntegrationSettingsContainer', () => {
     expect(wrapper.find(SystemMessage).text()).toContain(
       'Configuration form is not available for this plugin',
     );
+  });
+
+  describe('second save in the same session', () => {
+    const originalLdapSettings = INTEGRATIONS_SETTINGS_COMPONENTS_MAP[LDAP];
+    beforeAll(() => {
+      INTEGRATIONS_SETTINGS_COMPONENTS_MAP[LDAP] = StubSettings;
+    });
+    afterAll(() => {
+      INTEGRATIONS_SETTINGS_COMPONENTS_MAP[LDAP] = originalLdapSettings;
+    });
+
+    it('prepares the LDAP request against what the first save stored, not what was loaded', () => {
+      const dispatched = [];
+      const store = createStore(
+        (state, action) => {
+          dispatched.push(action);
+          return state;
+        },
+        { plugins: { plugins: [], uiExtensions: { extensionManifests: [] } } },
+      );
+      const wrapper = mount(
+        <Provider store={store}>
+          <IntlProvider locale="en" onError={() => {}}>
+            <IntegrationSettingsContainer
+              data={{
+                id: 1,
+                name: 'ldap',
+                integrationType: { name: LDAP },
+                integrationParameters: { url: 'ldap://old', passwordEncoderType: '' },
+              }}
+              goToPreviousPage={() => {}}
+            />
+          </IntlProvider>
+        </Provider>,
+      );
+      const updates = () => dispatched.filter(({ type }) => type === UPDATE_INTEGRATION);
+
+      // save 1 sets an encoder; the saga hands back the request without the secret fields
+      act(() => {
+        wrapper.find(StubSettings).prop('onUpdate')(
+          { url: 'ldap://old', passwordEncoderType: 'SHA', passwordAttribute: 'userPassword' },
+          () => {},
+        );
+      });
+      act(() => {
+        updates()[0].payload.callback({
+          integrationParameters: { url: 'ldap://old', passwordEncoderType: 'SHA' },
+        });
+      });
+      wrapper.update();
+
+      // save 2 switches the encoder off: the stored attribute has to be cleared explicitly
+      act(() => {
+        wrapper.find(StubSettings).prop('onUpdate')(
+          { url: 'ldap://new', passwordEncoderType: '' },
+          () => {},
+        );
+      });
+
+      expect(updates()[1].payload.data.integrationParameters).toEqual({
+        url: 'ldap://new',
+        passwordEncoderType: '',
+        passwordAttribute: '',
+      });
+    });
   });
 });

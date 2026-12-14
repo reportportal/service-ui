@@ -29,6 +29,7 @@ interface TestCaseNameCellProps {
   name: string;
   tags: string[];
   searchQuery?: string;
+  onOpen: () => void;
 }
 
 export const TestCaseNameCell = ({
@@ -37,24 +38,23 @@ export const TestCaseNameCell = ({
   name,
   tags,
   searchQuery,
+  onOpen,
 }: TestCaseNameCellProps) => {
   const title = `${displayId} ${name}`;
 
   return (
     <div className={cx('name-section')}>
-      {priority && <PriorityIcon priority={priority} />}
-      <div className={cx('name-content')}>
-        <div className={cx('test-name-row')} title={title}>
-          <span className={cx('business-id')}>
-            {highlightText(displayId, searchQuery || '', cx('highlight'))}
-          </span>
-          <span className={cx('test-name')}>
-            {highlightText(name, searchQuery || '', cx('highlight'))}
-          </span>
-        </div>
-        <div className={cx('tags-section')}>
-          <AdaptiveTagList tags={tags} isShowAllView />
-        </div>
+      <button type="button" className={cx('name-line')} title={title} onClick={onOpen}>
+        {priority && <PriorityIcon priority={priority} />}
+        <span className={cx('business-id')}>
+          {highlightText(displayId, searchQuery || '', cx('highlight'))}
+        </span>
+        <span className={cx('test-name')}>
+          {highlightText(name, searchQuery || '', cx('highlight'))}
+        </span>
+      </button>
+      <div className={cx('tags-section', { 'tags-section--with-priority': !!priority })}>
+        <AdaptiveTagList tags={tags} isShowAllView />
       </div>
     </div>
   );

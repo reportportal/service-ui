@@ -17,16 +17,29 @@
 import { useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
 
+import { URLS } from 'common/urls';
+import { fetch } from 'common/utils';
 import { projectKeySelector } from 'controllers/project';
-import { hasMilestoneTestPlans } from 'pages/inside/testCaseLibraryPage/addTestCasesToTestPlanModal/fetchMilestoneTestPlans';
+import { MILESTONE_LINKED_PLANS_FILTER } from 'controllers/testPlan/constants';
+import type { TestPlanPageDto } from 'controllers/testPlan/types';
 
 // The "Add to Test Plan" modal only lets a user pick from test plans that are
-// linked to a milestone (see useLaunchTestPlansForAddModal / fetchAllMilestoneTestPlans),
+// linked to a milestone (see AddTestCasesToTestPlanModal, `filter.ex.milestoneId=true`),
 // since a test plan can exist without any milestone. This cache must check the same
 // source, otherwise the button could be enabled while the modal's dropdown is empty.
-// Linking a plan to a milestone elsewhere (e.g. "Edit test plan") does not reset the cache, so the
-// answer expires after a short time and is re-checked on the next mount.
+// Creating a plan with a milestone, setting a plan's milestone, deleting a plan, and saving or
+// deleting a milestone in this tab reset the cache; the short TTL covers changes made elsewhere
+// (other tabs or users).
 export const HAS_TEST_PLANS_CACHE_TTL = 10 * 1000;
+
+// Whether at least one test plan is linked to a milestone: a single request for one plan.
+export const hasMilestoneTestPlans = async (projectKey: string): Promise<boolean> => {
+  const response = await fetch<TestPlanPageDto>(
+    URLS.testPlan(projectKey, { ...MILESTONE_LINKED_PLANS_FILTER, limit: 1, offset: 0 }),
+  );
+
+  return response.page.totalElements > 0;
+};
 
 let cachedProjectKey: string | null = null;
 let cachedPromise: Promise<boolean> | null = null;

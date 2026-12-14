@@ -142,10 +142,8 @@ export const IntegrationInfo = ({ plugin, integrationId = '' }: IntegrationInfoP
     [pluginName, organizationId],
   );
 
-  const testGlobalIntegrationConnection = useMemo(
-    () => getTestIntegrationConnection({ pluginName, isGlobal: true }),
-    [pluginName],
-  );
+  // A global integration is tested in this organization, so the server checks the caller's role here.
+  const testGlobalIntegrationConnection = testOrganizationIntegrationConnection;
 
   useEffect(() => {
     if (!integrationId) {
@@ -241,7 +239,15 @@ export const IntegrationInfo = ({ plugin, integrationId = '' }: IntegrationInfoP
       return;
     }
 
-    const updatedFormData = applyIntegrationFormPrepare(pluginName, formData);
+    const updatedFormData = applyIntegrationFormPrepare(
+      pluginName,
+      formData,
+      // the integration as stored (including parameters saved in this session), as the baseline
+      {
+        ...integrationInfo.integrationParameters,
+        ...updatedParameters.integrationParameters,
+      },
+    );
     const newData: Record<string, unknown> = {
       enabled: true,
       parameters: updatedFormData,

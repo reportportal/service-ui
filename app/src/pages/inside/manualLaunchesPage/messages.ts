@@ -11,8 +11,7 @@ export const messages = defineMessages({
   },
   noLaunchesDescription: {
     id: 'ManualLaunchesPage.noLaunchesDescription',
-    defaultMessage:
-      'You can either create a new Launch from an existing Test Plan or directly in the Test Case Library.',
+    defaultMessage: 'Create a Launch here, or start from a Test Plan or the Test Case Library.',
   },
   noLaunchesViewerDescription: {
     id: 'ManualLaunchesPage.noLaunchesViewerDescription',
@@ -34,5 +33,25 @@ export const messages = defineMessages({
   launchIdColumn: {
     id: 'ManualLaunchesPage.launchIdColumn',
     defaultMessage: 'ID',
+  },
+  launchesLoadFailed: {
+    id: 'ManualLaunchesPage.launchesLoadFailed',
+    defaultMessage: 'Failed to load launches',
+  },
+  launchLoadFailed: {
+    id: 'ManualLaunchesPage.launchLoadFailed',
+    defaultMessage: 'Failed to load the launch',
+  },
+  retry: {
+    id: 'ManualLaunchesPage.retry',
+    defaultMessage: 'Retry',
+  },
+  notExecutedColumn: {
+    id: 'ManualLaunchesPage.notExecutedColumn',
+    defaultMessage: 'Not Executed',
+  },
+  notExecutedFilterApplied: {
+    id: 'ManualLaunchesPage.notExecutedFilterApplied',
+    defaultMessage: 'The test executions list is filtered to show only not executed items.',
   },
 });

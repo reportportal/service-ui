@@ -50,7 +50,7 @@ import { EMAIL } from 'common/constants/pluginNames';
 import { useUserPermissions } from 'hooks/useUserPermissions';
 import { ruleField } from 'pages/inside/projectSettingsPageContainer/content/notifications/propTypes';
 import { DEFAULT_CASE_CONFIG } from '../constants';
-import { convertNotificationCaseForSubmission, flatRule, toCamelCase } from '../utils';
+import { convertNotificationCaseForSubmission, flatRule } from '../utils';
 import {
   FieldElement,
   MODAL_ACTION_TYPE_ADD,
@@ -76,7 +76,15 @@ const RuleItemDisabledTooltip = withTooltip({
   },
 })(({ children }) => children);
 
-export const RuleGroup = ({ pluginName, ruleDescription, rules, isPluginEnabled, ruleFields }) => {
+export const RuleGroup = ({
+  pluginName,
+  pluginTitle,
+  ruleType,
+  ruleDescription,
+  rules,
+  isPluginEnabled,
+  ruleFields,
+}) => {
   const { trackEvent } = useTracking();
   const { formatMessage } = useIntl();
 
@@ -84,9 +92,8 @@ export const RuleGroup = ({ pluginName, ruleDescription, rules, isPluginEnabled,
   const { organizationSlug, projectSlug } = useSelector(activeProjectSelector);
   const { canUpdateSettings } = useUserPermissions();
   const isEmailIntegrationAvailable = useSelector(isEmailIntegrationAvailableSelector);
-  const pluginNameInCamelCase = toCamelCase(pluginName);
   const isPluginNotificationsEnabled = useSelector(
-    projectPluginNotificationsStateSelector(pluginNameInCamelCase),
+    projectPluginNotificationsStateSelector(ruleType),
   );
 
   const isReadOnly = !canUpdateSettings || !isPluginEnabled;
@@ -98,7 +105,7 @@ export const RuleGroup = ({ pluginName, ruleDescription, rules, isPluginEnabled,
   const onToggleHandler = (isEnabled, notification) => {
     trackEvent(
       PROJECT_SETTINGS_NOTIFICATIONS_EVENTS.SWITCH_NOTIFICATION_RULE(
-        pluginNameInCamelCase,
+        ruleType,
         notification.id,
         isEnabled,
       ),
@@ -115,7 +122,7 @@ export const RuleGroup = ({ pluginName, ruleDescription, rules, isPluginEnabled,
     if (isShown) {
       trackEvent(
         PROJECT_SETTINGS_NOTIFICATIONS_EVENTS.CLICK_TO_EXPAND_NOTIFICATIONS_DETAILS(
-          pluginNameInCamelCase,
+          ruleType,
         ),
       );
     }
@@ -124,7 +131,7 @@ export const RuleGroup = ({ pluginName, ruleDescription, rules, isPluginEnabled,
   const togglePluginNotificationsEnabled = (isEnabled) => {
     trackEvent(
       PROJECT_SETTINGS_NOTIFICATIONS_EVENTS.SWITCH_PLUGIN_NOTIFICATIONS(
-        pluginNameInCamelCase,
+        ruleType,
         isEnabled,
       ),
     );
@@ -132,7 +139,7 @@ export const RuleGroup = ({ pluginName, ruleDescription, rules, isPluginEnabled,
     dispatch(
       updateNotificationStateAction(
         isEnabled,
-        NOTIFICATIONS_PLUGIN_ATTRIBUTE_ENABLED_KEY(pluginNameInCamelCase),
+        NOTIFICATIONS_PLUGIN_ATTRIBUTE_ENABLED_KEY(ruleType),
       ),
     );
   };
@@ -171,14 +178,14 @@ export const RuleGroup = ({ pluginName, ruleDescription, rules, isPluginEnabled,
 
   const onAdd = () => {
     trackEvent(
-      PROJECT_SETTINGS_NOTIFICATIONS_EVENTS.CLICK_CREATE_RULE_BUTTON(pluginNameInCamelCase),
+      PROJECT_SETTINGS_NOTIFICATIONS_EVENTS.CLICK_CREATE_RULE_BUTTON(ruleType),
     );
 
     dispatch(
       showModalAction({
         id: 'addEditNotificationModal',
         data: {
-          type: pluginName,
+          type: ruleType,
           ruleFields,
           actionType: MODAL_ACTION_TYPE_ADD,
           onSave: confirmAdd,
@@ -191,14 +198,14 @@ export const RuleGroup = ({ pluginName, ruleDescription, rules, isPluginEnabled,
 
   const onEdit = (notification) => {
     trackEvent(
-      PROJECT_SETTINGS_NOTIFICATIONS_EVENTS.CLICK_ICON_EDIT_NOTIFICATIONS(pluginNameInCamelCase),
+      PROJECT_SETTINGS_NOTIFICATIONS_EVENTS.CLICK_ICON_EDIT_NOTIFICATIONS(ruleType),
     );
 
     dispatch(
       showModalAction({
         id: 'addEditNotificationModal',
         data: {
-          type: pluginName,
+          type: ruleType,
           ruleFields,
           actionType: MODAL_ACTION_TYPE_EDIT,
           onSave: confirmEdit,
@@ -211,7 +218,7 @@ export const RuleGroup = ({ pluginName, ruleDescription, rules, isPluginEnabled,
 
   const onDelete = (notification) => {
     trackEvent(
-      PROJECT_SETTINGS_NOTIFICATIONS_EVENTS.CLICK_ICON_DELETE_NOTIFICATIONS(pluginNameInCamelCase),
+      PROJECT_SETTINGS_NOTIFICATIONS_EVENTS.CLICK_ICON_DELETE_NOTIFICATIONS(ruleType),
     );
 
     dispatch(
@@ -219,7 +226,7 @@ export const RuleGroup = ({ pluginName, ruleDescription, rules, isPluginEnabled,
         id: 'deleteNotificationModal',
         data: {
           onSave: () => confirmDelete(notification.id),
-          type: pluginName,
+          type: ruleType,
         },
       }),
     );
@@ -227,7 +234,7 @@ export const RuleGroup = ({ pluginName, ruleDescription, rules, isPluginEnabled,
   const onCopy = (notification) => {
     trackEvent(
       PROJECT_SETTINGS_NOTIFICATIONS_EVENTS.CLICK_ICON_DUPLICATE_NOTIFICATIONS(
-        pluginNameInCamelCase,
+        ruleType,
       ),
     );
 
@@ -236,7 +243,7 @@ export const RuleGroup = ({ pluginName, ruleDescription, rules, isPluginEnabled,
       showModalAction({
         id: 'addEditNotificationModal',
         data: {
-          type: pluginName,
+          type: ruleType,
           actionType: MODAL_ACTION_TYPE_COPY,
           ruleFields,
           onSave: (withoutAttributes, eventParameters) =>
@@ -270,7 +277,7 @@ export const RuleGroup = ({ pluginName, ruleDescription, rules, isPluginEnabled,
   ];
 
   return (
-    <div className={cx('rule-section')} data-automation-id={`${pluginNameInCamelCase}RulesSection`}>
+    <div className={cx('rule-section')} data-automation-id={`${ruleType}RulesSection`}>
       <Layout description={''} className={cx('rule-section-layout')}>
         <div className={cx('rule-section-header')}>
           <FieldElement
@@ -289,7 +296,7 @@ export const RuleGroup = ({ pluginName, ruleDescription, rules, isPluginEnabled,
                 onChange={(e) => togglePluginNotificationsEnabled(e.target.checked)}
               >
                 <span className={cx('name-wrapper')}>
-                  <i className={cx('capitalized')}>{pluginName}</i>
+                  <i className={cx('capitalized')}>{pluginTitle}</i>
                 </span>
               </Toggle>
             </div>
@@ -297,8 +304,8 @@ export const RuleGroup = ({ pluginName, ruleDescription, rules, isPluginEnabled,
           {isDisabledTooltipActivationRequired ? (
             <div className={cx('disabled-plugin')}>
               <p>
-                <span className={cx('capitalized')}>{pluginName}</span>{' '}
-                {formatMessage(messages.disabledPlugin, { pluginName })}
+                <span className={cx('capitalized')}>{pluginTitle}</span>{' '}
+                {formatMessage(messages.disabledPlugin, { pluginName: pluginTitle })}
               </p>
               <RuleItemDisabledTooltip
                 className={cx('info-tooltip')}
@@ -368,7 +375,7 @@ export const RuleGroup = ({ pluginName, ruleDescription, rules, isPluginEnabled,
               )}
             </div>
           ) : (
-            <EmptyRuleState ruleName={pluginName} onCreateClick={onAdd} />
+            <EmptyRuleState ruleName={pluginTitle} onCreateClick={onAdd} />
           )}
         </div>
       </Layout>
@@ -391,6 +398,8 @@ const ruleShape = PropTypes.shape({
 RuleGroup.propTypes = {
   ruleDescription: PropTypes.string,
   pluginName: PropTypes.string.isRequired,
+  pluginTitle: PropTypes.string.isRequired,
+  ruleType: PropTypes.string.isRequired,
   rules: PropTypes.arrayOf(ruleShape),
   ruleFields: PropTypes.arrayOf(ruleField),
   isPluginEnabled: PropTypes.bool.isRequired,

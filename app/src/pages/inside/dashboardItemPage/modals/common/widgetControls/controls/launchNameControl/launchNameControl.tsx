@@ -98,6 +98,8 @@ export const LaunchNameControl = ({
       dropdownMatchInputWidth
       useFixedPositioning={false}
       shouldShowEmptyListMessage={false}
+      withMenuFlip
+      adaptiveOptionsHeight
       inputProps={{
         label,
         clearable: true,

@@ -34,6 +34,7 @@ import { FolderModalFormValues, FOLDER_MODAL_INITIAL_VALUES } from '../utils/fol
 import { validateFolderModalForm } from '../utils/validateFolderModalForm';
 import { getFolderFromFormValues } from '../utils/getFolderFromFormValues';
 import { useImportTestCase } from './useImportTestCase';
+import { TEMPLATE_CSV_CONTENT, TEMPLATE_FILE_NAME } from './importTemplate';
 import { messages } from './messages';
 
 import styles from './importTestCaseModal.scss';
@@ -50,11 +51,6 @@ const cx = createClassnames(styles);
 const MAX_FILE_SIZE_MB = 32;
 const MAX_FILE_SIZE_BYTES = MAX_FILE_SIZE_MB * 1024 * 1024;
 const CSV_ACCEPT_TYPES: MimeType[] = ['.csv' as MimeType];
-const TEMPLATE_FILE_NAME = 'test-case-import-template.csv';
-const TEMPLATE_CSV_CONTENT = [
-  'summary,description,priority,preconditions,requirements,test steps,expected result',
-  '"Verify login","User can sign in with valid credentials","HIGH","User exists","REQ-001","Open login page","Login page is displayed"',
-].join('\n');
 
 type ImportModalProps = UseModalData<ImportTestCaseModalData>;
 

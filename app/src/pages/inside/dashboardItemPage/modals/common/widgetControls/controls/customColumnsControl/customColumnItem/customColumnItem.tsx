@@ -102,6 +102,8 @@ export const CustomColumnItem = ({
             dropdownMatchInputWidth
             useFixedPositioning={false}
             shouldShowEmptyListMessage={false}
+            withMenuFlip
+            adaptiveOptionsHeight
             inputProps={{
               clearable: true,
               onClear: () => handleAttributeKeyChange(null),

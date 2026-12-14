@@ -43,19 +43,22 @@ import { AdaptiveTagList } from 'pages/inside/productVersionPage/linkedTestCases
 import type { TestCasePriority } from 'types/testCase';
 import {
   MANUAL_LAUNCH_TEST_CASE_EXECUTIONS_NAMESPACE,
-  MANUAL_LAUNCH_TO_RUN_STATUS_QUERY_VALUE,
   defaultManualLaunchesQueryParams,
+  normalizeExecutionStatusFilter,
 } from 'controllers/manualLaunch';
 import type { TestCaseExecution } from 'controllers/manualLaunch';
 import { MANUAL_LAUNCHES_PAGE_EVENTS } from 'components/main/analytics/events/ga4Events/manualLaunchesPageEvents';
 import { ExecutionStatus } from 'pages/inside/manualLaunchesPage/types';
+import { EXECUTION_STATUS_BADGE_LABELS } from 'pages/inside/manualLaunchesPage/executionStatusBadge/constants';
 
 import { ManualLaunchExecutionsProps } from './types';
-import { ExecutionStatusChip } from './executionStatusChip';
+import { ExecutionStatusChip, hasExecutionStatusChip } from './executionStatusChip';
 import { ExecutionSidePanel } from './executionSidePanel';
 import { ITEMS_PER_PAGE_OPTIONS } from './constants';
 import { useDeleteExecutionModal } from './deleteExecutionModal';
+import { useOpenExecutionFromStatus } from './useOpenExecutionFromStatus';
 import { messages } from './messages';
+import { usePruneSelectionToRows } from '../../usePruneSelectionToRows';
 
 import styles from './manualLaunchExecutions.scss';
 
@@ -78,6 +81,9 @@ export const ManualLaunchExecutions = ({
   const { openModal: openDeleteExecutionModal } = useDeleteExecutionModal();
   const isAnyRowSelected = !isEmpty(selectedRowIds);
   const [selectedExecutionId, setSelectedExecutionId] = useState<number | null>(null);
+  const { openExecutionFromStatus, cancelPendingRun } = useOpenExecutionFromStatus();
+
+  const keepVisibleSelection = usePruneSelectionToRows(executions, setSelectedRowIds);
 
   const { activePage, pageSize, setPageNumber, setPageSize, totalPages, captions } =
     useURLBoundPagination({
@@ -95,7 +101,7 @@ export const ManualLaunchExecutions = ({
       !!searchQuery ||
       !!query?.filterPriorities ||
       !!query?.filterTags ||
-      query?.statusFilter === MANUAL_LAUNCH_TO_RUN_STATUS_QUERY_VALUE
+      !!normalizeExecutionStatusFilter(query?.statusFilter)
     );
   }, [searchQuery, location?.query]);
 
@@ -142,9 +148,17 @@ export const ManualLaunchExecutions = ({
         executionIds: selectedRowIds,
         launchId,
         onClearSelection,
+        onKeepSelection: keepVisibleSelection,
       });
     }
-  }, [selectedRowIds, launchId, openDeleteExecutionModal, onClearSelection, trackEvent]);
+  }, [
+    selectedRowIds,
+    launchId,
+    openDeleteExecutionModal,
+    onClearSelection,
+    keepVisibleSelection,
+    trackEvent,
+  ]);
 
   const getPopoverItems = (executionId: number): PopoverItem[] => {
     if (!canManageTestCases) {
@@ -181,6 +195,7 @@ export const ManualLaunchExecutions = ({
     const tags = execution.attributes?.map((attr) => attr.key).filter(Boolean) || [];
 
     const handleOpenSidePanel = () => {
+      cancelPendingRun();
       if (selectedExecutionId !== execution.id) {
         trackEvent(MANUAL_LAUNCHES_PAGE_EVENTS.CLICK_OPEN_EXECUTION_SIDEBAR);
       }
@@ -196,32 +211,51 @@ export const ManualLaunchExecutions = ({
 
     const handleTestNameLinkClick = (event: MouseEvent<HTMLButtonElement>) => {
       event.stopPropagation();
+      cancelPendingRun();
       handleExecutionNameClick(execution);
+    };
+
+    // Keys pressed on the status button itself must not open the side panel.
+    const handleStatusCellKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+      if (event.target === event.currentTarget) {
+        handleNameCellKeyDown(event);
+      }
+    };
+
+    const handleStatusButtonClick = (event: MouseEvent<HTMLButtonElement>) => {
+      event.stopPropagation();
+      openExecutionFromStatus(execution);
     };
 
     const isSelected = execution.id === selectedExecutionId;
     const isRunControlDisabled =
       !canManageExecutions && execution.executionStatus === ExecutionStatus.TO_RUN;
 
-    const statusCell = isRunControlDisabled ? (
-      <button
-        type="button"
-        className={cx('execution-status-cell', 'execution-cell-button')}
-        disabled
-        aria-disabled="true"
-      >
-        <ExecutionStatusChip status={execution.executionStatus} disabled />
-      </button>
-    ) : (
-      <button
-        type="button"
-        className={cx('execution-status-cell', 'execution-cell-button', {
-          selected: isSelected,
-        })}
+    const statusLabel = EXECUTION_STATUS_BADGE_LABELS[execution.executionStatus];
+
+    const statusCell = (
+      <div
+        role="button"
+        tabIndex={0}
+        className={cx('execution-status-cell', 'execution-cell-button', { selected: isSelected })}
         onClick={handleOpenSidePanel}
+        onKeyDown={handleStatusCellKeyDown}
       >
-        <ExecutionStatusChip status={execution.executionStatus} />
-      </button>
+        {hasExecutionStatusChip(execution.executionStatus) && (
+          <button
+            type="button"
+            className={cx('execution-status-button')}
+            aria-label={statusLabel ? formatMessage(statusLabel) : undefined}
+            disabled={isRunControlDisabled}
+            onClick={handleStatusButtonClick}
+          >
+            <ExecutionStatusChip
+              status={execution.executionStatus}
+              disabled={isRunControlDisabled}
+            />
+          </button>
+        )}
+      </div>
     );
 
     return {
@@ -335,7 +369,7 @@ export const ManualLaunchExecutions = ({
     return (
       <div className={cx('manual-launch-executions__empty')}>
         <EmptyPageState
-          emptyIcon={NoResultsIcon as unknown as string}
+          emptyIcon={NoResultsIcon}
           label={formatMessage(messages.noExecutions)}
         />
       </div>
@@ -353,15 +387,13 @@ export const ManualLaunchExecutions = ({
           isAnyRowSelected ? 'manual-launch-executions--with-panel' : '',
         )}
       >
-        {!hasNoMatchingResults && (
-          <div className={cx('controls')}>
-            <div className={cx('controls-title')}>{formatMessage(messages.allTestExecutions)}</div>
-          </div>
-        )}
+        <div className={cx('controls')}>
+          <div className={cx('controls-title')}>{formatMessage(messages.allTestExecutions)}</div>
+        </div>
         {hasNoMatchingResults ? (
           <div className={cx('executions-table-wrapper', 'executions-table-wrapper--empty')}>
             <EmptyPageState
-              emptyIcon={NoResultsIcon as unknown as string}
+              emptyIcon={NoResultsIcon}
               label={formatMessage(COMMON_LOCALE_KEYS.NO_RESULTS)}
               description={formatMessage(messages.noResultsDescription)}
             />

@@ -43,6 +43,7 @@ interface DraggableTestCaseNameCellProps {
   name: string;
   tags: string[];
   searchQuery?: string;
+  onOpen: () => void;
 }
 
 export const DraggableTestCaseNameCell = ({
@@ -51,6 +52,7 @@ export const DraggableTestCaseNameCell = ({
   name,
   tags,
   searchQuery,
+  onOpen,
 }: DraggableTestCaseNameCellProps) => {
   const { canManageTestCases } = useUserPermissions();
 
@@ -80,6 +82,7 @@ export const DraggableTestCaseNameCell = ({
         name={name}
         tags={tags}
         searchQuery={searchQuery}
+        onOpen={onOpen}
       />
       {canManageTestCases && (
         <div className={cx('drag-handle')} onMouseDown={handleDragHandleMouseDown}>

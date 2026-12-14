@@ -16,12 +16,18 @@
 
 import { ComponentProps, useMemo } from 'react';
 import { omit } from 'es-toolkit';
+import { Dropdown } from '@reportportal/ui-kit';
 import { FieldProvider } from 'components/fields/fieldProvider';
+import { FieldErrorHint } from 'components/fields/fieldErrorHint';
 import { commonValidators } from 'common/utils/validation';
-import { RequiredDropdownControl } from '../requiredDropdownControl';
 
-type DropdownControlProps = ComponentProps<typeof RequiredDropdownControl>;
-type CriteriaOptions = NonNullable<DropdownControlProps['options']>;
+const menuPortalRoot =
+  typeof document === 'undefined'
+    ? undefined
+    : document.getElementById('tooltip-root') || document.body;
+
+type DropdownProps = ComponentProps<typeof Dropdown>;
+type CriteriaOptions = NonNullable<DropdownProps['options']>;
 
 // Defect type options come flat: a group option carries 'groupId' and its types carry 'groupRef'.
 // The dropdown draws nested checkboxes from 'children', so the types are moved under their group.
@@ -54,13 +60,13 @@ const nestGroupedOptions = (options: CriteriaOptions): CriteriaOptions => {
   return result;
 };
 
-const CriteriaDropdown = ({ options = [], value, onChange, ...rest }: DropdownControlProps) => {
+const CriteriaDropdown = ({ options = [], value = [], onChange, ...rest }: DropdownProps) => {
   const groupValues = useMemo(
     () => new Set(options.filter(({ children }) => children?.length).map(({ value: v }) => v)),
     [options],
   );
 
-  const handleChange: DropdownControlProps['onChange'] = (nextValue) => {
+  const handleChange: NonNullable<DropdownProps['onChange']> = (nextValue) => {
     if (!Array.isArray(nextValue) || !nextValue.length || !Array.isArray(value)) {
       onChange?.(nextValue);
       return;
@@ -72,12 +78,15 @@ const CriteriaDropdown = ({ options = [], value, onChange, ...rest }: DropdownCo
   };
 
   return (
-    <RequiredDropdownControl
+    <Dropdown
       {...rest}
+      isRequired
       options={options}
       value={value}
       onChange={handleChange}
       includeGroupValue
+      menuPortalRoot={menuPortalRoot}
+      menuMatchTriggerWidth
     />
   );
 };
@@ -111,13 +120,15 @@ export const CriteriaFieldControl = ({
       parse={parse}
       format={format}
     >
-      <CriteriaDropdown
-        label={label}
-        options={nestedOptions}
-        disabled={disabled}
-        multiSelect
-        isOptionAllVisible
-      />
+      <FieldErrorHint provideHint={false}>
+        <CriteriaDropdown
+          label={label}
+          options={nestedOptions}
+          disabled={disabled}
+          multiSelect
+          isOptionAllVisible
+        />
+      </FieldErrorHint>
     </FieldProvider>
   );
 };

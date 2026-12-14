@@ -44,7 +44,7 @@ const DEFECT_GROUP_COLORS = {
 };
 
 // DS 6 chart colors: statuses and group-level defects use the Chart tokens,
-// custom defect subtypes keep the color configured in the project.
+// defect subtypes take the color configured in the project (getItemColor).
 export const getChartColor = (itemName, defectTypes) => {
   const { itemType, defectType, locator } = getItemNameConfig(itemName);
 
@@ -53,7 +53,8 @@ export const getChartColor = (itemName, defectTypes) => {
   }
   if (itemType === DEFECTS && DEFECT_GROUP_COLORS[defectType]) {
     const groupConfig = defectTypes?.[defectType.toUpperCase()];
-    const isGroupLevel = !locator || locator === TOTAL_KEY || locator === groupConfig?.[0]?.locator;
+    const isGroupLevel =
+      !locator || locator === TOTAL_KEY || locator === groupConfig?.[0]?.locator;
     if (isGroupLevel) {
       return DEFECT_GROUP_COLORS[defectType];
     }

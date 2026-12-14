@@ -22,13 +22,20 @@ import { Button, ChevronDownDropdownIcon, PlusIcon } from '@reportportal/ui-kit'
 
 import { MILESTONES_PAGE_EVENTS, PLACE_TP_ROW } from 'analyticsEvents/milestonesPageEvents';
 import { createClassnames } from 'common/utils';
+import { MilestoneStatus } from 'controllers/milestone';
 import { useUserPermissions } from 'hooks/useUserPermissions';
 
 import { formatIsoDateShortDashed } from '../../milestoneDateUtils';
+import { normalizeMilestoneStatus } from '../../milestoneStatus';
 import {
   aggregateMilestoneCoverage,
   daysLeftUntil,
+  getNextMilestoneTestPlansSort,
+  MILESTONE_TEST_PLANS_PREVIEW_COUNT,
   milestoneTestPlansAsTestPlanDtos,
+  sortMilestoneTestPlans,
+  type MilestoneTestPlansSort,
+  type MilestoneTestPlansSortKey,
 } from '../milestoneUtils';
 import { MilestoneCardActionsMenu } from './milestoneCardActionsMenu';
 import { MilestoneCardStatusButton } from './milestoneCardStatusButton';
@@ -44,6 +51,7 @@ import styles from './milestoneCard.scss';
 const cx = createClassnames(styles);
 
 const NO_DATE = '—';
+const SORTABLE_TEST_PLAN_COLUMNS: MilestoneTestPlansSortKey[] = ['testPlanName', 'coverage'];
 
 export const MilestoneCard = ({
   milestone,
@@ -54,7 +62,12 @@ export const MilestoneCard = ({
 }: MilestoneCardProps) => {
   const { formatMessage } = useIntl();
   const { trackEvent } = useTracking();
-  const [expanded, setExpanded] = useState(false);
+  // Unfinished Milestones open expanded; the user's toggle lasts while the list is shown.
+  const [expanded, setExpanded] = useState(
+    normalizeMilestoneStatus(milestone.status) !== String(MilestoneStatus.COMPLETED),
+  );
+  const [showAllTestPlans, setShowAllTestPlans] = useState(false);
+  const [testPlansSort, setTestPlansSort] = useState<MilestoneTestPlansSort | null>(null);
   const { canManageTestPlans } = useUserPermissions();
   const { openModal: openCreateTestPlanModal } = useCreateTestPlanModal();
   const handleMenuCreateTestPlan = useCallback(
@@ -67,9 +80,27 @@ export const MilestoneCard = ({
   const dateRange = `${formatIsoDateShortDashed(milestone.startDate) || NO_DATE} — ${formatIsoDateShortDashed(milestone.endDate) || NO_DATE}`;
 
   const testPlanRows = useMemo(
-    () => milestoneTestPlansAsTestPlanDtos(milestone.testPlans, milestone.id),
-    [milestone.id, milestone.testPlans],
+    () =>
+      sortMilestoneTestPlans(
+        milestoneTestPlansAsTestPlanDtos(milestone.testPlans, milestone.id),
+        testPlansSort,
+      ),
+    [milestone.id, milestone.testPlans, testPlansSort],
   );
+  const hasHiddenTestPlans = testPlanRows.length > MILESTONE_TEST_PLANS_PREVIEW_COUNT;
+  const visibleTestPlanRows = useMemo(
+    () =>
+      showAllTestPlans ? testPlanRows : testPlanRows.slice(0, MILESTONE_TEST_PLANS_PREVIEW_COUNT),
+    [showAllTestPlans, testPlanRows],
+  );
+
+  const handleChangeTestPlansSort = (sortConfig?: { key: string }) => {
+    if (sortConfig) {
+      setTestPlansSort((current) =>
+        getNextMilestoneTestPlansSort(current, sortConfig.key as MilestoneTestPlansSortKey),
+      );
+    }
+  };
 
   const toggleExpanded = () => {
     if (!expanded) {
@@ -178,22 +209,40 @@ export const MilestoneCard = ({
             <>
               <div className={cx('milestone-card__test-plans')}>
                 <TestPlansTable
-                  testPlans={testPlanRows}
+                  testPlans={visibleTestPlanRows}
                   isLoading={false}
                   showTestPlanBusinessId={false}
                   analyticsPlace={PLACE_TP_ROW}
+                  sortableColumns={SORTABLE_TEST_PLAN_COLUMNS}
+                  sorting={testPlansSort}
+                  onChangeSorting={handleChangeTestPlansSort}
                 />
               </div>
-              {canManageTestPlans && (
+              {(hasHiddenTestPlans || canManageTestPlans) && (
                 <div className={cx('milestone-card__test-plans-footer')}>
-                  <Button
-                    variant="text"
-                    adjustWidthOn="content"
-                    icon={<PlusIcon />}
-                    onClick={handleFooterCreateTestPlan}
-                  >
-                    {formatMessage(messages.createTestPlanUnderMilestone)}
-                  </Button>
+                  {hasHiddenTestPlans && (
+                    <Button
+                      variant="text"
+                      adjustWidthOn="content"
+                      data-automation-id="milestoneShowAllTestPlans"
+                      onClick={() => setShowAllTestPlans((isShown) => !isShown)}
+                    >
+                      {showAllTestPlans
+                        ? formatMessage(messages.showLessTestPlans)
+                        : formatMessage(messages.showAllTestPlans, { count: testPlanRows.length })}
+                    </Button>
+                  )}
+                  {canManageTestPlans && (
+                    <Button
+                      variant="text"
+                      adjustWidthOn="content"
+                      icon={<PlusIcon />}
+                      className={cx('milestone-card__create-test-plan')}
+                      onClick={handleFooterCreateTestPlan}
+                    >
+                      {formatMessage(messages.createTestPlanUnderMilestone)}
+                    </Button>
+                  )}
                 </div>
               )}
             </>
