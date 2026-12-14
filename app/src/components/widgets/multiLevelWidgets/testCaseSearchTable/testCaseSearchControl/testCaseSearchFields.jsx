@@ -138,6 +138,10 @@ export const TestCaseSearchAttributeField = ({ entity, disabled, disabledTooltip
   };
 
   const handleConfirm = (attribute) => {
+    if (disabled) {
+      return;
+    }
+
     setHasDraft(false);
     onChange({ value: formatAttribute(attribute), condition });
   };
@@ -182,7 +186,7 @@ export const TestCaseSearchAttributeField = ({ entity, disabled, disabledTooltip
               isAttributeKeyRequired={isAttributeKeyRequired}
               isAttributeValueRequired={isAttributeValueRequired}
               autocompleteProps={{ disabled }}
-              hideActionButtons={!hasDraft}
+              hideActionButtons={!hasDraft || disabled}
               focusOnMount={false}
               onConfirm={handleConfirm}
               onCancel={resetEditor}
