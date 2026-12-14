@@ -1889,6 +1889,7 @@
   "MilestoneTestPlanPicker.noMilestonesCreatedYet": "尚未创建里程碑",
   "MilestoneTestPlanPicker.noTestPlansInMilestone": "此里程碑中没有测试计划",
   "MilestoneTestPlanPicker.selectMilestonePlaceholder": "选择里程碑",
+  "MilestonesTable.daysOverdueLabel": "逾期天数",
   "MilestonesTable.showAllTestPlans": "Show All {count}",
   "MilestonesTable.showLessTestPlans": "Show Less",
   "MostConsuming.table.header.duration": "时长",

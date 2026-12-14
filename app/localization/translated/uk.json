@@ -1914,6 +1914,7 @@
   "MilestoneTestPlanPicker.noMilestonesCreatedYet": "Віхи ще не створено",
   "MilestoneTestPlanPicker.noTestPlansInMilestone": "Ця віха не має тестових планів",
   "MilestoneTestPlanPicker.selectMilestonePlaceholder": "Виберіть віху",
+  "MilestonesTable.daysOverdueLabel": "Днів прострочено",
   "MilestonesTable.showAllTestPlans": "Show All {count}",
   "MilestonesTable.showLessTestPlans": "Show Less",
   "MostConsuming.table.header.duration": "Тривалість",
