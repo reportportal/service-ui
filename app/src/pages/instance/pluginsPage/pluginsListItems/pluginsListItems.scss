@@ -15,13 +15,12 @@
  */
 
 .plugins-content-title {
-  margin-bottom: 15px;
-  color: $COLOR--black-2;
-  font-size: 22px;
-  font-family: $FONT-SEMIBOLD;
-  @media (max-width: $SCREEN_XS_MAX) {
-    font-size: 20px;
-  }
+  margin: 0 0 12px;
+  color: $COLOR--almost-black;
+  font-size: 15px;
+  line-height: 24px;
+  font-family: $FONT-ROBOTO-MEDIUM;
+  font-weight: normal;
 }
 
 // One column. The design is a list of full-width rows, not a grid of cards: 104px rows on a
@@ -33,6 +32,6 @@
 }
 
 .plugins-content-count {
-  color: $COLOR--gray-47;
-  font-family: $FONT-REGULAR;
+  color: inherit;
+  font-family: inherit;
 }

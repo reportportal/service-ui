@@ -17,6 +17,8 @@
 import PropTypes from 'prop-types';
 import classNames from 'classnames/bind';
 import { defineMessages, useIntl } from 'react-intl';
+import Parser from 'html-react-parser';
+import VerifiedIcon from 'common/img/newIcons/verified-inline.svg';
 import { PLUGIN_TRUST_TIERS } from 'common/constants/pluginTiers';
 import styles from './pluginTrustMark.scss';
 
@@ -47,8 +49,9 @@ const messages = defineMessages({
  * something about the plugin that nobody has claimed.
  */
 const MARKS = {
+  // the design's verified seal: a green scalloped outline with a check, not a filled disc
   [PLUGIN_TRUST_TIERS.OFFICIAL]: {
-    glyph: '✓',
+    icon: VerifiedIcon,
     label: messages.official,
     tooltip: messages.officialTooltip,
   },
@@ -87,7 +90,7 @@ export const PluginTrustMark = ({ trust = null }) => {
       title={formatMessage(mark.tooltip)}
       aria-label={formatMessage(mark.label)}
     >
-      {mark.glyph}
+      {mark.icon ? Parser(mark.icon) : mark.glyph}
     </span>
   );
 };

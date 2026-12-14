@@ -23,6 +23,7 @@ import { FETCH_MARKETPLACE_CATALOGUE } from 'controllers/plugins/constants';
 import catalogue from 'controllers/plugins/__fixtures__/catalogue.json';
 import { InstalledTab } from './pluginsTabs/installedTab';
 import { LegacyInstalledTab } from './legacy';
+import { PageHeader } from 'layouts/pageLayout';
 import { PluginsPage } from './pluginsPage';
 
 const initialState = {
@@ -104,5 +105,26 @@ describe('PluginsPage marketplace flag', () => {
 
     expect(wrapper.find(InstalledTab).exists()).toBe(true);
     expect(wrapper.find(LegacyInstalledTab).exists()).toBe(false);
+  });
+
+  // EPMRPP-124280: the marketplace page has its own header and background; the shared layout and
+  // its breadcrumb stay with the legacy page, which must not change
+  test('with the flag set the page has its own header instead of the shared one', () => {
+    localStorage.setItem('marketplace', 'true');
+    const { wrapper } = render();
+    const header = wrapper.find('[data-automation-id="pluginsPageHeader"]').hostNodes();
+
+    expect(header).toHaveLength(1);
+    expect(header.find('h1').text()).toBe('Plugins');
+    expect(wrapper.find(PageHeader).exists()).toBe(false);
+    expect(wrapper.find('.marketplace-page').exists()).toBe(true);
+  });
+
+  test('without the flag the legacy page keeps the shared header', () => {
+    const { wrapper } = render();
+
+    expect(wrapper.find(PageHeader).exists()).toBe(true);
+    expect(wrapper.find('[data-automation-id="pluginsPageHeader"]')).toHaveLength(0);
+    expect(wrapper.find('.marketplace-page').exists()).toBe(false);
   });
 });

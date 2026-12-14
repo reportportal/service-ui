@@ -15,17 +15,20 @@
  */
 
 import { URLS } from 'common/urls';
-import { MILESTONE_LINKED_PLANS_FILTER } from 'controllers/testPlan/constants';
+import { MILESTONES_LIST_SORT } from 'controllers/milestone/constants';
 
-const TEST_PLANS_PAGE_SIZE = 50;
-// The API reads the `sort` query parameter and sorts by the TmsTestPlan criterion name.
-const TEST_PLANS_SORT = 'createdAt,desc';
+const MILESTONES_PAGE_SIZE = 50;
 
-export const getTestPlansSearchUri = (projectKey: string, search: string) =>
-  URLS.testPlan(projectKey, {
-    ...MILESTONE_LINKED_PLANS_FILTER,
-    ...(search ? { 'filter.cnt.name': search } : {}),
-    limit: TEST_PLANS_PAGE_SIZE,
-    offset: 0,
-    sort: TEST_PLANS_SORT,
-  });
+// Milestones in the order of the Milestones page (unfinished first, Completed at the end); the
+// server searches by name. `sort` is repeated, as the API reads one parameter per sort field.
+export const getMilestonesSearchUri = (projectKey: string, search: string) =>
+  URLS.tmsMilestone(
+    projectKey,
+    {
+      ...(search ? { 'filter.cnt.name': search } : {}),
+      limit: MILESTONES_PAGE_SIZE,
+      offset: 0,
+      sort: MILESTONES_LIST_SORT,
+    },
+    { arrayFormat: 'repeat' },
+  );

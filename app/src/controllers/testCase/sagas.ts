@@ -124,6 +124,13 @@ import {
   locationSelector,
 } from 'controllers/pages';
 import { MANUAL_LAUNCH_FOLDER_SEARCH_FILTER_KEY } from 'controllers/manualLaunch/constants';
+import { getTestCaseSortParam, getTestCaseSorting } from './sorting';
+
+function* selectTestCaseSortParam(): Generator<unknown, string, unknown> {
+  const userId = (yield select(userIdSelector)) as string | undefined;
+
+  return getTestCaseSortParam(getTestCaseSorting(userId));
+}
 
 function* getTestCasesByFolderId(action: GetTestCasesByFolderIdAction): Generator {
   const controller = new AbortController();
@@ -144,6 +151,7 @@ function* getTestCasesByFolderId(action: GetTestCasesByFolderIdAction): Generato
     const userId = (yield select(userIdSelector)) as string | undefined;
     const viewMode = getFolderTreeViewMode(userId, FolderTreeViewModeScope.TEST_CASE_LIBRARY);
     const folderFilter = getFolderFilterForViewMode(folderId, viewMode);
+    const sort = (yield call(selectTestCaseSortParam)) as string;
     const result = (yield call(
       fetch,
       URLS.testCases(
@@ -155,6 +163,7 @@ function* getTestCasesByFolderId(action: GetTestCasesByFolderIdAction): Generato
             ...buildTestCaseSearchParams(filterSearch),
             offset,
             limit,
+            sort,
           },
           'filter.cnt.name',
           testCasesSearchParams,
@@ -275,6 +284,7 @@ function* getAllTestCases(action: GetAllTestCasesAction): Generator {
       filterSearch,
     } = action.payload;
     const projectKey = (yield select(projectKeySelector)) as string;
+    const sort = (yield call(selectTestCaseSortParam)) as string;
     const result = (yield call(
       fetch,
       URLS.testCases(
@@ -285,6 +295,7 @@ function* getAllTestCases(action: GetAllTestCasesAction): Generator {
             limit,
             ...buildTestCaseFilterParams(filterPriorities, filterTags, filterRequirements),
             ...buildTestCaseSearchParams(filterSearch),
+            sort,
           },
           'filter.cnt.name',
           testCasesSearchParams,
