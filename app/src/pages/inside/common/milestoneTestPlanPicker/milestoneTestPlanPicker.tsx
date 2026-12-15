@@ -43,6 +43,9 @@ export interface MilestoneTestPlanPickerProps {
   onMilestoneChange: (milestone: TmsMilestoneRS | null) => void;
   onTestPlanChange: (testPlan: TestPlanDto | null) => void;
   noTestPlansNotice?: NoTestPlansNotice;
+  /** Shown under the Test Plan field, e.g. when the form is submitted without a Test Plan. */
+  testPlanError?: string;
+  onTestPlanBlur?: () => void;
 }
 
 /**
@@ -55,6 +58,8 @@ export const MilestoneTestPlanPicker = ({
   onMilestoneChange,
   onTestPlanChange,
   noTestPlansNotice = 'tooltip',
+  testPlanError,
+  onTestPlanBlur,
 }: MilestoneTestPlanPickerProps) => {
   const { formatMessage } = useIntl();
   const hasMilestones = useProjectHasMilestones();
@@ -96,6 +101,8 @@ export const MilestoneTestPlanPicker = ({
         disabledTooltip={
           isMilestoneWithoutPlans && noTestPlansNotice === 'tooltip' ? noTestPlansText : undefined
         }
+        error={testPlanError}
+        onBlur={onTestPlanBlur}
       />
     </div>
   );
