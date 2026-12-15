@@ -19,7 +19,7 @@ import { useDispatch, useSelector, useStore } from 'react-redux';
 import { VoidFn } from '@reportportal/ui-kit/common/types/commonTypes';
 
 import { URLS } from 'common/urls';
-import { fetch } from 'common/utils';
+import { escapeHtml, fetch } from 'common/utils';
 import { readBatchResult } from 'common/utils/apiResponse';
 import { useDebouncedSpinner } from 'common/hooks';
 import {
@@ -101,7 +101,7 @@ export const useDeleteManualLaunches = ({ onSuccess }: UseDeleteManualLaunchesOp
           dispatch(
             showSuccessNotification({
               messageId: 'manualLaunchDeletedSuccess',
-              values: { name: data.name },
+              values: { name: escapeHtml(data.name) },
             }),
           );
         } else {
@@ -130,7 +130,11 @@ export const useDeleteManualLaunches = ({ onSuccess }: UseDeleteManualLaunchesOp
         }
 
         dispatch(hideModalAction());
-        refetchLaunches(deletedCount, viewBefore);
+
+        if (data.type === 'batch' || data.refetchList !== false) {
+          refetchLaunches(deletedCount, viewBefore);
+        }
+
         onSuccess?.();
       } catch (error) {
         dispatch(apiErrorNotificationAction(error));

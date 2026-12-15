@@ -21,6 +21,7 @@ import { combineReducers, createStore } from 'redux';
 import { change, getFormValues, reducer as formReducer } from 'redux-form';
 
 import type { TmsMilestoneRS } from 'controllers/milestone';
+import { SHOW_NOTIFICATION } from 'controllers/notification/constants';
 import { mockReactIntl, mockReactTracking } from 'pages/inside/common/testUtils/sectionTestMocks';
 import { buildMilestone } from 'pages/inside/common/testUtils/milestoneFixtures';
 import { TestPlanLinkMode } from 'pages/inside/common/launchFormFields/testPlanLink';
@@ -33,9 +34,10 @@ type MockNode = ReactNode;
 type MockProps = Record<string, unknown>;
 
 const mockProps: Record<string, MockProps | undefined> = {};
-const mockMilestone: { value: TmsMilestoneRS | null; isLoading: boolean } = {
+const mockMilestone: { value: TmsMilestoneRS | null; isLoading: boolean; error: unknown } = {
   value: null,
   isLoading: false,
+  error: null,
 };
 const mockUseSourceMilestone = jest.fn();
 
@@ -61,7 +63,11 @@ jest.mock(
   () => ({
     useSourceMilestone: (milestoneId?: number) => {
       mockUseSourceMilestone(milestoneId);
-      return { milestone: mockMilestone.value, isLoading: mockMilestone.isLoading };
+      return {
+        milestone: mockMilestone.value,
+        isLoading: mockMilestone.isLoading,
+        error: mockMilestone.error,
+      };
     },
   }),
 );
@@ -126,6 +132,7 @@ describe('EditManualLaunchModal: Test plan block', () => {
     Object.keys(mockProps).forEach((key) => delete mockProps[key]);
     mockMilestone.value = milestone;
     mockMilestone.isLoading = false;
+    mockMilestone.error = null;
     store = createStore(combineReducers({ form: formReducer }));
     container = document.createElement('div');
     document.body.appendChild(container);
@@ -211,5 +218,28 @@ describe('EditManualLaunchModal: Test plan block', () => {
     await changeField(field, value);
 
     expect(warning()).toBe(expected);
+  });
+
+  test.each([
+    {
+      case: 'shows the backend error',
+      error: { errorCode: 40400, message: 'Milestone not found' },
+      shown: true,
+    },
+    { case: 'shows nothing', error: null, shown: false },
+  ])('loading the Milestone of the linked plan $case', async ({ error, shown }) => {
+    mockMilestone.value = null;
+    mockMilestone.error = error;
+    const dispatchSpy = jest.spyOn(store, 'dispatch');
+
+    await render(linkedLaunch);
+
+    const notifications = dispatchSpy.mock.calls
+      .map(([action]) => action as { type: string; payload?: { message?: string } })
+      .filter(({ type }) => type === SHOW_NOTIFICATION);
+
+    expect(notifications.map(({ payload }) => payload?.message)).toEqual(
+      shown ? ['Milestone not found'] : [],
+    );
   });
 });

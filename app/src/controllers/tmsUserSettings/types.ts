@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { UPDATE_TMS_USER_SETTINGS } from './constants';
+import { FLUSH_PENDING_TMS_USER_SETTINGS, UPDATE_TMS_USER_SETTINGS } from './constants';
 
 export type TmsUserSettings = Record<string, unknown>;
 
@@ -28,4 +28,18 @@ export interface UpdateTmsUserSettingsAction {
     projectKey: string;
     settings: TmsUserSettings;
   };
+}
+
+/** An updateStorageItem call: the key, the given fields and the item before the update. */
+export interface StorageItemUpdate {
+  key: string;
+  value: TmsUserSettings;
+  previousItem: TmsUserSettings;
+}
+
+export type LocalTmsUserSettingsEvent = StorageItemUpdate | typeof FLUSH_PENDING_TMS_USER_SETTINGS;
+
+export interface ChangedTmsUserSettings {
+  projectKey: string;
+  settings: TmsUserSettings;
 }

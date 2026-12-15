@@ -15,10 +15,11 @@
  */
 
 import * as React from 'react';
-import { func, bool } from 'prop-types';
+import { func, bool, oneOf } from 'prop-types';
 import classNames from 'classnames/bind';
 import { formatDuration } from 'common/utils';
 import { PTTests, PTColumns } from '../../pTypes';
+import { TABLE_SIZE } from '../constants';
 import { TestsTableRow } from '../testsTableRow';
 import { matrixFactory } from '../matrixFactory';
 import styles from './testsTableBody.scss';
@@ -33,6 +34,7 @@ export class TestsTableBody extends React.Component {
     onItemClick: func,
     opensLinkInNewTab: bool,
     passFullRowOnItemClick: bool,
+    size: oneOf(Object.values(TABLE_SIZE)),
   };
 
   static defaultProps = {
@@ -41,6 +43,7 @@ export class TestsTableBody extends React.Component {
     onItemClick: null,
     opensLinkInNewTab: false,
     passFullRowOnItemClick: false,
+    size: TABLE_SIZE.DEFAULT,
   };
 
   constructor(props) {
@@ -50,8 +53,14 @@ export class TestsTableBody extends React.Component {
   }
 
   renderRow = (test) => {
-    const { columns, getMatrixTooltip, onItemClick, opensLinkInNewTab, passFullRowOnItemClick } =
-      this.props;
+    const {
+      columns,
+      getMatrixTooltip,
+      onItemClick,
+      opensLinkInNewTab,
+      passFullRowOnItemClick,
+      size,
+    } = this.props;
     const { name, date, count, status, duration } = columns;
 
     const rowProps = {
@@ -68,6 +77,7 @@ export class TestsTableBody extends React.Component {
       onItemClick,
       opensLinkInNewTab,
       passFullRowOnItemClick,
+      size,
     };
 
     return <TestsTableRow {...rowProps} />;

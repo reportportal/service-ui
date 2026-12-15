@@ -14,16 +14,17 @@
  * limitations under the License.
  */
 
-import { useMemo, FC, useRef } from 'react';
+import { useEffect, useMemo, FC, useRef } from 'react';
 import { useIntl } from 'react-intl';
 import { useTracking } from 'react-tracking';
-import { useSelector } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
 import { reduxForm, InjectedFormProps, formValueSelector } from 'redux-form';
 import { Modal, SystemMessage } from '@reportportal/ui-kit';
 import { noop } from 'es-toolkit';
 import { VoidFn } from '@reportportal/ui-kit/common';
 
 import { createClassnames } from 'common/utils';
+import { apiErrorNotificationAction } from 'common/manualLaunches/batchResultNotifications';
 import { COMMON_LOCALE_KEYS } from 'common/constants/localization';
 import { INCOMPLETE_ATTRIBUTE_ERROR } from 'common/utils/validation/constants';
 import { useTextareaAutoResize } from 'common/hooks';
@@ -74,6 +75,7 @@ interface EditManualLaunchFormProps extends EditManualLaunchModalProps {
 const EditManualLaunchModalComponent = ({
   data,
   onSuccess = noop,
+  successMessage,
   initialTestPlanLink,
   isTestPlanLoading,
   handleSubmit,
@@ -123,6 +125,7 @@ const EditManualLaunchModalComponent = ({
   const { handleSubmit: handleEditLaunch, isLoading } = useEditManualLaunch({
     launchId: data.id,
     onSuccess,
+    successMessage,
   });
 
   const onSubmit = useMemo(
@@ -199,8 +202,20 @@ const EditManualLaunchModalReduxForm = reduxForm<LaunchFormData, EditManualLaunc
 
 export const EditManualLaunchModal: FC<EditManualLaunchModalProps> = (props) => {
   const { testPlan } = props.data;
+  const dispatch = useDispatch();
   // A linked launch opens with its Milestone and Test Plan selected.
-  const { milestone, isLoading: isTestPlanLoading } = useSourceMilestone(testPlan?.milestone?.id);
+  const {
+    milestone,
+    isLoading: isTestPlanLoading,
+    error: milestoneError,
+  } = useSourceMilestone(testPlan?.milestone?.id);
+
+  // The Milestone field stays empty if it cannot be loaded: say why, so the user picks it again.
+  useEffect(() => {
+    if (milestoneError) {
+      dispatch(apiErrorNotificationAction(milestoneError));
+    }
+  }, [dispatch, milestoneError]);
 
   const initialTestPlanLink = useMemo(
     () => (testPlan ? { milestone, testPlan: { id: testPlan.id, name: testPlan.name } } : null),

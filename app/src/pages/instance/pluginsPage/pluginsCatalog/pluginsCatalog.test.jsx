@@ -223,6 +223,86 @@ describe('PluginsCatalog', () => {
       expect(descriptionOf(rowNamed(DISPLAY_NAMES.gitlab))).toHaveLength(0);
     });
 
+    describe('an installed row the registry cannot describe', () => {
+      const pluginText = 'Scans test results for known issues.';
+      const withOwnDescription = (row, description = pluginText) => {
+        const plugin = localPlugin(row);
+
+        return { ...plugin, details: { ...plugin.details, description } };
+      };
+      const onlyRowDescription = (wrapper) =>
+        group(wrapper, ALL_GROUP_TYPE)
+          .find('[data-automation-id="pluginDescription"]')
+          .hostNodes();
+
+      test('a plugin the registry does not know shows its own description', () => {
+        const scanner = installedRow('custom-scanner');
+        const wrapper = render({
+          installedPlugins: [withOwnDescription(scanner)],
+          marketplaceInstalled: [scanner],
+          availablePlugins: [],
+        });
+
+        expect(scanner.marketplace?.description).toBeUndefined();
+        expect(onlyRowDescription(wrapper).text()).toBe(pluginText);
+      });
+
+      test('with the registry offline, a plugin it would describe shows its own description', () => {
+        const jira = installedRow('jira');
+        const wrapper = render({
+          installedPlugins: [withOwnDescription(jira)],
+          marketplaceInstalled: [jira],
+          availablePlugins: [],
+          offline: true,
+        });
+
+        expect(onlyRowDescription(wrapper).text()).toBe(pluginText);
+      });
+
+      // EPMRPP-124323: the text of GET /plugin, not the registry's, describes an installed plugin
+      test("the plugin's own description comes ahead of the registry's", () => {
+        const jira = installedRow('jira');
+        const wrapper = render({
+          installedPlugins: [withOwnDescription(jira)],
+          marketplaceInstalled: [jira],
+          availablePlugins: [],
+        });
+
+        expect(jira.marketplace.description).toBeTruthy();
+        expect(onlyRowDescription(wrapper).text()).toBe(pluginText);
+      });
+
+      test("the registry's description is left for a plugin that has none of its own", () => {
+        const jira = installedRow('jira');
+        const wrapper = render({
+          installedPlugins: [localPlugin(jira)],
+          marketplaceInstalled: [jira],
+          availablePlugins: [],
+        });
+
+        expect(onlyRowDescription(wrapper).text()).toBe(jira.marketplace.description);
+      });
+
+      test("the plugin's description is shown as text, never as markup", () => {
+        const scanner = installedRow('custom-scanner');
+        const wrapper = render({
+          installedPlugins: [
+            withOwnDescription(
+              scanner,
+              'Safe <img src="x" onerror="alert(1)"><script>alert(2)</script>text',
+            ),
+          ],
+          marketplaceInstalled: [scanner],
+          availablePlugins: [],
+        });
+        const description = onlyRowDescription(wrapper);
+
+        expect(description.text()).toBe('Safe text');
+        expect(description.find('img')).toHaveLength(0);
+        expect(description.find('script')).toHaveLength(0);
+      });
+    });
+
     // EPMRPP-124280 #6: the design's title line is the name and its marks only. The registry's
     // author and the version are not printed beside the name; the version is its hover title.
     test('a row prints no author or version line beside the name', () => {

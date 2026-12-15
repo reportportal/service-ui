@@ -25,6 +25,7 @@ import { EDIT_MANUAL_LAUNCH_MODAL_KEY } from './constants';
 
 export const useEditManualLaunchModal = ({
   onSuccess = noop,
+  successMessage,
 }: UseEditManualLaunchModalOptions = {}) => {
   const { openModal: openRawModal } = useModal<ManualLaunchData>({
     modalKey: EDIT_MANUAL_LAUNCH_MODAL_KEY,
@@ -32,6 +33,7 @@ export const useEditManualLaunchModal = ({
       <EditManualLaunchModal
         data={data || { id: 0, name: '', attributes: [] }}
         onSuccess={onSuccess}
+        successMessage={successMessage}
       />
     ),
   });

@@ -113,7 +113,7 @@ describe('LaunchSidePanel', () => {
       testPlan: { id: 3, name: 'Smoke' },
       expected: 'Smoke',
     },
-    { case: 'a dash for a launch without a Test Plan', testPlan: undefined, expected: '–' },
+    { case: 'a dash for a launch without a Test Plan', testPlan: undefined, expected: '—' },
   ])('shows $case', ({ testPlan, expected }) => {
     mockLaunch.testPlan = testPlan;
     act(() => {

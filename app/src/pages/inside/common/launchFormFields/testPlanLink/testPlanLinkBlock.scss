@@ -18,16 +18,16 @@
   margin-top: 24px;
 
   &__title {
-    margin: 0;
+    margin: 0 0 8px;
     font-family: var(--rp-ui-base-font-family);
-    font-weight: 600;
+    font-weight: var(--rp-ui-base-fw-semi-bold);
     font-size: 13px;
     line-height: 20px;
     color: var(--rp-ui-base-almost-black);
   }
 
   &__description {
-    margin: 4px 0 12px;
+    margin: 4px 0 0;
     font-family: var(--rp-ui-base-font-family);
     font-size: 12px;
     line-height: 16px;
