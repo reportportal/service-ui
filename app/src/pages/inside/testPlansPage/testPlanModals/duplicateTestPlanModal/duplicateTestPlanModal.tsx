@@ -14,16 +14,18 @@
  * limitations under the License.
  */
 
+import { useMemo } from 'react';
 import { useIntl } from 'react-intl';
 
 import { COMMON_LOCALE_KEYS } from 'common/constants/localization';
-import { getNextDuplicateName } from 'common/utils';
 import type { TestPlanDto } from 'controllers/testPlan/types';
 
 import { TestPlanModal } from '../testPlanModal';
-import { NAME_FIELD_MAX_LENGTH } from '../constants';
 import { commonMessages } from '../../commonMessages';
 import { useDuplicateTestPlan } from './useDuplicateTestPlan';
+import { useSourceMilestone } from './useSourceMilestone';
+import { DUPLICATE_TEST_PLAN_FORM, TargetMilestoneField } from './targetMilestoneField';
+import { getNextCopyName } from './utils';
 
 export const DUPLICATE_TEST_PLAN_MODAL_KEY = 'duplicateTestPlanModalKey';
 
@@ -39,18 +41,29 @@ export const DuplicateTestPlanModal = ({ data, onSuccess }: DuplicateTestPlanMod
     milestoneId: data.milestoneId,
     onSuccess,
   });
+  // the form waits for the Milestone of the source plan, which is preselected as the target
+  const { milestone: sourceMilestone, isLoading: isMilestoneLoading } = useSourceMilestone(
+    data.milestoneId,
+  );
+
+  const initialValues = useMemo(
+    () => ({
+      milestone: sourceMilestone,
+      name: getNextCopyName(data.name, sourceMilestone),
+      description: data.description,
+      attributes: data.attributes || [],
+    }),
+    [data, sourceMilestone],
+  );
 
   return (
     <TestPlanModal
       title={formatMessage(commonMessages.duplicateTestPlan)}
       submitButtonText={formatMessage(COMMON_LOCALE_KEYS.DUPLICATE)}
-      isLoading={isLoading}
-      formName="duplicate-test-plan-modal-form"
-      initialValues={{
-        name: getNextDuplicateName(data.name, NAME_FIELD_MAX_LENGTH),
-        description: data.description,
-        attributes: data.attributes || [],
-      }}
+      isLoading={isLoading || isMilestoneLoading}
+      formName={DUPLICATE_TEST_PLAN_FORM}
+      initialValues={initialValues}
+      milestoneField={<TargetMilestoneField sourceName={data.name} />}
       onSubmit={duplicateTestPlan}
     />
   );

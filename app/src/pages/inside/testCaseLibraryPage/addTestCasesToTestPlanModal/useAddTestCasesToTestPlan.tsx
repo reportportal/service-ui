@@ -14,7 +14,6 @@
  * limitations under the License.
  */
 
-import { useRef } from 'react';
 import { getFormValues, InjectedFormProps } from 'redux-form';
 import { useDispatch, useSelector } from 'react-redux';
 import { useTracking } from 'react-tracking';
@@ -30,8 +29,12 @@ import { getApiErrorMessage, readBatchResult } from 'common/utils/apiResponse';
 import { useDebouncedSpinner, useNotification } from 'common/hooks';
 import { URLS } from 'common/urls';
 import { hideModalAction } from 'controllers/modal';
+import type { TmsMilestoneRS } from 'controllers/milestone';
 import type { BatchAddTestCasesRQ, TestPlanDto } from 'controllers/testPlan/types';
-import { batchPartialFailureNotification } from 'controllers/testPlan/batchResult';
+import {
+  addTestCasesResultNotification,
+  batchPartialFailureNotification,
+} from 'controllers/testPlan/batchResult';
 import { addByFolderPlanLimitSelector } from 'controllers/appInfo';
 import { foldersSelector } from 'controllers/testCase';
 import { countSubtreeTestCases } from 'common/utils/folderUtils';
@@ -41,7 +44,11 @@ import {
   AddTestCasesToTestPlanModalData,
   AddTestCasesToTestPlanModalProps,
 } from './types';
-import { ADD_TO_TEST_PLAN_MODAL_FORM, SELECTED_TEST_PLAN_FIELD_NAME } from './constants';
+import {
+  ADD_TO_TEST_PLAN_MODAL_FORM,
+  MILESTONE_FIELD_NAME,
+  SELECTED_TEST_PLAN_FIELD_NAME,
+} from './constants';
 
 export const useAddTestCasesToTestPlan = ({
   folderId,
@@ -63,24 +70,21 @@ export const useAddTestCasesToTestPlan = ({
   const projectKey = useSelector(projectKeySelector);
   const addByFolderLimit = useSelector(addByFolderPlanLimitSelector);
   const folders = useSelector(foldersSelector);
-  const { showSuccessNotification, showErrorNotification } = useNotification();
-
-  const autompleteInputRef = useRef<HTMLInputElement>(null);
+  const { showErrorNotification } = useNotification();
 
   const isFromFolder = folderId !== undefined;
 
-  const { selectedTestPlan } = useSelector(
+  const { milestone: selectedMilestone = null, selectedTestPlan = null } = useSelector(
     (state) =>
       (getFormValues(ADD_TO_TEST_PLAN_MODAL_FORM)(state) || {}) as AddTestCasesToTestPlanFormData,
   );
 
-  const inputRefFunction = (node: HTMLInputElement) => {
-    autompleteInputRef.current = node;
+  const setSelectedMilestone = (value: TmsMilestoneRS | null) => {
+    change(MILESTONE_FIELD_NAME, value);
   };
 
   const setSelectedTestPlan = (value: TestPlanDto | null) => {
-    change(SELECTED_TEST_PLAN_FIELD_NAME, value || null);
-    autompleteInputRef.current?.blur();
+    change(SELECTED_TEST_PLAN_FIELD_NAME, value);
   };
 
   // A folder is sent as is: the server adds its whole subtree, so no test case is downloaded here.
@@ -152,12 +156,7 @@ export const useAddTestCasesToTestPlan = ({
       }
 
       dispatch(hideModalAction());
-      showSuccessNotification({
-        messageId:
-          batchResult.successCount === 1
-            ? 'testCaseAddingToTestPlanSuccess'
-            : 'testCasesAddingToTestPlanSuccess',
-      });
+      dispatch(addTestCasesResultNotification(batchResult, testPlan.name));
     } catch (error) {
       const message = getApiErrorMessage(error);
       const fallbackMessageId = isSingleTestCaseMode
@@ -176,9 +175,10 @@ export const useAddTestCasesToTestPlan = ({
 
   return {
     isAddTestCasesToTestPlanLoading,
+    selectedMilestone,
     selectedTestPlan,
     addTestCasesToTestPlan,
+    setSelectedMilestone,
     setSelectedTestPlan,
-    inputRefFunction,
   };
 };

@@ -40,7 +40,7 @@ import styles from './nestedGridRow.scss';
 
 const cx = classNames.bind(styles);
 
-const messages = defineMessages({
+export const messages = defineMessages({
   loadPreviousLabel: {
     id: 'NestedGridRow.loadPreviousLabel',
     defaultMessage: 'Load previous 300',
@@ -55,9 +55,9 @@ const messages = defineMessages({
   },
 });
 
-const RowMore = ({ level, children }) => (
+export const RowMore = ({ level, children, colSpan }) => (
   <td
-    colSpan="100"
+    colSpan={colSpan}
     className={cx('row-more', {
       [`level-${level + 1}`]: level + 1 !== 0,
     })}
@@ -68,19 +68,36 @@ const RowMore = ({ level, children }) => (
 RowMore.propTypes = {
   level: PropTypes.number.isRequired,
   children: PropTypes.node.isRequired,
+  // a table with a fixed layout needs the real column count: extra spanned columns take width
+  colSpan: PropTypes.number,
+};
+RowMore.defaultProps = {
+  colSpan: 100,
 };
 
-const LoadButton = ({ loading, clickHandler, label, icon, iconClassName, customClassName }) => (
-  <div
+export const LoadButton = ({
+  loading,
+  clickHandler,
+  label,
+  icon,
+  iconClassName,
+  customClassName,
+}) => (
+  <button
+    type="button"
     className={cx('load-button', { loading }, customClassName)}
+    aria-busy={loading}
     onClick={(e) => {
       e.stopPropagation();
-      clickHandler();
+      // not disabled while loading: a disabled button loses the keyboard focus
+      if (!loading) {
+        clickHandler();
+      }
     }}
   >
     <i className={cx('icon', iconClassName)}>{Parser(icon)}</i>
     <span className={cx('button-label')}>{label}</span>
-  </div>
+  </button>
 );
 LoadButton.propTypes = {
   loading: PropTypes.bool.isRequired,

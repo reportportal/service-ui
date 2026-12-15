@@ -68,17 +68,26 @@ export const EmptyStatePage = ({
   descriptionClassName = '',
   documentationLinkClassName = '',
   handleDocumentationClick = null,
+  image = null,
   imageType = 'plus',
   documentationDataAutomationId = 'emptyStatePageDocsLink',
   buttons,
+  mainButton = null,
 }) => {
   const { formatMessage } = useIntl();
 
+  const renderImage = () => {
+    if (!image) return Parser(images[imageType]);
+
+    return typeof image === 'string' ? Parser(image) : image;
+  };
+
   return (
     <div className={cx('container', containerClassName)}>
-      <span className={cx('img')}>{Parser(images[imageType])}</span>
+      <span className={cx('img')}>{renderImage()}</span>
       <span className={cx('title')}>{title}</span>
       <span className={cx('description', descriptionClassName)}>{description}</span>
+      {mainButton && <div className={cx('main-button')}>{mainButton}</div>}
       {!isEmpty(buttons) && (
         <div
           className={cx('buttons', {
@@ -124,6 +133,7 @@ EmptyStatePage.propTypes = {
   descriptionClassName: PropTypes.string,
   documentationLinkClassName: PropTypes.string,
   handleDocumentationClick: PropTypes.oneOfType([PropTypes.func, PropTypes.instanceOf(null)]),
+  image: PropTypes.oneOfType([PropTypes.string, PropTypes.node]),
   imageType: PropTypes.oneOf([
     'plus',
     'play',
@@ -151,4 +161,5 @@ EmptyStatePage.propTypes = {
       variant: PropTypes.oneOf(['primary', 'ghost', 'danger', 'text']),
     }),
   ),
+  mainButton: PropTypes.node,
 };

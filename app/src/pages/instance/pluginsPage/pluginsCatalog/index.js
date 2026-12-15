@@ -15,4 +15,10 @@
  */
 
 export { PluginsCatalog } from './pluginsCatalog';
-export { ROW_ACTIONS, getDisplayName, isMarketplaceTrusted, mergeInstalledRows } from './utils';
+export {
+  ROW_ACTIONS,
+  getDisplayName,
+  isBuiltInPlugin,
+  isMarketplaceTrusted,
+  mergeInstalledRows,
+} from './utils';

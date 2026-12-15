@@ -15,4 +15,5 @@
  */
 
 export const ADD_TO_TEST_PLAN_MODAL_FORM = 'add-to-test-plan-form';
+export const MILESTONE_FIELD_NAME = 'milestone';
 export const SELECTED_TEST_PLAN_FIELD_NAME = 'selectedTestPlan';

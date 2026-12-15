@@ -19,15 +19,15 @@ import { defineMessages } from 'react-intl';
 export const messages = defineMessages({
   showLess: {
     id: 'LinkedTestCasesTab.showLess',
-    defaultMessage: 'Show less',
+    defaultMessage: 'Show Less',
   },
   showAll: {
     id: 'LinkedTestCasesTab.showAll',
-    defaultMessage: 'Show all',
+    defaultMessage: 'Show All',
   },
   hideAll: {
     id: 'LinkedTestCasesTab.hideAll',
-    defaultMessage: 'Hide all',
+    defaultMessage: 'Hide All',
   },
   noTagsAdded: {
     id: 'LinkedTestCasesTab.noTagsAdded',

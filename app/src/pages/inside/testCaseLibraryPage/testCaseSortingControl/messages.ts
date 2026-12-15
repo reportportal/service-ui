@@ -1,5 +1,5 @@
 /*
- * Copyright 2019 EPAM Systems
+ * Copyright 2026 EPAM Systems
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -14,4 +14,23 @@
  * limitations under the License.
  */
 
-export { Count } from './count';
+import { defineMessages } from 'react-intl';
+
+export const messages = defineMessages({
+  creationDate: {
+    id: 'TestCaseLibraryPage.sorting.creationDate',
+    defaultMessage: 'Creation date',
+  },
+  name: {
+    id: 'TestCaseLibraryPage.sorting.name',
+    defaultMessage: 'Name',
+  },
+  priority: {
+    id: 'TestCaseLibraryPage.sorting.priority',
+    defaultMessage: 'Priority',
+  },
+  lastExecutionDate: {
+    id: 'TestCaseLibraryPage.sorting.lastExecutionDate',
+    defaultMessage: 'Last execution date',
+  },
+});

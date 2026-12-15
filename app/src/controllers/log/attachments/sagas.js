@@ -51,6 +51,7 @@ import {
   extractExtension,
   isTextWithJson,
   createAttachmentName,
+  getInlineSafeContentType,
 } from './utils';
 import { setAttachmentModalLoadingIdAction } from './actionCreators';
 
@@ -106,13 +107,13 @@ function* openHarModalWorker(data) {
 }
 
 /* IMAGE */
-function* openImageModalsWorker(data) {
+export function* openImageModalsWorker(data) {
   const imageData = yield call(fetchFileData, data, { responseType: 'blob' });
   const imageURL = URL.createObjectURL(imageData);
   yield put(
     showModalAction({
       id: ATTACHMENT_IMAGE_MODAL_ID,
-      data: { image: imageURL, fileName: data.fileName },
+      data: { image: imageURL, contentType: imageData.type, fileName: data.fileName },
     }),
   );
   yield put(setAttachmentModalLoadingIdAction(null));
@@ -191,9 +192,10 @@ function* downloadAttachment({ payload: { id, contentType } }) {
   downloadFile(URLS.getFileById(projectKey, id), {}, createAttachmentName(id, contentType));
 }
 
-function* openAttachmentInBrowser({ payload: id }) {
+export function* openAttachmentInBrowser({ payload: id }) {
   const projectKey = yield select(projectKeySelector);
-  const data = yield call(fetch, URLS.getFileById(projectKey, id), { responseType: 'blob' });
+  const response = yield call(fetch, URLS.getFileById(projectKey, id), { responseType: 'blob' });
+  const data = new Blob([response], { type: getInlineSafeContentType(response.type) });
 
   if (window.navigator?.msSaveOrOpenBlob) {
     window.navigator.msSaveOrOpenBlob(data);
