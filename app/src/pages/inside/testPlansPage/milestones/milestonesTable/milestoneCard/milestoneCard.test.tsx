@@ -21,6 +21,7 @@ import { IntlProvider } from 'react-intl';
 import type { TmsMilestoneRS } from 'controllers/milestone';
 
 import { MilestoneCard } from './milestoneCard';
+import type { MilestoneCardProps } from './types';
 
 const mockCreateElement = createElement;
 let mockCanManageTestPlans = true;
@@ -147,5 +148,92 @@ describe('MilestoneCard', () => {
     mockCanManageTestPlans = false;
     render(milestone('TESTING', 11));
     expect(footerButtons()).toEqual(['Show All 11']);
+  });
+});
+
+describe('MilestoneCard expanded state with a search', () => {
+  let searchContainer: HTMLDivElement;
+  let searchRoot: Root;
+  const onExpandedWithoutSearchChange = jest.fn();
+  const completedMilestone = milestone('COMPLETED', 1);
+
+  const renderCard = (props: Partial<MilestoneCardProps>) => {
+    act(() => {
+      searchRoot.render(
+        mockCreateElement(
+          IntlProvider,
+          { locale: 'en', messages: {} },
+          mockCreateElement(MilestoneCard, {
+            milestone: completedMilestone,
+            onExpandedWithoutSearchChange,
+            ...props,
+          }),
+        ),
+      );
+    });
+  };
+
+  const toggle = () => searchContainer.querySelector<HTMLButtonElement>('button[aria-expanded]');
+  const isExpanded = () => toggle()?.getAttribute('aria-expanded') === 'true';
+
+  beforeAll(() => {
+    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  });
+
+  beforeEach(() => {
+    onExpandedWithoutSearchChange.mockClear();
+    searchContainer = document.createElement('div');
+    searchRoot = createRoot(searchContainer);
+  });
+
+  afterEach(() => {
+    act(() => searchRoot.unmount());
+  });
+
+  test('reports a toggle made outside a search', () => {
+    renderCard({ searchQuery: '' });
+    expect(isExpanded()).toBe(false);
+
+    act(() => toggle()?.click());
+
+    expect(isExpanded()).toBe(true);
+    expect(onExpandedWithoutSearchChange).toHaveBeenCalledWith(1, true);
+  });
+
+  test('does not report a toggle made during a search', () => {
+    renderCard({ searchQuery: 'plan' });
+    expect(isExpanded()).toBe(true);
+
+    act(() => toggle()?.click());
+
+    expect(isExpanded()).toBe(false);
+    expect(onExpandedWithoutSearchChange).not.toHaveBeenCalled();
+  });
+
+  test.each([false, true])(
+    'returns to the state before the search (expanded: %s) when the search is cleared',
+    (isExpandedWithoutSearch) => {
+      renderCard({ searchQuery: '', isExpandedWithoutSearch });
+      expect(isExpanded()).toBe(isExpandedWithoutSearch);
+
+      renderCard({ searchQuery: 'plan', isExpandedWithoutSearch });
+      expect(isExpanded()).toBe(true);
+
+      renderCard({ searchQuery: '', isExpandedWithoutSearch });
+      expect(isExpanded()).toBe(isExpandedWithoutSearch);
+    },
+  );
+
+  test('an unfinished Milestone the user did not toggle is expanded again after the search', () => {
+    renderCard({ milestone: milestone('TESTING', 1), searchQuery: 'plan' });
+    renderCard({ milestone: milestone('TESTING', 1), searchQuery: '' });
+
+    expect(isExpanded()).toBe(true);
+  });
+
+  test('a card mounted after the search is cleared starts in the state before the search', () => {
+    renderCard({ searchQuery: '', isExpandedWithoutSearch: true });
+
+    expect(isExpanded()).toBe(true);
   });
 });

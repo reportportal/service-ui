@@ -85,7 +85,11 @@ export const ManualLaunchRowActions = ({
           name: launchData.name,
           description: launchData.description,
           testPlan: launchData.testPlan
-            ? { id: launchData.testPlan.id, name: launchData.testPlan.name }
+            ? {
+                id: launchData.testPlan.id,
+                name: launchData.testPlan.name,
+                milestone: launchData.testPlan.milestone,
+              }
             : null,
           attributes: launchData.attributes || [],
         };
