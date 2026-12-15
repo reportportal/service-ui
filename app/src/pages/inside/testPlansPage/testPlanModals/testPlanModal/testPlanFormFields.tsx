@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import type { ReactNode } from 'react';
 import { useIntl } from 'react-intl';
 import { FieldText, FieldTextFlex } from '@reportportal/ui-kit';
 
@@ -30,12 +31,17 @@ import {
   NAME_FIELD_MAX_LENGTH,
 } from '../constants';
 
+interface TestPlanFormFieldsProps {
+  /** Fields shown after the Description, before the attributes. */
+  afterDescriptionFields?: ReactNode;
+}
+
 /**
  * Name, Description and Test plan attributes of a Test Plan form: the Create, Edit and Duplicate
  * Test Plan modals and "Create new test plan" in Add to Test Plan. Inside a redux-form FormSection
  * the fields are bound to that section.
  */
-export const TestPlanFormFields = () => {
+export const TestPlanFormFields = ({ afterDescriptionFields }: TestPlanFormFieldsProps = {}) => {
   const { formatMessage } = useIntl();
 
   return (
@@ -63,6 +69,7 @@ export const TestPlanFormFields = () => {
           />
         </FieldErrorHint>
       </FieldProvider>
+      {afterDescriptionFields}
       <TestPlanAttributes />
     </>
   );
