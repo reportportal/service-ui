@@ -24,7 +24,7 @@ import Parser from 'html-react-parser';
 import { ModalLayout, withModal } from 'components/main/modal';
 import { showNotification, NOTIFICATION_TYPES } from 'controllers/notification';
 import { COMMON_LOCALE_KEYS } from 'common/constants/localization';
-import { fetch } from 'common/utils';
+import { escapeHtml, fetch } from 'common/utils';
 import { URLS } from 'common/urls';
 import { projectKeySelector } from 'controllers/project';
 import styles from './includeInAAModal.scss';
@@ -140,7 +140,7 @@ export class IncludeInAAModal extends Component {
       ? Parser(
           intl.formatMessage(messages.text, {
             b: (data) => DOMPurify.sanitize(`<b>${data}</b>`),
-            name: items[0].name,
+            name: escapeHtml(items[0].name),
           }),
         )
       : intl.formatMessage(messages.textMultiple);

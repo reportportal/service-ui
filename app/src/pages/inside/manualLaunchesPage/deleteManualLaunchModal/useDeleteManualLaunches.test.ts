@@ -14,8 +14,12 @@
  * limitations under the License.
  */
 
-import { act, createElement } from 'react';
+import { act, ComponentProps, createElement } from 'react';
+import { createRoot } from 'react-dom/client';
 import { mount } from 'enzyme';
+import { Provider } from 'react-redux';
+import { IntlProvider } from 'react-intl';
+import { createStore } from 'redux';
 import { fetch } from 'common/utils';
 import { NOTIFICATION_TYPES } from 'controllers/notification';
 import { updatePagePropertiesAction } from 'controllers/pages';
@@ -24,6 +28,7 @@ import {
   getManualLaunchesAction,
   type GetManualLaunchesParams,
 } from 'controllers/manualLaunch';
+import { NotificationList } from 'components/main/notification/notificationList/notificationList';
 import { useDeleteManualLaunches } from './useDeleteManualLaunches';
 import { DeleteManualLaunchModalData } from './types';
 
@@ -56,17 +61,32 @@ const mockedFetch = fetch as unknown as jest.Mock;
 
 type DeleteLaunches = ReturnType<typeof useDeleteManualLaunches>['deleteLaunches'];
 
-const renderHook = () => {
+const renderHook = (onSuccess?: () => void) => {
   let deleteLaunches: DeleteLaunches | null = null;
   const capture = (result: ReturnType<typeof useDeleteManualLaunches>) => {
     deleteLaunches = result.deleteLaunches;
   };
   const Harness = () => {
-    capture(useDeleteManualLaunches({}));
+    capture(useDeleteManualLaunches({ onSuccess }));
     return null;
   };
   mount(createElement(Harness));
   return (payload: DeleteManualLaunchModalData) => deleteLaunches?.(payload);
+};
+
+// Renders a dispatched notification the way the app shows it.
+const renderToast = (notification: Record<string, unknown>) => {
+  const store = createStore(() => ({ notifications: [{ uid: 1, ...notification }] }));
+
+  const container = document.createElement('div');
+  const root = createRoot(container);
+  const toast = createElement(IntlProvider, { locale: 'en' }, createElement(NotificationList));
+
+  act(() =>
+    root.render(createElement(Provider, { store } as ComponentProps<typeof Provider>, toast)),
+  );
+
+  return { container, unmount: () => act(() => root.unmount()) };
 };
 
 const dispatchedTypes = () =>
@@ -138,6 +158,29 @@ describe('useDeleteManualLaunches', () => {
     expect(onKeepSelection).toHaveBeenCalledWith([2, 3]);
   });
 
+  // Another project member may have named the launch.
+  test('the success toast shows the launch name as text', async () => {
+    mockedFetch.mockResolvedValue(undefined);
+    const name = 'x<form><input type="password"></form>';
+    const deleteLaunches = renderHook();
+
+    await act(async () => {
+      await deleteLaunches({ type: 'single', id: 1, name });
+    });
+
+    const [[{ payload }]] = mockDispatch.mock.calls.filter(
+      ([action]: [{ payload?: { messageId?: string } }]) =>
+        action.payload?.messageId === 'manualLaunchDeletedSuccess',
+    ) as [[{ payload: Record<string, unknown> }]];
+    const toast = renderToast(payload);
+
+    expect(toast.container.textContent).toContain(
+      `Launch '${name}' has been deleted successfully.`,
+    );
+    expect(toast.container.querySelector('form, input')).toBeNull();
+    toast.unmount();
+  });
+
   test('a rejected delete shows the backend message', async () => {
     mockedFetch.mockRejectedValue({ errorCode: 4001, message: 'Launch not found' });
     const data: DeleteManualLaunchModalData = { type: 'single', id: 1, name: 'launch' };
@@ -198,6 +241,42 @@ describe('useDeleteManualLaunches', () => {
     expect(mockDispatch).not.toHaveBeenCalledWith(
       expect.objectContaining({ type: GET_MANUAL_LAUNCHES }),
     );
+  });
+
+  test('a delete from the launch page does not reload the list and leaves navigation to the caller', async () => {
+    mockState = createState({ searchQuery: 'login', offset: '40', limit: '20' }, 1);
+    mockedFetch.mockResolvedValue(undefined);
+    const onSuccess = jest.fn();
+    const data: DeleteManualLaunchModalData = {
+      type: 'single',
+      id: 7,
+      name: 'Regression',
+      refetchList: false,
+    };
+    const deleteLaunches = renderHook(onSuccess);
+
+    await act(async () => {
+      await deleteLaunches(data);
+    });
+
+    expect(mockedFetch).toHaveBeenCalledWith(expect.stringContaining('/launch/manual/7'), {
+      method: 'DELETE',
+    });
+    expect(mockDispatch).toHaveBeenCalledWith(
+      expect.objectContaining({
+        payload: expect.objectContaining({
+          messageId: 'manualLaunchDeletedSuccess',
+          values: { name: 'Regression' },
+        }) as unknown,
+      }),
+    );
+    expect(mockDispatch).not.toHaveBeenCalledWith(
+      expect.objectContaining({ type: GET_MANUAL_LAUNCHES }),
+    );
+    expect(mockDispatch).not.toHaveBeenCalledWith(
+      updatePagePropertiesAction({ offset: 20, limit: 20 }),
+    );
+    expect(onSuccess).toHaveBeenCalledTimes(1);
   });
 
   test('going back a page while the delete runs reloads that page instead of stepping back', async () => {

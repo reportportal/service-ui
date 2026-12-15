@@ -51,6 +51,10 @@ export const messages = defineMessages({
     id: 'EditManualLaunchModal.launchUpdatedSuccess',
     defaultMessage: 'Launch "{launchName}" updated successfully',
   },
+  changesSavedSuccess: {
+    id: 'EditManualLaunchModal.changesSavedSuccess',
+    defaultMessage: 'Changes have been saved successfully.',
+  },
   launchUpdateFailed: {
     id: 'EditManualLaunchModal.launchUpdateFailed',
     defaultMessage: 'Failed to update launch',
