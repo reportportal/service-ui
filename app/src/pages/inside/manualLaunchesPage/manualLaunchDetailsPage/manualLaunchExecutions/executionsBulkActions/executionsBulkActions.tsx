@@ -16,14 +16,12 @@
 
 import { useCallback, useMemo } from 'react';
 import { useIntl } from 'react-intl';
-import { Button, SystemMessage, Tooltip } from '@reportportal/ui-kit';
+import { Button, SystemMessage } from '@reportportal/ui-kit';
 import { VoidFn } from '@reportportal/ui-kit/common';
 
 import { createClassnames } from 'common/utils';
 import { COMMON_LOCALE_KEYS } from 'common/constants/localization';
 import type { TestCaseExecution } from 'controllers/manualLaunch';
-import { useHasTestPlans } from 'hooks/useHasTestPlans';
-import { commonMessages } from 'pages/inside/testCaseLibraryPage/commonMessages';
 import { useAddToLaunchModal } from 'pages/inside/testCaseLibraryPage/addToLaunchModal';
 import { useAddTestCasesToTestPlanModal } from 'pages/inside/testCaseLibraryPage/addTestCasesToTestPlanModal/useAddTestCasesToTestPlanModal';
 
@@ -52,7 +50,6 @@ export const ExecutionsBulkActions = ({
   const { formatMessage } = useIntl();
   const { openModal: openAddToLaunchModal } = useAddToLaunchModal();
   const { openModal: openAddToTestPlanModal } = useAddTestCasesToTestPlanModal();
-  const { hasTestPlans } = useHasTestPlans();
 
   const { testCaseIds, testCaseName } = useMemo(
     () => getSelectedTestCases(executions, selectedExecutionIds),
@@ -90,21 +87,10 @@ export const ExecutionsBulkActions = ({
       <Button variant="ghost" onClick={handleAddToLaunch}>
         {formatMessage(COMMON_LOCALE_KEYS.ADD_TO_LAUNCH)}
       </Button>
-      {hasTestPlans ? (
-        <Button variant="ghost" onClick={handleAddToTestPlan}>
-          {formatMessage(COMMON_LOCALE_KEYS.ADD_TO_TEST_PLAN)}
-        </Button>
-      ) : (
-        <Tooltip
-          wrapperClassName={cx('tooltip-wrapper')}
-          placement="top"
-          content={formatMessage(commonMessages.noTestPlanCreated)}
-        >
-          <Button variant="ghost" disabled>
-            {formatMessage(COMMON_LOCALE_KEYS.ADD_TO_TEST_PLAN)}
-          </Button>
-        </Tooltip>
-      )}
+      {/* the modal can also create a Test Plan, so it is open without Test Plans too */}
+      <Button variant="ghost" onClick={handleAddToTestPlan}>
+        {formatMessage(COMMON_LOCALE_KEYS.ADD_TO_TEST_PLAN)}
+      </Button>
     </>
   );
 };

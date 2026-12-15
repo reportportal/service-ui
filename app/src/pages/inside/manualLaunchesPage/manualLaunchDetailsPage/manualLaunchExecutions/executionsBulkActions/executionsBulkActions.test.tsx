@@ -24,7 +24,6 @@ import { ExecutionsBulkActions } from './executionsBulkActions';
 
 const mockOpenAddToLaunch = jest.fn();
 const mockOpenAddToTestPlan = jest.fn();
-const mockHasTestPlans = { value: true };
 
 jest.mock('react-intl', () => mockReactIntl());
 jest.mock('@reportportal/ui-kit', () => ({
@@ -41,9 +40,6 @@ jest.mock('@reportportal/ui-kit', () => ({
       {children}
     </button>
   ),
-  Tooltip: ({ content, children }: { content: string; children: ReactNode }) => (
-    <span data-tooltip={content}>{children}</span>
-  ),
   SystemMessage: ({ children }: { children: ReactNode }) => <div>{children}</div>,
 }));
 jest.mock('pages/inside/testCaseLibraryPage/addToLaunchModal', () => ({
@@ -53,9 +49,6 @@ jest.mock(
   'pages/inside/testCaseLibraryPage/addTestCasesToTestPlanModal/useAddTestCasesToTestPlanModal',
   () => ({ useAddTestCasesToTestPlanModal: () => ({ openModal: mockOpenAddToTestPlan }) }),
 );
-jest.mock('hooks/useHasTestPlans', () => ({
-  useHasTestPlans: () => ({ hasTestPlans: mockHasTestPlans.value }),
-}));
 
 const executions = [
   { id: 1, testCaseId: 10, testCaseName: 'Login' },
@@ -84,7 +77,6 @@ describe('ExecutionsBulkActions', () => {
   beforeEach(() => {
     (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     jest.clearAllMocks();
-    mockHasTestPlans.value = true;
     container = document.createElement('div');
     root = createRoot(container);
   });
@@ -118,13 +110,9 @@ describe('ExecutionsBulkActions', () => {
     );
   });
 
-  test('Add to Test Plan is disabled when the project has no Test Plans', () => {
-    mockHasTestPlans.value = false;
+  test('Add to Test Plan is enabled, so a Test Plan can be created from the modal', () => {
     render([1]);
 
-    expect(button('Add to Test Plan')?.disabled).toBe(true);
-    expect(container.querySelector('[data-tooltip]')?.getAttribute('data-tooltip')).toBe(
-      'No test plan created yet',
-    );
+    expect(button('Add to Test Plan')?.disabled).toBe(false);
   });
 });
