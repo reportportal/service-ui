@@ -192,6 +192,29 @@ describe('useManualLaunchesTableData', () => {
     container.remove();
   });
 
+  test.each([true, undefined])('passes quickLaunch %s to the row actions', (quickLaunch) => {
+    const result: { metaData?: unknown } = {};
+    const capture = ([row]: unknown[]) => {
+      result.metaData = (row as { metaData: unknown }).metaData;
+    };
+    const RowMeta = () => {
+      capture(useManualLaunchesTableData([{ ...LAUNCH, quickLaunch }], null, setSelectedLaunchId));
+      return null;
+    };
+
+    act(() => {
+      root.render(createElement(RowMeta));
+    });
+
+    expect(result.metaData).toEqual({
+      id: 42,
+      name: 'Regression launch',
+      displayId: 'ML42',
+      retentionPolicy: undefined,
+      quickLaunch,
+    });
+  });
+
   test('renders the whole name cell as a link to the launch page', () => {
     renderCells();
     const nameCell = container.querySelector('#name');

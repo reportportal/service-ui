@@ -14,11 +14,15 @@
  * limitations under the License.
  */
 
+import { act, createElement } from 'react';
+import { createRoot } from 'react-dom/client';
+
 import { fetch } from 'common/utils';
 import {
   getHasTestPlansPromise,
   hasMilestoneTestPlans,
   resetHasTestPlansCache,
+  useHasTestPlans,
   HAS_TEST_PLANS_CACHE_TTL,
 } from './useHasTestPlans';
 
@@ -26,6 +30,7 @@ jest.mock('common/utils', () => ({
   ...jest.requireActual<Record<string, unknown>>('common/utils'),
   fetch: jest.fn(),
 }));
+jest.mock('react-redux', () => ({ useSelector: () => 'demo' }));
 
 const fetchMock = fetch as unknown as jest.Mock;
 
@@ -90,5 +95,42 @@ describe('getHasTestPlansPromise', () => {
 
     await expect(getHasTestPlansPromise('demo')).resolves.toBe(true);
     expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('useHasTestPlans', () => {
+  beforeEach(() => {
+    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+    fetchMock.mockReset();
+    resetHasTestPlansCache();
+  });
+
+  test('a mounted hook checks again when the cache is reset', async () => {
+    fetchMock.mockResolvedValueOnce(pageWithTotal(0)).mockResolvedValueOnce(pageWithTotal(1));
+    const result: { hasTestPlans?: boolean } = {};
+    const capture = (hasTestPlans: boolean) => {
+      result.hasTestPlans = hasTestPlans;
+    };
+    const Probe = () => {
+      capture(useHasTestPlans().hasTestPlans);
+      return null;
+    };
+    const root = createRoot(document.createElement('div'));
+
+    await act(async () => {
+      root.render(createElement(Probe));
+      await Promise.resolve();
+    });
+    expect(result.hasTestPlans).toBe(false);
+
+    // e.g. a launch was created with a new Test Plan in a Milestone
+    await act(async () => {
+      resetHasTestPlansCache();
+      await Promise.resolve();
+    });
+
+    expect(result.hasTestPlans).toBe(true);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    act(() => root.unmount());
   });
 });
