@@ -26,6 +26,16 @@ import { LegacyInstalledTab } from './legacy';
 import { PageHeader } from 'layouts/pageLayout';
 import { PluginsPage } from './pluginsPage';
 
+// The legacy installed tab asks for the catalogue on mount. A real request settled after the suite
+// had ended and set state outside act, failing whichever suite the worker ran next. These tests do
+// not look at the answer, so the request never settles; the pages are unmounted after each test.
+jest.mock('common/utils', () => ({
+  ...jest.requireActual('common/utils'),
+  fetch: jest.fn(() => new Promise(() => {})),
+}));
+
+const mounted = [];
+
 const initialState = {
   location: { payload: {} },
   user: { info: { userRole: 'ADMINISTRATOR', assignedOrganizations: {}, assignedProjects: {} } },
@@ -59,6 +69,7 @@ const render = () => {
       </IntlProvider>
     </Provider>,
   );
+  mounted.push(wrapper);
   const catalogueRequests = () =>
     dispatched.filter(({ type }) => type === FETCH_MARKETPLACE_CATALOGUE).length;
 
@@ -88,6 +99,7 @@ describe('PluginsPage marketplace flag', () => {
   });
 
   afterEach(() => {
+    mounted.splice(0).forEach((wrapper) => wrapper.unmount());
     localStorage.clear();
   });
 

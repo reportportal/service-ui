@@ -20,6 +20,8 @@ interface SingleDeleteData {
   type: 'single';
   id: number;
   name: string;
+  // false when the caller leaves the page itself (the launch page redirects to the list).
+  refetchList?: boolean;
 }
 
 interface BatchDeleteData {
