@@ -1,0 +1,55 @@
+/*
+ * Copyright 2026 EPAM Systems
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+@use '../../../common/css/mixins';
+
+.milestones-page {
+  &__header-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    @include mixins.header-toolbar-search-button;
+  }
+
+  // Figma 27357:414276: 320 px, so the whole placeholder fits.
+  &__search:not([class*='collapsed']) {
+    width: 320px;
+  }
+
+  // Same placement as the Manual Launches "No results found" state (132 px below the page header).
+  &__no-results {
+    display: flex;
+    justify-content: center;
+    padding-top: 132px;
+
+    [class*='empty-page-state'] {
+      flex: 0 0 auto;
+      justify-content: flex-start;
+
+      [class*='content'] {
+        height: auto;
+        margin-top: 32px;
+        justify-content: flex-start;
+
+        [class*='label'] {
+          margin-right: 1px;
+          margin-bottom: 16px;
+        }
+      }
+    }
+  }
+}
