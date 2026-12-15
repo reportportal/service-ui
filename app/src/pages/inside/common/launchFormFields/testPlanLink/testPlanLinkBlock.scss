@@ -17,8 +17,9 @@
 .test-plan-link {
   margin-top: 24px;
 
+  // spacing of the Figma frame "Create Launch / Link on, Existing, nothing selected"
   &__title {
-    margin: 0 0 8px;
+    margin: 0 0 16px;
     font-family: var(--rp-ui-base-font-family);
     font-weight: var(--rp-ui-base-fw-semi-bold);
     font-size: 13px;
@@ -26,8 +27,10 @@
     color: var(--rp-ui-base-almost-black);
   }
 
+  // lines up with the label of the toggle: ui-kit puts it 40px from the start of the switch
   &__description {
-    margin: 4px 0 0;
+    max-width: 360px;
+    margin: 2px 0 0 40px;
     font-family: var(--rp-ui-base-font-family);
     font-size: 12px;
     line-height: 16px;
