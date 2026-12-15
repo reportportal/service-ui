@@ -18,9 +18,10 @@ import { act, ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { Provider } from 'react-redux';
 import { combineReducers, createStore } from 'redux';
-import { getFormValues, reducer as formReducer } from 'redux-form';
+import { change, getFormValues, reducer as formReducer } from 'redux-form';
 
 import type { TmsMilestoneRS } from 'controllers/milestone';
+import { SHOW_NOTIFICATION } from 'controllers/notification/constants';
 import { mockReactIntl } from 'pages/inside/common/testUtils/sectionTestMocks';
 import { buildMilestone } from 'pages/inside/common/testUtils/milestoneFixtures';
 
@@ -31,9 +32,10 @@ import { DuplicateManualLaunchModal } from './duplicateManualLaunchModal';
 type MockProps = Record<string, unknown>;
 
 const mockProps: Record<string, MockProps | undefined> = {};
-const mockMilestone: { value: TmsMilestoneRS | null; isLoading: boolean } = {
+const mockMilestone: { value: TmsMilestoneRS | null; isLoading: boolean; error: unknown } = {
   value: null,
   isLoading: false,
+  error: null,
 };
 const mockDuplicate = { isLoading: false, hideModal: jest.fn() };
 
@@ -47,12 +49,29 @@ jest.mock('@reportportal/ui-kit', () => ({
   SystemMessage: ({ children }: { children: ReactNode }) => <div data-info>{children}</div>,
 }));
 
-jest.mock('pages/inside/common/launchFormFields/newLaunchFields', () => ({
-  NewLaunchFields: (props: MockProps) => {
-    mockProps.fields = props;
-    return null;
-  },
-}));
+// The launch name and the Test plan block register their fields with field-level validators;
+// the attributes field is checked by the form's own validate.
+jest.mock('pages/inside/common/launchFormFields/newLaunchFields', () => {
+  const { Field } = jest.requireActual<typeof import('redux-form')>('redux-form');
+  const { validateTestPlan } = jest.requireActual<
+    typeof import('pages/inside/common/launchFormFields/testPlanLink/utils')
+  >('pages/inside/common/launchFormFields/testPlanLink/utils');
+  const requireName = (value: string) => (value?.trim() ? undefined : 'required');
+  const Input = () => null;
+
+  return {
+    NewLaunchFields: (props: MockProps) => {
+      mockProps.fields = props;
+      return (
+        <>
+          <Field name="name" component={Input} validate={requireName} />
+          <Field name="testPlan" component={Input} validate={validateTestPlan} />
+          <Field name="attributes" component={Input} />
+        </>
+      );
+    },
+  };
+});
 
 jest.mock('./testCaseFilterField', () => ({
   TestCaseFilterField: (props: MockProps) => {
@@ -67,6 +86,7 @@ jest.mock(
     useSourceMilestone: () => ({
       milestone: mockMilestone.value,
       isLoading: mockMilestone.isLoading,
+      error: mockMilestone.error,
     }),
   }),
 );
@@ -116,6 +136,7 @@ describe('DuplicateManualLaunchModal', () => {
     Object.keys(mockProps).forEach((key) => delete mockProps[key]);
     mockMilestone.value = milestone;
     mockMilestone.isLoading = false;
+    mockMilestone.error = null;
     mockDuplicate.isLoading = false;
     store = createStore(combineReducers({ form: formReducer }));
     container = document.createElement('div');
@@ -125,6 +146,13 @@ describe('DuplicateManualLaunchModal', () => {
   afterEach(() => {
     act(() => root.unmount());
   });
+
+  const isDuplicateDisabled = () => mockProps.buttons?.isSubmitButtonDisabled;
+  const changeField = (field: string, value: unknown) =>
+    act(async () => {
+      store.dispatch(change(DUPLICATE_MANUAL_LAUNCH_FORM, field, value));
+      await Promise.resolve();
+    });
 
   test('opens with the copy name, description, attributes and the Test Plan of the source launch', async () => {
     await render(sourceLaunch);
@@ -178,6 +206,57 @@ describe('DuplicateManualLaunchModal', () => {
 
     expect(getFormValues(DUPLICATE_MANUAL_LAUNCH_FORM)(store.getState())).toEqual(
       expect.objectContaining({ linkToTestPlan: false }),
+    );
+  });
+
+  test('Duplicate is disabled while the name is empty', async () => {
+    await render(sourceLaunch);
+
+    await changeField('name', '  ');
+    expect(isDuplicateDisabled()).toBe(true);
+
+    await changeField('name', 'Regression copy');
+    expect(isDuplicateDisabled()).toBe(false);
+  });
+
+  test('Duplicate is disabled while the toggle is on and no test plan is chosen', async () => {
+    await render({ ...sourceLaunch, testPlan: null });
+    expect(isDuplicateDisabled()).toBe(false);
+
+    await changeField('linkToTestPlan', true);
+    expect(isDuplicateDisabled()).toBe(true);
+
+    await changeField('testPlan', { id: 800, name: 'Other' });
+    expect(isDuplicateDisabled()).toBe(false);
+  });
+
+  test('Duplicate is disabled while an attribute is being edited', async () => {
+    await render(sourceLaunch);
+
+    await changeField('attributes', [{ key: 'team', value: '', edited: true }]);
+    expect(isDuplicateDisabled()).toBe(true);
+  });
+
+  test.each([
+    {
+      case: 'shows the backend error',
+      error: { errorCode: 40400, message: 'Milestone not found' },
+      shown: true,
+    },
+    { case: 'shows nothing', error: null, shown: false },
+  ])('loading the Milestone of the source Test Plan $case', async ({ error, shown }) => {
+    mockMilestone.value = null;
+    mockMilestone.error = error;
+    const dispatchSpy = jest.spyOn(store, 'dispatch');
+
+    await render(sourceLaunch);
+
+    const notifications = dispatchSpy.mock.calls
+      .map(([action]) => action as { type: string; payload?: { message?: string } })
+      .filter(({ type }) => type === SHOW_NOTIFICATION);
+
+    expect(notifications.map(({ payload }) => payload?.message)).toEqual(
+      shown ? ['Milestone not found'] : [],
     );
   });
 });

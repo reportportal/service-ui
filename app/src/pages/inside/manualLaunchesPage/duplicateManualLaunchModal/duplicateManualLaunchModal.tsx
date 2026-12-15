@@ -14,14 +14,16 @@
  * limitations under the License.
  */
 
-import { FC, useMemo, useRef } from 'react';
+import { FC, useEffect, useMemo, useRef } from 'react';
 import { useIntl } from 'react-intl';
+import { useDispatch } from 'react-redux';
 import { InjectedFormProps, reduxForm } from 'redux-form';
 import { Modal, SystemMessage } from '@reportportal/ui-kit';
 import { noop } from 'es-toolkit';
 import { VoidFn } from '@reportportal/ui-kit/common';
 
 import { createClassnames } from 'common/utils';
+import { apiErrorNotificationAction } from 'common/manualLaunches/batchResultNotifications';
 import { COMMON_LOCALE_KEYS } from 'common/constants/localization';
 import { INCOMPLETE_ATTRIBUTE_ERROR } from 'common/utils/validation/constants';
 import { useTextareaAutoResize } from 'common/hooks';
@@ -84,7 +86,8 @@ const DuplicateManualLaunchModalComponent = ({
     [duplicateLaunch],
   );
 
-  // the copy is ready to submit as it opens: no change is required
+  // As in Create Launch, Add to Launch and Edit Launch: Duplicate is disabled while the form is
+  // invalid. The copy opens pre-filled and valid, so no change is required to submit it.
   const { okButton, cancelButton, hideModal } = useModalButtons({
     okButtonText: (
       <LoadingSubmitButton isLoading={isLoading}>
@@ -154,8 +157,20 @@ const DuplicateManualLaunchModalReduxForm = reduxForm<
 
 export const DuplicateManualLaunchModal: FC<DuplicateManualLaunchModalProps> = (props) => {
   const { testPlan } = props.data;
+  const dispatch = useDispatch();
   // The Test plan block is preselected with the Test Plan of the source launch.
-  const { milestone, isLoading: isTestPlanLoading } = useSourceMilestone(testPlan?.milestone?.id);
+  const {
+    milestone,
+    isLoading: isTestPlanLoading,
+    error: milestoneError,
+  } = useSourceMilestone(testPlan?.milestone?.id);
+
+  // The Milestone field stays empty if it cannot be loaded: say why, so the user picks it again.
+  useEffect(() => {
+    if (milestoneError) {
+      dispatch(apiErrorNotificationAction(milestoneError));
+    }
+  }, [dispatch, milestoneError]);
 
   const initialTestPlanLink = useMemo(
     () => (testPlan ? { milestone, testPlan: { id: testPlan.id, name: testPlan.name } } : null),
