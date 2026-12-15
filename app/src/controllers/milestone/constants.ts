@@ -74,6 +74,10 @@ export type TmsMilestoneRS = {
   /** UTC midnight of a calendar date; null when the milestone was started/completed without one. */
   startDate: string | null;
   endDate: string | null;
+  /** Automatic status options; absent in responses of older API versions. */
+  autoStartOnStartDate?: boolean;
+  autoStartOnFirstExecution?: boolean;
+  autoCompleteAfterDeadline?: boolean;
   testPlans: TmsTestPlanInMilestoneRS[];
 };
 

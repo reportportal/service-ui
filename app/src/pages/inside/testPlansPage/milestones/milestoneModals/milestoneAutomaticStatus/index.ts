@@ -1,5 +1,5 @@
-/*!
- * Copyright 2019 EPAM Systems
+/*
+ * Copyright 2026 EPAM Systems
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -14,10 +14,9 @@
  * limitations under the License.
  */
 
-.description-tooltip-icon {
-  position: relative;
-  top: 2px;
-  display: inline-block;
-  width: 18px;
-  height: 18px;
-}
+export { MilestoneAutomaticStatus } from './milestoneAutomaticStatus';
+export {
+  AUTO_COMPLETE_AFTER_DEADLINE_FIELD,
+  AUTO_START_ON_FIRST_EXECUTION_FIELD,
+  AUTO_START_ON_START_DATE_FIELD,
+} from './constants';

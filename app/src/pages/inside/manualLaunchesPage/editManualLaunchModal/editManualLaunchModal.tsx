@@ -74,6 +74,7 @@ interface EditManualLaunchFormProps extends EditManualLaunchModalProps {
 const EditManualLaunchModalComponent = ({
   data,
   onSuccess = noop,
+  successMessage,
   initialTestPlanLink,
   isTestPlanLoading,
   handleSubmit,
@@ -123,6 +124,7 @@ const EditManualLaunchModalComponent = ({
   const { handleSubmit: handleEditLaunch, isLoading } = useEditManualLaunch({
     launchId: data.id,
     onSuccess,
+    successMessage,
   });
 
   const onSubmit = useMemo(

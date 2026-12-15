@@ -15,5 +15,10 @@
  */
 
 .count {
+  min-width: 0;
   color: var(--rp-ui-color-text);
+  line-height: 20px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
