@@ -20,6 +20,7 @@ import { func, bool } from 'prop-types';
 import { ScrollWrapper } from 'components/main/scrollWrapper';
 import { TestsTableHeader } from './testsTableHeader';
 import { TestsTableBody } from './testsTableBody';
+import { TABLE_SIZE, getTableSize } from './constants';
 import { PTTests, PTColumns } from '../pTypes';
 import styles from './testsTable.scss';
 
@@ -32,21 +33,44 @@ export const TestsTable = ({
   onItemClick,
   opensLinkInNewTab,
   passFullRowOnItemClick,
-}) => (
-  <div className={cx('tests-table')}>
-    <ScrollWrapper>
-      <TestsTableHeader columns={columns} />
-      <TestsTableBody
-        columns={columns}
-        tests={tests}
-        getMatrixTooltip={getMatrixTooltip}
-        onItemClick={onItemClick}
-        opensLinkInNewTab={opensLinkInNewTab}
-        passFullRowOnItemClick={passFullRowOnItemClick}
-      />
-    </ScrollWrapper>
-  </div>
-);
+}) => {
+  const tableRef = React.useRef(null);
+  const [size, setSize] = React.useState(TABLE_SIZE.DEFAULT);
+
+  React.useEffect(() => {
+    const tableNode = tableRef.current;
+
+    if (!tableNode || typeof ResizeObserver === 'undefined') {
+      return undefined;
+    }
+
+    const updateSize = () => setSize(getTableSize(tableNode.offsetWidth));
+
+    updateSize();
+
+    const resizeObserver = new ResizeObserver(updateSize);
+    resizeObserver.observe(tableNode);
+
+    return () => resizeObserver.disconnect();
+  }, []);
+
+  return (
+    <div className={cx('tests-table')} ref={tableRef}>
+      <ScrollWrapper>
+        <TestsTableHeader columns={columns} size={size} />
+        <TestsTableBody
+          columns={columns}
+          tests={tests}
+          getMatrixTooltip={getMatrixTooltip}
+          onItemClick={onItemClick}
+          opensLinkInNewTab={opensLinkInNewTab}
+          passFullRowOnItemClick={passFullRowOnItemClick}
+          size={size}
+        />
+      </ScrollWrapper>
+    </div>
+  );
+};
 
 TestsTable.propTypes = {
   tests: PTTests.isRequired,

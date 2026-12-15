@@ -31,7 +31,10 @@ import { URLS } from 'common/urls';
 import { hideModalAction } from 'controllers/modal';
 import type { TmsMilestoneRS } from 'controllers/milestone';
 import type { BatchAddTestCasesRQ, TestPlanDto } from 'controllers/testPlan/types';
-import { batchPartialFailureNotification } from 'controllers/testPlan/batchResult';
+import {
+  addTestCasesResultNotification,
+  batchPartialFailureNotification,
+} from 'controllers/testPlan/batchResult';
 import { addByFolderPlanLimitSelector } from 'controllers/appInfo';
 import { foldersSelector } from 'controllers/testCase';
 import { countSubtreeTestCases } from 'common/utils/folderUtils';
@@ -67,7 +70,7 @@ export const useAddTestCasesToTestPlan = ({
   const projectKey = useSelector(projectKeySelector);
   const addByFolderLimit = useSelector(addByFolderPlanLimitSelector);
   const folders = useSelector(foldersSelector);
-  const { showSuccessNotification, showErrorNotification } = useNotification();
+  const { showErrorNotification } = useNotification();
 
   const isFromFolder = folderId !== undefined;
 
@@ -153,12 +156,7 @@ export const useAddTestCasesToTestPlan = ({
       }
 
       dispatch(hideModalAction());
-      showSuccessNotification({
-        messageId:
-          batchResult.successCount === 1
-            ? 'testCaseAddingToTestPlanSuccess'
-            : 'testCasesAddingToTestPlanSuccess',
-      });
+      dispatch(addTestCasesResultNotification(batchResult, testPlan.name));
     } catch (error) {
       const message = getApiErrorMessage(error);
       const fallbackMessageId = isSingleTestCaseMode

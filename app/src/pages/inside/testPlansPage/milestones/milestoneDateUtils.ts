@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { differenceInCalendarDays, format, isValid, parse, parseISO, startOfDay } from 'date-fns';
+import { format, isValid, parse, parseISO } from 'date-fns';
 import { enUS } from 'date-fns/locale';
 
 export const parseDateOnly = (value: string): Date | null => {
@@ -59,9 +59,16 @@ export const isIsoOnCalendarDay = (iso: string | null | undefined, day: Date): b
   return !!dateOnly && dateOnly === toDateOnlyString(day);
 };
 
-export const daysUntilIsoDate = (iso: string | null | undefined, today: Date): number | null => {
-  const date = isoToCalendarDate(iso);
-  return date ? differenceInCalendarDays(date, startOfDay(today)) : null;
+const MS_PER_DAY = 24 * 60 * 60 * 1000;
+
+// Number of the UTC calendar day of an instant, counted from 1970-01-01.
+const toUtcDayNumber = (date: Date): number => Math.floor(date.getTime() / MS_PER_DAY);
+
+// Days from the UTC day of `now` to the stored calendar date, negative once that date has passed.
+// Both sides are UTC days, the same as the automatic Milestone status on the server.
+export const daysUntilIsoDate = (iso: string | null | undefined, now: Date): number | null => {
+  const date = iso ? parseISO(iso) : null;
+  return date && isValid(date) ? toUtcDayNumber(date) - toUtcDayNumber(now) : null;
 };
 
 export const isDeadlineBeforeStart = (startDate: string, endDate: string | undefined): boolean => {

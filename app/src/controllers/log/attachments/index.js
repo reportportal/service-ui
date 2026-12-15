@@ -42,6 +42,7 @@ export {
   extractExtension,
   isFileActionAllowed,
   createAttachmentName,
+  isInlineSafeContentType,
 } from './utils';
 export {
   attachmentItemsSelector,
