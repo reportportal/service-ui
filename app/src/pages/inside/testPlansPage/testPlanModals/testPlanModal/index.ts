@@ -14,4 +14,10 @@
  * limitations under the License.
  */
 
-export { TestPlanModal, type TestPlanFormValues, type Attribute } from './testPlanModal';
+export {
+  TestPlanModal,
+  validateTestPlanForm,
+  type TestPlanFormValues,
+  type Attribute,
+} from './testPlanModal';
+export { TestPlanFormFields } from './testPlanFormFields';
