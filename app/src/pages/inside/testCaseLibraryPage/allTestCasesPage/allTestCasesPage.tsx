@@ -43,7 +43,6 @@ import { locationQuerySelector, payloadSelector, urlFolderIdSelector } from 'con
 import { foldersSelector, isCustomOrderSorting, TestCaseSorting } from 'controllers/testCase';
 import { COMMON_LOCALE_KEYS } from 'common/constants/localization';
 import { useUserPermissions } from 'hooks/useUserPermissions';
-import { useHasTestPlans } from 'hooks/useHasTestPlans';
 import { useURLBoundPagination } from 'pages/inside/common/testCaseList/useURLBoundPagination';
 import { useProjectDetails } from 'hooks/useTypedSelector';
 import { hasSearchConditions } from 'pages/inside/common/testCaseList/filterSidePanel/searchConditions/utils';
@@ -51,7 +50,6 @@ import { hasSearchConditions } from 'pages/inside/common/testCaseList/filterSide
 import { CHANGE_PRIORITY_MODAL_KEY } from './changePriorityModal';
 import { messages } from './messages';
 import { FolderEmptyState } from '../emptyState/folder/folderEmptyState';
-import { commonMessages } from '../commonMessages';
 import { isManualScenarioEmpty } from '../addToLaunchButton/isManualScenarioEmpty';
 import { useAddTestCasesToTestPlanModal } from '../addTestCasesToTestPlanModal/useAddTestCasesToTestPlanModal';
 import { useBatchDuplicateTestCasesModal } from './batchDuplicateTestCasesModal';
@@ -151,7 +149,6 @@ export const AllTestCasesPage = ({
   const { openModal: openMoveTestCaseModal } = useMoveTestCaseModal();
   const { openModal: openBatchEditTagsModal } = useBatchEditTagsModal();
   const { canManageTestCases } = useUserPermissions();
-  const { hasTestPlans } = useHasTestPlans();
 
   const { reorderTestCases } = useReorderTestCases();
   // Custom order belongs to one folder: the list of a folder with its subfolders is sorted like
@@ -394,19 +391,9 @@ export const AllTestCasesPage = ({
                 {formatMessage(COMMON_LOCALE_KEYS.ADD_TO_LAUNCH)}
               </Button>
             )}
-            {hasTestPlans ? (
-              <Button onClick={handleOpenAddToTestPlanModal}>
-                {formatMessage(COMMON_LOCALE_KEYS.ADD_TO_TEST_PLAN)}
-              </Button>
-            ) : (
-              <Tooltip
-                wrapperClassName={cx('tooltip-wrapper')}
-                placement="top"
-                content={formatMessage(commonMessages.noTestPlanCreated)}
-              >
-                <Button disabled>{formatMessage(COMMON_LOCALE_KEYS.ADD_TO_TEST_PLAN)}</Button>
-              </Tooltip>
-            )}
+            <Button onClick={handleOpenAddToTestPlanModal}>
+              {formatMessage(COMMON_LOCALE_KEYS.ADD_TO_TEST_PLAN)}
+            </Button>
           </div>
         </div>
       )}

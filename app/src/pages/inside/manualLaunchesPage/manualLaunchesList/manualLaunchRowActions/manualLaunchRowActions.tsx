@@ -62,9 +62,6 @@ export const ManualLaunchRowActions = ({
   const { openModal: openDuplicateModal } = useDuplicateManualLaunchModal({
     onSuccess: onRefresh,
   });
-  // A Quick launch (Quick Run) cannot be duplicated.
-  const isQuickLaunch = metaData.quickLaunch === true;
-
   const fetchAbortControllerRef = useRef<AbortController | null>(null);
 
   // Leaving the page (or the row) must not open a modal for a launch fetched for it.
@@ -145,7 +142,7 @@ export const ManualLaunchRowActions = ({
     onDelete: handleDelete,
     onChangeRetentionPolicy: handleChangeRetentionPolicy,
     retentionPolicy,
-    isQuickLaunch,
+    isQuickLaunch: Boolean(metaData.quickLaunch),
   });
 
   return <ActionMenu actions={rowActions} />;

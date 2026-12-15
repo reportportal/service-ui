@@ -31,7 +31,7 @@ interface UseManualLaunchesListRowActionsParams {
   onDelete: () => void;
   onChangeRetentionPolicy: () => void;
   retentionPolicy?: string;
-  /** A Quick launch (EPMRPP-116282) cannot be duplicated. */
+  // The Quick launch of a test plan can only be deleted: its name, test plan and test cases are fixed.
   isQuickLaunch?: boolean;
 }
 
@@ -53,12 +53,12 @@ export const useManualLaunchesListRowActions = ({
       {
         label: formatMessage(messages.editLaunch),
         onClick: onEdit,
-        hasPermission: canEditLaunch,
+        hasPermission: canEditLaunch && !isQuickLaunch,
       },
       {
         label: formatMessage(messages.duplicateLaunch),
         onClick: onDuplicate,
-        // the same permission as Edit launch; a Quick launch has no copy
+        // the same permission as Edit launch; a Quick launch cannot be duplicated
         hasPermission: canEditLaunch && !isQuickLaunch,
       },
       {
@@ -68,7 +68,7 @@ export const useManualLaunchesListRowActions = ({
             : retentionPolicyMessages.markAsImportantAction,
         ),
         onClick: onChangeRetentionPolicy,
-        hasPermission: canEditLaunch && isImportantLaunchesEnabled,
+        hasPermission: canEditLaunch && isImportantLaunchesEnabled && !isQuickLaunch,
       },
       {
         label: formatMessage(messages.deleteLaunch),
@@ -84,8 +84,8 @@ export const useManualLaunchesListRowActions = ({
       onDelete,
       onChangeRetentionPolicy,
       isImportant,
-      isQuickLaunch,
       isImportantLaunchesEnabled,
+      isQuickLaunch,
       canDeleteLaunch,
       canEditLaunch,
     ],
