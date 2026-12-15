@@ -73,6 +73,25 @@ export const toggleValue = <T>(values: T[], value: T, allValues: readonly T[]): 
 
 const COPY_SUFFIX_PATTERN = / \(Copy (\d+)\)$/;
 
+/** Adds 1 to a decimal number given as digits, exactly at any length: "9" gives "10". */
+const incrementDigits = (digits: string): string => {
+  const result = digits.split('');
+  let index = result.length - 1;
+
+  while (index >= 0 && result[index] === '9') {
+    result[index] = '0';
+    index -= 1;
+  }
+
+  if (index < 0) {
+    return `1${result.join('')}`;
+  }
+
+  result[index] = String(Number(result[index]) + 1);
+
+  return result.join('');
+};
+
 /**
  * "{name} (Copy 1)". A source that is already a copy keeps one suffix: "Smoke (Copy 1)" gives
  * "Smoke (Copy 2)". The name stays within the launch name limit.
@@ -80,7 +99,7 @@ const COPY_SUFFIX_PATTERN = / \(Copy (\d+)\)$/;
 export const getLaunchCopyName = (sourceName: string): string => {
   const match = COPY_SUFFIX_PATTERN.exec(sourceName);
   const baseName = sourceName.replace(COPY_SUFFIX_PATTERN, '').trimEnd();
-  const copyNumber = match ? Number(match[1]) + 1 : 1;
+  const copyNumber = match ? incrementDigits(match[1]) : '1';
 
   return joinNameWithSuffix(baseName, ` (Copy ${copyNumber})`, LAUNCH_NAME_MAX_LENGTH);
 };

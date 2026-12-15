@@ -58,6 +58,8 @@ describe('getLaunchCopyName', () => {
     { source: 'Smoke', expected: 'Smoke (Copy 1)' },
     { source: 'Smoke (Copy 1)', expected: 'Smoke (Copy 2)' },
     { source: 'Smoke (Copy 9)', expected: 'Smoke (Copy 10)' },
+    { source: 'Smoke (Copy 199)', expected: 'Smoke (Copy 200)' },
+    { source: 'Smoke (Copy 9007199254740992)', expected: 'Smoke (Copy 9007199254740993)' },
   ])('$source gives $expected', ({ source, expected }) => {
     expect(getLaunchCopyName(source)).toBe(expected);
   });

@@ -62,7 +62,7 @@ export const ManualLaunchRowActions = ({
   const { openModal: openDuplicateModal } = useDuplicateManualLaunchModal({
     onSuccess: onRefresh,
   });
-  // Set by service-api#2984 (Quick Run); read defensively until it is merged.
+  // A Quick launch (Quick Run) cannot be duplicated.
   const isQuickLaunch = metaData.quickLaunch === true;
 
   const fetchAbortControllerRef = useRef<AbortController | null>(null);

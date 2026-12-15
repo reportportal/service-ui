@@ -70,6 +70,8 @@ export interface Launch extends EntityWithDisplayId {
   metadata: Record<string, string>;
   retentionPolicy: string;
   testPlan: string;
+  /** A Quick launch of a Test Plan (Quick Run). */
+  quickLaunch?: boolean;
 }
 
 export interface LaunchesResponse {
@@ -88,6 +90,7 @@ export interface ManualTestCase extends EntityWithDisplayId {
   skippedTests: number;
   testsToRun: number;
   retentionPolicy?: string;
+  quickLaunch?: boolean;
 }
 
 export interface LaunchOwner {

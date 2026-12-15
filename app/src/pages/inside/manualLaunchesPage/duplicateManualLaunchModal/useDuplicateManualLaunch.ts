@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useIntl } from 'react-intl';
 import { isString } from 'es-toolkit/compat';
@@ -50,12 +50,19 @@ export const useDuplicateManualLaunch = ({
   onSuccess,
 }: UseDuplicateManualLaunchParams) => {
   const [isLoading, setIsLoading] = useState(false);
+  // blocks a second request from Enter in the form while the first one is pending
+  const isPendingRef = useRef(false);
   const dispatch = useDispatch();
   const projectKey = useSelector(projectKeySelector);
   const { formatMessage } = useIntl();
 
   const handleSubmit = useCallback(
     async (formValues: DuplicateLaunchFormData) => {
+      if (isPendingRef.current) {
+        return;
+      }
+
+      isPendingRef.current = true;
       setIsLoading(true);
 
       try {
@@ -102,6 +109,7 @@ export const useDuplicateManualLaunch = ({
           showErrorNotification({ message: message || formatMessage(messages.duplicateFailed) }),
         );
       } finally {
+        isPendingRef.current = false;
         setIsLoading(false);
       }
     },

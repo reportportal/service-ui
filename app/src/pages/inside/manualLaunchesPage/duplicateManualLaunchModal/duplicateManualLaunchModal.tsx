@@ -79,9 +79,8 @@ const DuplicateManualLaunchModalComponent = ({
   });
 
   const onSubmit = useMemo(
-    () => (formValues: DuplicateLaunchFormData) => {
-      duplicateLaunch(formValues).catch(noop);
-    },
+    // redux-form stays submitting until the request settles
+    () => (formValues: DuplicateLaunchFormData) => duplicateLaunch(formValues).catch(noop),
     [duplicateLaunch],
   );
 
@@ -102,8 +101,9 @@ const DuplicateManualLaunchModalComponent = ({
       title={formatMessage(messages.duplicateLaunch)}
       okButton={okButton}
       cancelButton={cancelButton}
-      allowCloseOutside={!dirty}
-      onClose={hideModal}
+      // the modal stays open while the copy is created: the request closes it when it succeeds
+      allowCloseOutside={!dirty && !isLoading}
+      onClose={isLoading ? noop : hideModal}
       className={cx('duplicate-manual-launch-modal')}
       scrollable
     >

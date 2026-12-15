@@ -35,13 +35,15 @@ const mockMilestone: { value: TmsMilestoneRS | null; isLoading: boolean } = {
   value: null,
   isLoading: false,
 };
+const mockDuplicate = { isLoading: false, hideModal: jest.fn() };
 
 jest.mock('react-intl', () => mockReactIntl());
 
 jest.mock('@reportportal/ui-kit', () => ({
-  Modal: ({ title, children }: { title: string; children: ReactNode }) => (
-    <div data-title={title}>{children}</div>
-  ),
+  Modal: ({ title, children, ...props }: { title: string; children: ReactNode }) => {
+    mockProps.modal = props;
+    return <div data-title={title}>{children}</div>;
+  },
   SystemMessage: ({ children }: { children: ReactNode }) => <div data-info>{children}</div>,
 }));
 
@@ -74,14 +76,14 @@ jest.mock('components/modalLoadingOverlay', () => ({ ModalLoadingOverlay: () => 
 jest.mock('hooks/useModalButtons', () => ({
   useModalButtons: (props: MockProps) => {
     mockProps.buttons = props;
-    return { okButton: {}, cancelButton: {}, hideModal: jest.fn() };
+    return { okButton: {}, cancelButton: {}, hideModal: mockDuplicate.hideModal };
   },
 }));
 
 jest.mock('common/hooks', () => ({ useTextareaAutoResize: jest.fn() }));
 
 jest.mock('./useDuplicateManualLaunch', () => ({
-  useDuplicateManualLaunch: () => ({ handleSubmit: jest.fn(), isLoading: false }),
+  useDuplicateManualLaunch: () => ({ handleSubmit: jest.fn(), isLoading: mockDuplicate.isLoading }),
 }));
 
 const milestone = buildMilestone(7, ['Smoke']);
@@ -114,6 +116,7 @@ describe('DuplicateManualLaunchModal', () => {
     Object.keys(mockProps).forEach((key) => delete mockProps[key]);
     mockMilestone.value = milestone;
     mockMilestone.isLoading = false;
+    mockDuplicate.isLoading = false;
     store = createStore(combineReducers({ form: formReducer }));
     container = document.createElement('div');
     root = createRoot(container);
@@ -153,6 +156,21 @@ describe('DuplicateManualLaunchModal', () => {
     await render(sourceLaunch);
 
     expect(mockProps.buttons?.isSubmitButtonDisabled).toBe(true);
+  });
+
+  test('cannot be closed while the copy is being created', async () => {
+    mockDuplicate.isLoading = true;
+    await render(sourceLaunch);
+
+    expect(mockProps.modal?.allowCloseOutside).toBe(false);
+    expect(mockProps.modal?.onClose).not.toBe(mockDuplicate.hideModal);
+  });
+
+  test('can be closed when no request is pending', async () => {
+    await render(sourceLaunch);
+
+    expect(mockProps.modal?.allowCloseOutside).toBe(true);
+    expect(mockProps.modal?.onClose).toBe(mockDuplicate.hideModal);
   });
 
   test('a launch without a Test Plan opens with the block off', async () => {

@@ -110,6 +110,40 @@ describe('useDuplicateManualLaunch', () => {
     },
   );
 
+  test('sends one request while the first one is pending', async () => {
+    let resolveRequest: (value: unknown) => void = () => {};
+    mockFetch.mockReturnValue(
+      new Promise((resolve) => {
+        resolveRequest = resolve;
+      }),
+    );
+    const hook: { submit?: SubmitForm } = {};
+    const capture = (handleSubmit: SubmitForm) => {
+      hook.submit = handleSubmit;
+    };
+    const Probe = () => {
+      capture(useDuplicateManualLaunch({ launchId: 5, onSuccess: mockOnSuccess }).handleSubmit);
+      return null;
+    };
+    const root = createRoot(document.createElement('div'));
+
+    act(() => root.render(<Probe />));
+    let first: Promise<void> | undefined;
+
+    act(() => {
+      first = hook.submit?.(baseValues);
+    });
+    await act(() => hook.submit?.(baseValues) ?? Promise.resolve());
+
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+
+    resolveRequest({ id: 6 });
+    await act(() => first ?? Promise.resolve());
+    act(() => root.unmount());
+
+    expect(mockOnSuccess).toHaveBeenCalledTimes(1);
+  });
+
   test('keeps the modal open when the request fails', async () => {
     mockFetch.mockRejectedValue({ message: 'Quick launch 5 cannot be duplicated' });
 

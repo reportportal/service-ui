@@ -128,8 +128,8 @@ const TestPlanLinkControls = ({
   const selectedMilestone = (milestone.input.value || null) as TmsMilestoneRS | null;
   const selectedTestPlan = (testPlan.input.value || null) as TestPlanOption | null;
   const testPlanError = useErrorText(testPlan.meta);
-  // A launch already linked to a Test Plan can always be unlinked.
-  const isToggleDisabled = hasMilestones === false && !isLinked;
+  // A launch already linked to a Test Plan can always be unlinked, and linked back to that plan.
+  const isToggleDisabled = hasMilestones === false && !isLinked && !initialLink;
   const tooltipRoot = document.getElementById('tooltip-root') || document.body;
 
   const handleLinkChange = ({ target }: ChangeEvent<HTMLInputElement>) => {
