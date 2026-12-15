@@ -20,7 +20,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { projectKeySelector } from 'controllers/project';
 import { moveFolderSuccessAction } from 'controllers/testCase/actionCreators';
 import { foldersSelector } from 'controllers/testCase';
-import { fetch } from 'common/utils';
+import { escapeHtml, fetch } from 'common/utils';
 import { URLS } from 'common/urls';
 
 import { useFolderActions } from '../../../hooks/useFolderActions';
@@ -106,8 +106,9 @@ export const useMoveFolder = () => {
           fromDragDrop: isDragDropOperation,
           successMessageId: 'testCaseFolderMovedSuccess',
           messageValues: {
-            folderName,
-            targetFolderName: resolvedTargetFolderName,
+            folderName: escapeHtml(folderName),
+            // null selects the "root folder" wording of the message, so it is passed through
+            targetFolderName: resolvedTargetFolderName && escapeHtml(resolvedTargetFolderName),
           },
         });
 
