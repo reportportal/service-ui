@@ -27,7 +27,7 @@ import {
   type FolderTreeViewControlElementName,
 } from 'analyticsEvents/testCaseLibraryPageEvents';
 
-import { createClassnames, getStorageItem } from 'common/utils';
+import { createClassnames, escapeHtml, getStorageItem } from 'common/utils';
 import { buildFolderFilterParams } from 'pages/inside/common/testCaseList/filterSidePanel/utils';
 import { buildFolderSearchParams } from 'pages/inside/common/testCaseList/filterSidePanel/searchConditions/utils';
 import {
@@ -426,8 +426,8 @@ export const TestCaseFolders = () => {
         destinationFolder: destinationFolderPayload,
         successMessageId: 'testCaseMovedSuccessWithDetails',
         successMessageValues: {
-          testCaseName: movedTestCase.name,
-          folderName: destinationFolder.name,
+          testCaseName: escapeHtml(movedTestCase.name),
+          folderName: escapeHtml(destinationFolder.name),
         },
         onSuccess: handleMoved,
       });
@@ -460,8 +460,8 @@ export const TestCaseFolders = () => {
         testFolderId: destinationFolder.id,
         successMessageId: 'testCaseDuplicatedSuccessWithDetails',
         successMessageValues: {
-          testCaseName: testCase.name,
-          folderName: destinationFolder.name,
+          testCaseName: escapeHtml(testCase.name),
+          folderName: escapeHtml(destinationFolder.name),
         },
       });
     },
