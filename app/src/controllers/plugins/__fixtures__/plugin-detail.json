@@ -10,7 +10,8 @@
     "author" : "Atlassian",
     "latestVersion" : "1.6.0",
     "access" : "premium",
-    "tier" : "official"
+    "tier" : "official",
+    "homepage" : "https://reportportal.io/docs/integrations/bug-tracking/AtlassianJiraCloud/"
   },
   "versions" : [ {
     "version" : "1.6.0",
@@ -25,7 +26,8 @@
     "compatible" : false,
     "requires" : ">=25.1, <26.0",
     "ceiling" : "<26.0",
-    "ceilingReason" : "Breaks the launch view on 26.0"
+    "ceilingReason" : "Breaks the launch view on 26.0",
+    "failedBound" : "ceiling"
   }, {
     "version" : "1.5.2",
     "publishedAt" : "2026-01-05T12:00:00Z",
@@ -34,6 +36,7 @@
     "blockReason" : "Signed with a revoked key",
     "compatible" : false,
     "requires" : ">=27.0",
+    "failedBound" : "lower",
     "advisory" : {
       "severity" : "high",
       "text" : "CVE-2026-1234 allows remote code execution.",

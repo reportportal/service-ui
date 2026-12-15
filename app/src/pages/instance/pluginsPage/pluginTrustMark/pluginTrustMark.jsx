@@ -39,7 +39,7 @@ const messages = defineMessages({
   },
   partnerTooltip: {
     id: 'PluginTrustMark.partnerTooltip',
-    defaultMessage: 'Partner — built by third-party vendor, reviewed by the ReportPortal team.',
+    defaultMessage: 'Partner — published by a third-party vendor; reviewed by the ReportPortal team.',
   },
 });
 

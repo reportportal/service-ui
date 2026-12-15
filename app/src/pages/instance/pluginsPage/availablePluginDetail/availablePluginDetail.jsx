@@ -30,15 +30,12 @@ import { PLUGIN_TIERS } from 'common/constants/pluginTiers';
 import { PluginMarketplaceBlocks } from '../pluginMarketplaceBlocks';
 import { InstallFailureAlert } from '../installFailureAlert';
 import { premiumPromoModal } from '../premiumPromo';
+import { PluginDocsFooter } from '../pluginDocsFooter';
 import styles from './availablePluginDetail.scss';
 
 const cx = classNames.bind(styles);
 
 const messages = defineMessages({
-  free: {
-    id: 'PluginItem.free',
-    defaultMessage: 'Free',
-  },
   premium: {
     id: 'PluginItem.premium',
     defaultMessage: 'Premium',
@@ -46,17 +43,6 @@ const messages = defineMessages({
   premiumDescription: {
     id: 'PluginItem.premiumDescription',
     defaultMessage: 'Upgrade your subscription to access this plugin',
-  },
-  // A configured licence unlocks Install, not the plugin: what it covers is checked only when the
-  // artifact is downloaded (ADR-011), so this may not claim the licence covers it. An uncovered
-  // plugin is refused at install and told as marketplaceInstallLicenceRejected.
-  premiumLicensedDescription: {
-    id: 'AvailablePluginDetail.premiumLicensedDescription',
-    defaultMessage: "Uses this instance's licence, checked against this plugin when you install",
-  },
-  freeDescription: {
-    id: 'PluginItem.freeDescription',
-    defaultMessage: 'Available with your current plan',
   },
   discoverPremium: {
     id: 'AvailablePluginDetail.discoverPremium',
@@ -137,12 +123,6 @@ export const AvailablePluginDetail = ({
       : formatMessage(messages.noVersionInstallable);
   };
 
-  // `locked` is premium with no licence configured here, per instance rather than per plugin
-  let tierDescription = messages.freeDescription;
-  if (isPremium) {
-    tierDescription = isLocked ? messages.premiumDescription : messages.premiumLicensedDescription;
-  }
-
   const actionLabel = () => {
     if (isLocked) {
       return messages.discoverPremium;
@@ -184,62 +164,75 @@ export const AvailablePluginDetail = ({
 
   return (
     <div className={cx('available-plugin-detail')}>
-      <div className={cx('head')}>
-        <PluginIcon className={cx('logo')} pluginData={plugin} alt={title} />
-        <div className={cx('content')}>
-          <div className={cx('header')}>
-            <div className={cx('info')}>
-              <div className={cx('title-row')}>
-                <h2 className={cx('title')} data-automation-id="pluginDetailTitle">
-                  {title}
-                </h2>
-                {/* the other axis, and the reason it sits by the name rather than in the row
+      {/* Plugin Detail. State. Loading: no header while the page is loading, only the caption
+          the blocks below put under the loader. The header would otherwise be drawn from the
+          catalogue row and then re-read against an answer that has not landed. */}
+      {!loading && (
+        <div className={cx('head')}>
+          <PluginIcon className={cx('logo')} pluginData={plugin} alt={title} />
+          <div className={cx('content')}>
+            <div className={cx('header')}>
+              <div className={cx('info')}>
+                <div className={cx('title-row')}>
+                  <h2 className={cx('title')} data-automation-id="pluginDetailTitle">
+                    {title}
+                  </h2>
+                  {/* the other axis, and the reason it sits by the name rather than in the row
                     below: who wrote the plugin is not what it costs */}
-                <PluginTrustMark trust={plugin.trust} />
-              </div>
-              {version && (
-                <span className={cx('version')} data-automation-id="pluginDetailVersion">
-                  {formatMessage(messages.version, { version })}
-                </span>
-              )}
-              {/* FR-U-02 names the author among what a detail page shows. Absent, not guessed:
+                  <PluginTrustMark trust={plugin.trust} />
+                </div>
+                {version && (
+                  <span className={cx('version')} data-automation-id="pluginDetailVersion">
+                    {formatMessage(messages.version, { version })}
+                  </span>
+                )}
+                {/* FR-U-02 names the author among what a detail page shows. Absent, not guessed:
                   the registry either named someone or it did not. */}
-              {author && (
-                <span className={cx('author')} data-automation-id="pluginDetailAuthor">
-                  {formatMessage(messages.author, { author })}
-                </span>
-              )}
-              <div className={cx('tier-row')}>
-                <PluginBadge tone={isPremium ? BADGE_TONES.PREMIUM : BADGE_TONES.FREE}>
-                  {formatMessage(isPremium ? messages.premium : messages.free)}
-                </PluginBadge>
-                <span
-                  className={cx('tier-description')}
-                  data-automation-id="pluginDetailTierDescription"
-                >
-                  {formatMessage(tierDescription)}
-                </span>
+                {author && (
+                  <span className={cx('author')} data-automation-id="pluginDetailAuthor">
+                    {formatMessage(messages.author, { author })}
+                  </span>
+                )}
+                {/* No pill for a free plugin, and no line claiming a licence covers a premium one:
+                  the licence is checked only when the artifact is downloaded (ADR-011), so this
+                  page cannot know. Only a locked plugin — no licence configured here — is told
+                  what it takes. */}
+                {isPremium && (
+                  <div className={cx('tier-row')} data-automation-id="pluginDetailAccessRow">
+                    <PluginBadge tone={BADGE_TONES.PREMIUM}>
+                      {formatMessage(messages.premium)}
+                    </PluginBadge>
+                    {isLocked && (
+                      <span
+                        className={cx('tier-description')}
+                        data-automation-id="pluginDetailTierDescription"
+                      >
+                        {formatMessage(messages.premiumDescription)}
+                      </span>
+                    )}
+                  </div>
+                )}
               </div>
-            </div>
-            {/* the reason is written out rather than put in a tooltip: a disabled button takes no
+              {/* the reason is written out rather than put in a tooltip: a disabled button takes no
                 hover, and the button sits alone, with no row beside it to explain it */}
-            {noVersionInstallable ? (
-              <div className={cx('install-block')}>
-                {actionButton}
-                <p
-                  className={cx('install-unavailable')}
-                  data-automation-id="installUnavailableReason"
-                >
-                  {unavailableReason()}
-                </p>
-              </div>
-            ) : (
-              actionButton
-            )}
+              {noVersionInstallable ? (
+                <div className={cx('install-block')}>
+                  {actionButton}
+                  <p
+                    className={cx('install-unavailable')}
+                    data-automation-id="installUnavailableReason"
+                  >
+                    {unavailableReason()}
+                  </p>
+                </div>
+              ) : (
+                actionButton
+              )}
+            </div>
+            <p className={cx('description')}>{plugin.description}</p>
           </div>
-          <p className={cx('description')}>{plugin.description}</p>
         </div>
-      </div>
+      )}
       {/* this page states both axes in its own header, so the blocks are told not to */}
       <PluginMarketplaceBlocks
         detail={detail}
@@ -262,6 +255,14 @@ export const AvailablePluginDetail = ({
           version={installError.version || version}
           errorCode={installError.errorCode}
           reason={installError.error}
+        />
+      )}
+      {!loading && (
+        <PluginDocsFooter
+          name={plugin.name}
+          registryId={plugin.registryId}
+          // the registry's own link, read only off an answer that can be believed
+          homepage={offline || failed ? null : detail?.plugin?.homepage}
         />
       )}
     </div>
