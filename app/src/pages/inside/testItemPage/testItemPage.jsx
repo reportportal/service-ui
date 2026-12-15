@@ -23,6 +23,7 @@ import { bindActionCreators } from 'redux';
 import { injectIntl, defineMessages } from 'react-intl';
 import DOMPurify from 'dompurify';
 import { LAUNCH_ITEM_TYPES } from 'common/constants/launchItemTypes';
+import { escapeHtml } from 'common/utils/escapeHtml';
 import { PageLayout, PageSection } from 'layouts/pageLayout';
 import { SpinningPreloader } from 'components/preloaders/spinningPreloader';
 import { Breadcrumbs } from 'components/main/breadcrumbs';
@@ -104,7 +105,7 @@ export const getDeleteItemsActionParameters = (
     items.length === 1
       ? formatMessage(messages.deleteModalContent, {
           b: (data) => DOMPurify.sanitize(`<b>${data}</b>`),
-          name: items[0].name,
+          name: escapeHtml(items[0].name),
         })
       : formatMessage(messages.deleteModalMultipleContent),
   ...rest,
