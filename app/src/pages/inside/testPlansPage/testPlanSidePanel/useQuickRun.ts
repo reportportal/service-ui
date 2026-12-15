@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useTracking } from 'react-tracking';
 
@@ -72,6 +72,17 @@ export const useQuickRun = ({
   const [isRunning, setIsRunning] = useState(false);
   // a second click before the re-render must not send a second request
   const isRunningRef = useRef(false);
+  // the pending request belongs to this Test Case; closing the panel or selecting another one drops it
+  const requestRef = useRef<object | null>(null);
+
+  useEffect(
+    () => () => {
+      requestRef.current = null;
+      isRunningRef.current = false;
+      setIsRunning(false);
+    },
+    [testPlanId, testCaseId],
+  );
 
   const quickLaunchExecution = getQuickLaunchExecution(executions);
   const state = getQuickRunState(quickLaunchExecution);
@@ -100,6 +111,9 @@ export const useQuickRun = ({
       trackEvent(TEST_PLANS_PAGE_EVENTS.CLICK_QUICK_RUN);
     }
 
+    const request = {};
+
+    requestRef.current = request;
     isRunningRef.current = true;
     setIsRunning(true);
 
@@ -115,7 +129,9 @@ export const useQuickRun = ({
             }),
           );
         }
-        openExecution(launchId, executionId);
+        if (requestRef.current === request) {
+          openExecution(launchId, executionId);
+        }
       })
       .catch((error: unknown) => {
         const message = getApiErrorMessage(error);
@@ -127,8 +143,11 @@ export const useQuickRun = ({
         );
       })
       .finally(() => {
-        isRunningRef.current = false;
-        setIsRunning(false);
+        if (requestRef.current === request) {
+          requestRef.current = null;
+          isRunningRef.current = false;
+          setIsRunning(false);
+        }
       });
   }, [
     dispatch,

@@ -58,6 +58,13 @@ const TEST_PLAN_ID = 3;
 const TEST_CASE_ID = 7;
 const QUICK_RUN_URL = `../api/v1/project/project_key/tms/test-plan/${TEST_PLAN_ID}/test-case/${TEST_CASE_ID}/quick-run`;
 
+interface QuickRunResponseMock {
+  launchId: number;
+  launchName: string;
+  launchCreated: boolean;
+  executionId: number;
+}
+
 const quickLaunchExecution = (status: ExecutionStatus): Execution => ({
   id: 42,
   status,
@@ -81,17 +88,18 @@ describe('useQuickRun', () => {
   let root: Root;
   let hook: ReturnType<typeof useQuickRun>;
 
-  const Probe = ({ executions }: { executions: Execution[] }) => {
-    const result = useQuickRun({ testPlanId: TEST_PLAN_ID, testCaseId: TEST_CASE_ID, executions });
+  const Probe = ({ executions, testCaseId }: { executions: Execution[]; testCaseId?: number }) => {
+    const result = useQuickRun({ testPlanId: TEST_PLAN_ID, testCaseId, executions });
 
     // eslint-disable-next-line react-hooks/globals
     hook = result;
     return null;
   };
 
-  const render = (executions: Execution[]) => {
+  // null renders the panel without a selected Test Case
+  const render = (executions: Execution[], testCaseId: number | null = TEST_CASE_ID) => {
     act(() => {
-      root.render(createElement(Probe, { executions }));
+      root.render(createElement(Probe, { executions, testCaseId: testCaseId ?? undefined }));
     });
   };
 
@@ -168,6 +176,38 @@ describe('useQuickRun', () => {
 
     expect(mockDispatch).toHaveBeenCalledTimes(1);
     expect(mockDispatch.mock.calls[0][0]).toMatchObject({ type: 'error' });
+    expect(hook.isRunning).toBe(false);
+  });
+
+  test.each([
+    { name: 'the panel is closed', nextTestCaseId: null },
+    { name: 'another Test Case is selected', nextTestCaseId: TEST_CASE_ID + 1 },
+  ])('a Quick Run that completes after $name does not navigate', async ({ nextTestCaseId }) => {
+    let resolveRequest: (value: QuickRunResponseMock) => void = () => {};
+    mockFetch.mockReturnValue(
+      new Promise<QuickRunResponseMock>((resolve) => {
+        resolveRequest = resolve;
+      }),
+    );
+    render([]);
+
+    await click();
+    expect(hook.isRunning).toBe(true);
+
+    render([], nextTestCaseId);
+    expect(hook.isRunning).toBe(false);
+
+    await act(async () => {
+      resolveRequest({
+        launchId: 9,
+        launchName: 'Quick launch for Plan',
+        launchCreated: false,
+        executionId: 42,
+      });
+      await Promise.resolve();
+    });
+
+    expect(mockDispatch).not.toHaveBeenCalled();
     expect(hook.isRunning).toBe(false);
   });
 });
