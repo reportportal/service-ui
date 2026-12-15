@@ -17,3 +17,10 @@
 export const ADD_TO_TEST_PLAN_MODAL_FORM = 'add-to-test-plan-form';
 export const MILESTONE_FIELD_NAME = 'milestone';
 export const SELECTED_TEST_PLAN_FIELD_NAME = 'selectedTestPlan';
+export const MODE_FIELD_NAME = 'mode';
+export const NEW_TEST_PLAN_SECTION = 'newTestPlan';
+
+export enum AddToTestPlanMode {
+  CREATE = 'create',
+  EXISTING = 'existing',
+}

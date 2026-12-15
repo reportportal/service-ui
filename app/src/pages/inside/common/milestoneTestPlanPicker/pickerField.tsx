@@ -46,6 +46,8 @@ export interface PickerFieldProps<T extends PickerOption> {
   disabledTooltip?: string;
   /** Shown under the field. */
   notice?: ReactNode;
+  /** Shown in the open list when it has no options. */
+  emptyListMessage?: string;
   /** Validation error shown under the field. */
   error?: string;
   onBlur?: () => void;
@@ -67,6 +69,7 @@ export const PickerField = <T extends PickerOption>({
   disabled = false,
   disabledTooltip,
   notice,
+  emptyListMessage,
   error,
   onBlur,
 }: PickerFieldProps<T>) => {
@@ -117,6 +120,7 @@ export const PickerField = <T extends PickerOption>({
       dropdownMatchInputWidth
       menuPortalRoot={menuPortalRoot}
       menuClassName={cx('picker-field__menu')}
+      customEmptyListMessage={emptyListMessage}
       // the label is a sibling of the input, and the asterisk alone is not announced
       inputProps={{ 'aria-labelledby': labelId, 'aria-required': true }}
       error={error}
