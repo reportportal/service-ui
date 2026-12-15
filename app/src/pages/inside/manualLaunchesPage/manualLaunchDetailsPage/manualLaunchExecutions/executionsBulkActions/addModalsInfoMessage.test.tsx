@@ -31,6 +31,7 @@ import { AddTestCasesToTestPlanModal } from 'pages/inside/testCaseLibraryPage/ad
 jest.mock('react-tracking', () => mockReactTracking());
 jest.mock('@reportportal/ui-kit', () => ({
   Modal: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+  SegmentedControl: () => null,
 }));
 jest.mock('pages/inside/common/launchFormFields', () => ({
   ...jest.requireActual<object>('pages/inside/common/launchFormFields/types'),
@@ -42,8 +43,24 @@ jest.mock('controllers/testCase', () => ({
   testCaseDetailsSelector: () => null,
 }));
 jest.mock('pages/inside/common/milestoneTestPlanPicker', () => ({
+  milestoneTestPlanPickerMessages: jest.requireActual<{ messages: object }>(
+    'pages/inside/common/milestoneTestPlanPicker/messages',
+  ).messages,
   MilestoneTestPlanPicker: () => null,
+  useProjectHasMilestones: () => true,
 }));
+jest.mock('pages/inside/testCaseLibraryPage/addTestCasesToTestPlanModal/newTestPlanFields', () => ({
+  NewTestPlanFields: () => null,
+}));
+jest.mock(
+  'pages/inside/testCaseLibraryPage/addTestCasesToTestPlanModal/useCreateTestPlanWithTestCases',
+  () => ({
+    useCreateTestPlanWithTestCases: () => ({
+      isCreateTestPlanLoading: false,
+      createTestPlanWithTestCases: jest.fn(),
+    }),
+  }),
+);
 jest.mock(
   'pages/inside/testCaseLibraryPage/addTestCasesToTestPlanModal/useAddTestCasesToTestPlan',
   () => ({

@@ -28,6 +28,7 @@ import {
   DurationIcon,
   CopyIcon,
   BubblesLoader,
+  RunManualIcon,
 } from '@reportportal/ui-kit';
 import { VoidFn } from '@reportportal/ui-kit/common';
 
@@ -67,10 +68,18 @@ import { messages } from './messages';
 import { CoverStatusCard } from './coverStatusCard';
 import { ExecutionStatusCard } from './executionStatusCard';
 import { useTestCaseDetails } from './useTestCaseDetails';
+import { useQuickRun } from './useQuickRun';
+import { QUICK_RUN_STATE, getExecutionsWithResult } from './quickRunUtils';
 
 import styles from './testPlanSidePanel.scss';
 
 const cx = createClassnames(styles);
+
+const QUICK_RUN_LABELS = {
+  [QUICK_RUN_STATE.QUICK_RUN]: messages.quickRun,
+  [QUICK_RUN_STATE.CONTINUE_TESTING]: messages.continueTesting,
+  [QUICK_RUN_STATE.OPEN_IN_QUICK_LAUNCH]: messages.openInQuickLaunch,
+};
 
 interface TestPlanSidePanelProps {
   testPlan: TestPlanDto | ExtendedTestCase | null;
@@ -84,7 +93,7 @@ export const TestPlanSidePanel = memo(
     const { trackEvent } = useTracking();
     const sidePanelRef = useRef<HTMLDivElement>(null);
     const [isMenuOpen, setIsMenuOpen] = useState(false);
-    const { canManageTestCases, canCreateManualLaunch } = useUserPermissions();
+    const { canManageTestCases, canCreateManualLaunch, canManageExecutions } = useUserPermissions();
     const { organizationSlug, projectSlug } = useSelector(
       urlOrganizationAndProjectSelector,
     ) as ProjectDetails;
@@ -97,6 +106,15 @@ export const TestPlanSidePanel = memo(
       testPlanId,
     });
     const { openModal: openRemoveTestCasesModal } = useRemoveTestCasesFromTestPlanModal();
+    const {
+      state: quickRunState,
+      isRunning: isQuickRunRunning,
+      runQuickRun,
+    } = useQuickRun({
+      testPlanId,
+      testCaseId: testPlan?.id,
+      executions: testCaseDetails?.executions,
+    });
 
     const selectedTestCaseIds = testPlan?.id ? [testPlan.id] : [];
     const testCasesForLaunch = testCaseDetails ? [testCaseDetails] : [];
@@ -154,6 +172,13 @@ export const TestPlanSidePanel = memo(
 
     const isScenarioEmpty = checkScenario(testCaseDetails?.manualScenario);
     const isAddToLaunchDisabled = isScenarioEmpty || !testPlanId;
+    // Editors only, and only from a Test Plan
+    const canQuickRun = canCreateManualLaunch && canManageExecutions && Boolean(testPlanId);
+    const isQuickRunDisabled =
+      isQuickRunRunning ||
+      !testCaseDetails ||
+      (quickRunState === QUICK_RUN_STATE.QUICK_RUN && isScenarioEmpty);
+    const executionsWithResult = getExecutionsWithResult(testCaseDetails?.executions);
 
     const handleAddToLaunchClick = () => {
       trackEvent(
@@ -231,8 +256,8 @@ export const TestPlanSidePanel = memo(
           title={formatMessage(messages.executionsInLaunchesTitle)}
           defaultMessage={formatMessage(commonMessages.noExecutions)}
         >
-          {!isEmpty(testCaseDetails?.executions) && (
-            <ExecutionStatusCard executions={testCaseDetails.executions} />
+          {!isEmpty(executionsWithResult) && (
+            <ExecutionStatusCard executions={executionsWithResult} />
           )}
         </CollapsibleSection>
         <CollapsibleSection
@@ -304,12 +329,25 @@ export const TestPlanSidePanel = memo(
           </Button>
           {canCreateManualLaunch && (
             <Button
-              variant="primary"
+              variant="ghost"
+              className={cx('action-button')}
               onClick={handleAddToLaunchClick}
               data-automation-id="test-plan-add-to-launch"
               disabled={isAddToLaunchDisabled}
             >
               {formatMessage(COMMON_LOCALE_KEYS.ADD_TO_LAUNCH)}
+            </Button>
+          )}
+          {canQuickRun && (
+            <Button
+              variant="primary"
+              className={cx('action-button')}
+              onClick={runQuickRun}
+              data-automation-id="test-plan-quick-run"
+              disabled={isQuickRunDisabled}
+            >
+              {formatMessage(QUICK_RUN_LABELS[quickRunState])}
+              {quickRunState !== QUICK_RUN_STATE.OPEN_IN_QUICK_LAUNCH && <RunManualIcon />}
             </Button>
           )}
         </div>
