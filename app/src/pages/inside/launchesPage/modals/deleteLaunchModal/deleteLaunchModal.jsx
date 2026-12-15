@@ -24,6 +24,7 @@ import { withModal, ModalLayout } from 'components/main/modal';
 import { LAUNCHES_MODAL_EVENTS } from 'components/main/analytics/events';
 import { RETENTION_POLICY } from 'common/constants/retentionPolicy';
 import { COMMON_LOCALE_KEYS } from 'common/constants/localization';
+import { escapeHtml } from 'common/utils/escapeHtml';
 import { Footer } from './footer';
 import styles from './deleteLaunchModal.scss';
 
@@ -124,7 +125,7 @@ const DeleteLaunchModal = ({ data: { launches, confirmDeleteLaunches, userId } }
       return selectedImportantLaunches.length === 1
         ? formatMessage(messages.deleteWithImportantLaunchMessage, {
             b: (data) => DOMPurify.sanitize(`<b>${data}</b>`),
-            name: selectedImportantLaunches[0].name,
+            name: escapeHtml(selectedImportantLaunches[0].name),
           })
         : formatMessage(messages.deleteWithImportantLaunchesMessage, {
             b: (data) => DOMPurify.sanitize(`<b>${data}</b>`),
@@ -135,7 +136,7 @@ const DeleteLaunchModal = ({ data: { launches, confirmDeleteLaunches, userId } }
       return selectedImportantLaunches.length === 1
         ? formatMessage(messages.deleteImportantLaunchMessage, {
             b: (data) => DOMPurify.sanitize(`<b>${data}</b>`),
-            name: selectedImportantLaunches[0].name,
+            name: escapeHtml(selectedImportantLaunches[0].name),
           })
         : formatMessage(messages.deleteImportantLaunchesMessage, {
             b: (data) => DOMPurify.sanitize(`<b>${data}</b>`),
@@ -145,7 +146,7 @@ const DeleteLaunchModal = ({ data: { launches, confirmDeleteLaunches, userId } }
       return launches.length === 1
         ? formatMessage(messages.deleteModalContent, {
             b: (data) => DOMPurify.sanitize(`<b>${data}</b>`),
-            name: launches[0].name,
+            name: escapeHtml(launches[0].name),
           })
         : formatMessage(messages.deleteModalMultipleContent);
     }
