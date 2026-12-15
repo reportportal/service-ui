@@ -1,5 +1,6 @@
 import type { TmsMilestoneRS } from 'controllers/milestone';
 import type { TestPlanDto } from 'controllers/testPlan/types';
+import type { BatchSelection } from 'pages/inside/common/bulkSelection';
 import type { TestPlanFormValues } from 'pages/inside/testPlansPage/testPlanModals/testPlanModal';
 
 import type { AddToTestPlanMode } from './constants';
@@ -10,6 +11,9 @@ export interface AddTestCasesToTestPlanModalData {
   selectedTestCaseIds?: number[];
   /** Name of the single Test Case being added, shown in the intro of the modal. */
   testCaseName?: string;
+  // "Select all": the test cases of the list; selectedCount is their number
+  selection?: BatchSelection;
+  selectedCount?: number;
 }
 
 export interface AddTestCasesToTestPlanModalProps {

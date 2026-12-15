@@ -23,6 +23,7 @@ import { Modal } from '@reportportal/ui-kit';
 import { TEST_CASE_LIBRARY_EVENTS } from 'analyticsEvents/testCaseLibraryPageEvents';
 import { hideModalAction, withModal } from 'controllers/modal';
 import { COMMON_LOCALE_KEYS } from 'common/constants/localization';
+import { BatchSelection } from 'pages/inside/common/bulkSelection';
 import { PrioritySelect } from '../prioritySelect/prioritySelect';
 import { useTestCase } from '../hooks/useTestCase';
 import { messages } from './messages';
@@ -33,6 +34,7 @@ interface ChangePriorityModalProps {
   data: {
     priority: string;
     selectedRowIds: number[];
+    selection?: BatchSelection;
     onClearSelection: () => void;
   };
 }
@@ -51,6 +53,7 @@ const ChangePriorityModal = ({ data }: ChangePriorityModalProps) => {
     await batchUpdatePriority(
       {
         testCaseIds: data.selectedRowIds,
+        selection: data.selection,
         priority,
       },
       data.onClearSelection,

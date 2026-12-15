@@ -1,5 +1,7 @@
 {
   "AALabel.investigatedByAA": "Прааналізавана Аўта-аналізам",
+  "BulkSelection.clearSelection": "Ачысціць выбар",
+  "BulkSelection.selectAll": "Выбраць усе {count}",
   "CumulativeTrendChart.drillDown": "Дэталізаваць",
   "CumulativeTrendChart.showFilter": "Паказаць фільтр",
   "DashboardEmptyResults.emptyActionText": "Стварыць дашборд",

@@ -24,8 +24,14 @@ import { hideModalAction } from 'controllers/modal';
 import { useNotification } from 'common/hooks';
 import { projectKeySelector } from 'controllers/project';
 import { Attribute } from 'types/testCase';
+import {
+  BatchSelection,
+  getBatchErrorNotification,
+  getTestCasesPayload,
+} from 'pages/inside/common/bulkSelection';
 
 import { useRefetchCurrentTestCases } from '../hooks/useRefetchCurrentTestCases';
+import { useShowFirstPage } from './useShowFirstPage';
 
 interface GetBatchEditTagsParams {
   testCaseIds: number[];
@@ -40,14 +46,17 @@ interface PostBatchEditTagsParams {
 }
 interface UseBatchEditTagsParams {
   onSuccess: VoidFn;
+  // "Select all": the server reads and edits the tags of the test cases of the list
+  selection?: BatchSelection;
 }
 
-export const useBatchEditTags = ({ onSuccess }: UseBatchEditTagsParams) => {
+export const useBatchEditTags = ({ onSuccess, selection }: UseBatchEditTagsParams) => {
   const [isLoadingTags, setIsLoadingTags] = useState(false);
   const [isLoadingTagsUpdating, setIsLoadingTagsUpdating] = useState(false);
   const dispatch = useDispatch();
   const projectKey = useSelector(projectKeySelector);
   const refetchCurrentTestCases = useRefetchCurrentTestCases();
+  const showFirstPage = useShowFirstPage();
   const { showSuccessNotification, showErrorNotification } = useNotification();
 
   const getTags = useCallback(
@@ -57,17 +66,17 @@ export const useBatchEditTags = ({ onSuccess }: UseBatchEditTagsParams) => {
       try {
         return await fetch<GetBatchEditTagsResponse>(URLS.testCasesTags(projectKey), {
           method: 'POST',
-          data: { testCaseIds },
+          data: getTestCasesPayload(testCaseIds, selection),
         });
-      } catch {
-        showErrorNotification({ messageId: 'errorOccurredTryAgain' });
+      } catch (error: unknown) {
+        showErrorNotification(getBatchErrorNotification(error));
 
         return { content: [] };
       } finally {
         setIsLoadingTags(false);
       }
     },
-    [setIsLoadingTags, projectKey, showErrorNotification],
+    [setIsLoadingTags, projectKey, selection, showErrorNotification],
   );
 
   const updateTags = useCallback(
@@ -77,15 +86,27 @@ export const useBatchEditTags = ({ onSuccess }: UseBatchEditTagsParams) => {
       try {
         await fetch<undefined>(URLS.testCasesTagsBatch(projectKey), {
           method: 'PATCH',
-          data: { testCaseIds, attributeKeysToRemove, attributeKeysToAdd },
+          data: {
+            ...getTestCasesPayload(testCaseIds, selection),
+            attributeKeysToRemove,
+            attributeKeysToAdd,
+          },
         });
 
         onSuccess();
         dispatch(hideModalAction());
-        refetchCurrentTestCases();
+
+        if (selection) {
+          // The edit may take test cases of every page out of a tag filter: the current page may
+          // no longer exist, so the list starts again from the first one.
+          showFirstPage();
+        } else {
+          refetchCurrentTestCases();
+        }
+
         showSuccessNotification({ messageId: 'updateTestCasesTagsSuccess' });
-      } catch {
-        showErrorNotification({ messageId: 'errorOccurredTryAgain' });
+      } catch (error: unknown) {
+        showErrorNotification(getBatchErrorNotification(error));
       } finally {
         setIsLoadingTagsUpdating(false);
       }
@@ -93,11 +114,13 @@ export const useBatchEditTags = ({ onSuccess }: UseBatchEditTagsParams) => {
     [
       setIsLoadingTagsUpdating,
       projectKey,
+      selection,
       dispatch,
       onSuccess,
       showSuccessNotification,
       showErrorNotification,
       refetchCurrentTestCases,
+      showFirstPage,
     ],
   );
 
