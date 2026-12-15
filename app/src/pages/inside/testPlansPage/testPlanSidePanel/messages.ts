@@ -45,4 +45,16 @@ export const messages = defineMessages({
     id: 'TestPlanSidePanel.removeFromTestPlan',
     defaultMessage: 'Remove from Test Plan',
   },
+  quickRun: {
+    id: 'TestPlanSidePanel.quickRun',
+    defaultMessage: 'Quick Run',
+  },
+  continueTesting: {
+    id: 'TestPlanSidePanel.continueTesting',
+    defaultMessage: 'Continue Testing',
+  },
+  openInQuickLaunch: {
+    id: 'TestPlanSidePanel.openInQuickLaunch',
+    defaultMessage: 'Open in Quick Launch',
+  },
 });

@@ -24,6 +24,13 @@ import {
   mockUserPermissions,
 } from 'pages/inside/common/testUtils/sectionTestMocks';
 
+import {
+  mockAddTestCasesToLaunchModal,
+  mockPortalInPlace,
+  mockTestPlanModals,
+  mockTestPlanRouteRedux,
+} from './testPlanSidePanelTestMocks';
+
 import { TestPlanSidePanel } from './testPlanSidePanel';
 
 interface MockSectionProps {
@@ -37,25 +44,14 @@ jest.mock('components/collapsibleSection', () => ({
   CollapsibleSection: (props: MockSectionProps) => mockSection(props),
 }));
 
-jest.mock('react-dom', () => ({
-  ...jest.requireActual<object>('react-dom'),
-  createPortal: (node: ReactNode) => node,
-}));
+jest.mock('react-dom', () => mockPortalInPlace());
 
 jest.mock('@reportportal/ui-kit', () => ({
   ...jest.requireActual<object>('@reportportal/ui-kit'),
   SidePanel: ({ contentComponent }: { contentComponent: ReactNode }) => contentComponent,
 }));
 
-jest.mock('react-redux', () => ({
-  ...jest.requireActual<object>('react-redux'),
-  useDispatch: () => jest.fn(),
-  useSelector: () => ({
-    organizationSlug: 'org',
-    projectSlug: 'project',
-    payload: { testPlanId: '3' },
-  }),
-}));
+jest.mock('react-redux', () => mockTestPlanRouteRedux());
 
 jest.mock('react-intl', () => mockReactIntl());
 
@@ -65,15 +61,10 @@ jest.mock('hooks/useUserPermissions', () =>
   mockUserPermissions({ canManageTestCases: false, canCreateManualLaunch: false }),
 );
 
-jest.mock('../testPlanModals', () => ({
-  useRemoveTestCasesFromTestPlanModal: () => ({ openModal: jest.fn() }),
-}));
+jest.mock('../testPlanModals', () => mockTestPlanModals());
 
-jest.mock(
-  '../testPlanDetailsPage/testPlanFolders/allTestCasesPage/addTestCasesToLaunchModal',
-  () => ({
-    useAddTestCasesToLaunchModal: () => ({ openModal: jest.fn() }),
-  }),
+jest.mock('../testPlanDetailsPage/testPlanFolders/allTestCasesPage/addTestCasesToLaunchModal', () =>
+  mockAddTestCasesToLaunchModal(),
 );
 
 jest.mock('./useTestCaseDetails', () => ({

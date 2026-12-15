@@ -26,4 +26,12 @@ export const messages = defineMessages({
     id: 'TestCaseLibraryPage.addToTestPlanModal.singleDescription',
     defaultMessage: 'You are about to add <bold>{testCaseName}</bold> test case to the Test Plan.',
   },
+  createNewTestPlan: {
+    id: 'TestCaseLibraryPage.addToTestPlanModal.createNewTestPlan',
+    defaultMessage: 'Create new test plan',
+  },
+  addToExistingTestPlan: {
+    id: 'TestCaseLibraryPage.addToTestPlanModal.addToExistingTestPlan',
+    defaultMessage: 'Add to existing test plan',
+  },
 });

@@ -52,6 +52,8 @@ export interface MilestoneFieldProps {
   disabled?: boolean;
   disabledTooltip?: string;
   notice?: ReactNode;
+  /** Shown in the open list when it has no Milestones. */
+  emptyListMessage?: string;
 }
 
 // Required Milestone field: Milestones in the order of the Milestones page, dates as a second line.
@@ -61,6 +63,7 @@ export const MilestoneField = ({
   disabled,
   disabledTooltip,
   notice,
+  emptyListMessage,
 }: MilestoneFieldProps) => {
   const { formatMessage } = useIntl();
   const projectKey = useSelector(projectKeySelector);
@@ -81,6 +84,7 @@ export const MilestoneField = ({
       disabled={disabled}
       disabledTooltip={disabledTooltip}
       notice={notice}
+      emptyListMessage={emptyListMessage}
     />
   );
 };
