@@ -29,6 +29,10 @@ export const commonMessages = defineMessages({
     id: 'MilestonesPage.createMilestone',
     defaultMessage: 'Create Milestone',
   },
+  searchPlaceholder: {
+    id: 'MilestonesPage.searchPlaceholder',
+    defaultMessage: 'Search by Milestone or Test Plan name',
+  },
   createTestPlan: {
     id: 'TestPlanModal.createTestPlan',
     defaultMessage: 'Create Test Plan',

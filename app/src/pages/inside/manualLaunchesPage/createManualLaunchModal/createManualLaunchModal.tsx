@@ -44,8 +44,7 @@ const CreateManualLaunchModalComponent = ({
   onSuccess,
   handleSubmit,
   invalid,
-  anyTouched,
-  submitFailed,
+  pristine,
   dirty,
 }: CreateManualLaunchModalProps &
   InjectedFormProps<LaunchFormData, CreateManualLaunchModalProps>) => {
@@ -63,7 +62,7 @@ const CreateManualLaunchModalComponent = ({
     [handleCreateLaunch],
   );
 
-  // Create is enabled on open; it is disabled once a submit or a touched field shows an error.
+  // As in Add to Launch and Edit Launch: Create stays disabled until the form is valid.
   const { okButton, cancelButton, hideModal } = useModalButtons({
     okButtonText: (
       <LoadingSubmitButton isLoading={isLoading}>
@@ -71,7 +70,7 @@ const CreateManualLaunchModalComponent = ({
       </LoadingSubmitButton>
     ),
     isLoading,
-    isSubmitButtonDisabled: invalid && (anyTouched || submitFailed),
+    isSubmitButtonDisabled: invalid || pristine,
     onSubmit: handleSubmit(onSubmit) as VoidFn,
   });
 
@@ -90,7 +89,6 @@ const CreateManualLaunchModalComponent = ({
         className={cx('create-manual-launch-modal__form')}
       >
         <NewLaunchFields
-          hideTestPlanField
           descriptionPlaceholder={formatMessage(messages.descriptionPlaceholder)}
           descriptionRef={descriptionRef}
         />

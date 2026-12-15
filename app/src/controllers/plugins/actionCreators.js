@@ -60,6 +60,7 @@ import {
   DELETE_MARKETPLACE_LICENCE,
   MARKETPLACE_LICENCE_START,
   MARKETPLACE_LICENCE_ERROR,
+  MARKETPLACE_LICENCE_REJECTED,
 } from './constants';
 
 export const fetchPluginsAction = () => ({
@@ -317,4 +318,13 @@ export const marketplaceLicenceStartAction = () => ({
 export const marketplaceLicenceErrorAction = (error) => ({
   type: MARKETPLACE_LICENCE_ERROR,
   payload: error,
+});
+
+/**
+ * The server refused the key the Add License dialog sent. Kept apart from the shared error so the
+ * dialog shows only a rejection of its own save under the key field, never a failed GET or DELETE.
+ */
+export const marketplaceLicenceRejectedAction = (message) => ({
+  type: MARKETPLACE_LICENCE_REJECTED,
+  payload: message,
 });
