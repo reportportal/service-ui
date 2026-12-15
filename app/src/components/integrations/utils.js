@@ -15,6 +15,7 @@
  */
 
 import { PLUGIN_TYPE_REMOTE } from 'controllers/plugins/uiExtensions/constants';
+import { LDAP, SAML, GITHUB } from 'common/constants/pluginNames';
 import { PLUGINS_SUPPORTS_MULTIPLE_INSTANCES, BUILTIN_PLUGINS } from './constants';
 
 export const isIntegrationSupportsMultipleInstances = (instanceType) =>
@@ -31,3 +32,14 @@ export const arePluginIntegrationsAllowed = (pluginType, metadata) => {
     ? metadata.isIntegrationsAllowed
     : true;
 };
+
+// the plugins whose settings page never runs the connection test (`preventTestConnection`)
+const PLUGINS_WITHOUT_CONNECTION_TEST = [LDAP, SAML, GITHUB];
+
+/**
+ * Whether a connection test means anything for this plugin. A plugin that does not implement the
+ * test would answer every request with an error, and a red badge for that would be a lie — so no
+ * badge at all. The list is the settings page's own: the plugins it never tests.
+ */
+export const isConnectionTestSupported = (instanceType) =>
+  !PLUGINS_WITHOUT_CONNECTION_TEST.includes(instanceType);
