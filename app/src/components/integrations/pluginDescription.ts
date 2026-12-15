@@ -17,9 +17,10 @@
 import type { ReactNode } from 'react';
 import { PLUGIN_DESCRIPTIONS_MAP } from './messages';
 
-const LINE_BREAK = /<br\s*\/?>/gi;
-// Block boundaries: without a space the text of adjacent paragraphs or list items would join.
-const BLOCK_BOUNDARY = /<\/?(p|div|li|ul|ol|h[1-6]|blockquote|pre|tr|td|th|table)\b[^>]*>/gi;
+// Line breaks and block boundaries: without a space the text of adjacent paragraphs or list
+// items would join. They are found in the parsed document, not by matching the raw markup.
+const SPACED_ELEMENTS =
+  'br, p, div, li, ul, ol, h1, h2, h3, h4, h5, h6, blockquote, pre, tr, td, th, table';
 const WHITESPACE = /\s+/g;
 
 /**
@@ -35,11 +36,12 @@ export const pluginDescriptionToText = (description?: string | null): string => 
   if (!description) {
     return '';
   }
-  const doc = new DOMParser().parseFromString(
-    description.replace(LINE_BREAK, ' ').replace(BLOCK_BOUNDARY, ' '),
-    'text/html',
-  );
+  const doc = new DOMParser().parseFromString(description, 'text/html');
   doc.querySelectorAll('script, style').forEach((node) => node.remove());
+  doc.body.querySelectorAll(SPACED_ELEMENTS).forEach((element) => {
+    element.before(' ');
+    element.after(' ');
+  });
 
   return (doc.body.textContent || '').replace(WHITESPACE, ' ').trim();
 };
