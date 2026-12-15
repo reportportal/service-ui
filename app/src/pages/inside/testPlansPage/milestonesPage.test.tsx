@@ -24,6 +24,7 @@ import { PROJECT_MILESTONES_PAGE, UPDATE_PAGE_PROPERTIES } from 'controllers/pag
 import { MilestonesPage } from './milestonesPage';
 
 interface SearchFieldProps {
+  isLoading: boolean;
   searchValue: string;
   setSearchValue: (value: string) => void;
   onFilterChange: (value: string) => void;
@@ -257,5 +258,50 @@ describe('MilestonesPage search', () => {
     expect(searchDispatches()).toEqual([]);
 
     root = createRoot(container);
+  });
+
+  test('uses the trimmed URL search, as the request does', () => {
+    render(createState({ searchQuery: ' shevchenko ', content: [] }));
+
+    expect(mockSearchProps?.searchValue).toBe('shevchenko');
+    expect(mockSearchProps?.isLoading).toBe(false);
+  });
+
+  test('drops a pending search when the URL search changes, e.g. on Back', () => {
+    render(createState({ searchQuery: 'Alpha', content: [milestone] }));
+
+    act(() => {
+      mockSearchProps?.onFilterChange('Beta');
+    });
+    // Back to the page without a search before the delay ends
+    render(createState({ content: [milestone] }));
+    act(() => {
+      jest.advanceTimersByTime(SEARCH_DELAY * 2);
+    });
+
+    expect(searchDispatches()).toEqual([]);
+    expect(mockSearchProps?.searchValue).toBe('');
+  });
+
+  test('saves the expanded state of untouched Milestones when a search starts', () => {
+    const scheduled = { ...milestone, status: 'SCHEDULED' };
+    const completed = { ...milestone, id: 8, status: 'COMPLETED' };
+    const toggled = { ...milestone, id: 9, status: 'TESTING' };
+
+    render(createState({ content: [scheduled, completed, toggled] }));
+    act(() => mockTableProps?.onMilestoneExpandedChange?.(toggled.id, false));
+
+    act(() => {
+      mockSearchProps?.onFilterChange('Alpha');
+      jest.advanceTimersByTime(SEARCH_DELAY);
+    });
+
+    expect(new Map(mockTableProps?.milestoneExpandedState)).toEqual(
+      new Map([
+        [scheduled.id, true],
+        [completed.id, false],
+        [toggled.id, false],
+      ]),
+    );
   });
 });

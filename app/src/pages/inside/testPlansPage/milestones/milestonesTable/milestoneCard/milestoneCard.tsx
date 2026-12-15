@@ -22,16 +22,16 @@ import { Button, ChevronDownDropdownIcon, PlusIcon } from '@reportportal/ui-kit'
 
 import { MILESTONES_PAGE_EVENTS, PLACE_TP_ROW } from 'analyticsEvents/milestonesPageEvents';
 import { createClassnames } from 'common/utils';
-import { MilestoneStatus, filterMilestoneTestPlansBySearch } from 'controllers/milestone';
+import { filterMilestoneTestPlansBySearch } from 'controllers/milestone';
 import { highlightText } from 'common/utils/textHighlight';
 import { useUserPermissions } from 'hooks/useUserPermissions';
 
 import { formatIsoDateShortDashed } from '../../milestoneDateUtils';
-import { normalizeMilestoneStatus } from '../../milestoneStatus';
 import {
   aggregateMilestoneCoverage,
   getMilestoneDeadline,
   getNextMilestoneTestPlansSort,
+  isMilestoneExpandedByDefault,
   MILESTONE_TEST_PLANS_PREVIEW_COUNT,
   milestoneTestPlansAsTestPlanDtos,
   sortMilestoneTestPlans,
@@ -67,10 +67,7 @@ export const MilestoneCard = ({
   const { formatMessage } = useIntl();
   const { trackEvent } = useTracking();
   const isSearchActive = Boolean(searchQuery.trim());
-  // Unfinished Milestones open expanded until the user toggles them.
-  const expandedWithoutSearch =
-    isExpandedWithoutSearch ??
-    normalizeMilestoneStatus(milestone.status) !== String(MilestoneStatus.COMPLETED);
+  const expandedWithoutSearch = isExpandedWithoutSearch ?? isMilestoneExpandedByDefault(milestone);
   // Search results are shown expanded, so the matching Test Plans are visible.
   // Without a search the card keeps the state the user gave it before the search.
   const [expanded, setExpanded] = useState(isSearchActive || expandedWithoutSearch);
