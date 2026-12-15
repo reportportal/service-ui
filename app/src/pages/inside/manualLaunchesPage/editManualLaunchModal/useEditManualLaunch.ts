@@ -34,7 +34,11 @@ import { resetHasTestPlansCache } from 'hooks/useHasTestPlans';
 import { EditManualLaunchDto, UseEditManualLaunchParams } from './types';
 import { messages } from './messages';
 
-export const useEditManualLaunch = ({ launchId, onSuccess }: UseEditManualLaunchParams) => {
+export const useEditManualLaunch = ({
+  launchId,
+  onSuccess,
+  successMessage,
+}: UseEditManualLaunchParams) => {
   const [isLoading, setIsLoading] = useState(false);
   const dispatch = useDispatch();
   const projectKey = useSelector(projectKeySelector);
@@ -67,7 +71,7 @@ export const useEditManualLaunch = ({ launchId, onSuccess }: UseEditManualLaunch
 
         dispatch(
           showSuccessNotification({
-            message: formatMessage(messages.launchUpdatedSuccess, { launchName }),
+            message: formatMessage(successMessage ?? messages.launchUpdatedSuccess, { launchName }),
           }),
         );
 
@@ -85,7 +89,7 @@ export const useEditManualLaunch = ({ launchId, onSuccess }: UseEditManualLaunch
         setIsLoading(false);
       }
     },
-    [dispatch, projectKey, formatMessage, onSuccess, launchId],
+    [dispatch, projectKey, formatMessage, onSuccess, launchId, successMessage],
   );
 
   return {

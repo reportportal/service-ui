@@ -30,6 +30,7 @@ import { LoadingSubmitButton } from 'components/loadingSubmitButton';
 import { commonMessages } from 'pages/inside/common/common-messages';
 import type { TmsMilestoneRS } from 'controllers/milestone';
 
+import type { TestCasesCopyValue } from '../duplicateTestPlanModal/testCasesBlock';
 import { TestPlanAttributes } from './testPlanAttributes';
 import { messages } from './messages';
 
@@ -56,6 +57,8 @@ export interface TestPlanFormValues {
   description: string;
   attributes: Attribute[];
   milestone?: TmsMilestoneRS | null;
+  /** Duplicate only: which Test Cases of the source plan the copy links. */
+  testCases?: TestCasesCopyValue;
 }
 
 const isEmptyAttributeField = (value?: string) => !value?.trim();
@@ -75,6 +78,8 @@ interface TestPlanModalProps {
   initialValues?: Partial<TestPlanFormValues>; // eslint-disable-line react/no-unused-prop-types
   /** A required Milestone field shown before the Name, bound to the `milestone` form value. */
   milestoneField?: ReactNode;
+  /** Fields shown after the Description, before the attributes. */
+  afterDescriptionFields?: ReactNode;
   onSubmit: (values: TestPlanFormValues) => Promise<void>;
 }
 
@@ -102,6 +107,7 @@ const TestPlanModalComponent = ({
   onSubmit,
   requiresChanges,
   milestoneField,
+  afterDescriptionFields,
   dirty,
   invalid,
   handleSubmit,
@@ -162,6 +168,7 @@ const TestPlanModalComponent = ({
                 />
               </FieldErrorHint>
             </FieldProvider>
+            {afterDescriptionFields}
             <TestPlanAttributes />
           </div>
         </form>

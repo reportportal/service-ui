@@ -76,6 +76,7 @@ const EditManualLaunchModalComponent = ({
   onSuccess = noop,
   initialTestPlanLink,
   isTestPlanLoading,
+  successMessage,
   handleSubmit,
   invalid,
   pristine,
@@ -123,6 +124,7 @@ const EditManualLaunchModalComponent = ({
   const { handleSubmit: handleEditLaunch, isLoading } = useEditManualLaunch({
     launchId: data.id,
     onSuccess,
+    successMessage,
   });
 
   const onSubmit = useMemo(
