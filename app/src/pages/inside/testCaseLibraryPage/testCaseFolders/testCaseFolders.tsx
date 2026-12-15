@@ -400,20 +400,25 @@ export const TestCaseFolders = () => {
       // A drop of a selected block moves all its test cases; those already there stay in place
       const movedTestCases = getTestCasesOutsideFolder(testCases, targetFolderId);
 
+      if (movedTestCases.length === 0) return;
+
+      const movedTestCaseIds = movedTestCases.map(({ id }) => id);
+      const handleMoved = () => onMoved?.(movedTestCaseIds);
+
       if (movedTestCases.length > 1) {
         await batchMove({
-          testCaseIds: movedTestCases.map(({ id }) => id),
+          testCaseIds: movedTestCaseIds,
           destinationFolder: destinationFolderPayload,
           sourceFolderDeltasMap: countBy(movedTestCases, ({ testFolder }) =>
             String(testFolder?.id),
           ),
-          onSuccess: onMoved,
+          onSuccess: handleMoved,
         });
 
         return;
       }
 
-      const [movedTestCase = testCase] = movedTestCases;
+      const [movedTestCase] = movedTestCases;
 
       await patchTestCase({
         testCaseId: movedTestCase.id,
@@ -424,7 +429,7 @@ export const TestCaseFolders = () => {
           testCaseName: movedTestCase.name,
           folderName: destinationFolder.name,
         },
-        onSuccess: onMoved,
+        onSuccess: handleMoved,
       });
     },
     [folders, patchTestCase, batchMove],

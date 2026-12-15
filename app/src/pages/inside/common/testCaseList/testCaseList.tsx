@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { memo, ReactNode, useCallback, useMemo, useState } from 'react';
+import { memo, ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useDragLayer } from 'react-dnd';
 import { useIntl } from 'react-intl';
@@ -173,11 +173,20 @@ export const TestCaseList = memo(
       [draggedItem],
     );
 
-    // After a drop on a tree folder the moved test cases leave the selection
+    // After a drop on a tree folder the moved test cases leave the selection. The move ends
+    // later, so it applies to the selection of that moment, not the one of the drop.
+    const selectedRowsRef = useRef(selectedRows);
+
+    useEffect(() => {
+      selectedRowsRef.current = selectedRows;
+    }, [selectedRows]);
+
     const handleTestCasesMoved = useCallback(
       (movedTestCaseIds: number[]) =>
-        handleSelectedRows(selectedRows.filter(({ id }) => !movedTestCaseIds.includes(id))),
-      [handleSelectedRows, selectedRows],
+        handleSelectedRows(
+          selectedRowsRef.current.filter(({ id }) => !movedTestCaseIds.includes(id)),
+        ),
+      [handleSelectedRows],
     );
 
     const reorder: TestCaseRowReorder | undefined = useMemo(() => {

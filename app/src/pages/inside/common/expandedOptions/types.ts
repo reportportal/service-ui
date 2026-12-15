@@ -25,7 +25,8 @@ import { ExtendedTestCase } from 'types/testCase';
 export interface TestCaseFolderActionOptions {
   // The dragged block: the selected test cases of the page when a selected one is dragged
   testCases?: ExtendedTestCase[];
-  onMoved?: () => void;
+  // Called with the IDs of the test cases that were actually moved
+  onMoved?: (movedTestCaseIds: number[]) => void;
 }
 
 export type TestCaseFolderActionCallback = (

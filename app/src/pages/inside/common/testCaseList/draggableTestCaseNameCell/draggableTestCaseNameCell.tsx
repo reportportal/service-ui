@@ -40,8 +40,8 @@ export interface ExternalTreeDropItem extends Record<string, unknown> {
   // The dragged block: the selected test cases of the page if the dragged one is selected,
   // otherwise only the dragged one
   testCases: ExtendedTestCase[];
-  // Called after the block was moved to another folder (drop on a tree folder)
-  onMoved?: () => void;
+  // Called with the IDs of the test cases moved to another folder (drop on a tree folder)
+  onMoved?: (movedTestCaseIds: number[]) => void;
 }
 
 export type RowDropPlacement = 'before' | 'after';
@@ -114,7 +114,7 @@ export const DraggableTestCaseNameCell = ({
       testCase,
       folderId: testCase.testFolder?.id,
       testCases,
-      onMoved: onTestCasesMoved ? () => onTestCasesMoved(testCases.map(({ id }) => id)) : undefined,
+      onMoved: onTestCasesMoved,
     };
   }, [testCase, selectedTestCases, onTestCasesMoved]);
 

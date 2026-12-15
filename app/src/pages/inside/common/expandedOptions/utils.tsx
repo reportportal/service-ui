@@ -136,10 +136,13 @@ export const createTestCaseDropHandler = (action: TestCaseFolderActionCallback |
     const item = draggedItem as TreeDragItem & {
       testCase?: ExtendedTestCase;
       testCases?: ExtendedTestCase[];
-      onMoved?: () => void;
+      onMoved?: (movedTestCaseIds: number[]) => void;
     };
     if (item.testCase && action) {
-      void action(item.testCase, Number(targetId), { testCases: item.testCases, onMoved: item.onMoved });
+      void action(item.testCase, Number(targetId), {
+        testCases: item.testCases,
+        onMoved: item.onMoved,
+      });
     }
   };
 };
