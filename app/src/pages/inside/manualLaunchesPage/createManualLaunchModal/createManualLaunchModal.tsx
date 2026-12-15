@@ -90,7 +90,6 @@ const CreateManualLaunchModalComponent = ({
         className={cx('create-manual-launch-modal__form')}
       >
         <NewLaunchFields
-          hideTestPlanField
           descriptionPlaceholder={formatMessage(messages.descriptionPlaceholder)}
           descriptionRef={descriptionRef}
         />
