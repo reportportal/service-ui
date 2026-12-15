@@ -175,7 +175,7 @@ describe('useDeleteManualLaunches', () => {
     const toast = renderToast(payload);
 
     expect(toast.container.textContent).toContain(
-      `Launch '${name}' has been deleted successfully.`,
+      `Launch "${name}" has been deleted successfully.`,
     );
     expect(toast.container.querySelector('form, input')).toBeNull();
     toast.unmount();
