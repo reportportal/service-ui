@@ -17,12 +17,11 @@
 import React, { Component, Fragment } from 'react';
 import PropTypes from 'prop-types';
 import { connect } from 'react-redux';
-import Parser from 'html-react-parser';
 import {
   namedProjectIntegrationsSelector,
   namedGlobalIntegrationsSelector,
 } from 'controllers/plugins';
-import { PLUGIN_DESCRIPTIONS_MAP } from '../../messages';
+import { getInstalledPluginDescription } from '../../pluginDescription';
 import { InfoSection } from './infoSection';
 import { InstancesSection } from './instancesSection';
 
@@ -88,9 +87,7 @@ export class IntegrationInfoContainer extends Component {
     return (
       <Fragment>
         <InfoSection
-          description={
-            PLUGIN_DESCRIPTIONS_MAP[name] || (details.description && Parser(details.description))
-          }
+          description={getInstalledPluginDescription(integrationType)}
           title={pluginTitle}
           data={integrationType}
           onToggleActive={onToggleActive}
