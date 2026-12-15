@@ -33,7 +33,6 @@ import {
   marketplaceAvailablePluginsSelector,
   marketplaceInstalledPluginsSelector,
   marketplaceCatalogueLoadingSelector,
-  marketplaceCatalogueRefreshingSelector,
   marketplaceRegistryHostSelector,
   justInstalledMarketplacePluginSelector,
   marketplaceInstallingPluginsSelector,
@@ -84,11 +83,13 @@ import {
   getDisplayName,
   isBuiltInPlugin,
   isMarketplaceTrusted,
+  isSearchWithoutResults,
   mergeInstalledRows,
 } from '../../pluginsCatalog';
 import { PluginMarketplaceBlocks } from '../../pluginMarketplaceBlocks';
 import { PluginBadge, BADGE_TONES } from '../../pluginBadge';
-import { compareVersions } from '../../versionsTable/utils';
+import { compareVersions, findOfferedVersion } from '../../versionsTable/utils';
+import { PluginDocsFooter } from '../../pluginDocsFooter';
 import { premiumPromoModal } from '../../premiumPromo';
 import { installPluginModal } from '../../modals/installPluginModal';
 import { versionChangeModal } from '../../modals/versionChangeModal';
@@ -249,7 +250,6 @@ const isLeavingBlockedVersion = (row) =>
     marketplaceInstalled: marketplaceInstalledPluginsSelector(state),
     availablePlugins: marketplaceAvailablePluginsSelector(state),
     catalogueLoading: marketplaceCatalogueLoadingSelector(state),
-    catalogueRefreshing: marketplaceCatalogueRefreshingSelector(state),
     registryOffline: isMarketplaceRegistryOfflineSelector(state),
     catalogueFailed: hasMarketplaceCatalogueFailedSelector(state),
     registryHost: marketplaceRegistryHostSelector(state),
@@ -297,7 +297,6 @@ export class InstalledTab extends Component {
     marketplaceInstalled: PropTypes.array.isRequired,
     availablePlugins: PropTypes.array.isRequired,
     catalogueLoading: PropTypes.bool.isRequired,
-    catalogueRefreshing: PropTypes.bool.isRequired,
     registryOffline: PropTypes.bool.isRequired,
     catalogueFailed: PropTypes.bool.isRequired,
     fetchMarketplaceCatalogueAction: PropTypes.func.isRequired,
@@ -618,31 +617,40 @@ export class InstalledTab extends Component {
     switch (type) {
       case INSTALLED_PLUGINS_SUBPAGE:
         return (
-          // What the registry says about this plugin sits below the plugin's own header and
-          // above its integrations: an alert about a plugin has to appear under the name of the
-          // plugin it is about, not above the breadcrumb where it reads as the page's.
-          <IntegrationInfoContainer
-            integrationType={data}
-            isGlobal
-            onToggleActive={this.onToggleActive}
-            onItemClick={this.installedPluginsSettingsSubPageHandler}
-            showToggleConfirmationModal={this.showToggleConfirmationModal}
-            removePluginSuccessCallback={this.goToMainPageHandler}
-            events={PLUGINS_PAGE_EVENTS}
-            afterInfoSection={
-              <>
-                {/* first in the body, above everything it is describing */}
-                {this.renderDisabledNotice(data)}
-                {this.renderMarketplaceBlocks(data)}
-                {/* at the foot of the content area, clear of the blocks it is reporting on */}
-                {this.renderVersionChangeAlert(data)}
-              </>
-            }
-            title={getDisplayName(data)}
-            headerAction={this.renderHeaderActions(data)}
-            afterTitle={this.renderProvenance(data)}
-            uninstallNote={this.uninstallNote(data)}
-          />
+          <>
+            {/* What the registry says about this plugin sits below the plugin's own header and
+              above its integrations: an alert about a plugin has to appear under the name of the
+              plugin it is about, not above the breadcrumb where it reads as the page's. */}
+            <IntegrationInfoContainer
+              integrationType={data}
+              isGlobal
+              onToggleActive={this.onToggleActive}
+              onItemClick={this.installedPluginsSettingsSubPageHandler}
+              showToggleConfirmationModal={this.showToggleConfirmationModal}
+              removePluginSuccessCallback={this.goToMainPageHandler}
+              events={PLUGINS_PAGE_EVENTS}
+              afterInfoSection={
+                <>
+                  {/* first in the body, above everything it is describing */}
+                  {this.renderDisabledNotice(data)}
+                  {this.renderMarketplaceBlocks(data)}
+                  {/* at the foot of the content area, clear of the blocks it is reporting on */}
+                  {this.renderVersionChangeAlert(data)}
+                </>
+              }
+              title={getDisplayName(data)}
+              headerAction={this.renderHeaderActions(data)}
+              afterTitle={this.renderProvenance(data)}
+              uninstallNote={this.uninstallNote(data)}
+              checkConnections
+              coreUninstallAsText
+            />
+            <PluginDocsFooter
+              name={data.name}
+              registryId={data.registryId}
+              homepage={this.loadedDetailFor(data)?.plugin?.homepage}
+            />
+          </>
         );
       case INSTALLED_PLUGINS_SETTINGS_SUBPAGE:
         return (
@@ -676,31 +684,44 @@ export class InstalledTab extends Component {
           marketplaceInstalled,
           availablePlugins,
           catalogueLoading,
-          catalogueRefreshing,
           registryOffline,
           catalogueFailed,
           registryHost,
         } = this.props;
+        // Catalog. List. No Search Results draws no Categories row: the zero state stands alone,
+        // and clearing the query in the header brings the chips back
+        const showCategories = !isSearchWithoutResults({
+          installedPlugins: plugins,
+          marketplaceInstalled,
+          availablePlugins,
+          loading: catalogueLoading,
+          offline: registryOffline,
+          failed: catalogueFailed,
+          configuredPlugins: this.props.configuredPlugins,
+          activeCategory: activeFilterItem,
+          query: this.state.searchQuery,
+        });
 
         return (
           <div className={cx('plugins-content-wrapper')}>
             {/* The chips head the content column on their own line; search and the upload
                 control are in the page header above. */}
-            <div className={cx('plugins-header')}>
-              <PluginsFilter
-                filterItems={filterItems}
-                activeItem={activeFilterItem}
-                onFilterChange={this.handleFilterChange}
-              />
-            </div>
+            {showCategories && (
+              <div className={cx('plugins-header')}>
+                <PluginsFilter
+                  filterItems={filterItems}
+                  activeItem={activeFilterItem}
+                  onFilterChange={this.handleFilterChange}
+                />
+              </div>
+            )}
             <div className={cx('plugins-content')}>
-              {this.renderFilterMobileBlock()}
+              {showCategories && this.renderFilterMobileBlock()}
               <PluginsCatalog
                 installedPlugins={plugins}
                 marketplaceInstalled={marketplaceInstalled}
                 availablePlugins={availablePlugins}
                 loading={catalogueLoading}
-                refreshing={catalogueRefreshing}
                 offline={registryOffline}
                 failed={catalogueFailed}
                 registryHost={registryHost}
@@ -908,9 +929,36 @@ export class InstalledTab extends Component {
     );
   };
 
+  /**
+   * The registry's answer for this plugin, or null while it is loading, when it could not be
+   * believed, or when what is on the store is still another plugin's.
+   */
+  loadedDetailFor = (data) => {
+    const { pluginDetail, detailLoading, detailOffline, detailFailed } = this.props;
+    if (
+      !data.registryId ||
+      detailLoading ||
+      detailOffline ||
+      detailFailed ||
+      // the answer names the plugin it is about; the store may still hold the last one's
+      pluginDetail?.plugin?.id !== data.registryId
+    ) {
+      return null;
+    }
+
+    return pluginDetail;
+  };
+
   renderUpgradeAction = (data) => {
-    const version = data.marketplace?.updateAvailable?.version;
-    if (!version || !data.registryId) {
+    // Only a newer version that runs here and is not blocked is an upgrade (BA D5): the version
+    // list is the one place that says so for every version, so the button waits for it and is
+    // absent when it has nothing to offer — never live "into nowhere".
+    const detail = this.loadedDetailFor(data);
+    const version =
+      detail && !detail.removed
+        ? findOfferedVersion(detail.versions, data.details?.version || null)
+        : null;
+    if (!version) {
       return null;
     }
 

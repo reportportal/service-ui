@@ -44,6 +44,7 @@ import { useProjectDetails } from 'hooks/useTypedSelector';
 import { COMMON_LOCALE_KEYS } from 'common/constants/localization';
 
 import { commonMessages } from 'pages/inside/common/common-messages';
+import { EMPTY_FIELD_VALUE } from 'pages/inside/common/constants';
 import {
   MANUAL_LAUNCHES_PAGE_EVENTS,
   MANUAL_LAUNCHES_PLACE,
@@ -92,7 +93,9 @@ export const LaunchSidePanel = memo(
         id,
         name,
         description,
-        testPlan: testPlan ? { id: testPlan.id, name: testPlan.name } : null,
+        testPlan: testPlan
+          ? { id: testPlan.id, name: testPlan.name, milestone: testPlan.milestone }
+          : null,
         attributes: attributes || [],
       };
 
@@ -203,17 +206,15 @@ export const LaunchSidePanel = memo(
             <span className={cx('meta-value')}>{formatTimestampForSidePanel(startTime)}</span>
           </div>
         </div>
-        {testPlan && (
-          <div className={cx('meta-row')}>
-            <div className={cx('meta-item-row')}>
-              <TestPlanIcon />
-              <span className={cx('meta-label')}>{formatMessage(messages.testPlan)}:</span>
-              <span className={cx('meta-value')} title={testPlan.name}>
-                {testPlan.name}
-              </span>
-            </div>
+        <div className={cx('meta-row')}>
+          <div className={cx('meta-item-row')}>
+            <TestPlanIcon />
+            <span className={cx('meta-label')}>{formatMessage(messages.testPlan)}:</span>
+            <span className={cx('meta-value')} title={testPlan?.name}>
+              {testPlan?.name ?? EMPTY_FIELD_VALUE}
+            </span>
           </div>
-        )}
+        </div>
       </div>
     );
 

@@ -112,6 +112,19 @@ describe('pluginDescriptionToText', () => {
     ).toBe('First. Second. One Two');
   });
 
+  test('a ">" inside a quoted attribute does not cut the tag', () => {
+    expect(pluginDescriptionToText('<p title="x>y">First.</p><p>Second.</p>')).toBe(
+      'First. Second.',
+    );
+  });
+
+  test('a long description full of unclosed tags is reduced quickly', () => {
+    const description = '<p '.repeat(20000);
+    const start = Date.now();
+    pluginDescriptionToText(description);
+    expect(Date.now() - start).toBeLessThan(2000);
+  });
+
   test('entities are decoded once, not shown as markup', () => {
     expect(pluginDescriptionToText('Tom &amp; Jerry &lt;script&gt;')).toBe('Tom & Jerry <script>');
   });

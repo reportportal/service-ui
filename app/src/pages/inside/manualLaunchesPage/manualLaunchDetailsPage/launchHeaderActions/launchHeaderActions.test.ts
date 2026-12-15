@@ -118,7 +118,7 @@ describe('LaunchHeaderActions', () => {
       id: 7,
       name: 'Regression',
       description: 'Nightly',
-      testPlan: { id: 3, name: 'Plan', extra: true },
+      testPlan: { id: 3, name: 'Plan', milestone: { id: 5, name: 'Sprint 1' }, extra: true },
       attributes: [{ key: 'os', value: 'ios' }],
     });
     const items = getItems(render());
@@ -136,7 +136,7 @@ describe('LaunchHeaderActions', () => {
       id: 7,
       name: 'Regression',
       description: 'Nightly',
-      testPlan: { id: 3, name: 'Plan' },
+      testPlan: { id: 3, name: 'Plan', milestone: { id: 5, name: 'Sprint 1' } },
       attributes: [{ key: 'os', value: 'ios' }],
     });
   });

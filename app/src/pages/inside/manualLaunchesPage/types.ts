@@ -101,6 +101,8 @@ export interface LaunchOwner {
 export interface LaunchTestPlan {
   id: number;
   name: string;
+  /** The Milestone of the Test Plan, when it has one. */
+  milestone?: { id: number; name: string } | null;
 }
 
 export interface ExecutionStatistic {

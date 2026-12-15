@@ -14,36 +14,113 @@
  * limitations under the License.
  */
 
+import { useEffect, useState } from 'react';
 import Parser from 'html-react-parser';
 import PropTypes from 'prop-types';
 import classNames from 'classnames/bind';
+import { BubblesLoader } from '@reportportal/ui-kit';
 import ArrowIcon from 'common/img/arrow-right-inline.svg';
+import {
+  IntegrationStatusBadge,
+  IntegrationStatus,
+} from 'pages/inside/common/integrations/integrationStatusBadge';
 import styles from './instancesListItem.scss';
 
 const cx = classNames.bind(styles);
 
-export const InstancesListItem = ({ title, creator, creationInfo, onClick, disabled }) => (
-  // eslint-disable-next-line
-  <li className={cx('instances-list-item', { disabled })} onClick={onClick}>
-    <div className={cx('item-data')}>
-      <h4 className={cx('integration-name')}>{title}</h4>
-      <span className={cx('creation-info')}>
-        {creator ? `${creator} on ${creationInfo}` : creationInfo}
-      </span>
-    </div>
-    <div className={cx('arrow-control')}>{Parser(ArrowIcon)}</div>
-  </li>
-);
+const CONNECTION = {
+  CHECKING: 'checking',
+  CONNECTED: IntegrationStatus.CONNECTED,
+  ERROR: IntegrationStatus.ERROR,
+};
+
+/**
+ * Whether this integration answers its connection test, asked once when the card mounts — the
+ * pattern Project Settings → Integrations uses for its cards. Nothing is stored: the badge says
+ * what the check said just now. An explicit `false` or a failed request is a connection error.
+ */
+const useConnectionStatus = (id, testConnection) => {
+  const enabled = Boolean(testConnection) && id != null;
+  // the answer, kept with the question it answers, so a card that is asked again reads as checking
+  const [answer, setAnswer] = useState(null);
+
+  useEffect(() => {
+    if (!enabled) {
+      return undefined;
+    }
+
+    let cancelled = false;
+    const settle = (status) => {
+      if (!cancelled) {
+        setAnswer({ id, testConnection, status });
+      }
+    };
+    testConnection(id)
+      .then((result) => settle(result === false ? CONNECTION.ERROR : CONNECTION.CONNECTED))
+      .catch(() => settle(CONNECTION.ERROR));
+
+    return () => {
+      cancelled = true;
+    };
+  }, [enabled, id, testConnection]);
+
+  if (!enabled) {
+    return null;
+  }
+
+  return answer?.id === id && answer.testConnection === testConnection
+    ? answer.status
+    : CONNECTION.CHECKING;
+};
+
+export const InstancesListItem = ({
+  id,
+  title,
+  creator,
+  creationInfo,
+  onClick,
+  disabled,
+  testConnection,
+}) => {
+  const status = useConnectionStatus(id, testConnection);
+
+  return (
+    // eslint-disable-next-line
+    <li className={cx('instances-list-item', { disabled })} onClick={onClick}>
+      <div className={cx('item-data')}>
+        <div className={cx('title-row')}>
+          <h4 className={cx('integration-name')}>{title}</h4>
+          {status === CONNECTION.CHECKING && (
+            <span className={cx('connection-checking')} data-automation-id="connectionChecking">
+              <BubblesLoader />
+            </span>
+          )}
+          {status && status !== CONNECTION.CHECKING && <IntegrationStatusBadge variant={status} />}
+        </div>
+        {/* the creator only: nothing on the wire says who changed it last, or when */}
+        <span className={cx('creation-info')}>
+          {creator ? `${creator} on ${creationInfo}` : creationInfo}
+        </span>
+      </div>
+      <div className={cx('arrow-control')}>{Parser(ArrowIcon)}</div>
+    </li>
+  );
+};
 
 InstancesListItem.propTypes = {
   onClick: PropTypes.func.isRequired,
   title: PropTypes.string.isRequired,
   creationInfo: PropTypes.string.isRequired,
+  id: PropTypes.number,
   creator: PropTypes.string,
   disabled: PropTypes.bool,
+  /** Opt-in: tests this integration's connection on mount and shows the result as a badge. */
+  testConnection: PropTypes.func,
 };
 
 InstancesListItem.defaultProps = {
+  id: null,
   disabled: false,
   creator: '',
+  testConnection: null,
 };

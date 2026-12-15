@@ -25,12 +25,13 @@ import type { TmsMilestoneRS } from 'controllers/milestone';
 
 /**
  * The Milestone of the source Test Plan, preselected as the target of the copy. If it cannot be
- * loaded, the field stays empty and the user picks a Milestone.
+ * loaded, the field stays empty and the user picks a Milestone; `error` lets a caller report it.
  */
 export const useSourceMilestone = (milestoneId: number | undefined) => {
   const projectKey = useSelector(projectKeySelector);
   const [milestone, setMilestone] = useState<TmsMilestoneRS | null>(null);
   const [isLoading, setIsLoading] = useState(!isNil(milestoneId));
+  const [error, setError] = useState<unknown>(null);
 
   useEffect(() => {
     if (isNil(milestoneId)) {
@@ -45,8 +46,11 @@ export const useSourceMilestone = (milestoneId: number | undefined) => {
           setMilestone(response);
         }
       })
-      .catch(() => {
+      .catch((fetchError: unknown) => {
         // the field stays empty: the user picks a Milestone
+        if (isActual) {
+          setError(fetchError);
+        }
       })
       .finally(() => {
         if (isActual) {
@@ -59,5 +63,5 @@ export const useSourceMilestone = (milestoneId: number | undefined) => {
     };
   }, [projectKey, milestoneId]);
 
-  return { milestone, isLoading };
+  return { milestone, isLoading, error };
 };

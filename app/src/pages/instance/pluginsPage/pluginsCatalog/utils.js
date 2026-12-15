@@ -19,6 +19,7 @@ import { PLUGIN_FILTER_GROUP_VALUES } from 'common/constants/pluginsFilter';
 import {
   PLUGIN_ACCESS_TIERS,
   PLUGIN_TIERS,
+  PLUGIN_TRUST_TIERS,
   toPluginTier,
   toTrustTier,
 } from 'common/constants/pluginTiers';
@@ -243,8 +244,13 @@ export const toInstalledRow = (plugin, mergedEntry, marketplaceTrusted = true) =
     requires: marketplace?.requires || null,
     // the verdict on the version running here, which `compatible` above does not speak for
     installedCompatibility: marketplace?.installedCompatibility || null,
-    // who wrote it is the registry's claim like every other one here, so it goes with the block
-    trust: toTrustTier(marketplace?.tier),
+    // Who wrote it is the registry's claim like every other one here, so it goes with the block.
+    // A plugin bundled with ReportPortal is the one exception: the registry does not list it, but
+    // the instance itself reports it as shipped by the ReportPortal team, so it is official
+    // whether or not the registry can be reached (EPMRPP-124322: Email Server had no seal).
+    trust:
+      toTrustTier(marketplace?.tier) ||
+      (isBuiltInPlugin(plugin) ? PLUGIN_TRUST_TIERS.OFFICIAL : null),
   };
 };
 
