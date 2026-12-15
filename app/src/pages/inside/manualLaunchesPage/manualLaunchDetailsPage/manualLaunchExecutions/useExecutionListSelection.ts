@@ -81,7 +81,8 @@ export const useExecutionListSelection = ({
     totalCount,
     totalPages,
     filter,
-    scopeKey: [
+    // JSON keeps the fields apart: values with a delimiter in them cannot make two scopes equal
+    scopeKey: JSON.stringify([
       launchId,
       folderId,
       viewMode,
@@ -89,7 +90,7 @@ export const useExecutionListSelection = ({
       statusFilter,
       filterPriorities,
       filterTags,
-    ].join('|'),
+    ]),
     keepRowsAcrossPages: false,
   });
 };

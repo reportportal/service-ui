@@ -80,7 +80,7 @@ export const useTestPlanListSelection = ({
     totalCount,
     totalPages,
     filter,
-    scopeKey: [testPlanId, activeFolderId, viewMode, testCasesSearchParams].join('|'),
+    scopeKey: JSON.stringify([testPlanId, activeFolderId, viewMode, testCasesSearchParams]),
   });
   const { selection } = bulkSelection;
   const planSelection = useMemo(
