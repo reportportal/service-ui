@@ -17,7 +17,7 @@
 import { act } from 'react';
 import { mount } from 'enzyme';
 import { Provider } from 'react-redux';
-import { createStore } from 'redux';
+import { legacy_createStore as createStore } from 'redux';
 import { IntlProvider } from 'react-intl';
 import {
   COLOR_CHART_HEALTH_BURGUNDY,
@@ -32,15 +32,21 @@ jest.mock('redux-first-router-link', () => ({
   default: ({ children, className }) => <span className={className}>{children}</span>,
 }));
 
-jest.mock('controllers/testItem', () => ({
-  ...jest.requireActual('controllers/testItem'),
-  statisticsLinkSelector: () => () => ({}),
-}));
+jest.mock('controllers/testItem', () => {
+  const getStatisticsLink = () => ({});
+  return {
+    ...jest.requireActual('controllers/testItem'),
+    statisticsLinkSelector: () => getStatisticsLink,
+  };
+});
 
-jest.mock('controllers/pages', () => ({
-  ...jest.requireActual('controllers/pages'),
-  urlOrganizationAndProjectSelector: () => ({ organizationSlug: 'org', projectSlug: 'proj' }),
-}));
+jest.mock('controllers/pages', () => {
+  const slugs = { organizationSlug: 'org', projectSlug: 'proj' };
+  return {
+    ...jest.requireActual('controllers/pages'),
+    urlOrganizationAndProjectSelector: () => slugs,
+  };
+});
 
 const getWidget = (result, attributeKeys = ['platform', 'browser']) => ({
   contentParameters: {
@@ -57,14 +63,14 @@ const groups = [
   { attributeValue: 'firefox', passingRate: 85, total: 39 },
 ];
 
+const widgetTree = (widget, props = {}) => (
+  <IntlProvider locale="en" onError={() => {}}>
+    <ComponentHealthCheck widget={widget} {...props} />
+  </IntlProvider>
+);
+
 const mountWidget = (widget, props = {}) =>
-  mount(
-    <Provider store={createStore(() => ({}))}>
-      <IntlProvider locale="en" onError={() => {}}>
-        <ComponentHealthCheck widget={widget} {...props} />
-      </IntlProvider>
-    </Provider>,
-  );
+  mount(<Provider store={createStore(() => ({}))}>{widgetTree(widget, props)}</Provider>);
 
 const sectionTitles = (wrapper) => wrapper.find('h3.section-title').map((title) => title.text());
 
@@ -139,6 +145,30 @@ describe('ComponentHealthCheck', () => {
     });
 
     expect(fetchWidget).toHaveBeenCalledWith({ attributes: ['android'] });
+  });
+
+  test('resets the drill-down when the widget settings change', async () => {
+    const props = { fetchWidget: jest.fn(() => Promise.resolve()), clearQueryParams: jest.fn() };
+    const wrapper = mountWidget(getWidget(groups), props);
+
+    await act(async () => {
+      wrapper.find('.group-item').first().simulate('click');
+    });
+    wrapper.update();
+    expect(wrapper.find('.breadcrumbs a.link')).toHaveLength(1);
+    expect(props.clearQueryParams).not.toHaveBeenCalled();
+
+    act(() => {
+      wrapper.setProps({ children: widgetTree(getWidget(groups, ['platform', 'version']), props) });
+    });
+    wrapper.update();
+
+    expect(props.clearQueryParams).toHaveBeenCalledTimes(1);
+    expect(wrapper.find('.breadcrumbs a.link')).toHaveLength(0);
+    expect(wrapper.find('.breadcrumbs .item').map((item) => item.text())).toEqual([
+      'platform',
+      'version',
+    ]);
   });
 
   test('does not drill down when there is only one level', () => {
