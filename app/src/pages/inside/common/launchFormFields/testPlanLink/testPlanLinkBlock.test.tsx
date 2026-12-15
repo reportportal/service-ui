@@ -247,6 +247,22 @@ describe('TestPlanLinkBlock', () => {
     expect(prop('picker', 'milestone')).toBe(release);
   });
 
+  test('without Milestones in the project, a linked launch can be unlinked and linked back to its plan', async () => {
+    mockHasMilestones = false;
+    const planWithoutMilestone: InitialTestPlanLink = { milestone: null, testPlan: planA };
+    await render(
+      { linkToTestPlan: true, testPlanMode: TestPlanLinkMode.EXISTING, ...planWithoutMilestone },
+      planWithoutMilestone,
+    );
+
+    await run(() => toggle()?.click());
+    expect(values().linkToTestPlan).toBe(false);
+    expect(toggle()?.disabled).toBe(false);
+
+    await run(() => toggle()?.click());
+    expect(values()).toEqual(expect.objectContaining({ linkToTestPlan: true, testPlan: planA }));
+  });
+
   test('Edit Launch: turning the link on again restores the Milestone and Test Plan of the launch', async () => {
     const initialLink: InitialTestPlanLink = { milestone: sprint, testPlan: planA };
     await render(

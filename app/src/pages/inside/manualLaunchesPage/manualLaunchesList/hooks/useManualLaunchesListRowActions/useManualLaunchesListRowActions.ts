@@ -27,15 +27,17 @@ import { messages as retentionPolicyMessages } from 'pages/inside/manualLaunches
 
 interface UseManualLaunchesListRowActionsParams {
   onEdit: () => void;
+  onDuplicate: () => void;
   onDelete: () => void;
   onChangeRetentionPolicy: () => void;
   retentionPolicy?: string;
-  // The Quick launch of a test plan can only be deleted: its name and test plan are fixed.
+  // The Quick launch of a test plan can only be deleted: its name, test plan and test cases are fixed.
   isQuickLaunch?: boolean;
 }
 
 export const useManualLaunchesListRowActions = ({
   onEdit,
+  onDuplicate,
   onDelete,
   onChangeRetentionPolicy,
   retentionPolicy,
@@ -51,6 +53,12 @@ export const useManualLaunchesListRowActions = ({
       {
         label: formatMessage(messages.editLaunch),
         onClick: onEdit,
+        hasPermission: canEditLaunch && !isQuickLaunch,
+      },
+      {
+        label: formatMessage(messages.duplicateLaunch),
+        onClick: onDuplicate,
+        // the same permission as Edit launch; a Quick launch cannot be duplicated
         hasPermission: canEditLaunch && !isQuickLaunch,
       },
       {
@@ -72,6 +80,7 @@ export const useManualLaunchesListRowActions = ({
     [
       formatMessage,
       onEdit,
+      onDuplicate,
       onDelete,
       onChangeRetentionPolicy,
       isImportant,

@@ -38,6 +38,7 @@ const getVisibleLabels = (isQuickLaunch: boolean): string[] => {
     // eslint-disable-next-line react-hooks/globals
     actions = useManualLaunchesListRowActions({
       onEdit: jest.fn(),
+      onDuplicate: jest.fn(),
       onDelete: jest.fn(),
       onChangeRetentionPolicy: jest.fn(),
       isQuickLaunch,
@@ -53,7 +54,7 @@ const getVisibleLabels = (isQuickLaunch: boolean): string[] => {
 
 describe('useManualLaunchesListRowActions', () => {
   test.each([
-    [false, ['Edit launch', 'Mark as Important', 'Delete launch']],
+    [false, ['Edit launch', 'Duplicate launch', 'Mark as Important', 'Delete launch']],
     [true, ['Delete launch']],
   ])('Quick launch %s shows %j', (isQuickLaunch, labels) => {
     expect(getVisibleLabels(isQuickLaunch)).toEqual(labels);
