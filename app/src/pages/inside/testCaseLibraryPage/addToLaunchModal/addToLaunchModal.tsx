@@ -101,7 +101,8 @@ const AddToLaunchModalComponent = ({
 
   const descriptionText = useMemo(
     () =>
-      isFromFolder || count > 1
+      // After "Select all" a single selected test case may not be loaded, so its name is unknown
+      isFromFolder || selection || count > 1
         ? formatMessage(messages.addSelectedTestCases, {
             count,
             bold: BoldTestCasesCount,
@@ -110,7 +111,7 @@ const AddToLaunchModalComponent = ({
             testCaseName: testCases?.[0]?.name,
             bold: BoldTestCasesCount,
           }),
-    [count, isFromFolder, testCases, formatMessage],
+    [count, isFromFolder, selection, testCases, formatMessage],
   );
 
   const handleSubmitSuccess = (mode: LaunchMode) => {

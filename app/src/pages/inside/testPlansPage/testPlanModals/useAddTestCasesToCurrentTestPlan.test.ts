@@ -29,7 +29,12 @@ const mockReloadActiveTestPlan = jest.fn();
 
 jest.mock('react-redux', () => ({
   useDispatch: () => mockDispatch,
-  useSelector: () => 'project_key',
+  useSelector: (selector: unknown) =>
+    selector === 'activeTestPlanSelector' ? { name: 'Regression' } : 'project_key',
+}));
+
+jest.mock('controllers/testPlan', () => ({
+  activeTestPlanSelector: 'activeTestPlanSelector',
 }));
 
 jest.mock('common/utils', () => ({
@@ -119,40 +124,62 @@ describe('useAddTestCasesToCurrentTestPlan', () => {
     );
   });
 
-  test('reports the number of added test cases from the response', async () => {
-    mockFetch.mockResolvedValueOnce({ totalCount: 2, successCount: 2, failureCount: 0 });
+  const expectResultAlert = (type: string, messageId: string, values: Record<string, unknown>) =>
+    expect(mockDispatch).toHaveBeenCalledWith(
+      expect.objectContaining({
+        payload: expect.objectContaining({ type, messageId, values }) as unknown,
+      }),
+    );
 
-    const result = await hook.addTestCasesToCurrentTestPlan({ testCaseIds: [1, 2] });
+  test.each`
+    successCount | skippedCount | type         | messageId
+    ${2}         | ${0}         | ${'success'} | ${'testCasesAddedTo'}
+    ${0}         | ${2}         | ${'info'}    | ${'testCasesAlreadyExistIn'}
+  `(
+    'shows the $messageId result alert with the test plan name',
+    async ({ successCount, skippedCount, type, messageId }) => {
+      mockFetch.mockResolvedValueOnce({
+        totalCount: 2,
+        successCount,
+        skippedCount,
+        failureCount: 0,
+      });
 
-    expect(result).toEqual([1, 2]);
-    expect(mockReloadActiveTestPlan).toHaveBeenCalledTimes(1);
-    expect(mockShowSuccessNotification).toHaveBeenCalledWith({
-      messageId: 'testCasesAddedToTestPlanFromLibrarySuccess',
-      values: { count: 2 },
-    });
-  });
+      const result = await hook.addTestCasesToCurrentTestPlan({ testCaseIds: [1, 2] });
 
-  test('adds folders by id and treats test cases already in the plan as added', async () => {
+      expect(result).toEqual([1, 2]);
+      expect(mockReloadActiveTestPlan).toHaveBeenCalledTimes(1);
+      expectResultAlert(type as string, messageId as string, {
+        name: 'Regression',
+        addedCount: successCount,
+        skippedCount,
+      });
+    },
+  );
+
+  test('adds folders by id and returns the added and the skipped test cases', async () => {
     mockFetch.mockResolvedValueOnce({
       totalCount: 4,
-      successCount: 4,
+      successCount: 3,
+      skippedCount: 1,
       failureCount: 0,
-      successTestCaseIds: [1, 2, 3, 4],
+      successTestCaseIds: [1, 2, 3],
+      skippedTestCaseIds: [4],
       errors: [],
     });
 
     const result = await hook.addTestCasesToCurrentTestPlan({ folderIds: [5, 6] });
 
-    // the test cases the folders resolved to, so a launch can get the same ones
+    // all test cases the folders resolved to, so a launch can get the same ones
     expect(result).toEqual([1, 2, 3, 4]);
     expect(mockFetch).toHaveBeenCalledWith(URLS.testPlanTestCasesBatch('project_key', 7), {
       method: 'post',
       data: { folderIds: [5, 6] },
     });
-    expect(mockDispatch).not.toHaveBeenCalled();
-    expect(mockShowSuccessNotification).toHaveBeenCalledWith({
-      messageId: 'testCasesAddedToTestPlanFromLibrarySuccess',
-      values: { count: 4 },
+    expectResultAlert('success', 'testCasesPartiallyAddedTo', {
+      name: 'Regression',
+      addedCount: 3,
+      skippedCount: 1,
     });
   });
 

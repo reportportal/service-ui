@@ -397,7 +397,8 @@ const expandedFolderIdsReducer = (
 
 const foldersReducer = combineReducers({
   data: queueReducers(
-    fetchReducer(NAMESPACE, { initialState: [], contentPath: 'content' }),
+    // A failed refresh keeps the loaded tree: a later ordinary load is skipped once it is fetched
+    fetchReducer(NAMESPACE, { initialState: [], contentPath: 'content', keepOnError: true }),
     folderReducer,
   ),
   expandedFolderIds: expandedFolderIdsReducer,

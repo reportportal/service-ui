@@ -81,7 +81,12 @@ describe('useShowFirstPage', () => {
   });
 
   test('reloads the first page with the search and the filters when it is open', () => {
-    mockQuery = { testCasesSearchParams: 'login', filterPriorities: 'high' };
+    mockQuery = {
+      testCasesSearchParams: 'login',
+      filterPriorities: 'high',
+      filterRequirements: 'REQ-1',
+      filterSearch: 'name:login',
+    };
 
     renderShowFirstPage()();
 
@@ -95,6 +100,8 @@ describe('useShowFirstPage', () => {
         testCasesSearchParams: 'login',
         filterPriorities: 'high',
         filterTags: undefined,
+        filterRequirements: 'REQ-1',
+        filterSearch: 'name:login',
       },
     });
   });

@@ -31,6 +31,7 @@ import {
 } from 'pages/inside/common/bulkSelection';
 
 import { useRefetchCurrentTestCases } from '../hooks/useRefetchCurrentTestCases';
+import { useShowFirstPage } from './useShowFirstPage';
 
 interface GetBatchEditTagsParams {
   testCaseIds: number[];
@@ -55,6 +56,7 @@ export const useBatchEditTags = ({ onSuccess, selection }: UseBatchEditTagsParam
   const dispatch = useDispatch();
   const projectKey = useSelector(projectKeySelector);
   const refetchCurrentTestCases = useRefetchCurrentTestCases();
+  const showFirstPage = useShowFirstPage();
   const { showSuccessNotification, showErrorNotification } = useNotification();
 
   const getTags = useCallback(
@@ -93,7 +95,15 @@ export const useBatchEditTags = ({ onSuccess, selection }: UseBatchEditTagsParam
 
         onSuccess();
         dispatch(hideModalAction());
-        refetchCurrentTestCases();
+
+        if (selection) {
+          // The edit may take test cases of every page out of a tag filter: the current page may
+          // no longer exist, so the list starts again from the first one.
+          showFirstPage();
+        } else {
+          refetchCurrentTestCases();
+        }
+
         showSuccessNotification({ messageId: 'updateTestCasesTagsSuccess' });
       } catch (error: unknown) {
         showErrorNotification(getBatchErrorNotification(error));
@@ -110,6 +120,7 @@ export const useBatchEditTags = ({ onSuccess, selection }: UseBatchEditTagsParam
       showSuccessNotification,
       showErrorNotification,
       refetchCurrentTestCases,
+      showFirstPage,
     ],
   );
 

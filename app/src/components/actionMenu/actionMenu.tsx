@@ -42,7 +42,7 @@ export interface LinkItem {
   onClick?: () => void;
 }
 
-export interface ActionMenuProps extends Pick<PopoverProps, 'placement'> {
+export interface ActionMenuProps extends Pick<PopoverProps, 'placement' | 'shouldUsePortal'> {
   links?: LinkItem[];
   actions?: ActionItem[];
   className?: string;
@@ -59,6 +59,7 @@ export const ActionMenu = ({
   contentClassName,
   trigger,
   showDivider = true,
+  shouldUsePortal,
 }: ActionMenuProps): JSX.Element | null => {
   const hasLinks = links.some((link) => link.hasPermission !== false);
   const hasActions = actions.some((action) => action.hasPermission !== false);
@@ -120,6 +121,7 @@ export const ActionMenu = ({
         </div>
       }
       className={cx('actions-popover', className)}
+      shouldUsePortal={shouldUsePortal}
     >
       {trigger || <MeatballMenuIcon />}
     </Popover>

@@ -145,6 +145,27 @@ describe('useBulkSelection', () => {
     expect(hook.current().selection).toBeUndefined();
   });
 
+  test('a new total of the same list clears "Select all": its exclusions may have left the list', () => {
+    const hook = renderSelection({ pageItems: page(1, 2, 3) });
+
+    hook.run((current) => current.selectAll());
+    hook.run((current) => current.handleSelectedRows([{ id: 1 }]));
+    hook.rerender({ pageItems: page(1), totalCount: 5 });
+
+    expect(hook.current().selectedCount).toBe(0);
+    expect(hook.current().selectedRowIds).toEqual([]);
+    expect(hook.current().selection).toBeUndefined();
+  });
+
+  test('a new total of the same list keeps rows selected one by one', () => {
+    const hook = renderSelection({ pageItems: page(1, 2, 3) });
+
+    hook.run((current) => current.handleSelectedRows([{ id: 1 }, { id: 3 }]));
+    hook.rerender({ pageItems: page(1, 3), totalCount: 5 });
+
+    expect(hook.current().selectedRowIds).toEqual([1, 3]);
+  });
+
   test.each([
     [
       'Clear Selection',
