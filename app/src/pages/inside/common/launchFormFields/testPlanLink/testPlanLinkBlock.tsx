@@ -177,6 +177,7 @@ const TestPlanLinkControls = ({
       ) : (
         toggle
       )}
+      <p className={cx('test-plan-link__description')}>{formatMessage(messages.description)}</p>
 
       {isLinked && (
         <div className={cx('test-plan-link__fields')}>
@@ -244,7 +245,6 @@ export const TestPlanLinkBlock = ({ notice, initialLink }: TestPlanLinkBlockProp
   return (
     <div className={cx('test-plan-link')}>
       <p className={cx('test-plan-link__title')}>{formatMessage(messages.title)}</p>
-      <p className={cx('test-plan-link__description')}>{formatMessage(messages.description)}</p>
       <Fields
         names={TEST_PLAN_LINK_CONTROL_FIELDS}
         component={TestPlanLinkControls}

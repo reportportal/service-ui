@@ -18,11 +18,15 @@ import { act, useEffect } from 'react';
 import { createRoot, Root } from 'react-dom/client';
 
 import { CreateManualLaunchDto, LaunchFormData } from 'pages/inside/common/launchFormFields/types';
+import { TestPlanLinkMode } from 'pages/inside/common/launchFormFields/testPlanLink/constants';
+import { messages as launchFormMessages } from 'pages/inside/common/launchFormFields/messages';
+import { buildMilestone } from 'pages/inside/common/testUtils/milestoneFixtures';
 
 import { useCreateManualLaunchFromList } from './useCreateManualLaunchFromList';
 
 const mockDispatch = jest.fn();
 const mockCreateNewManualLaunch = jest.fn<Promise<void>, [string, CreateManualLaunchDto]>();
+const mockResetHasTestPlansCache = jest.fn();
 
 jest.mock('react-redux', () => ({
   useDispatch: () => mockDispatch,
@@ -40,6 +44,11 @@ jest.mock('controllers/notification', () => ({
   showSuccessNotification: (payload: unknown) => ({ type: 'success', payload }),
   showErrorNotification: (payload: unknown) => ({ type: 'error', payload }),
 }));
+jest.mock('hooks/useHasTestPlans', () => ({
+  resetHasTestPlansCache: () => {
+    mockResetHasTestPlansCache();
+  },
+}));
 jest.mock('pages/inside/common/launchFormFields/useCreateManualLaunch', () => ({
   ...jest.requireActual<object>('pages/inside/common/launchFormFields/useCreateManualLaunch'),
   createNewManualLaunch: (projectKey: string, dto: CreateManualLaunchDto) =>
@@ -47,6 +56,8 @@ jest.mock('pages/inside/common/launchFormFields/useCreateManualLaunch', () => ({
 }));
 
 type HookResult = ReturnType<typeof useCreateManualLaunchFromList>;
+
+const LAUNCH_AND_PLAN_CREATED = launchFormMessages.launchAndTestPlanCreatedSuccess.defaultMessage;
 
 describe('useCreateManualLaunchFromList', () => {
   let container: HTMLDivElement;
@@ -115,6 +126,55 @@ describe('useCreateManualLaunchFromList', () => {
     expect(mockCreateNewManualLaunch.mock.calls[0][1]).not.toHaveProperty('testPlan');
     expect(onSuccess).toHaveBeenCalledTimes(1);
     expect(hook.isLoading).toBe(false);
+  });
+
+  it('links the launch to the existing Test Plan chosen in the Test plan block', async () => {
+    mockCreateNewManualLaunch.mockResolvedValue(undefined);
+
+    await act(() =>
+      hook.handleSubmit({
+        ...formValues,
+        linkToTestPlan: true,
+        testPlanMode: TestPlanLinkMode.EXISTING,
+        milestone: buildMilestone(5, ['Smoke']),
+        testPlan: { id: 70, name: 'Smoke' },
+      }),
+    );
+
+    expect(mockCreateNewManualLaunch.mock.calls[0][1].testPlan).toEqual({ id: 70 });
+    expect(mockResetHasTestPlansCache).not.toHaveBeenCalled();
+    expect(mockDispatch).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: 'success',
+        payload: { message: 'Launch "{launchName}" has been created successfully' },
+      }),
+    );
+  });
+
+  it('creates a new Test Plan with the launch and says so', async () => {
+    mockCreateNewManualLaunch.mockResolvedValue(undefined);
+
+    await act(() =>
+      hook.handleSubmit({
+        ...formValues,
+        linkToTestPlan: true,
+        testPlanMode: TestPlanLinkMode.NEW,
+        milestone: buildMilestone(5, []),
+        newTestPlan: { name: ' Release plan ' },
+      }),
+    );
+
+    expect(mockCreateNewManualLaunch.mock.calls[0][1].testPlan).toEqual(
+      expect.objectContaining({ name: 'Release plan', milestoneId: 5 }),
+    );
+    expect(mockResetHasTestPlansCache).toHaveBeenCalledTimes(1);
+    expect(mockDispatch).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: 'success',
+        payload: { message: LAUNCH_AND_PLAN_CREATED },
+      }),
+    );
+    expect(onSuccess).toHaveBeenCalledTimes(1);
   });
 
   it('keeps the modal open and shows the server error when creation fails', async () => {

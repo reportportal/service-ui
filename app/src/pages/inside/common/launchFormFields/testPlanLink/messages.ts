@@ -23,7 +23,7 @@ export const messages = defineMessages({
   },
   description: {
     id: 'TestPlanLinkBlock.description',
-    defaultMessage: 'All executions of this launch count toward the test plan coverage.',
+    defaultMessage: 'Test cases of this launch are added to the test plan, and all executions count toward its coverage.',
   },
   linkToTestPlan: {
     id: 'TestPlanLinkBlock.linkToTestPlan',
@@ -51,7 +51,7 @@ export const messages = defineMessages({
   },
   testPlanNameRequired: {
     id: 'TestPlanLinkBlock.testPlanNameRequired',
-    defaultMessage: 'Test plan name is required',
+    defaultMessage: 'This field is required.',
   },
   testPlanNameTaken: {
     id: 'TestPlanLinkBlock.testPlanNameTaken',

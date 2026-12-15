@@ -156,6 +156,21 @@ describe('TestPlanLinkBlock', () => {
     expect(valid()).toBe(true);
   });
 
+  test('shows the title, then the toggle, then the description', async () => {
+    await render();
+
+    const [title, description] = Array.from(container.querySelectorAll('p'));
+    const follows = (first: Node, second: Node) =>
+      !!(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING);
+
+    expect(title.textContent).toBe('Test plan');
+    expect(description.textContent).toBe(
+      'Test cases of this launch are added to the test plan, and all executions count toward its coverage.',
+    );
+    expect(follows(title, toggle())).toBe(true);
+    expect(follows(toggle(), description)).toBe(true);
+  });
+
   test.each([
     { case: 'a launch without a plan cannot be linked', initial: {}, disabled: true },
     {
