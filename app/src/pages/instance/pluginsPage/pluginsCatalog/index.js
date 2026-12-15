@@ -15,6 +15,7 @@
  */
 
 export { PluginsCatalog } from './pluginsCatalog';
+export { isSearchWithoutResults } from './catalogRows';
 export {
   ROW_ACTIONS,
   getDisplayName,
