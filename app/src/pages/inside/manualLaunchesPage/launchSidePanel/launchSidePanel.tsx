@@ -265,7 +265,7 @@ export const LaunchSidePanel = memo(
         >
           {formatMessage(messages.openDetails)}
         </Button>
-        {canEditLaunch && (
+        {canEditLaunch && !launchDetails.quickLaunch && (
           <Button
             variant="ghost"
             className={cx('action-button')}
