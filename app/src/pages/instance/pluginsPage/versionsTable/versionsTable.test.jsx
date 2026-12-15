@@ -262,16 +262,14 @@ describe('VersionsTable', () => {
       expect(body.html()).not.toContain('javascript:');
     });
 
-    test('rows are closed until asked, and only one is open at a time', () => {
+    test('rows are closed until asked', () => {
       const wrapper = render({ changelog });
 
       expect(find(wrapper, 'versionReleaseNotes')).toHaveLength(0);
 
       expand(wrapper, '5.6.1');
-      expand(wrapper, '5.8.0');
 
-      expect(find(wrapper, 'versionReleaseNotes')).toHaveLength(1);
-      expect(find(rowFor(wrapper, '5.6.1'), 'versionReleaseNotes')).toHaveLength(0);
+      expect(find(rowFor(wrapper, '5.6.1'), 'versionReleaseNotes')).toHaveLength(1);
     });
 
     test('expanding the open row closes it again', () => {
@@ -284,18 +282,19 @@ describe('VersionsTable', () => {
     });
   });
 
-  // the wire carries release notes for one version only, so every other row has genuinely nothing
-  // to show — which is its own frame rather than a placeholder
+  // BA B2: the wire carries release notes for one version only, so only that row expands — a
+  // chevron on every row would promise notes nobody sent
   describe('Versions. Table. Row Expanded Empty', () => {
-    test('a version nobody documented says so', () => {
+    test('a version the registry sent no notes for does not expand', () => {
       const wrapper = render({ changelog: { version: '5.6.1', lines: ['Something.'] } });
 
-      expand(wrapper, '5.8.0');
+      expect(find(rowFor(wrapper, '5.8.0'), 'expandVersion')).toHaveLength(0);
+      expect(find(rowFor(wrapper, '5.6.1'), 'expandVersion')).not.toHaveLength(0);
+      expect(find(wrapper, 'noReleaseNotes')).toHaveLength(0);
+    });
 
-      expect(find(wrapper, 'noReleaseNotes').first().text()).toBe(
-        'No changes were documented for this version.',
-      );
-      expect(find(wrapper, 'releaseNotesBody')).toHaveLength(0);
+    test('with no changelog at all no row expands', () => {
+      expect(find(render(), 'expandVersion')).toHaveLength(0);
     });
 
     test('a changelog with no lines is empty too, not half-rendered', () => {
@@ -320,107 +319,86 @@ describe('VersionsTable', () => {
       expect(actionOf(wrapper, '5.8.0').prop('disabled')).toBe(true);
     });
 
-    // the design does not print the range: "26.2 or later" and "25.1 or earlier" are two different
-    // situations for a reader, and one of them is never solved by upgrading ReportPortal
-    test('a build that is too new says which release it needs', () => {
+    // BA D4: an incompatible row names its reason. Which bound failed is service-api's to say
+    // (`failedBound`); nothing here parses the range to work it out.
+    test.each([
+      [
+        'lower',
+        { requires: '>=26.2' },
+        'Needs a newer ReportPortal release (>=26.2). This instance runs 26.1.',
+      ],
+      [
+        'upper',
+        { requires: '>=25.0, <26.0' },
+        "Doesn't support this ReportPortal release yet (>=25.0, <26.0). This instance runs 26.1.",
+      ],
+      [
+        'ceiling',
+        { requires: '>=25.1, <26.0', ceiling: '<26.0', ceilingReason: 'Breaks the launch view' },
+        'Capped by the marketplace operator: Breaks the launch view This instance runs 26.1.',
+      ],
+      [
+        'ceiling',
+        { requires: '>=25.1, <26.0', ceiling: '<26.0' },
+        'Capped by the marketplace operator (<26.0). This instance runs 26.1.',
+      ],
+    ])('a failed %s bound is named', (failedBound, fields, expected) => {
+      const wrapper = render({
+        versions: [{ version: '5.8.0', compatible: false, failedBound, ...fields }],
+        productVersion: '26.1',
+      });
+
+      expect(tooltipOf(wrapper, '5.8.0', 'incompatibleVersionMark')).toBe(expected);
+    });
+
+    test('without a failed bound the range is quoted as service-api sent it', () => {
       const wrapper = render({ versions: mixed, productVersion: '26.1' });
 
       expect(tooltipOf(wrapper, '5.8.0', 'incompatibleVersionMark')).toBe(
-        'Needs ReportPortal 26.2 or later. This instance runs 26.1.',
+        'Supports ReportPortal >=26.2. This instance runs 26.1.',
       );
     });
 
-    test('a build that is too old says what it was built for instead', () => {
-      const wrapper = render({
-        versions: [{ version: '5.6.0', compatible: false, requires: '<=25.1' }],
-        productVersion: '26.1',
-      });
-
-      expect(tooltipOf(wrapper, '5.6.0', 'incompatibleVersionMark')).toBe(
-        'Built for ReportPortal 25.1 or earlier. This instance runs 26.1.',
-      );
-    });
-
-    // the cap is why the range is compound, not why this release fails it: the sentence names the
-    // bound the release misses, and the cap is extra
-    test('a capped version over its ceiling says what it was built for, then the cap', () => {
+    test('a failed author bound still carries the operator cap as extra', () => {
       const wrapper = render({
         versions: [
           {
             version: '5.8.0',
             compatible: false,
             requires: '>=25.1, <26.0',
+            failedBound: 'lower',
             ceiling: '<26.0',
-            ceilingReason: 'Breaks the launch view on 26.0',
-          },
-        ],
-        productVersion: '26.1',
-      });
-
-      expect(tooltipOf(wrapper, '5.8.0', 'incompatibleVersionMark')).toBe(
-        'Built for ReportPortal before 26.0. This instance runs 26.1.'
-          + ' The marketplace limits this version to ReportPortal before 26.0. Their reason: Breaks the launch view on 26.0',
-      );
-    });
-
-    test('a capped version under its floor blames the floor, with the cap as extra', () => {
-      const wrapper = render({
-        versions: [
-          {
-            version: '5.8.0',
-            compatible: false,
-            requires: '>=25.1, <26.0',
-            ceiling: '<26.0',
-            ceilingReason: 'Breaks the launch view on 26.0',
+            ceilingReason: 'Breaks the launch view',
           },
         ],
         productVersion: '25.0',
       });
 
       expect(tooltipOf(wrapper, '5.8.0', 'incompatibleVersionMark')).toBe(
-        'Needs ReportPortal 25.1 or later. This instance runs 25.0.'
-          + ' The marketplace limits this version to ReportPortal before 26.0. Their reason: Breaks the launch view on 26.0',
+        'Needs a newer ReportPortal release (>=25.1, <26.0). This instance runs 25.0.' +
+          ' The marketplace limits the ReportPortal releases this version supports (<26.0).' +
+          ' Their reason: Breaks the launch view',
       );
     });
 
-    test('a ceiling without a reason is still named', () => {
-      const wrapper = render({
-        versions: [{ version: '5.8.0', compatible: false, requires: '<26.0', ceiling: '<26.0' }],
-        productVersion: '26.1',
-      });
+    test('without a release to quote the sentence stops at the reason', () => {
+      const wrapper = render({ versions: mixed });
 
-      expect(tooltipOf(wrapper, '5.8.0', 'incompatibleVersionMark')).toContain(
-        'The marketplace limits this version to ReportPortal before 26.0.',
-      );
-    });
-
-    test('an inclusive ceiling reads as "or earlier"', () => {
-      const wrapper = render({
-        versions: [{ version: '5.7.0', compatible: true, ceiling: '<=26.0' }],
-        productVersion: '25.2',
-      });
-
-      expect(tooltipOf(wrapper, '5.7.0', 'cappedVersionMark')).toBe(
-        'The marketplace limits this version to ReportPortal 26.0 or earlier.',
+      expect(tooltipOf(wrapper, '5.8.0', 'incompatibleVersionMark')).toBe(
+        'Supports ReportPortal >=26.2.',
       );
     });
 
     test('a capped version that still runs here carries only the cap note', () => {
       const wrapper = render({
-        versions: [
-          {
-            version: '5.7.0',
-            compatible: true,
-            ceiling: '<26.0',
-            ceilingReason: 'Breaks the launch view on 26.0',
-          },
-        ],
+        versions: [{ version: '5.7.0', compatible: true, ceiling: '<26.0', ceilingReason: 'X' }],
         productVersion: '25.2',
       });
 
       expect(find(rowFor(wrapper, '5.7.0'), 'incompatibleVersionMark')).toHaveLength(0);
       expect(tooltipOf(wrapper, '5.7.0', 'cappedVersionMark')).toBe(
-        'The marketplace limits this version to ReportPortal before 26.0. Their reason: Breaks the launch view on 26.0',
+        'The marketplace limits the ReportPortal releases this version supports (<26.0). Their' +
+          ' reason: X',
       );
     });
 
@@ -437,51 +415,9 @@ describe('VersionsTable', () => {
       expect(find(rowFor(wrapper, '5.8.0'), 'cappedVersionMark')).toHaveLength(0);
     });
 
-    // reported: `>=25.0, <26.0` on 26.0 named the lower bound, which this release meets, so the
-    // reason read as a reason the version should run
-    test('a range with both bounds names the one this release actually fails', () => {
+    test('a refusal with nothing to quote says only that it does not run here', () => {
       const wrapper = render({
-        versions: [{ version: '5.13.1', compatible: false, requires: '>=25.0, <26.0' }],
-        productVersion: '26.0',
-      });
-
-      expect(tooltipOf(wrapper, '5.13.1', 'incompatibleVersionMark')).toBe(
-        'Built for ReportPortal before 26.0. This instance runs 26.0.',
-      );
-    });
-
-    // a strict bound excludes the release it names; "26.0 or earlier" would include this one
-    test.each([
-      ['>=26.0', '25.9', 'Needs ReportPortal 26.0 or later. This instance runs 25.9.'],
-      ['>26.0', '26.0', 'Needs ReportPortal later than 26.0. This instance runs 26.0.'],
-      ['<=25.2', '26.0', 'Built for ReportPortal 25.2 or earlier. This instance runs 26.0.'],
-      ['<26.0', '26.0', 'Built for ReportPortal before 26.0. This instance runs 26.0.'],
-      ['=25.5.0', '26.0', 'Built for ReportPortal 25.5.0 only. This instance runs 26.0.'],
-    ])('%s on %s is worded for its operator', (requires, productVersion, expected) => {
-      const wrapper = render({
-        versions: [{ version: '5.8.0', compatible: false, requires }],
-        productVersion,
-      });
-
-      expect(tooltipOf(wrapper, '5.8.0', 'incompatibleVersionMark')).toBe(expected);
-    });
-
-    // the refusal is the server's; when this side cannot find the bound it turned on, it does not
-    // guess one
-    test('a refusal no bound explains says only that it does not run here', () => {
-      const wrapper = render({
-        versions: [{ version: '5.8.0', compatible: false, requires: '>=25.0, <27.0' }],
-        productVersion: '26.0',
-      });
-
-      expect(tooltipOf(wrapper, '5.8.0', 'incompatibleVersionMark')).toBe(
-        "This version doesn't run on the release this instance uses.",
-      );
-    });
-
-    test('a range that makes no sentence says only that it does not run here', () => {
-      const wrapper = render({
-        versions: [{ version: '5.8.0', compatible: false, requires: 'whenever' }],
+        versions: [{ version: '5.8.0', compatible: false }],
         productVersion: '26.1',
       });
 
@@ -529,16 +465,34 @@ describe('VersionsTable', () => {
       attachedAt: '2026-02-15T12:00:00Z',
     };
 
-    test('the row is marked and names the severity, the date and where to go', () => {
+    // BA B1: no "fixed in" and no "upgrade to" — the registry does not say which version fixes it
+    test('the row is marked and names the severity and the date, and no fix version', () => {
       const wrapper = render({
-        versions: [{ version: '5.7.0', advisory }, { version: '5.8.0', compatible: true }],
+        versions: [
+          { version: '5.7.0', advisory },
+          { version: '5.8.0', compatible: true },
+        ],
         installedVersion: '5.7.0',
       });
       const tooltip = tooltipOf(wrapper, '5.7.0', 'advisoryVersionMark');
 
-      expect(tooltip).toContain('critical');
-      expect(tooltip).toContain('Feb 15, 2026');
-      expect(tooltip).toContain('5.8.0');
+      expect(tooltip).toBe('A critical security advisory was attached on Feb 15, 2026.');
+    });
+
+    // BA D4: red for high and critical, yellow for low and medium
+    test.each([
+      ['critical', 'danger'],
+      ['high', 'danger'],
+      ['medium', 'incompatible'],
+      ['low', 'incompatible'],
+    ])('a %s advisory is drawn in the %s tone', (severity, tone) => {
+      const wrapper = render({
+        versions: [{ version: '5.8.0', advisory: { ...advisory, severity } }],
+      });
+
+      expect(
+        find(rowFor(wrapper, '5.8.0'), 'advisoryVersionMark').hostNodes().prop('data-tone'),
+      ).toBe(tone);
     });
 
     // an advisory is a warning, not a lock: refusing to let an admin move off a vulnerable build
@@ -676,11 +630,11 @@ describe('VersionsTable', () => {
     ];
     const changelog = { version: '5.7.5', lines: ['Fixed it.'] };
 
-    test('the advisory names the version actually offered, not the incompatible latest', () => {
+    test('the advisory names no version to move to, not even the one on offer', () => {
       const wrapper = render({ versions, installedVersion: '5.7.0', changelog });
       const tooltip = tooltipOf(wrapper, '5.7.0', 'advisoryVersionMark');
 
-      expect(tooltip).toContain('Upgrade to 5.7.5');
+      expect(tooltip).not.toContain('5.7.5');
       expect(tooltip).not.toContain('5.8.0');
     });
 
@@ -693,24 +647,14 @@ describe('VersionsTable', () => {
 
     test('with nothing newer that runs here the advisory offers no upgrade', () => {
       const wrapper = render({
-        versions: [{ version: '5.8.0', compatible: false }, { version: '5.7.0', advisory }],
-        installedVersion: '5.7.0',
-      });
-
-      expect(tooltipOf(wrapper, '5.7.0', 'advisoryVersionMark')).not.toContain('Upgrade to');
-    });
-
-    test('the offered version itself is not told to upgrade to itself', () => {
-      const wrapper = render({
         versions: [
-          { version: '5.7.5', compatible: true, advisory },
+          { version: '5.8.0', compatible: false },
           { version: '5.7.0', advisory },
         ],
         installedVersion: '5.7.0',
       });
 
-      expect(tooltipOf(wrapper, '5.7.5', 'advisoryVersionMark')).not.toContain('Upgrade to');
-      expect(tooltipOf(wrapper, '5.7.0', 'advisoryVersionMark')).toContain('Upgrade to 5.7.5');
+      expect(tooltipOf(wrapper, '5.7.0', 'advisoryVersionMark')).not.toContain('Upgrade to');
     });
 
     // ten newer builds that do not run here push the offered one below the ten-row cut
