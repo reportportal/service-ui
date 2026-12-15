@@ -207,8 +207,8 @@ export const marketplaceRegistryHostSelector = (state) => marketplaceRegistrySel
 export const marketplaceCatalogueLoadingSelector = (state) =>
   marketplaceCatalogueStateSelector(state) === MARKETPLACE_CATALOGUE_STATE.LOADING;
 
-// A request in flight over an answer already on screen, an empty one included: the rows (or the
-// zero state) stay until the new answer lands, instead of the first-load loader replacing them.
+// A request in flight after an answer was already given, an empty one included. The list shows the
+// design loader for it like for the first load; this keeps the last registry verdict meanwhile.
 export const marketplaceCatalogueRefreshingSelector = (state) =>
   marketplaceCatalogueLoadingSelector(state) && !!marketplaceSelector(state).answered;
 
@@ -338,3 +338,13 @@ export const marketplaceLicenceLoadingSelector = (state) =>
 
 export const marketplaceLicenceErrorSelector = (state) =>
   marketplaceLicenceSelector(state).error || null;
+
+// true until the first GET has answered, and again while a later one is in flight
+export const marketplaceLicenceFetchingSelector = (state) => {
+  const { fetching, loaded } = marketplaceLicenceSelector(state);
+
+  return Boolean(fetching) || !loaded;
+};
+
+export const marketplaceLicenceRejectionSelector = (state) =>
+  marketplaceLicenceSelector(state).rejection || null;

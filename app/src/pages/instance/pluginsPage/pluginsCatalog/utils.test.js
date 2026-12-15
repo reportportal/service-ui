@@ -136,6 +136,24 @@ describe('the two axes the registry publishes', () => {
     expect(toInstalledRow({ name: jira.name }, jira, false).trust).toBeNull();
     expect(toInstalledRow({ name: jira.name }, undefined).trust).toBeNull();
   });
+
+  // EPMRPP-124322: the design gives Email Server the official seal, and gives none to a plugin
+  // uploaded by hand
+  test('a plugin bundled with ReportPortal is official, with or without the registry', () => {
+    const email = { name: 'email', pluginType: PLUGIN_TYPE_BUILTIN };
+
+    expect(toInstalledRow(email, undefined).trust).toBe(PLUGIN_TRUST_TIERS.OFFICIAL);
+    // offline: nothing could be asked, but the instance itself says the plugin is bundled
+    expect(toInstalledRow(email, undefined, false).trust).toBe(PLUGIN_TRUST_TIERS.OFFICIAL);
+  });
+
+  test('a plugin uploaded by hand claims no trust', () => {
+    const grafana = { name: 'grafana', pluginType: 'EXTENSION' };
+    const row = toInstalledRow(grafana, undefined);
+
+    expect(row.handInstalled).toBe(true);
+    expect(row.trust).toBeNull();
+  });
 });
 
 describe('what an installed row says about the version it runs', () => {
