@@ -87,7 +87,8 @@ export const useTestCaseListSelection = ({
     totalCount: testCasesPageData?.totalElements ?? 0,
     totalPages,
     filter,
-    scopeKey: [
+    // JSON keeps the fields apart: values with a delimiter in them cannot make two scopes equal
+    scopeKey: JSON.stringify([
       folderId,
       isSubfoldersList,
       testCasesSearchParams,
@@ -95,6 +96,6 @@ export const useTestCaseListSelection = ({
       filterTags,
       filterRequirements,
       filterSearch,
-    ].join('|'),
+    ]),
   });
 };

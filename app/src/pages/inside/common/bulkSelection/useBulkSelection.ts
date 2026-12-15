@@ -54,9 +54,22 @@ export const useBulkSelection = <T, R extends SelectableRow>({
   const [state, setState] = useState<SelectionState<R>>(nothingSelected);
   const [scope, setScope] = useState(scopeKey);
 
+  const [knownTotalCount, setKnownTotalCount] = useState(totalCount);
+
   if (scope !== scopeKey) {
     setScope(scopeKey);
     setState(nothingSelected<R>());
+  }
+
+  // Paging and sorting keep the total. When it changes in the same scope (for example, a deleted
+  // subfolder took test cases with it), the exclusions may name items that left the list, so the
+  // count of "Select all" would be wrong: it is cleared.
+  if (knownTotalCount !== totalCount) {
+    setKnownTotalCount(totalCount);
+
+    if (state.mode === 'all') {
+      setState(nothingSelected<R>());
+    }
   }
 
   // Needed after "Select all" only: rows selected one by one are kept as they were given

@@ -66,6 +66,8 @@ export const useShowFirstPage = () => {
       testCasesSearchParams: query?.testCasesSearchParams,
       filterPriorities: query?.filterPriorities,
       filterTags: query?.filterTags,
+      filterRequirements: query?.filterRequirements,
+      filterSearch: query?.filterSearch,
     };
 
     dispatch(
