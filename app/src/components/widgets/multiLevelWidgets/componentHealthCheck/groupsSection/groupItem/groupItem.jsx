@@ -16,33 +16,42 @@
 
 import PropTypes from 'prop-types';
 import classNames from 'classnames/bind';
-import Parser from 'html-react-parser';
 import Link from 'redux-first-router-link';
+import { ExternalLinkIcon } from '@reportportal/ui-kit';
 import { messages } from 'components/widgets/common/messages';
-import AnotherPageIcon from 'common/img/go-to-another-page-inline.svg';
 import { groupItemPropTypes } from '../propTypes';
 import styles from './groupItem.scss';
 
 const cx = classNames.bind(styles);
 
 export const GroupItem = ({
-  formatMessage,
-  attributeValue,
-  passingRate,
-  total,
-  color,
+  formatMessage = () => {},
+  attributeValue = '',
+  passingRate = 0,
+  total = 0,
+  color = '',
   onClickGroupItem,
   getSpecificTestListLink,
   isClickable,
 }) => (
   <div
     className={cx('group-item', { 'group-item-clickable': isClickable })}
-    style={{ borderTopColor: color }}
     onClick={isClickable ? () => onClickGroupItem(attributeValue, passingRate, color) : undefined}
   >
-    <h4 className={cx('item-title')} title={attributeValue}>
-      {attributeValue}
-    </h4>
+    <span className={cx('color-line')} style={{ backgroundColor: color }} />
+    <div className={cx('item-header')}>
+      <h4 className={cx('item-title')} title={attributeValue}>
+        {attributeValue}
+      </h4>
+      <Link
+        className={cx('icon')}
+        to={getSpecificTestListLink(attributeValue)}
+        onClick={(event) => event.stopPropagation()}
+        target="_blank"
+      >
+        <ExternalLinkIcon />
+      </Link>
+    </div>
     <div className={cx('stat-wrapper')}>
       <div className={cx('stat-item')}>
         <span className={cx('stat-item-header')}>{formatMessage(messages.passingRate)}</span>
@@ -53,25 +62,10 @@ export const GroupItem = ({
         <span className={cx('stat-item-value')}>{total}</span>
       </div>
     </div>
-    <Link
-      className={cx('icon')}
-      to={getSpecificTestListLink(attributeValue)}
-      onClick={(event) => event.stopPropagation()}
-      target="_blank"
-    >
-      {Parser(AnotherPageIcon)}
-    </Link>
   </div>
 );
 GroupItem.propTypes = {
   ...groupItemPropTypes,
   color: PropTypes.string,
   formatMessage: PropTypes.func,
-};
-GroupItem.defaultProps = {
-  attributeValue: '',
-  passingRate: 0,
-  total: 0,
-  color: '',
-  formatMessage: () => {},
 };

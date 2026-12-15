@@ -21,12 +21,12 @@ import isEqual from 'fast-deep-equal';
 import classNames from 'classnames/bind';
 import { connect } from 'react-redux';
 import {
-  COLOR_BURGUNDY,
-  COLOR_CHERRY,
-  COLOR_DEEP_RED,
-  COLOR_DULL_RED,
-  COLOR_PASSED,
-  COLOR_DULL_GREEN,
+  COLOR_CHART_HEALTH_BURGUNDY,
+  COLOR_CHART_HEALTH_CHERRY,
+  COLOR_CHART_HEALTH_DEEP_RED,
+  COLOR_CHART_HEALTH_DULL_RED,
+  COLOR_CHART_HEALTH_DULL_GREEN,
+  COLOR_CHART_PASSED,
 } from 'common/constants/colors';
 import { formatAttribute } from 'common/utils/attributeUtils';
 import { PASSED, FAILED, SKIPPED, INTERRUPTED } from 'common/constants/testStatuses';
@@ -37,8 +37,8 @@ import {
 } from 'controllers/testItem';
 import { TEST_ITEM_PAGE, urlOrganizationAndProjectSelector } from 'controllers/pages';
 import { ScrollWrapper } from 'components/main/scrollWrapper';
-import { NoDataAvailable } from 'components/widgets/noDataAvailable';
-import { SpinningPreloader } from 'components/preloaders/spinningPreloader/spinningPreloader';
+import { messages as commonMessages } from 'components/widgets/common/messages';
+import { WidgetStateMessage } from 'pages/inside/dashboardItemPage/widgetsGrid/widget/widgetStateMessage';
 import {
   getNewActiveAttributes,
   getBreadcrumbs,
@@ -248,17 +248,17 @@ export class ComponentHealthCheck extends Component {
     const intervalPiece = passingRate / 4;
 
     if (value === MAX_PASSING_RATE_VALUE) {
-      return COLOR_PASSED;
+      return COLOR_CHART_PASSED;
     } else if (value >= passingRate) {
-      return COLOR_DULL_GREEN;
+      return COLOR_CHART_HEALTH_DULL_GREEN;
     } else if (value < 4 * intervalPiece && value > 3 * intervalPiece) {
-      return COLOR_DULL_RED;
+      return COLOR_CHART_HEALTH_DULL_RED;
     } else if (value <= 3 * intervalPiece && value > 2 * intervalPiece) {
-      return COLOR_DEEP_RED;
+      return COLOR_CHART_HEALTH_DEEP_RED;
     } else if (value <= 2 * intervalPiece && value > intervalPiece) {
-      return COLOR_CHERRY;
+      return COLOR_CHART_HEALTH_CHERRY;
     }
-    return COLOR_BURGUNDY;
+    return COLOR_CHART_HEALTH_BURGUNDY;
   };
 
   clearState = () => {
@@ -271,59 +271,82 @@ export class ComponentHealthCheck extends Component {
     this.props.clearQueryParams();
   };
 
-  render() {
+  renderGroups = (groupItems, isClickable) => {
     const { intl } = this.props;
-    const { activeBreadcrumbs, activeBreadcrumbId, isLoading } = this.state;
+    const { isLoading } = this.state;
+
+    if (isLoading) {
+      return (
+        <div className={cx('state-wrapper')}>
+          <WidgetStateMessage isLoading />
+        </div>
+      );
+    }
+
+    if (!groupItems?.failedGroupItems.length && !groupItems?.passedGroupItems.length) {
+      return (
+        <div className={cx('state-wrapper')}>
+          <WidgetStateMessage
+            title={intl.formatMessage(commonMessages.noDataTitle)}
+            description={intl.formatMessage(commonMessages.noDataDescription)}
+          />
+        </div>
+      );
+    }
+
+    return (
+      <Fragment>
+        {!!groupItems.failedGroupItems.length && (
+          <GroupsSection
+            sectionTitle={intl.formatMessage(messages.failedGroupsTitle)}
+            itemsCount={groupItems.failedGroupItems.length}
+            groups={groupItems.failedGroupItems}
+            colorCalculator={this.colorCalculator}
+            onClickGroupItem={this.onClickGroupItem}
+            getSpecificTestListLink={this.getSpecificTestListLink}
+            isClickable={isClickable}
+          />
+        )}
+        {!!groupItems.passedGroupItems.length && (
+          <GroupsSection
+            sectionTitle={intl.formatMessage(messages.passedGroupsTitle)}
+            itemsCount={groupItems.passedGroupItems.length}
+            groups={groupItems.passedGroupItems}
+            colorCalculator={this.colorCalculator}
+            onClickGroupItem={this.onClickGroupItem}
+            getSpecificTestListLink={this.getSpecificTestListLink}
+            isClickable={isClickable}
+          />
+        )}
+      </Fragment>
+    );
+  };
+
+  render() {
+    const { activeBreadcrumbs, activeBreadcrumbId } = this.state;
     const {
       widget: { contentParameters },
     } = this.props;
     const attributes = contentParameters?.widgetOptions.attributeKeys;
-    const groupItems = this.getGroupItems();
     const breadcrumbs = getBreadcrumbs(attributes, activeBreadcrumbId);
     const isClickableGroupItem =
       breadcrumbs.length > 1 &&
       activeBreadcrumbId !== (activeBreadcrumbs && activeBreadcrumbs.length - 1);
 
     return (
-      <ScrollWrapper hideTracksWhenNotNeeded>
-        <ComponentHealthCheckLegend
-          breadcrumbs={breadcrumbs}
-          activeBreadcrumbs={activeBreadcrumbs}
-          onClickBreadcrumbs={this.onClickBreadcrumbs}
-          passingRate={this.getPassingRateValue()}
-          colorCalculator={this.colorCalculator}
-        />
-        {groupItems && !isLoading ? (
-          <Fragment>
-            {!!groupItems.failedGroupItems.length && (
-              <GroupsSection
-                sectionTitle={intl.formatMessage(messages.failedGroupsTitle)}
-                itemsCount={groupItems.failedGroupItems.length}
-                groups={groupItems.failedGroupItems}
-                colorCalculator={this.colorCalculator}
-                onClickGroupItem={this.onClickGroupItem}
-                getSpecificTestListLink={this.getSpecificTestListLink}
-                isClickable={isClickableGroupItem}
-              />
-            )}
-            {!!groupItems.passedGroupItems.length && (
-              <GroupsSection
-                sectionTitle={intl.formatMessage(messages.passedGroupsTitle)}
-                itemsCount={groupItems.passedGroupItems.length}
-                groups={groupItems.passedGroupItems}
-                colorCalculator={this.colorCalculator}
-                onClickGroupItem={this.onClickGroupItem}
-                getSpecificTestListLink={this.getSpecificTestListLink}
-                isClickable={isClickableGroupItem}
-              />
-            )}
-          </Fragment>
-        ) : (
-          <div className={cx('no-data-wrapper')}>
-            {isLoading ? <SpinningPreloader /> : <NoDataAvailable />}
+      <div className={cx('component-health-check')}>
+        <ScrollWrapper hideTracksWhenNotNeeded>
+          <div className={cx('content')}>
+            <ComponentHealthCheckLegend
+              breadcrumbs={breadcrumbs}
+              activeBreadcrumbs={activeBreadcrumbs}
+              onClickBreadcrumbs={this.onClickBreadcrumbs}
+              passingRate={this.getPassingRateValue()}
+            />
+            {this.renderGroups(this.getGroupItems(), isClickableGroupItem)}
           </div>
-        )}
-      </ScrollWrapper>
+        </ScrollWrapper>
+      </div>
     );
   }
 }

@@ -16,7 +16,7 @@
 
 import PropTypes from 'prop-types';
 import classNames from 'classnames/bind';
-import { injectIntl } from 'react-intl';
+import { useIntl } from 'react-intl';
 import { messages } from 'components/widgets/common/messages';
 import { groupItemPropTypes } from './propTypes';
 import { GroupItem } from './groupItem';
@@ -24,39 +24,39 @@ import styles from './groupsSection.scss';
 
 const cx = classNames.bind(styles);
 
-export const GroupsSection = injectIntl(
-  ({
-    intl: { formatMessage },
-    sectionTitle,
-    itemsCount,
-    groups,
-    colorCalculator,
-    onClickGroupItem,
-    getSpecificTestListLink,
-    isClickable,
-  }) => (
+export const GroupsSection = ({
+  sectionTitle = '',
+  itemsCount = 0,
+  groups = [],
+  colorCalculator = () => {},
+  onClickGroupItem = () => {},
+  getSpecificTestListLink,
+  isClickable = true,
+}) => {
+  const { formatMessage } = useIntl();
+
+  return (
     <div className={cx('groups-section')}>
       <h3 className={cx('section-title')}>
         <span className={cx('caption')}>{sectionTitle}</span>
-        {` (${itemsCount} ${formatMessage(messages.cases)})`}
+        <span className={cx('count')}>{` (${itemsCount} ${formatMessage(messages.cases)})`}</span>
       </h3>
       <div className={cx('section-content')}>
         {groups.map((item) => (
-          <div key={item.attributeValue} className={cx('group-item-wrapper')}>
-            <GroupItem
-              {...item}
-              color={colorCalculator(item.passingRate)}
-              formatMessage={formatMessage}
-              onClickGroupItem={onClickGroupItem}
-              getSpecificTestListLink={getSpecificTestListLink}
-              isClickable={isClickable}
-            />
-          </div>
+          <GroupItem
+            key={item.attributeValue}
+            {...item}
+            color={colorCalculator(item.passingRate)}
+            formatMessage={formatMessage}
+            onClickGroupItem={onClickGroupItem}
+            getSpecificTestListLink={getSpecificTestListLink}
+            isClickable={isClickable}
+          />
         ))}
       </div>
     </div>
-  ),
-);
+  );
+};
 GroupsSection.propTypes = {
   getSpecificTestListLink: PropTypes.func.isRequired,
   sectionTitle: PropTypes.string,
@@ -65,12 +65,4 @@ GroupsSection.propTypes = {
   colorCalculator: PropTypes.func,
   onClickGroupItem: PropTypes.func,
   isClickable: PropTypes.bool,
-};
-GroupsSection.defaultProps = {
-  sectionTitle: '',
-  itemsCount: 0,
-  groups: [],
-  colorCalculator: () => {},
-  onClickGroupItem: () => {},
-  isClickable: true,
 };

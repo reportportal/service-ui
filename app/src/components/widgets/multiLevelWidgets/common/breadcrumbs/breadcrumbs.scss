@@ -112,3 +112,99 @@
   border-left: none;
   border-bottom: none;
 }
+
+.label-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.breadcrumbs.redesigned {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: auto;
+  row-gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  .chevron {
+    display: inline-flex;
+    flex-shrink: 0;
+    width: 16px;
+    height: 16px;
+    margin: 0 4px;
+
+    svg {
+      width: 16px;
+      height: 16px;
+
+      path {
+        fill: var(--rp-ui-base-e-300);
+      }
+    }
+  }
+
+  .item {
+    min-width: 0;
+    margin: 0;
+    font-family: var(--rp-ui-base-font-family);
+    font-weight: var(--rp-ui-base-fw-regular);
+    font-size: 13px;
+    line-height: 20px;
+    color: var(--rp-ui-base-e-300);
+
+    .key-icon svg path {
+      fill: var(--rp-ui-base-e-300);
+    }
+
+    &.active {
+      color: var(--rp-ui-base-e-400);
+
+      .key-icon svg path {
+        fill: var(--rp-ui-base-e-400);
+      }
+    }
+  }
+
+  .item-name {
+    max-width: 160px;
+  }
+
+  .link-key {
+    max-width: 160px;
+    font-size: 12px;
+    line-height: 16px;
+  }
+
+  .link-value {
+    font-size: 13px;
+    line-height: 20px;
+    color: var(--rp-ui-base-e-300);
+  }
+
+  .link {
+    min-width: 0;
+
+    &:hover {
+      .link-key,
+      .link-value {
+        color: var(--rp-ui-base-topaz-hover);
+      }
+
+      .key-icon svg path {
+        fill: var(--rp-ui-base-topaz-hover);
+      }
+    }
+  }
+
+  .link-color {
+    flex-shrink: 0;
+    margin-right: 6px;
+  }
+
+  .link-value-name {
+    max-width: 120px;
+  }
+}

@@ -16,79 +16,118 @@
 
 .group-item {
   position: relative;
-  width: 204px;
-  height: 102px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding: 16px;
   box-sizing: border-box;
-  padding: 15px;
-  border-radius: 2px;
-  border: solid 1px $COLOR--gray-91;
-  border-top: solid 5px;
+  overflow: hidden;
+  border-radius: 4px;
+  background-color: var(--rp-ui-base-bg-000);
+  // the stroke is a shadow so the hover elevation can replace it without shifting the content
+  box-shadow: inset 0 0 0 1px var(--rp-ui-base-e-100);
+  color: var(--rp-ui-color-text);
+  font-family: var(--rp-ui-base-font-family);
   cursor: default;
-
-  color: $COLOR_-charcoal-grey;
-  font-size: 13px;
-  font-family: $FONT-REGULAR;
-
-  &:hover {
-    .icon {
-      transition: opacity 200ms;
-      opacity: 1;
-    }
-  }
 }
 
 .group-item-clickable {
   cursor: pointer;
-  transition: box-shadow 200ms;
+  transition: box-shadow 200ms ease;
 
   &:hover {
-    box-shadow: 0 0 10px rgba($COLOR--gray-91, 1);
+    box-shadow: var(--rp-ui-base-shadow-hover);
   }
 }
 
+.color-line {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 4px;
+}
+
+.item-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
 .item-title {
-  max-width: 150px;
-  margin: 0 0 12px 0;
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-family: $FONT-SEMIBOLD;
-  line-height: normal;
+  font-weight: var(--rp-ui-base-fw-medium);
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--rp-ui-base-almost-black);
 }
 
 .stat-wrapper {
   display: flex;
+  gap: 24px;
+  min-width: 0;
 }
 
 .stat-item {
   display: flex;
   flex-direction: column;
-  &:not(:last-child) {
-    margin-right: 20px;
-  }
+  gap: 4px;
+  min-width: 0;
+}
+
+.stat-item-header,
+.stat-item-value {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .stat-item-header {
-  margin-bottom: 10px;
-  color: $COLOR--gray-47;
   font-size: 12px;
-  opacity: 0.8;
+  line-height: 16px;
+  color: var(--rp-ui-base-e-400);
 }
 
 .stat-item-value {
-  line-height: 1.23;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--rp-ui-base-almost-black);
 }
 
 .icon {
-  position: absolute;
-  top: 14px;
-  right: 15px;
-  width: 12px;
+  display: inline-flex;
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
   opacity: 0;
-  cursor: pointer;
   transition: opacity 200ms;
 
-  &:hover svg g g path {
-    fill: $COLOR--brownish-grey;
+  svg {
+    width: 16px;
+    height: 16px;
+
+    path {
+      fill: var(--rp-ui-base-e-400);
+    }
   }
+
+  &:hover svg path {
+    fill: var(--rp-ui-base-topaz-hover);
+  }
+
+  @media print {
+    display: none;
+  }
+}
+
+.group-item:hover .icon,
+.group-item:focus-within .icon {
+  opacity: 1;
 }

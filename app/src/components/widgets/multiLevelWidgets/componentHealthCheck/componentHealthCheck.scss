@@ -14,6 +14,31 @@
  * limitations under the License.
  */
 
-.no-data-wrapper {
-  height: calc(100% - 105px);
+@use '../../common/chartStyles' as *;
+
+.component-health-check {
+  height: 100%;
+  font-family: var(--rp-ui-base-font-family);
+
+  [class*='track-vertical'] {
+    width: 4px !important;
+  }
+
+  @include chart-scrollbar;
+  @include scroll-gutter-when-scrollable('.content');
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  box-sizing: border-box;
+}
+
+.state-wrapper {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 120px;
 }
