@@ -1925,6 +1925,7 @@
   "MilestoneTestPlanPicker.noMilestonesCreatedYet": "Віхи ще не створено",
   "MilestoneTestPlanPicker.noTestPlansInMilestone": "Ця віха не має тестових планів",
   "MilestoneTestPlanPicker.selectMilestonePlaceholder": "Виберіть віху",
+  "MilestonesPage.searchPlaceholder": "Пошук за назвою віхи або тестового плану",
   "MilestonesTable.daysOverdueLabel": "Днів прострочено",
   "MilestonesTable.showAllTestPlans": "Show All {count}",
   "MilestonesTable.showLessTestPlans": "Show Less",

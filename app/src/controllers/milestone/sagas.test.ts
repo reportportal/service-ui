@@ -18,8 +18,11 @@ import { runSaga } from 'redux-saga';
 import { all } from 'redux-saga/effects';
 import { fetch } from 'common/utils';
 import { fetchSagas } from 'controllers/fetch/sagas';
+import { PROJECT_MILESTONES_PAGE } from 'controllers/pages/constants';
 import { getMilestones, milestoneSagas } from './sagas';
 import { getMilestonesAction } from './actionCreators';
+import { GET_MILESTONES } from './constants';
+import { milestonesSearchQuerySelector } from './selectors';
 
 jest.mock('common/utils', () => ({
   ...jest.requireActual<Record<string, unknown>>('common/utils'),
@@ -109,5 +112,67 @@ describe('milestoneSagas', () => {
     );
     expect(notifications).toHaveLength(1);
     expect(notifications[0].payload).toMatchObject({ messageId: 'milestoneLoadingFailed' });
+  });
+});
+
+const runGetMilestonesOnPage = async (location: {
+  type: string;
+  query?: Record<string, string>;
+}) => {
+  await runSaga(
+    {
+      dispatch: () => undefined,
+      getState: () => ({ project: { info: { projectKey: 'proj' } }, location }),
+    },
+    getMilestones,
+    { type: GET_MILESTONES, payload: { offset: 20, limit: 20 } },
+  ).done;
+
+  const [[url]] = fetchMock.mock.calls as [[string]];
+
+  return url;
+};
+
+describe('milestonesSearchQuerySelector', () => {
+  it('returns the trimmed search of the Milestones page', () => {
+    expect(
+      milestonesSearchQuerySelector({
+        location: { type: PROJECT_MILESTONES_PAGE, query: { searchQuery: '  smoke ' } },
+      }),
+    ).toBe('smoke');
+  });
+
+  it('ignores the search query of other pages', () => {
+    expect(
+      milestonesSearchQuerySelector({
+        location: { type: 'MANUAL_LAUNCHES_PAGE', query: { searchQuery: 'smoke' } },
+      }),
+    ).toBe('');
+  });
+});
+
+describe('getMilestones with a Milestones page search', () => {
+  beforeEach(() => {
+    fetchMock.mockReset();
+    fetchMock.mockResolvedValue({ content: [], page: { totalElements: 0 } });
+  });
+
+  it('sends the name-or-test-plan-name filter when the page has a search', async () => {
+    const url = await runGetMilestonesOnPage({
+      type: PROJECT_MILESTONES_PAGE,
+      query: { searchQuery: 'smoke' },
+    });
+
+    expect(url).toContain('/tms/milestone?');
+    expect(url).toContain('filter.cnt.nameOrTestPlanName=smoke');
+    expect(url).toContain('offset=20');
+    expect(url).toContain('limit=20');
+    expect(url).toContain('sort=completed%2Casc&sort=startDate%2Cdesc');
+  });
+
+  it('sends no filter without a search', async () => {
+    const url = await runGetMilestonesOnPage({ type: PROJECT_MILESTONES_PAGE, query: {} });
+
+    expect(url).not.toContain('filter.');
   });
 });

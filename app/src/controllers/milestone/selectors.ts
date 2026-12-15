@@ -14,6 +14,9 @@
  * limitations under the License.
  */
 
+import { PROJECT_MILESTONES_PAGE } from 'controllers/pages/constants';
+
+import { MILESTONES_SEARCH_QUERY_KEY } from './constants';
 import type { MilestoneSelectorsRootState, MilestoneState } from './types';
 
 export const milestoneSelector = (state: MilestoneSelectorsRootState): MilestoneState =>
@@ -27,3 +30,14 @@ export const milestonesSelector = (state: MilestoneSelectorsRootState) =>
 
 export const milestonesPageSelector = (state: MilestoneSelectorsRootState) =>
   milestoneSelector(state).data?.page;
+
+interface MilestonesLocationState {
+  location?: { type?: string; query?: Record<string, string | undefined> };
+}
+
+// The search lives in the URL of the Milestones page, so every refetch (route thunk, Refresh Page,
+// modals) keeps it. On other pages there is no search.
+export const milestonesSearchQuerySelector = (state: MilestonesLocationState): string =>
+  state.location?.type === PROJECT_MILESTONES_PAGE
+    ? (state.location.query?.[MILESTONES_SEARCH_QUERY_KEY] ?? '').trim()
+    : '';

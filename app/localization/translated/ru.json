@@ -1925,6 +1925,7 @@
   "MilestoneTestPlanPicker.noMilestonesCreatedYet": "Вехи ещё не созданы",
   "MilestoneTestPlanPicker.noTestPlansInMilestone": "В этой вехе нет тестовых планов",
   "MilestoneTestPlanPicker.selectMilestonePlaceholder": "Выберите веху",
+  "MilestonesPage.searchPlaceholder": "Поиск по названию вехи или тестового плана",
   "MilestonesTable.daysOverdueLabel": "Дней просрочено",
   "MilestonesTable.showAllTestPlans": "Show All {count}",
   "MilestonesTable.showLessTestPlans": "Show Less",
