@@ -74,12 +74,6 @@
   color: $COLOR--almost-black;
 }
 
-.card {
-  border: 1px solid $COLOR--e-200;
-  border-radius: 8px;
-  background-color: $COLOR--white-two;
-}
-
 /* 64px tall, so an optional attachment that is absent takes the same room as one that is present
    and the blocks below it do not move between two plugins. */
 .block-empty {
@@ -130,10 +124,6 @@
   &.blocked {
     color: $COLOR--deep-red;
   }
-}
-
-.changelog-body {
-  padding: 16px;
 }
 
 .screenshot-strip {

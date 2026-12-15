@@ -22,16 +22,19 @@ import { VoidFn } from '@reportportal/ui-kit/common';
 import { projectKeySelector } from 'controllers/project';
 import { hideModalAction } from 'controllers/modal';
 import { showErrorNotification, showSuccessNotification } from 'controllers/notification';
+import { resetHasTestPlansCache } from 'hooks/useHasTestPlans';
 import {
   buildCreateManualLaunchDto,
   createNewManualLaunch,
 } from 'pages/inside/common/launchFormFields/useCreateManualLaunch';
 import { messages as launchFormMessages } from 'pages/inside/common/launchFormFields/messages';
 import { LaunchFormData } from 'pages/inside/common/launchFormFields/types';
+import { isNewTestPlanRQ } from 'pages/inside/common/launchFormFields/testPlanLink/utils';
 
 /**
- * Creates an empty Manual Launch from the Manual Launches list: no test cases and no Test Plan
- * are sent. Test cases are added to the launch later.
+ * Creates an empty Manual Launch from the Manual Launches list: no test cases are sent, they are
+ * added to the launch later. The Test plan block decides the Test Plan: none, an existing one, or
+ * a new one created with the launch.
  */
 export const useCreateManualLaunchFromList = (onSuccess?: VoidFn) => {
   const [isLoading, setIsLoading] = useState(false);
@@ -51,11 +54,23 @@ export const useCreateManualLaunchFromList = (onSuccess?: VoidFn) => {
 
         await createNewManualLaunch(projectKey, launchData);
 
+        const newTestPlan = isNewTestPlanRQ(launchData.testPlan) ? launchData.testPlan : null;
+
+        if (newTestPlan) {
+          // "Add to Test Plan" checks whether a plan in a Milestone exists
+          resetHasTestPlansCache();
+        }
+
         dispatch(
           showSuccessNotification({
-            message: formatMessage(launchFormMessages.launchCreatedSuccess, {
-              launchName: launchData.name,
-            }),
+            message: newTestPlan
+              ? formatMessage(launchFormMessages.launchAndTestPlanCreatedSuccess, {
+                  launchName: launchData.name,
+                  testPlanName: newTestPlan.name,
+                })
+              : formatMessage(launchFormMessages.launchCreatedSuccess, {
+                  launchName: launchData.name,
+                }),
           }),
         );
         dispatch(hideModalAction());
