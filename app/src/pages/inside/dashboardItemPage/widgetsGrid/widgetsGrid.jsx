@@ -255,7 +255,7 @@ export class WidgetsGrid extends Component {
       onDragStop={this.onDragStop}
       onResizeStart={this.onResizeStart}
       onResizeStop={this.onResizeStop}
-      draggableCancel="button"
+      draggableCancel="button, .draggable-cancel"
       cols={cols}
       isDraggable={this.props.isModifiable}
       isResizable={this.props.isModifiable}
