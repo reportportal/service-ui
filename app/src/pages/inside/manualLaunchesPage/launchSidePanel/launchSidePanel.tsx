@@ -44,6 +44,7 @@ import { useProjectDetails } from 'hooks/useTypedSelector';
 import { COMMON_LOCALE_KEYS } from 'common/constants/localization';
 
 import { commonMessages } from 'pages/inside/common/common-messages';
+import { EMPTY_FIELD_VALUE } from 'pages/inside/common/constants';
 import {
   MANUAL_LAUNCHES_PAGE_EVENTS,
   MANUAL_LAUNCHES_PLACE,
@@ -58,9 +59,6 @@ import { messages } from './messages';
 import styles from './launchSidePanel.scss';
 
 const cx = createClassnames(styles);
-
-// Shown when the launch is not linked to a Test Plan.
-const NO_TEST_PLAN = '–';
 
 interface LaunchSidePanelProps {
   launchId: number | null;
@@ -213,7 +211,7 @@ export const LaunchSidePanel = memo(
             <TestPlanIcon />
             <span className={cx('meta-label')}>{formatMessage(messages.testPlan)}:</span>
             <span className={cx('meta-value')} title={testPlan?.name}>
-              {testPlan?.name ?? NO_TEST_PLAN}
+              {testPlan?.name ?? EMPTY_FIELD_VALUE}
             </span>
           </div>
         </div>
