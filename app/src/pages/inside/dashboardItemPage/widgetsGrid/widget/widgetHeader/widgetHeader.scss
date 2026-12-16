@@ -71,6 +71,16 @@
   font-weight: var(--rp-ui-base-fw-regular);
 }
 
+// The tooltip is portaled to the end of body: if it gets taller than the viewport, the window
+// gets a scrollbar and the whole dashboard re-lays out under the cursor.
+.info-tooltip-description {
+  display: -webkit-box;
+  -webkit-line-clamp: 10;
+  line-clamp: 10;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
 .controls-block {
   display: flex;
   flex-shrink: 0;
