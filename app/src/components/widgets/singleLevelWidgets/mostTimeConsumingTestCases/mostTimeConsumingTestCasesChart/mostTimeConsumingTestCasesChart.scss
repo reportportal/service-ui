@@ -14,16 +14,19 @@
  * limitations under the License.
  */
 
+@use '../../../common/chartStyles' as *;
+
 .most-time-consuming-chart {
   position: relative;
+  flex: 1;
   width: 100%;
-  height: 100%;
+  min-height: 0;
+}
 
-  // Grid lines should use shape-rendering: auto; ECharts defaults to crispEdges,
-  // which makes the same #ccc 1px stroke look harder/darker.
-  :global {
-    svg path[stroke='#cccccc'] {
-      shape-rendering: auto;
-    }
+div.tooltip {
+  @include chart-tooltip-dark;
+
+  > div:first-child {
+    font-weight: var(--rp-ui-base-fw-semi-bold);
   }
 }
