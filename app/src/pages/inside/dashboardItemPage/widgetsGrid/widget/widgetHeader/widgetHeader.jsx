@@ -61,7 +61,7 @@ const messages = defineMessages({
   },
 });
 
-const INFO_TOOLTIP_WIDTH = 240;
+const INFO_TOOLTIP_WIDTH = 320;
 const EMPTY_DESCRIPTION = '—';
 
 export const WidgetHeader = ({
@@ -118,7 +118,9 @@ export const WidgetHeader = ({
       </div>
       <div className={cx('info-tooltip-section')}>
         <span>{formatMessage(messages.description)}</span>
-        <span className={cx('info-tooltip-value')}>{data.description || EMPTY_DESCRIPTION}</span>
+        <span className={cx('info-tooltip-value', 'info-tooltip-description')}>
+          {data.description || EMPTY_DESCRIPTION}
+        </span>
       </div>
     </div>
   );
