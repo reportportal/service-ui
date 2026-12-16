@@ -70,6 +70,7 @@ export interface Launch extends EntityWithDisplayId {
   metadata: Record<string, string>;
   retentionPolicy: string;
   testPlan: string;
+  quickLaunch?: boolean;
 }
 
 export interface LaunchesResponse {
@@ -88,6 +89,7 @@ export interface ManualTestCase extends EntityWithDisplayId {
   skippedTests: number;
   testsToRun: number;
   retentionPolicy?: string;
+  quickLaunch?: boolean;
 }
 
 export interface LaunchOwner {
@@ -99,6 +101,8 @@ export interface LaunchOwner {
 export interface LaunchTestPlan {
   id: number;
   name: string;
+  /** The Milestone of the Test Plan, when it has one. */
+  milestone?: { id: number; name: string } | null;
 }
 
 export interface ExecutionStatistic {
@@ -123,6 +127,7 @@ export interface ManualLaunchItem extends EntityWithDisplayId {
   mode: string;
   testPlan: LaunchTestPlan | null;
   executionStatistic: ExecutionStatistic;
+  quickLaunch?: boolean;
 }
 
 export interface ManualLaunchDto {

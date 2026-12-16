@@ -19,6 +19,10 @@ import { MessageDescriptor } from 'react-intl';
 import { isPlainObject } from 'es-toolkit';
 
 import { ExtendedTestCase } from 'types/testCase';
+import type { BatchSelection } from 'pages/inside/common/bulkSelection';
+import type { TmsMilestoneRS } from 'controllers/milestone';
+
+import { TestPlanLinkMode } from './testPlanLink/constants';
 
 export enum LaunchMode {
   NEW = 'new',
@@ -46,13 +50,43 @@ export interface Attribute {
   new?: boolean;
 }
 
-export interface LaunchFormData {
+export interface NewTestPlanValues {
+  name?: string;
+  description?: string;
+  attributes?: Attribute[];
+}
+
+/** Form values of the Test plan block. They are kept while the modal is open, even when hidden. */
+export interface TestPlanLinkValues {
+  linkToTestPlan?: boolean;
+  testPlanMode?: TestPlanLinkMode;
+  milestone?: TmsMilestoneRS | null;
+  testPlan?: TestPlanOption | null;
+  newTestPlan?: NewTestPlanValues;
+}
+
+export interface NewTestPlanRQ {
+  name: string;
+  description?: string;
+  milestoneId: number;
+  attributes?: Array<{ key?: string; value: string }>;
+}
+
+/** The `testPlan` of a Manual Launch request: an existing plan, or a plan created with the launch. */
+export type ManualLaunchTestPlanRQ = { id: number } | NewTestPlanRQ;
+
+/** The Test Plan a launch is linked to when Edit Launch opens. */
+export interface InitialTestPlanLink {
+  milestone: TmsMilestoneRS | null;
+  testPlan: TestPlanOption;
+}
+
+export interface LaunchFormData extends TestPlanLinkValues {
   name: string | LaunchOption;
   selectedLaunch?: LaunchOption;
   description?: string;
   attributes: Attribute[];
   uncoveredTestsOnly?: boolean;
-  testPlan?: TestPlanOption;
 }
 
 export const isLaunchObject = (value: unknown): value is LaunchOption => {
@@ -67,9 +101,11 @@ export interface CreateManualLaunchDto {
   testCaseIds: number[];
   // Folders whose whole subtrees the server adds to the launch.
   folderIds?: number[];
+  // "Select all": the test cases of a list, resolved by the server instead of testCaseIds.
+  selection?: BatchSelection;
   attributes: Attribute[];
   description?: string;
-  testPlan?: { id: number };
+  testPlan?: ManualLaunchTestPlanRQ;
 }
 
 export interface LaunchFormFieldsProps {
@@ -109,10 +145,11 @@ export interface ExistingLaunchFieldsProps {
 export interface NewLaunchFieldsProps {
   hideTestPlanField?: boolean;
   descriptionPlaceholder?: string;
-  testPlanPlaceholder?: string;
   descriptionRef?: React.RefObject<HTMLTextAreaElement>;
-  testPlanMenuClassName?: string;
+  /** Shown under the Test plan block. */
   testPlanNotice?: ReactNode;
+  /** Edit Launch: the Test Plan the launch is linked to. */
+  initialTestPlanLink?: InitialTestPlanLink | null;
   autocompleteProps?: {
     useFixedPositioning?: boolean;
     keyMenuClassName?: string;
@@ -123,6 +160,8 @@ export interface NewLaunchFieldsProps {
 export interface BaseLaunchModalProps {
   testCases: ExtendedTestCase[];
   selectedTestCaseIds?: number[];
+  /** "Select all": the test cases of the Test Case Library list instead of the IDs. */
+  selection?: BatchSelection;
   folderId?: number;
   // Several folders at once (e.g. dropped in the test library side panel); used instead of folderId.
   folderIds?: number[];

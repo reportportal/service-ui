@@ -17,6 +17,7 @@
 import { VoidFn } from '@reportportal/ui-kit/common';
 
 import { AddToLaunchPlace } from 'analyticsEvents/testCaseLibraryPageEvents';
+import type { BatchSelection } from 'pages/inside/common/bulkSelection';
 
 interface BaseAddToLaunchModalProps {
   isUncoveredTestsCheckboxAvailable?: boolean;
@@ -29,9 +30,14 @@ export type AddToLaunchModalProps =
       folderId: number;
       itemCount: number;
       selectedTestCaseIds?: never;
+      selection?: never;
+      selectedCount?: never;
     })
   | (BaseAddToLaunchModalProps & {
       selectedTestCaseIds: number[];
+      // "Select all": the test cases of the list; selectedCount is their number
+      selection?: BatchSelection;
+      selectedCount?: number;
       folderId?: never;
       itemCount?: never;
     });

@@ -21,7 +21,10 @@ import { isNil } from 'es-toolkit';
 import { URLS } from 'common/urls';
 import { fetch } from 'common/utils';
 import { projectKeySelector } from 'controllers/project';
-import { MANUAL_LAUNCH_TEST_PLAN_ID_FILTER_KEY } from 'controllers/manualLaunch/constants';
+import {
+  MANUAL_LAUNCH_QUICK_LAUNCH_FILTER_KEY,
+  MANUAL_LAUNCH_TEST_PLAN_ID_FILTER_KEY,
+} from 'controllers/manualLaunch/constants';
 
 interface LinkedLaunchesAvailability {
   isChecking: boolean;
@@ -38,7 +41,8 @@ interface CheckResult {
 }
 
 /**
- * Checks whether at least one Manual Launch is linked to the given Test Plan.
+ * Checks whether at least one Manual Launch, other than its Quick launch, is linked to the given
+ * Test Plan.
  * Without a Test Plan id nothing is checked and existing launches are treated as available.
  * If the request fails, existing launches stay available.
  */
@@ -61,6 +65,7 @@ export const useLinkedLaunchesAvailability = (testPlanId?: number): LinkedLaunch
     fetch<ManualLaunchesPageResponse>(
       URLS.manualLaunchesListPagination(projectKey, {
         [MANUAL_LAUNCH_TEST_PLAN_ID_FILTER_KEY]: testPlanId,
+        [MANUAL_LAUNCH_QUICK_LAUNCH_FILTER_KEY]: false,
         limit: 1,
       }),
     )

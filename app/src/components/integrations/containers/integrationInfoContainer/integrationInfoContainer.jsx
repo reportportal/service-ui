@@ -17,12 +17,11 @@
 import React, { Component, Fragment } from 'react';
 import PropTypes from 'prop-types';
 import { connect } from 'react-redux';
-import Parser from 'html-react-parser';
 import {
   namedProjectIntegrationsSelector,
   namedGlobalIntegrationsSelector,
 } from 'controllers/plugins';
-import { PLUGIN_DESCRIPTIONS_MAP } from '../../messages';
+import { getInstalledPluginDescription } from '../../pluginDescription';
 import { InfoSection } from './infoSection';
 import { InstancesSection } from './instancesSection';
 
@@ -57,6 +56,10 @@ export class IntegrationInfoContainer extends Component {
     uninstallNote: PropTypes.string,
     /** Overrides the heading, for a caller that knows a better name than the local one. */
     title: PropTypes.string,
+    /** Badge each global integration with the result of a connection test run on open. */
+    checkConnections: PropTypes.bool,
+    /** A bundled plugin's uninstall block is its explanation alone, with no button. */
+    coreUninstallAsText: PropTypes.bool,
   };
 
   static defaultProps = {
@@ -66,6 +69,8 @@ export class IntegrationInfoContainer extends Component {
     events: {},
     afterInfoSection: null,
     title: null,
+    checkConnections: false,
+    coreUninstallAsText: false,
   };
 
   render() {
@@ -88,9 +93,7 @@ export class IntegrationInfoContainer extends Component {
     return (
       <Fragment>
         <InfoSection
-          description={
-            PLUGIN_DESCRIPTIONS_MAP[name] || (details.description && Parser(details.description))
-          }
+          description={getInstalledPluginDescription(integrationType)}
           title={pluginTitle}
           data={integrationType}
           onToggleActive={onToggleActive}
@@ -114,6 +117,8 @@ export class IntegrationInfoContainer extends Component {
           title={pluginTitle}
           events={events}
           uninstallNote={this.props.uninstallNote}
+          checkConnections={this.props.checkConnections}
+          coreUninstallAsText={this.props.coreUninstallAsText}
         />
       </Fragment>
     );

@@ -24,6 +24,12 @@ import { useDebouncedSpinner, useNotification } from 'common/hooks';
 import { NotificationMessageKey } from 'common/hooks/useNotification';
 import { projectKeySelector } from 'controllers/project';
 import { FolderWithFullPath } from 'controllers/testCase';
+import {
+  BatchSelection,
+  getBatchErrorNotification,
+  getTestCasesPayload,
+  isPluralTarget,
+} from 'pages/inside/common/bulkSelection';
 
 import { useFolderActions } from '../../hooks/useFolderActions';
 
@@ -40,9 +46,17 @@ interface BatchDuplicateParams {
 
 interface BatchDuplicateResponse {
   testFolderId: number;
+  testCases?: unknown[];
 }
 
-export const useBatchDuplicateTestCases = ({ onSuccess }: { onSuccess: () => void }) => {
+export const useBatchDuplicateTestCases = ({
+  onSuccess,
+  selection,
+}: {
+  onSuccess: () => void;
+  // "Select all": the server duplicates the test cases of the list instead of testCaseIds
+  selection?: BatchSelection;
+}) => {
   const { isLoading, showSpinner, hideSpinner } = useDebouncedSpinner();
   const dispatch = useDispatch();
   const projectKey = useSelector(projectKeySelector);
@@ -64,30 +78,29 @@ export const useBatchDuplicateTestCases = ({ onSuccess }: { onSuccess: () => voi
           URLS.testCaseBatchDuplicate(projectKey),
           {
             method: 'POST',
-            data: { testCaseIds, testFolder, testFolderId },
+            data: { ...getTestCasesPayload(testCaseIds, selection), testFolder, testFolderId },
           },
         );
 
         processFolderDestinationAndComplete({
           destination: testFolder ?? ({ id: response.testFolderId } as FolderWithFullPath),
           responseFolderId: response.testFolderId,
-          testCaseCount: testCaseIds.length,
+          testCaseCount: response.testCases?.length ?? testCaseIds.length,
         });
 
         dispatch(hideModalAction());
         onSuccess();
 
-        const defaultMessageId: NotificationMessageKey =
-          testCaseIds.length > 1 ? 'testCasesDuplicatedSuccess' : 'testCaseDuplicatedSuccess';
+        const defaultMessageId: NotificationMessageKey = isPluralTarget(testCaseIds, selection)
+          ? 'testCasesDuplicatedSuccess'
+          : 'testCaseDuplicatedSuccess';
 
         showSuccessNotification({
           messageId: successMessageId ?? defaultMessageId,
           values: successMessageValues,
         });
-      } catch {
-        showErrorNotification({
-          messageId: 'errorOccurredTryAgain',
-        });
+      } catch (error: unknown) {
+        showErrorNotification(getBatchErrorNotification(error));
       } finally {
         hideSpinner();
       }
@@ -97,6 +110,7 @@ export const useBatchDuplicateTestCases = ({ onSuccess }: { onSuccess: () => voi
       projectKey,
       dispatch,
       onSuccess,
+      selection,
       processFolderDestinationAndComplete,
       hideSpinner,
       showSuccessNotification,

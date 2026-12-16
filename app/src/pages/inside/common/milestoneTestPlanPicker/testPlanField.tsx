@@ -31,6 +31,8 @@ export interface TestPlanFieldProps {
   onChange: (testPlan: TestPlanDto | null) => void;
   disabled?: boolean;
   disabledTooltip?: string;
+  error?: string;
+  onBlur?: () => void;
 }
 
 // Required Test Plan field: the Test Plans of one Milestone, newest first, one line each.
@@ -40,6 +42,8 @@ export const TestPlanField = ({
   onChange,
   disabled,
   disabledTooltip,
+  error,
+  onBlur,
 }: TestPlanFieldProps) => {
   const { formatMessage } = useIntl();
   const projectKey = useSelector(projectKeySelector);
@@ -58,6 +62,8 @@ export const TestPlanField = ({
       getURI={getURI}
       disabled={disabled || milestoneId === null}
       disabledTooltip={disabledTooltip}
+      error={error}
+      onBlur={onBlur}
     />
   );
 };

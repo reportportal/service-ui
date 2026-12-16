@@ -230,6 +230,10 @@ $milestone-test-plan-table-progress-column-inline-pad: 0;
     font: inherit;
   }
 
+  &__plan-name-highlight {
+    color: var(--rp-ui-color-primary-text);
+  }
+
   &__table-cell-clickable_name:hover &__plan-name,
   &__table-cell-clickable_name:focus-visible &__plan-name {
     color: var(--Text-Brand-Hover);

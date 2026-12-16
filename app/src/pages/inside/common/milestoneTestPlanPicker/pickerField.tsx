@@ -46,6 +46,11 @@ export interface PickerFieldProps<T extends PickerOption> {
   disabledTooltip?: string;
   /** Shown under the field. */
   notice?: ReactNode;
+  /** Shown in the open list when it has no options. */
+  emptyListMessage?: string;
+  /** Validation error shown under the field. */
+  error?: string;
+  onBlur?: () => void;
 }
 
 const makeOptions = <T,>(response: { content: T[] }) => response.content;
@@ -64,6 +69,9 @@ export const PickerField = <T extends PickerOption>({
   disabled = false,
   disabledTooltip,
   notice,
+  emptyListMessage,
+  error,
+  onBlur,
 }: PickerFieldProps<T>) => {
   const labelId = useId();
   const isLeavingFieldRef = useRef(false);
@@ -75,6 +83,7 @@ export const PickerField = <T extends PickerOption>({
     setTimeout(() => {
       isLeavingFieldRef.current = false;
     });
+    onBlur?.();
   };
 
   const stateReducer = <S, C extends { selectedItem?: S | null; inputValue?: string }>(
@@ -111,10 +120,11 @@ export const PickerField = <T extends PickerOption>({
       dropdownMatchInputWidth
       menuPortalRoot={menuPortalRoot}
       menuClassName={cx('picker-field__menu')}
+      customEmptyListMessage={emptyListMessage}
       // the label is a sibling of the input, and the asterisk alone is not announced
       inputProps={{ 'aria-labelledby': labelId, 'aria-required': true }}
-      error={undefined}
-      touched={false}
+      error={error}
+      touched={!!error}
     />
   );
 

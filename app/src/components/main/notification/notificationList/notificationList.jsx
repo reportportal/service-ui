@@ -170,13 +170,22 @@ export const notificationMessages = defineMessages({
     id: 'PluginsCatalog.marketplacePluginInstalled',
     defaultMessage: 'Version {version} is now active. The plugin is in Installed plugins.',
   },
+  // The one confirmation of a save — there is no inline message under the card. It says that the
+  // key is checked at install rather than at save, at the moment the admin would otherwise assume
+  // the job is finished.
   updateMarketplaceLicenceSuccess: {
     id: 'MarketplaceLicence.updateSuccess',
-    defaultMessage: 'Marketplace licence credentials have been saved',
+    defaultMessage:
+      'License has been successfully added. You can now install premium plugins — the license is checked the first time you do.',
   },
   removeMarketplaceLicenceSuccess: {
     id: 'MarketplaceLicence.removeSuccess',
-    defaultMessage: 'Marketplace licence credentials have been removed',
+    defaultMessage: 'License has been successfully removed.',
+  },
+  // only when the server's answer carried no message of its own
+  removeMarketplaceLicenceFailed: {
+    id: 'MarketplaceLicence.removeFailed',
+    defaultMessage: 'License could not be removed. Please try again.',
   },
   // the endpoint refuses these bodies outright, so the operator is told what is wrong with the
   // request rather than that a request failed
@@ -485,6 +494,11 @@ export const notificationMessages = defineMessages({
     id: 'MilestonesPage.testPlanCreatedSuccess',
     defaultMessage: 'Test Plan has been created successfully.',
   },
+  testPlanWithTestCasesCreatedSuccess: {
+    id: 'TestCaseLibraryPage.testPlanWithTestCasesCreatedSuccess',
+    defaultMessage:
+      'Test plan "{name}" has been created. {count, plural, one {# test case} other {# test cases}} added.',
+  },
   testPlanCreatedButNotLinkedToMilestone: {
     id: 'MilestonesPage.testPlanCreatedButNotLinkedToMilestone',
     defaultMessage:
@@ -555,6 +569,10 @@ export const notificationMessages = defineMessages({
   testPlanUpdatedSuccess: {
     id: 'MilestonesPage.testPlanUpdatedSuccess',
     defaultMessage: 'Test Plan has been updated successfully.',
+  },
+  quickLaunchCreatedSuccess: {
+    id: 'TestPlanSidePanel.quickLaunchCreatedSuccess',
+    defaultMessage: '{launchName} has been created.',
   },
   testPlanDuplicatedSuccess: {
     id: 'MilestonesPage.testPlanDuplicatedSuccess',

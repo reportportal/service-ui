@@ -22,6 +22,7 @@ import DOMPurify from 'dompurify';
 import { injectIntl, defineMessages } from 'react-intl';
 import { withModal, ModalLayout } from 'components/main/modal';
 import { COMMON_LOCALE_KEYS } from 'common/constants/localization';
+import { escapeHtml } from 'common/utils/escapeHtml';
 import styles from './filterDeleteModal.scss';
 
 const cx = classNames.bind(styles);
@@ -91,7 +92,7 @@ export class FilterDeleteModal extends Component {
           {Parser(
             intl.formatMessage(messages.deleteFilterText, {
               b: (data) => DOMPurify.sanitize(`<b>${data}</b>`),
-              name: filter.name,
+              name: escapeHtml(filter.name),
             }),
           )}
         </p>

@@ -83,6 +83,10 @@ const messages = {
       id: 'AddEditDashboard.dashboardNameExistsHint',
       defaultMessage: 'This name is already in use.',
     },
+    testPlanNameExistsHint: {
+      id: 'CreateTestPlanModal.testPlanNameExistsHint',
+      defaultMessage: 'A test plan with this name already exists in this milestone',
+    },
     dashboardNameSearchHint: {
       id: 'SearchDashboardForm.dashboardNameSearchHint',
       defaultMessage: 'Dashboard name should have size from 3 to 128',

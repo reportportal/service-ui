@@ -14,5 +14,5 @@
  * limitations under the License.
  */
 
-export { FilterSidePanel } from './filterSidePanel';
+export { FilterSidePanel, StatusOptionLabel, STATUS_OPTION_MESSAGES } from './filterSidePanel';
 export type { FilterApplyPayload } from './types';

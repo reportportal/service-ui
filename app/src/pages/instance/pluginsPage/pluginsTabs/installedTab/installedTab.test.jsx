@@ -29,9 +29,11 @@ import {
 import { SHOW_MODAL } from 'controllers/modal/constants';
 import { SERVER_SETTINGS_TAB_PAGE } from 'controllers/pages';
 import { PremiumPromoModal } from 'components/premiumPromoModal';
+import { BigButton } from 'components/buttons/bigButton';
 import { referenceDictionary } from 'common/utils/referenceDictionary';
 import catalogue from 'controllers/plugins/__fixtures__/catalogue.json';
 import catalogueOffline from 'controllers/plugins/__fixtures__/catalogue-offline.json';
+import pluginDetail from 'controllers/plugins/__fixtures__/plugin-detail.json';
 import { PluginsCatalog, ROW_ACTIONS } from '../../pluginsCatalog';
 import { mergeInstalledRows, toAvailableRow } from '../../pluginsCatalog/utils';
 import { IntegrationInfoContainer } from 'components/integrations/containers';
@@ -87,7 +89,24 @@ const restOfState = {
   user: { info: { userRole: 'ADMINISTRATOR', assignedOrganizations: {}, assignedProjects: {} } },
 };
 
-const render = (marketplace = marketplaceState(), marketplacePluginDetail = {}) => {
+// the plugin page's registry answer for Jira, with the version list a test needs
+const jiraDetailWith = (versions) => ({
+  detailState: MARKETPLACE_CATALOGUE_STATE.LOADED_ONLINE,
+  registry: pluginDetail.registry,
+  plugin: pluginDetail.plugin,
+  versions,
+});
+const upgradable = [
+  { version: '1.7.0', compatible: false },
+  { version: '1.6.0', compatible: true },
+  { version: '1.5.2', compatible: true },
+];
+
+const render = (
+  marketplace = marketplaceState(),
+  marketplacePluginDetail = {},
+  morePluginsState = {},
+) => {
   const dispatched = [];
   const initial = {
     ...restOfState,
@@ -95,6 +114,7 @@ const render = (marketplace = marketplaceState(), marketplacePluginDetail = {}) 
       marketplace,
       marketplacePluginDetail,
       integrations: { globalIntegrations: [], projectIntegrations: [] },
+      ...morePluginsState,
     },
   };
   const store = createStore((state = initial, action) => {
@@ -211,7 +231,8 @@ describe('InstalledTab', () => {
   });
 
   test('sends the category chip to the server without waiting, keeping the query on screen', () => {
-    const { call, lastRequest } = render();
+    // the query has matches, so the chips stay on screen (EPMRPP-124321)
+    const { call, lastRequest } = render(marketplaceState({ available: catalogue.available }));
 
     call(PluginsPageHeader, 'onQueryChange', 'jir');
     call(PluginsFilter, 'onFilterChange', BTS_GROUP_TYPE);
@@ -245,18 +266,19 @@ describe('InstalledTab', () => {
     );
   });
 
-  // only a request over an answer already on screen keeps the rows; the first one has none
-  test('a refetch over a loaded catalogue is a refresh, the first request is not', () => {
+  // a refetch over an answer already on screen waits exactly as the first request does
+  test('a refetch over a loaded catalogue shows the same loader as the first request', () => {
     const loading = { catalogueState: MARKETPLACE_CATALOGUE_STATE.LOADING };
-    const first = render(marketplaceState(loading)).wrapper.find(PluginsCatalog).first();
-    const refetch = render(marketplaceState({ ...loading, answered: true }))
-      .wrapper.find(PluginsCatalog)
-      .first();
+    const first = render(marketplaceState(loading)).wrapper;
+    const refetch = render(marketplaceState({ ...loading, answered: true })).wrapper;
 
-    expect(first.prop('loading')).toBe(true);
-    expect(first.prop('refreshing')).toBe(false);
-    expect(refetch.prop('loading')).toBe(true);
-    expect(refetch.prop('refreshing')).toBe(true);
+    [first, refetch].forEach((wrapper) => {
+      expect(wrapper.find(PluginsCatalog).first().prop('loading')).toBe(true);
+      expect(wrapper.find(PluginsFilter)).toHaveLength(1);
+      expect(wrapper.find('[data-automation-id="catalogLoader"]').hostNodes().text()).toBe(
+        'Loading plugins…',
+      );
+    });
   });
 
   test('a failed catalogue reaches the screen, and its retry asks again', () => {
@@ -274,6 +296,77 @@ describe('InstalledTab', () => {
     call(PluginsCatalog, 'onRetry');
 
     expect(lastRequest()).toEqual({ q: null, category: null, debounced: undefined });
+  });
+
+  // EPMRPP-124321: Catalog. List. No Search Results (27048:39186) draws the zero state with no
+  // Categories row above it
+  describe('Catalog.List.No Search Results', () => {
+    const categories = (wrapper) => wrapper.find(PluginsFilter);
+    const mobileCategories = (wrapper) => wrapper.find('.plugins-filter-mobile').hostNodes();
+    const zeroState = (wrapper, id) => wrapper.find(`[data-automation-id="${id}"]`).hostNodes();
+
+    test('a search that matches nothing hides the Categories row', () => {
+      const { wrapper, call } = render();
+
+      call(PluginsPageHeader, 'onQueryChange', 'nothing matches this');
+
+      expect(zeroState(wrapper, 'noSearchResults')).toHaveLength(1);
+      expect(categories(wrapper)).toHaveLength(0);
+      expect(mobileCategories(wrapper)).toHaveLength(0);
+      expect(wrapper.text()).not.toContain('Categories:');
+    });
+
+    test('clearing the query brings the Categories row back', () => {
+      const { wrapper, call } = render();
+
+      call(PluginsPageHeader, 'onQueryChange', 'nothing matches this');
+      call(PluginsPageHeader, 'onQueryChange', '');
+
+      expect(categories(wrapper)).toHaveLength(1);
+      expect(mobileCategories(wrapper)).toHaveLength(1);
+    });
+
+    test('a search with matches keeps the Categories row', () => {
+      const { wrapper, call } = render(marketplaceState({ available: catalogue.available }));
+
+      call(PluginsPageHeader, 'onQueryChange', 'slack');
+
+      expect(zeroState(wrapper, 'noSearchResults')).toHaveLength(0);
+      expect(categories(wrapper)).toHaveLength(1);
+    });
+
+    // no frame draws a chip with no match, and without the chips there is no way back to the
+    // other categories, so the chip-only zero state keeps them
+    test('a chip that matches nothing keeps the Categories row', () => {
+      const { wrapper, call } = render();
+
+      call(PluginsFilter, 'onFilterChange', BTS_GROUP_TYPE);
+
+      expect(zeroState(wrapper, 'noCategoryResults')).toHaveLength(1);
+      expect(categories(wrapper)).toHaveLength(1);
+    });
+
+    test('a search still in flight keeps the Categories row above the loader', () => {
+      const { wrapper, call } = render(
+        marketplaceState({ catalogueState: MARKETPLACE_CATALOGUE_STATE.LOADING }),
+      );
+
+      call(PluginsPageHeader, 'onQueryChange', 'nothing matches this');
+
+      expect(wrapper.find('[data-automation-id="catalogLoader"]').hostNodes()).toHaveLength(1);
+      expect(categories(wrapper)).toHaveLength(1);
+    });
+
+    test('a failed search keeps the Categories row under its alert', () => {
+      const { wrapper, call } = render(
+        marketplaceState({ catalogueState: MARKETPLACE_CATALOGUE_STATE.FAILED, error: 'Error' }),
+      );
+
+      call(PluginsPageHeader, 'onQueryChange', 'nothing matches this');
+
+      expect(zeroState(wrapper, 'noSearchResults')).toHaveLength(0);
+      expect(categories(wrapper)).toHaveLength(1);
+    });
   });
 
   // Catalog.List.Upload Disabled — "identical to Default except the Upload Plugin control is
@@ -754,17 +847,17 @@ describe('InstalledTab', () => {
         ).toMatch(/from the marketplace at any time/i);
       });
 
-      test('the action names the version service-api decided is on offer', () => {
-        const rendered = render();
+      // BA D5: Upgrade only when a newer version that runs here, and is not blocked, exists
+      test('the action names the newest compatible version above the installed one', () => {
+        const rendered = render(marketplaceState(), jiraDetailWith(upgradable));
 
         openVersions(rendered);
 
-        // 1.6.0 is what the catalogue's updateAvailable carries for this plugin
         expect(upgradeAction(rendered).prop('data-version')).toBe('1.6.0');
       });
 
       test('pressing it asks before it posts, and posts that version', () => {
-        const rendered = render();
+        const rendered = render(marketplaceState(), jiraDetailWith(upgradable));
         openVersions(rendered);
 
         act(() => {
@@ -783,15 +876,77 @@ describe('InstalledTab', () => {
        * so the button is absent in exactly the cases where pressing it would fail. The page does
        * not need its own rule for that, and must not invent one.
        */
-      test('no update on offer, no action in the header', () => {
-        const rendered = render();
-        rendered.call(PluginsCatalog, 'onInstalledItemClick', {
-          ...jiraRow,
-          marketplace: { ...jiraRow.marketplace, updateAvailable: null },
-        });
-        rendered.wrapper.update();
+      test.each([
+        ['only an incompatible newer version exists', [{ version: '1.6.0', compatible: false }]],
+        ['the newer version is undecided', [{ version: '1.6.0' }]],
+        ['the newer version is blocked', [{ version: '1.6.0', compatible: true, blocked: true }]],
+        ['nothing newer exists', [{ version: '1.5.2', compatible: true }]],
+      ])('no action in the header when %s', (_, versions) => {
+        const rendered = render(marketplaceState(), jiraDetailWith(versions));
+        openVersions(rendered);
 
-        expect(rendered.wrapper.find('[data-automation-id="upgradeVersionAction"]')).toHaveLength(0);
+        expect(rendered.wrapper.find('[data-automation-id="upgradeVersionAction"]')).toHaveLength(
+          0,
+        );
+      });
+
+      // BA B3: the integration cards are badged with a connection test run on open
+      test('the page asks for each integration’s connection to be tested', () => {
+        const rendered = render();
+        openVersions(rendered);
+
+        expect(
+          rendered.wrapper.find(IntegrationInfoContainer).first().prop('checkConnections'),
+        ).toBe(true);
+      });
+
+      // BA B5
+      describe('the documentation footer', () => {
+        const href = (rendered, id) =>
+          rendered.wrapper.find(`[data-automation-id="${id}"]`).hostNodes().prop('href');
+
+        test("links the managing page, the registry's homepage and the Global section", () => {
+          const rendered = render(marketplaceState(), jiraDetailWith(upgradable));
+          openVersions(rendered);
+
+          expect(href(rendered, 'managingPluginsDocsLink')).toBe(
+            'https://reportportal.io/docs/integrations/ManagePlugins/',
+          );
+          expect(href(rendered, 'pluginDocsDocsLink')).toBe(pluginDetail.plugin.homepage);
+          expect(href(rendered, 'globalIntegrationsDocsLink')).toBe(
+            'https://reportportal.io/docs/integrations/bug-tracking/AtlassianJiraServer/#global-jira-server-integration',
+          );
+        });
+
+        test('without a believable registry answer the map names the plugin page', () => {
+          const rendered = render(marketplaceState(), {
+            ...jiraDetailWith(upgradable),
+            detailState: MARKETPLACE_CATALOGUE_STATE.LOADED_OFFLINE,
+          });
+          openVersions(rendered);
+
+          expect(href(rendered, 'pluginDocsDocsLink')).toBe(
+            'https://reportportal.io/docs/integrations/bug-tracking/AtlassianJiraServer/',
+          );
+        });
+      });
+
+      test.each([
+        ['loading', { detailState: MARKETPLACE_CATALOGUE_STATE.LOADING }],
+        ['offline', { detailState: MARKETPLACE_CATALOGUE_STATE.LOADED_OFFLINE }],
+        ['failed', { detailState: MARKETPLACE_CATALOGUE_STATE.FAILED }],
+        ['another plugin’s', { plugin: { ...pluginDetail.plugin, id: 'plugin-bts-other' } }],
+        ['a removed plugin’s', { removed: { removed: '2026-01-05T12:00:00Z' } }],
+      ])('no action while the version list is %s', (_, overrides) => {
+        const rendered = render(marketplaceState(), {
+          ...jiraDetailWith(upgradable),
+          ...overrides,
+        });
+        openVersions(rendered);
+
+        expect(rendered.wrapper.find('[data-automation-id="upgradeVersionAction"]')).toHaveLength(
+          0,
+        );
       });
     });
 
@@ -902,7 +1057,7 @@ describe('InstalledTab', () => {
 
       // both actions live left of the toggle, and a premium plugin with an update shows both
       test('it stands beside the upgrade rather than replacing it', () => {
-        const rendered = render();
+        const rendered = render(marketplaceState(), jiraDetailWith(upgradable));
         openPremium(rendered);
 
         expect(manageLicence(rendered)).not.toHaveLength(0);
@@ -1092,6 +1247,111 @@ describe('InstalledTab', () => {
 
         expect(confirmation(rendered.of).data.title).toBe('Downgrade Version');
       });
+    });
+  });
+
+  // BA D3: a plugin bundled with ReportPortal has no Uninstall button and no tooltip, only text
+  test('a core plugin explains why it cannot be uninstalled, with no button', () => {
+    const rendered = render();
+    rendered.call(PluginsCatalog, 'onInstalledItemClick', {
+      ...installedRowFrom(catalogueOffline),
+      name: 'email',
+      details: { name: 'Email Server', version: '5.7.0' },
+    });
+    const { wrapper } = rendered;
+
+    expect(wrapper.find(BigButton)).toHaveLength(0);
+    expect(wrapper.find('[data-automation-id="uninstallPluginNote"]').hostNodes().text()).toMatch(
+      /part of the ReportPortal core and cannot be uninstalled/,
+    );
+    expect(wrapper.find('[title*="cannot be uninstalled"]')).toHaveLength(0);
+  });
+
+  // BA D8: a plugin may bring its own disable message; the universal one is the fallback
+  describe('the disable dialog', () => {
+    const askToDisable = (morePluginsState) => {
+      const rendered = render(marketplaceState(), {}, morePluginsState);
+      rendered.call(PluginsCatalog, 'onInstalledItemClick', installedRowFrom(catalogue));
+      act(() => {
+        rendered.wrapper.find(IntegrationInfoContainer).first().prop('showToggleConfirmationModal')(
+          true,
+          'jira',
+          () => {},
+          'Project Settings',
+          'jira',
+        );
+      });
+
+      return confirmation(rendered.of).data.message;
+    };
+
+    test("uses the plugin's own message when its manifest supplies one", () => {
+      const message = askToDisable({
+        uiExtensions: {
+          extensionManifests: [
+            { pluginName: 'jira', overrides: { disablePluginPopupContent: 'Jira stops posting.' } },
+          ],
+        },
+      });
+
+      expect(message).toBe('Jira stops posting.');
+    });
+
+    test('falls back to the universal message', () => {
+      expect(askToDisable({ uiExtensions: { extensionManifests: [] } })).toMatch(
+        /^Are you sure you want to disable a plugin/,
+      );
+    });
+  });
+
+  // the plugin page reads the description in the same order as its catalogue row
+  describe('the description on an installed plugin page', () => {
+    const pluginText = 'Posts and links issues, as the plugin itself puts it.';
+    const jiraWith = (response, description = pluginText) =>
+      mergeInstalledRows(
+        [{ ...localJira, details: { ...localJira.details, description } }],
+        response.installed,
+      )[0];
+    const openDescription = (row) => {
+      const { wrapper, call } = render();
+
+      call(PluginsCatalog, 'onInstalledItemClick', row);
+
+      return wrapper.find(IntegrationInfoContainer).find('div.info-section p.description');
+    };
+
+    // EPMRPP-124323
+    test("is the plugin's own even when the registry describes the plugin", () => {
+      const row = jiraWith(catalogue);
+
+      expect(row.marketplace.description).toBeTruthy();
+      expect(openDescription(row).text()).toBe(pluginText);
+    });
+
+    test("is the registry's when the plugin has none of its own", () => {
+      const row = jiraWith(catalogue, null);
+
+      expect(openDescription(row).text()).toBe(row.marketplace.description);
+    });
+
+    test("is the plugin's own when the registry has nothing to say about it", () => {
+      const row = jiraWith(catalogueOffline);
+
+      expect(row.marketplace).toBeNull();
+      expect(openDescription(row).text()).toBe(pluginText);
+    });
+
+    test("shows the plugin's own text as text, never as markup", () => {
+      const description = openDescription(
+        jiraWith(
+          catalogueOffline,
+          'Jira <img src="x" onerror="alert(1)"><script>alert(2)</script>issues',
+        ),
+      );
+
+      expect(description.text()).toBe('Jira issues');
+      expect(description.find('img')).toHaveLength(0);
+      expect(description.find('script')).toHaveLength(0);
     });
   });
 });

@@ -23,6 +23,10 @@ import { normalizeMilestoneStatus } from '../milestoneStatus';
 
 export { milestoneTestPlansAsTestPlanDtos } from 'controllers/milestone';
 
+/** Unfinished Milestones open expanded until the user toggles them. */
+export const isMilestoneExpandedByDefault = ({ status }: Pick<TmsMilestoneRS, 'status'>): boolean =>
+  normalizeMilestoneStatus(status) !== String(MilestoneStatus.COMPLETED);
+
 export const aggregateMilestoneCoverage = (
   milestone: TmsMilestoneRS,
 ): { coveredPct: number; plansCount: number } => {

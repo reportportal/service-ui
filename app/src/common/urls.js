@@ -403,6 +403,8 @@ export const URLS = {
     `${urlBase}project/${projectKey}/tms/test-case/${testCaseId}`,
   testPlanTestCaseDetails: (projectKey, testPlanId, testCaseId) =>
     `${urlBase}project/${projectKey}/tms/test-plan/${testPlanId}/test-case/${testCaseId}`,
+  testPlanTestCaseQuickRun: (projectKey, testPlanId, testCaseId) =>
+    `${urlBase}project/${projectKey}/tms/test-plan/${testPlanId}/test-case/${testCaseId}/quick-run`,
   testCasesBatch: (projectKey) => `${urlBase}project/${projectKey}/tms/test-case/batch`,
   testCaseBatchDuplicate: (projectKey) =>
     `${urlBase}project/${projectKey}/tms/test-case/batch/duplicate`,
@@ -434,11 +436,15 @@ export const URLS = {
     `${urlBase}project/${projectKey}/tms/test-plan/${testPlanId}`,
   testPlanDuplicate: (projectKey, testPlanId) =>
     `${urlBase}project/${projectKey}/tms/test-plan/${testPlanId}/duplicate`,
+  testPlanTestCasesCountByPriority: (projectKey, testPlanId) =>
+    `${urlBase}project/${projectKey}/tms/test-plan/${testPlanId}/test-case/count-by-priority`,
   testFolders: (projectKey) => `${urlBase}project/${projectKey}/tms/folder`,
   testFolderSearches: (projectKey) =>
     `${urlCommonBase}projects/${projectKey}/test-folders/searches`,
   testFolderDuplicate: (projectKey, folderId) =>
     `${urlBase}project/${projectKey}/tms/folder/${folderId}/duplicate`,
+  testFolderTestCaseOrder: (projectKey, folderId) =>
+    `${urlBase}project/${projectKey}/tms/folder/${folderId}/test-case/order`,
   folder: (projectKey, folderId) => `${urlBase}project/${projectKey}/tms/folder/${folderId}`,
   attachmentThumbnail: (projectKey, attachmentId) =>
     `${urlBase}project/${projectKey}/tms/attachment/${attachmentId}/thumbnail`,
@@ -448,6 +454,10 @@ export const URLS = {
   manualLaunchesList: (projectKey) => `${urlBase}/${projectKey}/launch`,
   manualLaunchById: (projectKey, launchId) =>
     `${urlBase}project/${projectKey}/launch/manual/${launchId}`,
+  manualLaunchDuplicate: (projectKey, launchId) =>
+    `${urlBase}project/${projectKey}/launch/manual/${launchId}/duplicate`,
+  manualLaunchTestCaseCount: (projectKey, launchId) =>
+    `${urlBase}project/${projectKey}/launch/manual/${launchId}/test-case/count`,
   manualLaunchesListPagination: (projectKey, query = {}) =>
     `${urlBase}project/${projectKey}/launch/manual${getQueryParams(query)}`,
   manualLaunchFolders: (projectKey, launchId, query = {}) =>

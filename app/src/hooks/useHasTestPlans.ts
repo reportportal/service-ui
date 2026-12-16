@@ -65,15 +65,30 @@ export const getHasTestPlansPromise = (projectKey: string): Promise<boolean> => 
   return cachedPromise;
 };
 
+// Mounted useHasTestPlans hooks check again when the cache is reset.
+const resetListeners = new Set<() => void>();
+
 export const resetHasTestPlansCache = () => {
   cachedProjectKey = null;
   cachedPromise = null;
+  resetListeners.forEach((listener) => listener());
 };
 
 export const useHasTestPlans = () => {
   const projectKey = useSelector(projectKeySelector);
   const [hasTestPlans, setHasTestPlans] = useState(false);
   const [isCheckingTestPlansExistence, setIsCheckingTestPlansExistence] = useState(true);
+  const [resetCount, setResetCount] = useState(0);
+
+  useEffect(() => {
+    const listener = () => setResetCount((count) => count + 1);
+
+    resetListeners.add(listener);
+
+    return () => {
+      resetListeners.delete(listener);
+    };
+  }, []);
 
   useEffect(() => {
     if (!projectKey) {
@@ -96,7 +111,7 @@ export const useHasTestPlans = () => {
     return () => {
       isCancelled = true;
     };
-  }, [projectKey]);
+  }, [projectKey, resetCount]);
 
   return { hasTestPlans, isCheckingTestPlansExistence };
 };

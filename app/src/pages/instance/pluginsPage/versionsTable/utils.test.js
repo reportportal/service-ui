@@ -18,8 +18,8 @@ import {
   compareVersions,
   sortVersionsNewestFirst,
   compareProductVersions,
-  parseCompatibilityRange,
-  violatedRangeBound,
+  findOfferedVersion,
+  isLowSeverityAdvisory,
 } from './utils';
 
 const order = (versions) =>
@@ -134,122 +134,44 @@ describe('compareProductVersions', () => {
   });
 });
 
-describe('parseCompatibilityRange', () => {
-  test('reads every comma-separated constraint, longest operator first', () => {
-    expect(parseCompatibilityRange('>=25.0, <26.0')).toEqual([
-      { operator: '>=', version: '25.0' },
-      { operator: '<', version: '26.0' },
-    ]);
-    expect(parseCompatibilityRange('==25.5.0')).toEqual([{ operator: '==', version: '25.5.0' }]);
+describe('findOfferedVersion', () => {
+  const versions = [
+    { version: '5.9.0', compatible: false },
+    { version: '5.8.1', compatible: true, blocked: true },
+    { version: '5.8.0', compatible: true },
+    { version: '5.7.5' },
+    { version: '5.7.0', compatible: true },
+  ];
+
+  test('the newest newer version that runs here and is not blocked', () => {
+    expect(findOfferedVersion(versions, '5.7.0')).toBe('5.8.0');
   });
 
-  test('a bare version is an exact pin', () => {
-    expect(parseCompatibilityRange('25.5.0')).toEqual([{ operator: '=', version: '25.5.0' }]);
+  test('nothing when the only newer builds do not run here', () => {
+    expect(
+      findOfferedVersion([{ version: '5.9.0', compatible: false }, { version: '5.8.0' }], '5.7.0'),
+    ).toBeNull();
   });
 
-  // Java's split drops trailing empty parts, so the server reads these as `>=25.0`
-  test.each(['>=25.0,', '>=25.0,,'])(
-    'a trailing separator (%p) is ignored, as on the server',
-    (range) => {
-      expect(parseCompatibilityRange(range)).toEqual([{ operator: '>=', version: '25.0' }]);
-    },
-  );
+  test('an undecided verdict is not offered', () => {
+    expect(findOfferedVersion([{ version: '5.7.5' }], '5.7.0')).toBeNull();
+  });
 
-  test.each([
-    null,
-    '',
-    '  ',
-    'whenever',
-    '>=25.x',
-    '>=25.0, <next',
-    ',>=25.0',
-    '>=25.0,,<26.0',
-    ',',
-  ])('an unreadable range (%p) is no range at all', (range) => {
-    expect(parseCompatibilityRange(range)).toBeNull();
+  test('nothing to offer with nothing installed or no list', () => {
+    expect(findOfferedVersion(versions, null)).toBeNull();
+    expect(findOfferedVersion(undefined, '5.7.0')).toBeNull();
   });
 });
 
-describe('violatedRangeBound', () => {
-  // the reported case: the lower bound holds, so it must not be the one explained
-  test('names the upper bound a release has outgrown, not the lower one it meets', () => {
-    expect(violatedRangeBound('>=25.0, <26.0', '26.0')).toEqual({ operator: '<', version: '26.0' });
-  });
-
-  test('names the lower bound a release has not reached', () => {
-    expect(violatedRangeBound('>=25.0, <26.0', '24.3')).toEqual({
-      operator: '>=',
-      version: '25.0',
-    });
-  });
-
+describe('isLowSeverityAdvisory', () => {
   test.each([
-    ['>=26.0', '25.9', '>='],
-    ['>26.0', '26.0', '>'],
-    ['<=25.2', '25.3', '<='],
-    ['<26.0', '26.0', '<'],
-    ['=25.5.0', '25.5.1', '='],
-    ['==25.5.0', '25.5.1', '=='],
-  ])('%s fails on %s through its own operator', (range, productVersion, operator) => {
-    expect(violatedRangeBound(range, productVersion).operator).toBe(operator);
-  });
-
-  test('nothing to name when every bound holds, the range is unreadable or the release unknown', () => {
-    expect(violatedRangeBound('>=25.0, <26.0', '25.4')).toBeNull();
-    expect(violatedRangeBound('whenever', '26.0')).toBeNull();
-    expect(violatedRangeBound('>=25.0', null)).toBeNull();
-  });
-});
-
-// service-api's CompatibilityRangeTest, case for case: a bound is reported failed exactly when
-// the server's matcher says it does not hold
-describe('violatedRangeBound agrees with the server on what matches', () => {
-  test.each([
-    ['>=25.1', '25.1', true],
-    ['>=25.1', '25.0', false],
-    ['>25.1', '25.1', false],
-    ['>25.1', '25.1.1', true],
-    ['<26.0', '25.9', true],
-    ['<26.0', '26.0', false],
-    ['<=25.1', '25.1', true],
-    ['<=25.1', '25.1.1', false],
-    ['>=25.1, <26.0', '25.2', true],
-    ['>=25.1, <26.0', '27.3', false],
-    ['25.5', '25.5.0', true],
-    ['25.5.0', '25.6.0', false],
-    ['>=25.10', '25.10', true],
-  ])('%s on %s matches: %p', (range, productVersion, matches) => {
-    expect(violatedRangeBound(range, productVersion) === null).toBe(matches);
-  });
-});
-
-// cases the ceiling branch pinned for its own reading of a range, kept against the port
-describe('violatedRangeBound, beyond the first bound written', () => {
-  test('the order of the parts does not matter', () => {
-    expect(violatedRangeBound('<26.0, >=25.1', '26.1')).toEqual({ operator: '<', version: '26.0' });
-    expect(violatedRangeBound('<26.0, >=25.1', '25.0')).toEqual({
-      operator: '>=',
-      version: '25.1',
-    });
-  });
-
-  test('== is an exact pin, failed from either side', () => {
-    expect(violatedRangeBound('==26.2', '26.0')).toEqual({ operator: '==', version: '26.2' });
-    expect(violatedRangeBound('==26.0', '26.2')).toEqual({ operator: '==', version: '26.0' });
-    expect(violatedRangeBound('==26.2', '26.2')).toBeNull();
-  });
-
-  test('build metadata on the product does not fail a bound', () => {
-    expect(violatedRangeBound('>=26.0', '26.0+build.5')).toBeNull();
-    expect(violatedRangeBound('<26.0', '26.0+build.5')).toEqual({ operator: '<', version: '26.0' });
-  });
-
-  test('a product version of only whitespace is no product version', () => {
-    expect(violatedRangeBound('>=26.2', '   ')).toBeNull();
-  });
-
-  test('one unreadable part leaves nothing to name, wherever it sits', () => {
-    expect(violatedRangeBound('>=25.1, soon', '25.0')).toBeNull();
-    expect(violatedRangeBound('soon, >=27.0', '26.1')).toBeNull();
+    ['low', true],
+    ['MEDIUM', true],
+    ['high', false],
+    ['critical', false],
+    ['unknown', false],
+    [undefined, false],
+  ])('%s', (severity, low) => {
+    expect(isLowSeverityAdvisory({ severity })).toBe(low);
   });
 });
