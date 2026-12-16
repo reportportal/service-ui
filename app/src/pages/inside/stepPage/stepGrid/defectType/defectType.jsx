@@ -71,9 +71,18 @@ PALabel.propTypes = {
   patternTemplates: PropTypes.array.isRequired,
 };
 
-export const DefectType = ({ issue, onEdit, onRemove, patternTemplates, events, disabled }) => {
+export const DefectType = ({
+  issue,
+  onEdit,
+  onRemove,
+  patternTemplates,
+  events,
+  disabled,
+  hideEdit,
+}) => {
   const { trackEvent } = useTracking();
   const { canManageBTSIssues, canWorkWithDefectTypes } = useUserPermissions();
+  const isReadOnly = disabled || hideEdit || !canWorkWithDefectTypes;
   const eventData = issue.issueType.startsWith(TO_INVESTIGATE_LOCATOR_PREFIX);
   const onClickEdit = (event, actionPlace = '') => {
     event && trackEvent(event);
@@ -94,15 +103,11 @@ export const DefectType = ({ issue, onEdit, onRemove, patternTemplates, events, 
         {issue.issueType && (
           <DefectTypeItem
             type={issue.issueType}
-            className={cx({ readonly: disabled || !canWorkWithDefectTypes })}
-            onClick={
-              disabled || !canWorkWithDefectTypes
-                ? null
-                : () => onClickEdit(events.onEditEvent?.(eventData))
-            }
+            className={cx({ readonly: isReadOnly })}
+            onClick={isReadOnly ? null : () => onClickEdit(events.onEditEvent?.(eventData))}
           />
         )}
-        {canWorkWithDefectTypes && (
+        {canWorkWithDefectTypes && !hideEdit && (
           <div
             className={cx('edit-icon')}
             onClick={() => onClickEdit(events.onEditEvent?.(eventData, 'edit'), 'edit')}
@@ -135,6 +140,7 @@ DefectType.propTypes = {
   patternTemplates: PropTypes.array,
   events: PropTypes.object,
   disabled: PropTypes.bool,
+  hideEdit: PropTypes.bool,
 };
 DefectType.defaultProps = {
   onEdit: () => {},
@@ -142,4 +148,5 @@ DefectType.defaultProps = {
   patternTemplates: [],
   events: {},
   disabled: false,
+  hideEdit: false,
 };
