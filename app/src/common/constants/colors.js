@@ -40,11 +40,7 @@ export const COLOR_GRAY_80 = '#cccccc';
 export const COLOR_BLACK = '#000000';
 export const COLOR_WHITE_TWO = '#ffffff';
 export const COLOR_LAUNCHESQUANTITY = '#0f55ff';
-export const COLOR_BURGUNDY = '#8f0808';
-export const COLOR_CHERRY = '#be0a0a';
 export const COLOR_DEEP_RED = '#ee0d0d';
-export const COLOR_DULL_RED = '#f56e6e';
-export const COLOR_DULL_GREEN = '#add8a2';
 export const COLOR_INTERRUPTED = '#ffc64a';
 
 // DS 6 chart tokens
@@ -59,3 +55,9 @@ export const COLOR_CHART_AXIS_LINE = '#e1e4e9';
 export const COLOR_CHART_AXIS_TITLE = '#a2aab5'; // --rp-ui-base-e-300
 export const COLOR_CHART_SLIDER_ACCENT = COLOR_TO_INVESTIGATE;
 export const COLOR_CHART_SLIDER_BG = '#e3e7ed';
+// Component health check passing-rate bands, from the lowest rate to 100%
+export const COLOR_CHART_HEALTH_BURGUNDY = '#8b0000'; // --rp-ui-base-red-800
+export const COLOR_CHART_HEALTH_CHERRY = '#c33c3d'; // --rp-ui-base-a-red-700
+export const COLOR_CHART_HEALTH_DEEP_RED = '#f24a4a'; // --rp-ui-base-error-hover
+export const COLOR_CHART_HEALTH_DULL_RED = '#f79292';
+export const COLOR_CHART_HEALTH_DULL_GREEN = '#9cdcb1';

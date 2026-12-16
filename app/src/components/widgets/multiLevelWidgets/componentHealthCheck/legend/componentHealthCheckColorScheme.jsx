@@ -14,14 +14,41 @@
  * limitations under the License.
  */
 
-import { PureComponent } from 'react';
 import PropTypes from 'prop-types';
 import classNames from 'classnames/bind';
-import { injectIntl, defineMessages } from 'react-intl';
+import { useIntl, defineMessages } from 'react-intl';
+import {
+  COLOR_CHART_HEALTH_BURGUNDY,
+  COLOR_CHART_HEALTH_CHERRY,
+  COLOR_CHART_HEALTH_DEEP_RED,
+  COLOR_CHART_HEALTH_DULL_RED,
+  COLOR_CHART_HEALTH_DULL_GREEN,
+  COLOR_CHART_PASSED,
+} from 'common/constants/colors';
 import { MAX_PASSING_RATE_VALUE } from '../constants';
 import styles from './componentHealthCheckColorScheme.scss';
 
 const cx = classNames.bind(styles);
+
+const FAILED_COLORS = [
+  COLOR_CHART_HEALTH_BURGUNDY,
+  COLOR_CHART_HEALTH_CHERRY,
+  COLOR_CHART_HEALTH_DEEP_RED,
+  COLOR_CHART_HEALTH_DULL_RED,
+];
+const PASSED_COLORS = [COLOR_CHART_HEALTH_DULL_GREEN, COLOR_CHART_PASSED];
+const MAX_PASSED_COLORS = [COLOR_CHART_PASSED];
+
+const SchemeBar = ({ colors }) => (
+  <div className={cx('scheme-bar')}>
+    {colors.map((color) => (
+      <span key={color} className={cx('scheme-segment')} style={{ backgroundColor: color }} />
+    ))}
+  </div>
+);
+SchemeBar.propTypes = {
+  colors: PropTypes.arrayOf(PropTypes.string).isRequired,
+};
 
 const messages = defineMessages({
   minPassingRateValueMessage: {
@@ -34,41 +61,29 @@ const messages = defineMessages({
   },
 });
 
-@injectIntl
-export class ComponentHealthCheckColorScheme extends PureComponent {
-  static propTypes = {
-    intl: PropTypes.object.isRequired,
-    passingRate: PropTypes.number,
-  };
+export const ComponentHealthCheckColorScheme = ({ passingRate = null }) => {
+  const { formatMessage } = useIntl();
+  const isMaxPassingRate = passingRate === MAX_PASSING_RATE_VALUE;
 
-  static defaultProps = {
-    passingRate: null,
-  };
-
-  render() {
-    const { intl, passingRate } = this.props;
-
-    return (
-      <div className={cx('container')}>
-        <div className={cx('item')}>
-          <div className={cx('scheme-wrap', 'scheme-wrap--failed')} />
-          <span className={cx('scheme-message')}>
-            {intl.formatMessage(messages.minPassingRateValueMessage, { value: passingRate - 1 })}
-          </span>
-        </div>
-        <div className={cx('item')}>
-          <div
-            className={cx('scheme-wrap', 'scheme-wrap--passed', {
-              'scheme-wrap--passed-max': passingRate === MAX_PASSING_RATE_VALUE,
-            })}
-          />
-          <span className={cx('scheme-message')}>
-            {passingRate === MAX_PASSING_RATE_VALUE
-              ? '100%'
-              : intl.formatMessage(messages.maxPassingRateValueMessage, { value: passingRate })}
-          </span>
-        </div>
+  return (
+    <div className={cx('container')}>
+      <div className={cx('item')}>
+        <SchemeBar colors={FAILED_COLORS} />
+        <span className={cx('scheme-message')}>
+          {formatMessage(messages.minPassingRateValueMessage, { value: passingRate - 1 })}
+        </span>
       </div>
-    );
-  }
-}
+      <div className={cx('item')}>
+        <SchemeBar colors={isMaxPassingRate ? MAX_PASSED_COLORS : PASSED_COLORS} />
+        <span className={cx('scheme-message')}>
+          {isMaxPassingRate
+            ? '100%'
+            : formatMessage(messages.maxPassingRateValueMessage, { value: passingRate })}
+        </span>
+      </div>
+    </div>
+  );
+};
+ComponentHealthCheckColorScheme.propTypes = {
+  passingRate: PropTypes.number,
+};
