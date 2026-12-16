@@ -25,20 +25,22 @@ import {
   COLOR_CHART_HEALTH_DULL_RED,
   COLOR_CHART_PASSED,
 } from 'common/constants/colors';
+import { DEFAULT_LAUNCHES_LIMIT, TEST_ITEMS_TYPE_LIST } from 'controllers/testItem';
+import { TEST_ITEM_PAGE } from 'controllers/pages';
 import { ComponentHealthCheck } from './componentHealthCheck';
 
 jest.mock('redux-first-router-link', () => ({
   __esModule: true,
-  default: ({ children, className }) => <span className={className}>{children}</span>,
+  default: function MockLink({ children, className }) {
+    return <span className={className}>{children}</span>;
+  },
 }));
 
-jest.mock('controllers/testItem', () => {
-  const getStatisticsLink = () => ({});
-  return {
-    ...jest.requireActual('controllers/testItem'),
-    statisticsLinkSelector: () => getStatisticsLink,
-  };
-});
+const mockGetStatisticsLink = jest.fn(() => ({ query: {} }));
+jest.mock('controllers/testItem', () => ({
+  ...jest.requireActual('controllers/testItem'),
+  statisticsLinkSelector: () => mockGetStatisticsLink,
+}));
 
 jest.mock('controllers/pages', () => {
   const slugs = { organizationSlug: 'org', projectSlug: 'proj' };
@@ -147,6 +149,63 @@ describe('ComponentHealthCheck', () => {
     expect(fetchWidget).toHaveBeenCalledWith({ attributes: ['android'] });
   });
 
+  test('goes back to the clicked level on a breadcrumb click', async () => {
+    const fetchWidget = jest.fn(() => Promise.resolve());
+    const wrapper = mountWidget(getWidget(groups), { fetchWidget });
+
+    await act(async () => {
+      wrapper.find('.group-item').first().simulate('click');
+    });
+    wrapper.update();
+    expect(wrapper.find('.breadcrumbs a.link').text()).toContain('android');
+
+    await act(async () => {
+      wrapper.find('.breadcrumbs a.link').simulate('click');
+    });
+    wrapper.update();
+
+    expect(fetchWidget).toHaveBeenLastCalledWith({ attributes: [] });
+    expect(wrapper.find('.breadcrumbs a.link')).toHaveLength(0);
+    expect(wrapper.find('.group-item-clickable')).toHaveLength(groups.length);
+  });
+
+  test('links a group to its test items with the group attribute and the widget filter', () => {
+    mockGetStatisticsLink.mockClear();
+    const wrapper = mountWidget(getWidget(groups));
+
+    expect(mockGetStatisticsLink).toHaveBeenCalledWith({
+      statuses: ['PASSED', 'FAILED', 'SKIPPED', 'INTERRUPTED'],
+      launchesLimit: DEFAULT_LAUNCHES_LIMIT,
+      compositeAttribute: 'platform:android',
+      launchOwner: undefined,
+      launchOwnerFilter: false,
+      isLatest: false,
+    });
+    expect(wrapper.find('MockLink').first().prop('to')).toEqual({
+      query: {},
+      payload: {
+        organizationSlug: 'org',
+        projectSlug: 'proj',
+        filterId: 1,
+        testItemIds: TEST_ITEMS_TYPE_LIST,
+      },
+      type: TEST_ITEM_PAGE,
+    });
+  });
+
+  test('leaves skipped tests out of the test items link when the widget excludes them', () => {
+    mockGetStatisticsLink.mockClear();
+    const widget = getWidget(groups);
+    widget.contentParameters.widgetOptions.excludeSkipped = true;
+    mountWidget(widget);
+
+    expect(mockGetStatisticsLink.mock.calls[0][0].statuses).toEqual([
+      'PASSED',
+      'FAILED',
+      'INTERRUPTED',
+    ]);
+  });
+
   test('resets the drill-down when the widget settings change', async () => {
     const props = { fetchWidget: jest.fn(() => Promise.resolve()), clearQueryParams: jest.fn() };
     const wrapper = mountWidget(getWidget(groups), props);
@@ -169,6 +228,14 @@ describe('ComponentHealthCheck', () => {
       'platform',
       'version',
     ]);
+
+    act(() => {
+      wrapper.setProps({ children: widgetTree(getWidget(groups), props) });
+    });
+    wrapper.update();
+
+    expect(props.clearQueryParams).toHaveBeenCalledTimes(2);
+    expect(wrapper.find('.breadcrumbs a.link')).toHaveLength(0);
   });
 
   test('does not drill down when there is only one level', () => {

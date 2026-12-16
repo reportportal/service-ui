@@ -17,7 +17,6 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
 import PropTypes from 'prop-types';
 import { useIntl, defineMessages } from 'react-intl';
-import isEqual from 'fast-deep-equal';
 import classNames from 'classnames/bind';
 import { useSelector } from 'react-redux';
 import {
@@ -108,11 +107,7 @@ const getColor = (value, passingRate) => {
   return COLOR_CHART_HEALTH_BURGUNDY;
 };
 
-export const ComponentHealthCheck = ({
-  widget,
-  fetchWidget = () => {},
-  clearQueryParams = () => {},
-}) => {
+const ComponentHealthCheckContent = ({ widget, fetchWidget }) => {
   const { formatMessage } = useIntl();
   const slugs = useSelector(urlOrganizationAndProjectSelector);
   const getStatisticsLink = useSelector(statisticsLinkSelector);
@@ -124,26 +119,12 @@ export const ComponentHealthCheck = ({
   const attributes = contentParameters?.widgetOptions.attributeKeys;
   const passingRate = Number(contentParameters.widgetOptions.minPassingRate);
 
-  const [settings, setSettings] = useState(contentParameters);
-  if (!isEqual(settings, contentParameters)) {
-    setSettings(contentParameters);
-    setDrillDown(INITIAL_DRILL_DOWN);
-  }
-
-  const appliedSettingsRef = useRef(settings);
-  useEffect(() => {
-    if (appliedSettingsRef.current !== settings) {
-      appliedSettingsRef.current = settings;
-      clearQueryParams();
-    }
-  }, [settings, clearQueryParams]);
-
   const drillDown = (newDrillDown) => {
     setDrillDown(newDrillDown);
     setIsLoading(true);
     fetchWidget({
       attributes: newDrillDown.activeAttributes.map((item) => item.value),
-    }).then(() => {
+    }).finally(() => {
       setIsLoading(false);
     });
   };
@@ -289,6 +270,31 @@ export const ComponentHealthCheck = ({
         </div>
       </ScrollWrapper>
     </div>
+  );
+};
+ComponentHealthCheckContent.propTypes = {
+  widget: PropTypes.object.isRequired,
+  fetchWidget: PropTypes.func.isRequired,
+};
+
+export const ComponentHealthCheck = ({
+  widget,
+  fetchWidget = () => {},
+  clearQueryParams = () => {},
+}) => {
+  const settingsKey = JSON.stringify(widget.contentParameters);
+  const appliedSettingsKeyRef = useRef(settingsKey);
+
+  useEffect(() => {
+    if (appliedSettingsKeyRef.current !== settingsKey) {
+      appliedSettingsKeyRef.current = settingsKey;
+      clearQueryParams();
+    }
+  }, [settingsKey, clearQueryParams]);
+
+  // a new key remounts the content, so edited settings start the drill-down from the top level
+  return (
+    <ComponentHealthCheckContent key={settingsKey} widget={widget} fetchWidget={fetchWidget} />
   );
 };
 ComponentHealthCheck.propTypes = {
