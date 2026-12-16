@@ -37,6 +37,7 @@ import { useModalButtons } from 'hooks/useModalButtons';
 import { validateFolderModalForm } from '../../utils/validateFolderModalForm';
 import { FolderModalFormValues } from '../../utils/folderModalFormConfig';
 import { commonFolderMessages } from '../../testCaseFolders/modals/commonFolderMessages';
+import { BatchSelection } from 'pages/inside/common/bulkSelection';
 import { useBatchDuplicateTestCases } from './useBatchDuplicateTestCases';
 import { messages } from './messages';
 
@@ -49,6 +50,7 @@ const BATCH_DUPLICATE_TEST_CASES_FORM = 'batchDuplicateTestCasesForm';
 
 export interface BatchDuplicateTestCasesModalData {
   selectedTestCaseIds: number[];
+  selection?: BatchSelection;
   count: number;
   onClearSelection?: VoidFn;
 }
@@ -74,7 +76,7 @@ const BatchDuplicateTestCasesModal = reduxForm<
   dirty,
   pristine,
   invalid,
-  data: { selectedTestCaseIds = [], count = 0, onClearSelection = noop },
+  data: { selectedTestCaseIds = [], selection, count = 0, onClearSelection = noop },
   handleSubmit,
   change,
 }: BatchDuplicateTestCasesModalProps &
@@ -83,6 +85,7 @@ const BatchDuplicateTestCasesModal = reduxForm<
   const { trackEvent } = useTracking();
   const { isLoading, batchDuplicateTestCases } = useBatchDuplicateTestCases({
     onSuccess: onClearSelection,
+    selection,
   });
   const { currentMode, handleModeChange } = useFolderModalMode({ change });
 

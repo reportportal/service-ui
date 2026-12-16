@@ -113,14 +113,24 @@ export const AddTestCasesToTestPlanModal = ({
     AddTestCasesToTestPlanModalProps,
     AddToTestPlanFieldError
   >) => {
-  const { folderId, itemCount, selectedTestCaseIds, testCaseName, infoMessage } = data;
+  const {
+    folderId,
+    itemCount,
+    selectedTestCaseIds,
+    testCaseName,
+    infoMessage,
+    selection,
+    selectedCount,
+  } = data;
   const { formatMessage } = useIntl();
   const dispatch = useDispatch();
   const hasMilestones = useProjectHasMilestones();
   const hasNoMilestones = hasMilestones === false;
 
   const isFromFolder = folderId && !selectedTestCaseIds;
-  const testCaseCount = isFromFolder ? itemCount : selectedTestCaseIds?.length || 0;
+  const testCaseCount = isFromFolder
+    ? itemCount
+    : (selectedCount ?? selectedTestCaseIds?.length ?? 0);
 
   const {
     isAddTestCasesToTestPlanLoading,
@@ -133,6 +143,8 @@ export const AddTestCasesToTestPlanModal = ({
     folderId,
     itemCount,
     selectedTestCaseIds,
+    selection,
+    selectedCount,
     change,
   });
   const { isCreateTestPlanLoading, createTestPlanWithTestCases } =

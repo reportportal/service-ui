@@ -70,6 +70,8 @@ const AddToLaunchModalComponent = ({
   folderId,
   itemCount,
   selectedTestCaseIds,
+  selection,
+  selectedCount,
   onClearSelection,
   isUncoveredTestsCheckboxAvailable,
   place,
@@ -96,12 +98,13 @@ const AddToLaunchModalComponent = ({
     [allTestCases, isFromFolder, selectedTestCaseIds, testCaseDetails],
   );
 
-  const count = isFromFolder ? (itemCount ?? 0) : selectedTestCaseIds.length;
+  const count = isFromFolder ? (itemCount ?? 0) : (selectedCount ?? selectedTestCaseIds.length);
   const isBulk = count > 1;
 
   const descriptionText = useMemo(
     () =>
-      isFromFolder || count > 1
+      // After "Select all" a single selected test case may not be loaded, so its name is unknown
+      isFromFolder || selection || count > 1
         ? formatMessage(messages.addSelectedTestCases, {
             count,
             bold: BoldTestCasesCount,
@@ -110,7 +113,7 @@ const AddToLaunchModalComponent = ({
             testCaseName: testCases?.[0]?.name ?? testCaseName,
             bold: BoldTestCasesCount,
           }),
-    [count, isFromFolder, testCases, testCaseName, formatMessage],
+    [count, isFromFolder, selection, testCases, testCaseName, formatMessage],
   );
 
   const handleSubmitSuccess = (mode: LaunchMode) => {
@@ -139,6 +142,7 @@ const AddToLaunchModalComponent = ({
       {...reduxFormProps}
       testCases={testCases}
       selectedTestCaseIds={isFromFolder ? undefined : selectedTestCaseIds}
+      selection={selection}
       folderId={folderId}
       modalTitle={formatMessage(messages.addToLaunch)}
       okButtonText={COMMON_LOCALE_KEYS.ADD}

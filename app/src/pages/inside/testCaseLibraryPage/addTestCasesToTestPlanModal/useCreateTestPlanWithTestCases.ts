@@ -33,11 +33,15 @@ import type {
 /**
  * "Create new test plan": one request creates the Test Plan in the chosen Milestone and adds the
  * Test Cases to it. If it fails, the server creates nothing and the modal stays open with the error.
+ * After "Select all" the selection is sent instead of the IDs: the server adds the test cases of
+ * the list, on every page, without the excluded ones.
  */
 export const useCreateTestPlanWithTestCases = ({
   folderId,
   itemCount,
   selectedTestCaseIds,
+  selection,
+  selectedCount,
 }: AddTestCasesToTestPlanModalData) => {
   const { isLoading, showSpinner, hideSpinner } = useDebouncedSpinner();
   const dispatch = useDispatch();
@@ -49,7 +53,9 @@ export const useCreateTestPlanWithTestCases = ({
     newTestPlan = {},
   }: Partial<AddTestCasesToTestPlanFormData>): Promise<void> => {
     const isFromFolder = folderId !== undefined;
-    const count = (isFromFolder ? itemCount : selectedTestCaseIds?.length) ?? 0;
+    const isSelectAll = !isFromFolder && !!selection;
+    const selectionCount = isSelectAll ? selectedCount : selectedTestCaseIds?.length;
+    const count = (isFromFolder ? itemCount : selectionCount) ?? 0;
 
     // an empty folder (known count) or no selection: nothing to add, so no plan is created
     if (isFromFolder ? itemCount === 0 : count === 0) {
@@ -65,6 +71,15 @@ export const useCreateTestPlanWithTestCases = ({
       return;
     }
 
+    // a folder is sent as is: the server adds its whole subtree; "Select all" sends the selection
+    const getTestCases = () => {
+      if (isFromFolder) {
+        return { folderIds: [folderId] };
+      }
+
+      return isSelectAll ? { selection } : { testCaseIds: selectedTestCaseIds };
+    };
+
     const { name, description, attributes, milestone } = newTestPlan;
 
     showSpinner();
@@ -77,8 +92,7 @@ export const useCreateTestPlanWithTestCases = ({
           description,
           attributes,
           milestoneId: milestone?.id,
-          // a folder is sent as is: the server adds its whole subtree
-          ...(isFromFolder ? { folderIds: [folderId] } : { testCaseIds: selectedTestCaseIds }),
+          ...getTestCases(),
         },
       });
 

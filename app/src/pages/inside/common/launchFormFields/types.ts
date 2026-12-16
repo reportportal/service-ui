@@ -19,6 +19,7 @@ import { MessageDescriptor } from 'react-intl';
 import { isPlainObject } from 'es-toolkit';
 
 import { ExtendedTestCase } from 'types/testCase';
+import type { BatchSelection } from 'pages/inside/common/bulkSelection';
 import type { TmsMilestoneRS } from 'controllers/milestone';
 
 import { TestPlanLinkMode } from './testPlanLink/constants';
@@ -100,6 +101,8 @@ export interface CreateManualLaunchDto {
   testCaseIds: number[];
   // Folders whose whole subtrees the server adds to the launch.
   folderIds?: number[];
+  // "Select all": the test cases of a list, resolved by the server instead of testCaseIds.
+  selection?: BatchSelection;
   attributes: Attribute[];
   description?: string;
   testPlan?: ManualLaunchTestPlanRQ;
@@ -157,6 +160,8 @@ export interface NewLaunchFieldsProps {
 export interface BaseLaunchModalProps {
   testCases: ExtendedTestCase[];
   selectedTestCaseIds?: number[];
+  /** "Select all": the test cases of the Test Case Library list instead of the IDs. */
+  selection?: BatchSelection;
   folderId?: number;
   // Several folders at once (e.g. dropped in the test library side panel); used instead of folderId.
   folderIds?: number[];

@@ -23,8 +23,14 @@ import { fetch } from 'common/utils';
 import { URLS } from 'common/urls';
 import { hideModalAction } from 'controllers/modal';
 import { useDebouncedSpinner, useNotification } from 'common/hooks';
-import { FolderWithFullPath } from 'controllers/testCase';
+import { FolderWithFullPath, getFoldersAction } from 'controllers/testCase';
 import { projectKeySelector } from 'controllers/project';
+import {
+  BatchSelection,
+  getBatchErrorNotification,
+  getTestCasesPayload,
+  isPluralTarget,
+} from 'pages/inside/common/bulkSelection';
 
 import { NewFolderData } from '../utils/getFolderFromFormValues';
 import { useFolderActions } from './useFolderActions';
@@ -48,6 +54,8 @@ const getFolderPayload = (folder: FolderWithFullPath | NewFolderData): Record<st
 
 interface BatchMoveParams {
   testCaseIds: number[];
+  // "Select all": the server moves the test cases of the list instead of testCaseIds
+  selection?: BatchSelection;
   destinationFolder: FolderWithFullPath | NewFolderData;
   sourceFolderDeltasMap?: Record<string, number>;
   onSuccess?: () => void;
@@ -55,10 +63,12 @@ interface BatchMoveParams {
 
 interface BatchMoveResponse {
   testFolderId: number;
+  testCaseIds?: number[];
 }
 
 interface BatchUpdatePriorityPayload {
   testCaseIds: number[];
+  selection?: BatchSelection;
   priority: string;
 }
 
@@ -75,6 +85,7 @@ export const useTestCaseBatchActions = () => {
   const batchMove = useCallback(
     async ({
       testCaseIds,
+      selection,
       destinationFolder,
       sourceFolderDeltasMap = {},
       onSuccess = noop,
@@ -85,10 +96,11 @@ export const useTestCaseBatchActions = () => {
         const response = await fetch<BatchMoveResponse>(URLS.testCasesBatch(projectKey), {
           method: 'PATCH',
           data: {
-            testCaseIds,
+            ...getTestCasesPayload(testCaseIds, selection),
             ...getFolderPayload(destinationFolder),
           },
         });
+        const movedCount = response?.testCaseIds?.length ?? testCaseIds.length;
 
         const { targetFolderId, newFolderDetails, isNewFolder } = processFolderDestination({
           destination: destinationFolder,
@@ -100,16 +112,21 @@ export const useTestCaseBatchActions = () => {
             id: targetFolderId,
             folderName: newFolderDetails.name,
             parentFolderId: newFolderDetails.parentTestFolderId,
-            countOfTestCases: testCaseIds.length,
+            countOfTestCases: movedCount,
           });
         } else {
           updateFolderCounter({
             folderId: targetFolderId,
-            delta: testCaseIds.length,
+            delta: movedCount,
           });
         }
 
-        batchFolderCounterUpdate({ folderDeltasMap: sourceFolderDeltasMap, isRemoval: true });
+        if (selection) {
+          // The source folders of the test cases on other pages are unknown: reload the counters
+          dispatch(getFoldersAction({ silent: true }));
+        } else {
+          batchFolderCounterUpdate({ folderDeltasMap: sourceFolderDeltasMap, isRemoval: true });
+        }
 
         navigateToFolderAfterAction({
           targetFolderId,
@@ -119,12 +136,12 @@ export const useTestCaseBatchActions = () => {
         dispatch(hideModalAction());
         onSuccess();
         showSuccessNotification({
-          messageId: testCaseIds.length > 1 ? 'testCasesMovedSuccess' : 'testCaseMovedSuccess',
+          messageId: isPluralTarget(testCaseIds, selection)
+            ? 'testCasesMovedSuccess'
+            : 'testCaseMovedSuccess',
         });
-      } catch {
-        showErrorNotification({
-          messageId: 'errorOccurredTryAgain',
-        });
+      } catch (error: unknown) {
+        showErrorNotification(getBatchErrorNotification(error));
       } finally {
         hideSpinner();
       }
@@ -144,13 +161,13 @@ export const useTestCaseBatchActions = () => {
   );
 
   const batchUpdatePriority = useCallback(
-    async (payload: BatchUpdatePriorityPayload, onSuccess: VoidFn) => {
+    async ({ testCaseIds, selection, priority }: BatchUpdatePriorityPayload, onSuccess: VoidFn) => {
       try {
         showSpinner();
 
         await fetch(URLS.testCasesBatch(projectKey), {
           method: 'PATCH',
-          data: { ...payload },
+          data: { ...getTestCasesPayload(testCaseIds, selection), priority },
         });
 
         onSuccess();
@@ -159,8 +176,9 @@ export const useTestCaseBatchActions = () => {
 
         dispatch(hideModalAction());
         showSuccessNotification({
-          messageId:
-            payload.testCaseIds.length > 1 ? 'testCaseBulkUpdateSuccess' : 'testCaseUpdatedSuccess',
+          messageId: isPluralTarget(testCaseIds, selection)
+            ? 'testCaseBulkUpdateSuccess'
+            : 'testCaseUpdatedSuccess',
         });
       } catch (error: unknown) {
         showErrorNotification({
