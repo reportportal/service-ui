@@ -96,6 +96,5 @@ export const createEntityFilterComponentByType = (entityType) => {
   };
 };
 
-export const TestCaseSearchNameEntity = createEntityFilterComponentByType(ENTITY_NAME);
 export const TestCaseSearchAttributeEntity = createEntityFilterComponentByType(ENTITY_ATTRIBUTE);
 export const TestCaseSearchStatusEntity = createEntityFilterComponentByType(ENTITY_STATUS);

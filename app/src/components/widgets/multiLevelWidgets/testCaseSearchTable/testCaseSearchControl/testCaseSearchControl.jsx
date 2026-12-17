@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import { useState } from 'react';
 import { FilterEntitiesContainer } from 'components/filterEntities/containers';
 import classNames from 'classnames/bind';
 import PropTypes from 'prop-types';
@@ -22,8 +23,8 @@ import { ENTITY_NAME, ENTITY_ATTRIBUTE } from 'components/filterEntities/constan
 import { COMMON_LOCALE_KEYS } from 'common/constants/localization';
 import {
   TestCaseSearchAttributeEntity,
-  TestCaseSearchNameEntity,
   TestCaseSearchStatusEntity,
+  useEntityConfig,
 } from './entityProvider';
 import {
   TestCaseSearchAttributeField,
@@ -40,12 +41,33 @@ export const TestCaseSearchControl = ({ filter = {}, onSearchChange, onClear, on
   const isSearchByAttribute = !isFilterEmpty && !!filter.compositeAttribute;
   const isSearchByName = !isFilterEmpty && !!filter.name;
   const { formatMessage } = useIntl();
+  const nameEntity = useEntityConfig(ENTITY_NAME, filter);
+  const searchedName = filter[ENTITY_NAME]?.value;
+
+  const [nameDraft, setNameDraft] = useState(searchedName || '');
+  const nameError = nameDraft ? nameEntity.validationFunc({ value: nameDraft }) : undefined;
+
+  const handleNameChange = ({ value, condition }) => {
+    setNameDraft(value);
+
+    if (value && !nameEntity.validationFunc({ value })) {
+      onSearchChange({ ...filter, [ENTITY_NAME]: { value, condition } });
+    } else if (searchedName) {
+      onClear();
+    }
+  };
+
   const handleEntitiesChange = (entity) => {
     if (entity?.[ENTITY_NAME]?.value || entity?.[ENTITY_ATTRIBUTE]?.value) {
       onSearchChange(entity);
     } else if (entity?.[ENTITY_NAME]?.value === '' || entity?.[ENTITY_ATTRIBUTE]?.value === '') {
       onClear();
     }
+  };
+
+  const handleAttributeChange = (entity) => {
+    setNameDraft('');
+    handleEntitiesChange(entity);
   };
 
   const renderFilterField = ({
@@ -78,17 +100,19 @@ export const TestCaseSearchControl = ({ filter = {}, onSearchChange, onClear, on
 
   return (
     <div className={cx('filter-controls')}>
-      {renderFilterField({
-        entityProvider: TestCaseSearchNameEntity,
-        FieldComponent: TestCaseSearchNameField,
-        isDisabled: isSearchByAttribute,
-        tooltipText: formatMessage(messages.oneOption),
-      })}
+      <TestCaseSearchNameField
+        entity={{ ...nameEntity, value: { ...nameEntity.value, value: nameDraft } }}
+        error={nameError}
+        disabled={isSearchByAttribute}
+        disabledTooltip={formatMessage(messages.oneOption)}
+        onChange={handleNameChange}
+      />
       <span className={cx('separator')}>{formatMessage(COMMON_LOCALE_KEYS.OR)}</span>
       {renderFilterField({
         entityProvider: TestCaseSearchAttributeEntity,
         FieldComponent: TestCaseSearchAttributeField,
         isDisabled: isSearchByName,
+        onEntitiesChange: handleAttributeChange,
         tooltipText: formatMessage(messages.oneOption),
       })}
       <span className={cx('separator')}>{formatMessage(COMMON_LOCALE_KEYS.AND)}</span>
