@@ -40,6 +40,10 @@
   align-items: center;
   gap: 20px;
   min-width: 0;
+
+  @media (max-width: $SCREEN_XS_MAX) {
+    flex-basis: auto;
+  }
 }
 
 .search-icon {
