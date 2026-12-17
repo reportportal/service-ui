@@ -19,13 +19,17 @@
 .empty-state {
   display: flex;
   flex: 1 1 0;
-  min-height: 0;
+  min-height: 160px;
   background-color: var(--rp-ui-base-bg-100);
+
+  [class*='description'] {
+    max-width: 460px;
+  }
 }
 
 .results {
   flex: 1 1 0;
-  min-height: 0;
+  min-height: 200px;
 
   // thin 4px thumb in Text/Secondary 40% with an 8px gutter before the content
   [class*='track-vertical'] {

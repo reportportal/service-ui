@@ -37,6 +37,11 @@ export const messages = defineMessages({
     id: 'testCaseSearch.provideParameters',
     defaultMessage: 'Provide parameters to activate the test case search.',
   },
+  noResultsDescription: {
+    id: 'Common.noResultsDescription',
+    defaultMessage:
+      "Your search or filter criteria didn't match any results. Please try different keywords or adjust your filter settings.",
+  },
   Attribute: {
     id: 'testCaseSearch.AttributeTitle',
     defaultMessage: 'Attribute',

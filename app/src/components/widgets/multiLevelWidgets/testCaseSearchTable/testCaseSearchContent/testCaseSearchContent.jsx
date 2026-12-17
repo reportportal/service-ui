@@ -26,6 +26,7 @@ import { ENTITY_START_TIME } from 'components/filterEntities/constants';
 import { StepGrid } from 'pages/inside/stepPage/stepGrid';
 import { WidgetStateMessage } from 'pages/inside/dashboardItemPage/widgetsGrid/widget/widgetStateMessage';
 import { widgetDocsReferences } from 'common/utils/referenceDictionary';
+import { COMMON_LOCALE_KEYS } from 'common/constants/localization';
 import styles from './testCaseSearchContent.scss';
 import { messages } from '../messages';
 
@@ -60,6 +61,17 @@ export const TestCaseSearchContent = ({
         <WidgetStateMessage
           title={formatMessage(messages.letsSearch)}
           description={formatMessage(messages.provideParameters)}
+        />
+      </div>
+    );
+  }
+
+  if (!isTableLoading && !error && !data.length) {
+    return (
+      <div className={cx('empty-state')}>
+        <WidgetStateMessage
+          title={formatMessage(COMMON_LOCALE_KEYS.NO_RESULTS)}
+          description={formatMessage(messages.noResultsDescription)}
         />
       </div>
     );
