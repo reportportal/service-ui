@@ -45,6 +45,7 @@ export const TestCaseSearchControl = ({ filter = {}, onSearchChange, onClear, on
   const searchedName = filter[ENTITY_NAME]?.value;
 
   const [nameDraft, setNameDraft] = useState(searchedName || '');
+  // the status chosen before the name became too short; it is restored once the name is valid again
   const [heldStatus, setHeldStatus] = useState(null);
   const nameError = nameDraft ? nameEntity.validationFunc({ value: nameDraft }) : undefined;
 
