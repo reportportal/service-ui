@@ -20,7 +20,7 @@ import PropTypes from 'prop-types';
 import React from 'react';
 import { useIntl } from 'react-intl';
 import { Button } from '@reportportal/ui-kit';
-import NavigationIcon from 'common/img/navigation-icon-inline.svg';
+import SearchIcon from 'common/img/tcs-search-icon-inline.svg';
 import OpenInNewTabIcon from 'common/img/open-in-new-tab-inline.svg';
 import { widgetDocsReferences } from 'common/utils/referenceDictionary';
 import { LinkComponent } from 'pages/inside/common/LinkComponent';
@@ -36,7 +36,7 @@ export const TestExecutionsPromoBanner = ({ onOpenNewSearch, documentationClickE
     <div className={cx('banner')}>
       <div className={cx('banner-content')}>
         <div className={cx('search-icon')} aria-hidden="true">
-          {Parser(NavigationIcon)}
+          {Parser(SearchIcon)}
         </div>
         <div className={cx('banner-text')}>
           <span className={cx('banner-title')}>{formatMessage(messages.bannerTitle)}</span>
