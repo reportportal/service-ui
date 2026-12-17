@@ -14,16 +14,17 @@
  * limitations under the License.
  */
 
+import { useState } from 'react';
 import { FilterEntitiesContainer } from 'components/filterEntities/containers';
 import classNames from 'classnames/bind';
 import PropTypes from 'prop-types';
 import { useIntl } from 'react-intl';
-import { ENTITY_NAME, ENTITY_ATTRIBUTE } from 'components/filterEntities/constants';
+import { ENTITY_NAME, ENTITY_ATTRIBUTE, ENTITY_STATUS } from 'components/filterEntities/constants';
 import { COMMON_LOCALE_KEYS } from 'common/constants/localization';
 import {
   TestCaseSearchAttributeEntity,
-  TestCaseSearchNameEntity,
   TestCaseSearchStatusEntity,
+  useEntityConfig,
 } from './entityProvider';
 import {
   TestCaseSearchAttributeField,
@@ -40,6 +41,38 @@ export const TestCaseSearchControl = ({ filter = {}, onSearchChange, onClear, on
   const isSearchByAttribute = !isFilterEmpty && !!filter.compositeAttribute;
   const isSearchByName = !isFilterEmpty && !!filter.name;
   const { formatMessage } = useIntl();
+  const nameEntity = useEntityConfig(ENTITY_NAME, filter);
+  const searchedName = filter[ENTITY_NAME]?.value;
+
+  const [nameDraft, setNameDraft] = useState(searchedName || '');
+  // the status chosen before the name became too short; it is restored once the name is valid again
+  const [heldStatus, setHeldStatus] = useState(null);
+  const nameError = nameDraft ? nameEntity.validationFunc({ value: nameDraft }) : undefined;
+
+  const handleNameChange = ({ value, condition }) => {
+    setNameDraft(value);
+
+    if (value && !nameEntity.validationFunc({ value })) {
+      setHeldStatus(null);
+      onSearchChange({
+        ...filter,
+        ...(heldStatus && { [ENTITY_STATUS]: heldStatus }),
+        [ENTITY_NAME]: { value, condition },
+      });
+      return;
+    }
+
+    if (!value) {
+      setHeldStatus(null);
+    } else if (searchedName) {
+      setHeldStatus(filter[ENTITY_STATUS] || null);
+    }
+
+    if (searchedName) {
+      onClear();
+    }
+  };
+
   const handleEntitiesChange = (entity) => {
     if (entity?.[ENTITY_NAME]?.value || entity?.[ENTITY_ATTRIBUTE]?.value) {
       onSearchChange(entity);
@@ -48,16 +81,23 @@ export const TestCaseSearchControl = ({ filter = {}, onSearchChange, onClear, on
     }
   };
 
+  const handleAttributeChange = (entity) => {
+    setNameDraft('');
+    setHeldStatus(null);
+    handleEntitiesChange(entity);
+  };
+
   const renderFilterField = ({
     entityProvider,
     FieldComponent,
+    entities = filter,
     isDisabled = false,
     onEntitiesChange = handleEntitiesChange,
     tooltipText = '',
   }) => (
     <FilterEntitiesContainer
       onChange={onEntitiesChange}
-      entities={filter}
+      entities={entities}
       entitiesProvider={entityProvider}
       render={({ filterEntities: [entity], filterErrors, onFilterValidate, onFilterChange }) => (
         <FieldComponent
@@ -78,23 +118,26 @@ export const TestCaseSearchControl = ({ filter = {}, onSearchChange, onClear, on
 
   return (
     <div className={cx('filter-controls')}>
-      {renderFilterField({
-        entityProvider: TestCaseSearchNameEntity,
-        FieldComponent: TestCaseSearchNameField,
-        isDisabled: isSearchByAttribute,
-        tooltipText: formatMessage(messages.oneOption),
-      })}
+      <TestCaseSearchNameField
+        entity={{ ...nameEntity, value: { ...nameEntity.value, value: nameDraft } }}
+        error={nameError}
+        disabled={isSearchByAttribute}
+        disabledTooltip={formatMessage(messages.oneOption)}
+        onChange={handleNameChange}
+      />
       <span className={cx('separator')}>{formatMessage(COMMON_LOCALE_KEYS.OR)}</span>
       {renderFilterField({
         entityProvider: TestCaseSearchAttributeEntity,
         FieldComponent: TestCaseSearchAttributeField,
         isDisabled: isSearchByName,
+        onEntitiesChange: handleAttributeChange,
         tooltipText: formatMessage(messages.oneOption),
       })}
       <span className={cx('separator')}>{formatMessage(COMMON_LOCALE_KEYS.AND)}</span>
       {renderFilterField({
         entityProvider: TestCaseSearchStatusEntity,
         FieldComponent: TestCaseSearchStatusField,
+        entities: heldStatus ? { [ENTITY_STATUS]: heldStatus } : filter,
         isDisabled: isFilterEmpty,
         onEntitiesChange: onStatusChange,
         tooltipText: formatMessage(messages.testNameOrAttributeRequired),
