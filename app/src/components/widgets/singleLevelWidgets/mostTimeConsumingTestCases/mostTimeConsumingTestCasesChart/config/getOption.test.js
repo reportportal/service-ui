@@ -14,7 +14,11 @@
  * limitations under the License.
  */
 
-import { COLOR_FAILED, COLOR_PASSED, COLOR_SKIPPED } from 'common/constants/colors';
+import {
+  COLOR_CHART_FAILED,
+  COLOR_CHART_PASSED,
+  COLOR_CHART_SKIPPED,
+} from 'common/constants/colors';
 import { DURATION } from 'components/widgets/common/constants';
 import { getOption } from './getOption';
 import { sampleContent, sampleContentLongMinutes } from './fixtures/sampleContent';
@@ -36,9 +40,9 @@ describe('mostTimeConsumingTestCasesChart/getOption', () => {
         barWidth: '80%',
         barCategoryGap: '20%',
         data: [
-          { value: 810, itemStyle: { color: COLOR_FAILED } },
-          { value: 160, itemStyle: { color: COLOR_PASSED } },
-          { value: 100, itemStyle: { color: COLOR_SKIPPED } },
+          { value: 810, itemStyle: { color: COLOR_CHART_FAILED } },
+          { value: 160, itemStyle: { color: COLOR_CHART_PASSED } },
+          { value: 100, itemStyle: { color: COLOR_CHART_SKIPPED } },
         ],
         emphasis: { focus: 'none', itemStyle: { opacity: 0.75 } },
       }),
@@ -54,7 +58,7 @@ describe('mostTimeConsumingTestCasesChart/getOption', () => {
         axisTick: { show: false, alignWithLabel: true },
       }),
     );
-    expect([0, 1, 2].filter(option.yAxis.splitLine.interval)).toEqual([0, 2]);
+    expect([0, 1, 2, 3, 4].filter(option.yAxis.splitLine.interval)).toEqual([1, 3]);
     expect(option.yAxis.splitLine.showMaxLine).toBe(false);
     expect(option.xAxis).toEqual(
       expect.objectContaining({
@@ -72,9 +76,7 @@ describe('mostTimeConsumingTestCasesChart/getOption', () => {
     expect(option.tooltip.trigger).toBe('item');
     expect(option.tooltip.show).toBe(true);
     expect(option.customData.itemsData).toHaveLength(3);
-    expect(option.grid).toEqual(
-      expect.objectContaining({ top: 40, left: 35, right: 10, bottom: 50 }),
-    );
+    expect(option.grid).toEqual(expect.objectContaining({ top: 0, left: 0, right: 8, bottom: 40 }));
   });
 
   it('collapses chrome in preview', () => {

@@ -15,6 +15,6 @@
  */
 
 .most-time-consuming-table {
-  height: calc(100% - 40px);
-  padding-top: 40px;
+  flex: 1;
+  min-height: 0;
 }

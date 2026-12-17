@@ -18,25 +18,21 @@ import React, { Component } from 'react';
 import PropTypes from 'prop-types';
 import classNames from 'classnames/bind';
 import { connect } from 'react-redux';
-import { injectIntl, defineMessages } from 'react-intl';
 import { CHART_MODES, MODES_VALUES } from 'common/constants/chartModes';
 import { ALL } from 'common/constants/reservedFilterIds';
 import { TEST_ITEM_PAGE, PROJECT_LOG_PAGE } from 'controllers/pages/constants';
 import { urlOrganizationAndProjectSelector } from 'controllers/pages';
+import { LaunchInfoBlock } from 'components/widgets/singleLevelWidgets/tables/components/testsTableWidget/launchInfoBlock';
 import { MostTimeConsumingTestCasesChart } from './mostTimeConsumingTestCasesChart';
 import { MostTimeConsumingTestCasesTable } from './mostTimeConsumingTestCasesTable';
 import styles from './mostTimeConsumingTestCases.scss';
 
 const cx = classNames.bind(styles);
 
-const localMessages = defineMessages({
-  launchNameText: {
-    id: 'TimeConsuming.launchNameText',
-    defaultMessage: 'Launch name:',
-  },
-});
+const LAUNCH_INFO_BLOCK_HEIGHT = 20;
+const LAUNCH_INFO_BLOCK_GAP = 8;
+const CHART_HEIGHT_OFFSET = LAUNCH_INFO_BLOCK_HEIGHT + LAUNCH_INFO_BLOCK_GAP;
 
-@injectIntl
 @connect(
   (state) => ({
     slugs: urlOrganizationAndProjectSelector(state),
@@ -47,7 +43,6 @@ const localMessages = defineMessages({
 )
 export class MostTimeConsumingTestCases extends Component {
   static propTypes = {
-    intl: PropTypes.object.isRequired,
     widget: PropTypes.object.isRequired,
     container: PropTypes.instanceOf(Element).isRequired,
     navigate: PropTypes.func.isRequired,
@@ -104,7 +99,6 @@ export class MostTimeConsumingTestCases extends Component {
         content: { latestLaunch: { name, number } = {} },
       },
       widget = {},
-      intl: { formatMessage },
       isPreview,
       observer,
       container,
@@ -114,18 +108,14 @@ export class MostTimeConsumingTestCases extends Component {
 
     return (
       <div className={cx('most-time-consuming')}>
-        <div className={cx('launch-name-block')}>
-          <span className={cx('launch-name-text')}>
-            {`${formatMessage(localMessages.launchNameText)} `}
-          </span>
-          <span className={cx('launch-name')}>{`${launchName}`}</span>
-        </div>
+        <LaunchInfoBlock launchName={launchName} />
         {viewMode === MODES_VALUES[CHART_MODES.BAR_VIEW] ? (
           <MostTimeConsumingTestCasesChart
             widget={widget}
             isPreview={isPreview}
             observer={observer}
             container={container}
+            heightOffset={CHART_HEIGHT_OFFSET}
             onItemClick={this.itemClickHandler}
           />
         ) : (
