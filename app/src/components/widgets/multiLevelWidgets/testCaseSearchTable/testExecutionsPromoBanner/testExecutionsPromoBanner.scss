@@ -55,7 +55,8 @@
   height: 46px;
   border-radius: 8px;
   background: linear-gradient(180deg, var(--rp-ui-base-bg-000) 0%, var(--rp-ui-base-bg-100) 100%);
-  box-shadow: var(--rp-ui-base-shadow);
+  box-shadow: 0 3px 8px rgba(83, 83, 97, 0.15);
+  color: var(--rp-ui-base-topaz);
 
   svg {
     width: 27px;
@@ -82,7 +83,7 @@
   font-weight: var(--rp-ui-base-fw-regular);
   font-size: 12px;
   line-height: 16px;
-  color: var(--rp-ui-base-e-400);
+  color: var(--rp-ui-base-almost-black);
 }
 
 .banner-actions {

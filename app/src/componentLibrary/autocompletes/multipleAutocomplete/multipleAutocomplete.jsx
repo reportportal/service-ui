@@ -60,7 +60,7 @@ export const MultipleAutocomplete = ({
   ...props
 }) => {
   let updatePosition;
-  const placeholderIfEmptyField = value.length === 0 && !disabled ? placeholder : '';
+  const placeholderIfEmptyField = value.length === 0 ? placeholder : '';
   const inputRef = useRef(null);
 
   useEffect(() => {

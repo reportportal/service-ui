@@ -14,16 +14,19 @@
  * limitations under the License.
  */
 
-@use '../../../common/chartStyles' as *;
-
 .empty-state {
   display: flex;
   flex: 1 1 0;
   min-height: 160px;
   background-color: var(--rp-ui-base-bg-100);
 
+  [class*='title'] {
+    color: var(--rp-ui-base-grey-800);
+  }
+
   [class*='description'] {
     max-width: 460px;
+    color: var(--rp-ui-base-grey-700);
   }
 }
 
@@ -31,7 +34,7 @@
   flex: 1 1 0;
   min-height: 200px;
 
-  // thin 4px thumb in Text/Secondary 40% with an 8px gutter before the content
+  // thin 4px thumb in Text/Secondary 40% over the grid, so the table header spans the full width
   [class*='track-vertical'] {
     width: 4px !important;
   }
@@ -42,8 +45,6 @@
     border-radius: 2px;
     background-color: color-mix(in srgb, var(--rp-ui-base-e-400) 40%, transparent);
   }
-
-  @include scroll-gutter-when-scrollable('.results-content');
 }
 
 .results-content {
@@ -71,7 +72,7 @@
   font-weight: var(--rp-ui-base-fw-regular);
   font-size: 13px;
   line-height: 20px;
-  color: var(--rp-ui-base-e-400);
+  color: var(--rp-ui-base-grey-800);
   text-align: center;
 }
 
