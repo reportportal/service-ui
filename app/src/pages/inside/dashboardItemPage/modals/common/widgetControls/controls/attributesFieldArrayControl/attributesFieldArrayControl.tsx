@@ -16,7 +16,6 @@
 
 import {
   ComponentProps,
-  FocusEvent,
   ReactNode,
   useCallback,
   useEffect,
@@ -113,7 +112,7 @@ interface LevelAttributeAutocompleteProps {
   value?: string | null;
   onChange?: (value: string | null) => void;
   onFocus?: () => void;
-  onBlur?: (event?: FocusEvent<HTMLInputElement>) => void;
+  onBlur?: (value?: string | null) => void;
   error?: string;
   touched?: boolean;
   parseValueToString: (value: string | null) => string;
@@ -207,7 +206,12 @@ const LevelAttributeAutocomplete = ({
       renderOption={renderOption}
       onChange={(selected) => onChange?.((selected) ?? null)}
       onFocus={() => onFocus?.()}
-      onBlur={(event) => onBlur?.(event)}
+      // The input shows the owner level by its label, so storing the input text on blur
+      // would replace the owner key with a plain attribute key.
+      onBlur={(event) => {
+        const inputValue = event?.target.value ?? '';
+        onBlur?.(inputValue === parseValueToString(value) ? value : inputValue);
+      }}
       onStateChange={(changes, state) => {
         if (!state?.isOpen || !changes || !('inputValue' in changes)) {
           return;
@@ -309,12 +313,9 @@ export const AttributesFieldArrayControl = ({
 
   const parseLevelValue = (value: string | null, index: number) => {
     if (!value) return '';
-    if (!withOwnerLevel) return value;
 
-    if (value === ownerLabel || value === LAUNCH_OWNER_LEVEL_KEY) {
-      return isOwnerLevelAvailable(index) || attributes[index] === LAUNCH_OWNER_LEVEL_KEY
-        ? LAUNCH_OWNER_LEVEL_KEY
-        : '';
+    if (withOwnerLevel && value === LAUNCH_OWNER_LEVEL_KEY && !isOwnerLevelAvailable(index)) {
+      return '';
     }
 
     return value;
@@ -330,7 +331,10 @@ export const AttributesFieldArrayControl = ({
       {fields.map((item, index) => {
         const isFirstItem = index === 0;
         const isOwnerSelected = attributes[index] === LAUNCH_OWNER_LEVEL_KEY;
-        const showOwnerInOptions = withOwnerLevel && isOwnerLevelAvailable(index);
+        // On blur the autocomplete re-selects the first option whose label matches the input,
+        // so an attribute key equal to the owner label would be replaced by the owner level.
+        const showOwnerInOptions =
+          withOwnerLevel && isOwnerLevelAvailable(index) && attributes[index] !== ownerLabel;
 
         return (
           <div key={item} className={cx('level-row')}>
