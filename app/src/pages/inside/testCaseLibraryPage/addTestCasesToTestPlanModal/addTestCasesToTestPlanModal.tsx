@@ -113,7 +113,15 @@ export const AddTestCasesToTestPlanModal = ({
     AddTestCasesToTestPlanModalProps,
     AddToTestPlanFieldError
   >) => {
-  const { folderId, itemCount, selectedTestCaseIds, testCaseName, selection, selectedCount } = data;
+  const {
+    folderId,
+    itemCount,
+    selectedTestCaseIds,
+    testCaseName,
+    infoMessage,
+    selection,
+    selectedCount,
+  } = data;
   const { formatMessage } = useIntl();
   const dispatch = useDispatch();
   const hasMilestones = useProjectHasMilestones();
@@ -211,6 +219,7 @@ export const AddTestCasesToTestPlanModal = ({
       <form onSubmit={onSubmit}>
         <div>
           {description && <p className={cx('description')}>{description}</p>}
+          {infoMessage}
           <SegmentedControl
             className={cx('mode')}
             ariaLabel={formatMessage(COMMON_LOCALE_KEYS.ADD_TO_TEST_PLAN)}

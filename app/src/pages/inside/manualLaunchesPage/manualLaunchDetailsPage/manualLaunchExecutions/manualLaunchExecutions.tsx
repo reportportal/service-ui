@@ -49,6 +49,7 @@ import { ExecutionStatusChip, hasExecutionStatusChip } from './executionStatusCh
 import { ExecutionSidePanel } from './executionSidePanel';
 import { ITEMS_PER_PAGE_OPTIONS } from './constants';
 import { useDeleteExecutionModal } from './deleteExecutionModal';
+import { ExecutionsBulkActions } from './executionsBulkActions';
 import { useOpenExecutionFromStatus } from './useOpenExecutionFromStatus';
 import { messages } from './messages';
 import { BulkSelectionPanel } from 'pages/inside/common/bulkSelection';
@@ -471,6 +472,12 @@ export const ManualLaunchExecutions = ({
             onSelectAll={canSelectAll ? selectAll : undefined}
           />
           <div className={cx('selection-controls')}>
+            <ExecutionsBulkActions
+              executions={executions}
+              selectedExecutionIds={selectedRowIds}
+              onClearSelection={onClearSelection}
+              onBeforeOpenModal={cancelPendingRun}
+            />
             <Button variant="danger" onClick={handleBatchDelete}>
               {formatMessage(COMMON_LOCALE_KEYS.DELETE)}
             </Button>
