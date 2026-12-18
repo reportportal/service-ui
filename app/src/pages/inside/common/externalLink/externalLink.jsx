@@ -30,6 +30,7 @@ export const ExternalLink = ({
   className = '',
   variant = 'default',
   isColoredIcon = true,
+  showIcon = true,
   onClick = () => {},
 }) => (
   <a
@@ -41,9 +42,11 @@ export const ExternalLink = ({
     onClick={onClick}
   >
     <span>{children}</span>
-    <span className={cx('icon', { 'default-color': !isColoredIcon })}>
-      <ExternalLinkIcon />
-    </span>
+    {showIcon && (
+      <span className={cx('icon', { 'default-color': !isColoredIcon })}>
+        <ExternalLinkIcon />
+      </span>
+    )}
   </a>
 );
 
@@ -54,5 +57,6 @@ ExternalLink.propTypes = {
   className: PropTypes.string,
   variant: PropTypes.oneOf(['default', 'compact']),
   isColoredIcon: PropTypes.bool,
+  showIcon: PropTypes.bool,
   onClick: PropTypes.func,
 };
