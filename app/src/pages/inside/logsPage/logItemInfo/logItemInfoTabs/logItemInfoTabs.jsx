@@ -26,6 +26,8 @@ import {
   activeRetrySelector,
   activeLogIdSelector,
   activeRetryIdSelector,
+  logViewModeSelector,
+  DETAILED_LOG_VIEW,
   activeLogSelector,
   activeTabIdSelector,
   setActiveTabIdAction,
@@ -108,6 +110,7 @@ const LOG_TAB_ELEMENT_EVENTS = {
     activeRetry: activeRetrySelector(state),
     logId: activeLogIdSelector(state),
     retryId: activeRetryIdSelector(state),
+    isDetailedLogView: logViewModeSelector(state) === DETAILED_LOG_VIEW,
     logItem: activeLogSelector(state),
     sauceLabsIntegrations: availableIntegrationsByPluginNameSelector(state, SAUCE_LABS),
     attachments: attachmentItemsSelector(state),
@@ -131,6 +134,7 @@ export class LogItemInfoTabs extends Component {
     loading: PropTypes.bool.isRequired,
     activeRetry: PropTypes.object.isRequired,
     retryId: PropTypes.number.isRequired,
+    isDetailedLogView: PropTypes.bool.isRequired,
     logId: PropTypes.number.isRequired,
     logItem: PropTypes.object.isRequired,
     onToggleSauceLabsIntegrationView: PropTypes.func.isRequired,
@@ -195,6 +199,7 @@ export class LogItemInfoTabs extends Component {
       loading,
       logId,
       retryId,
+      isDetailedLogView,
       activeRetry,
       projectKey,
       logTabExtensions,
@@ -202,13 +207,17 @@ export class LogItemInfoTabs extends Component {
     if (loading && isSauceLabsIntegrationView) {
       this.props.onToggleSauceLabsIntegrationView();
     }
-    if (prevProps.logId !== logId && activeTabId === ATTACHMENTS_TAB_ID) {
+    const itemChanged = prevProps.logId !== logId || prevProps.retryId !== retryId;
+    const retryPathChanged = prevProps.activeRetry?.path !== activeRetry?.path;
+    const attachmentTargetChanged = isDetailedLogView
+      ? activeRetry?.path && (itemChanged || retryPathChanged)
+      : itemChanged;
+    if (activeTabId === ATTACHMENTS_TAB_ID && attachmentTargetChanged) {
       fetchFirstAttachments();
     }
     if (
-      prevProps.retryId !== retryId ||
-      prevProps.logId !== logId ||
-      prevProps.activeRetry?.path !== activeRetry?.path ||
+      itemChanged ||
+      retryPathChanged ||
       prevProps.projectKey !== projectKey ||
       prevProps.logTabExtensions !== logTabExtensions
     ) {
