@@ -76,7 +76,6 @@ export class SingleAutocomplete extends Component {
     adaptiveOptionsHeight: PropTypes.bool,
     creatable: PropTypes.bool,
     shouldShowEmptyListMessage: PropTypes.bool,
-    keepPlaceholderWhenDisabled: PropTypes.bool,
   };
 
   static defaultProps = {
@@ -112,7 +111,6 @@ export class SingleAutocomplete extends Component {
     adaptiveOptionsHeight: false,
     creatable: true,
     shouldShowEmptyListMessage: true,
-    keepPlaceholderWhenDisabled: false,
   };
 
   setReferenceEl = (popperRef) => (el) => {
@@ -184,7 +182,6 @@ export class SingleAutocomplete extends Component {
       newItemButtonText,
       adaptiveOptionsHeight,
       creatable,
-      keepPlaceholderWhenDisabled,
       ...props
     } = this.props;
 
@@ -223,7 +220,7 @@ export class SingleAutocomplete extends Component {
                     <ThemeProvider theme={variant}>
                       <FieldText
                         {...getInputProps({
-                          placeholder: !disabled || keepPlaceholderWhenDisabled ? placeholder : '',
+                          placeholder,
                           maxLength,
                           onFocus: () => {
                             onFocus();
