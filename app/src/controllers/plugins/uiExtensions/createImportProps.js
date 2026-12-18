@@ -171,6 +171,7 @@ import { SimpleBreadcrumbs } from 'components/main/simpleBreadcrumbs';
 import { LocationHeaderLayout } from 'layouts/locationHeaderLayout';
 import { statisticsLinkSelector, defectLinkSelector, launchSelector } from 'controllers/testItem';
 import { NameLink } from 'pages/inside/common/nameLink';
+import { ExternalLink } from 'pages/inside/common/externalLink';
 import { Grid } from 'components/main/grid';
 import { InputCheckbox } from 'components/inputs/inputCheckbox';
 import { AttributeListContainer as AttributeListField } from 'components/containers/attributeListContainer';
@@ -331,6 +332,7 @@ export const createImportProps = (pluginName) => ({
     SimpleBreadcrumbs,
     Link,
     NameLink,
+    ExternalLink,
     Grid,
     PaginationToolbar,
     ProjectName,
