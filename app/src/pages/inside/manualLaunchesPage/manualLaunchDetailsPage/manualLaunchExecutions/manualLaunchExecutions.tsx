@@ -445,6 +445,7 @@ export const ManualLaunchExecutions = ({
               executions={executions}
               selectedExecutionIds={selectedRowIds}
               onClearSelection={onClearSelection}
+              onBeforeOpenModal={cancelPendingRun}
             />
             <Button variant="danger" onClick={handleBatchDelete}>
               {formatMessage(COMMON_LOCALE_KEYS.DELETE)}

@@ -36,6 +36,8 @@ interface ExecutionsBulkActionsProps {
   executions: TestCaseExecution[];
   selectedExecutionIds: number[];
   onClearSelection: VoidFn;
+  /** Called before a modal opens, e.g. to cancel a pending navigation to an execution. */
+  onBeforeOpenModal?: VoidFn;
 }
 
 /**
@@ -46,6 +48,7 @@ export const ExecutionsBulkActions = ({
   executions,
   selectedExecutionIds,
   onClearSelection,
+  onBeforeOpenModal,
 }: ExecutionsBulkActionsProps) => {
   const { formatMessage } = useIntl();
   const { openModal: openAddToLaunchModal } = useAddToLaunchModal();
@@ -65,22 +68,28 @@ export const ExecutionsBulkActions = ({
     [formatMessage],
   );
 
-  const handleAddToLaunch = useCallback(
-    () =>
-      openAddToLaunchModal({
-        selectedTestCaseIds: testCaseIds,
-        testCaseName,
-        infoMessage,
-        onClearSelection,
-        isUncoveredTestsCheckboxAvailable: false,
-      }),
-    [openAddToLaunchModal, testCaseIds, testCaseName, infoMessage, onClearSelection],
-  );
+  const handleAddToLaunch = useCallback(() => {
+    onBeforeOpenModal?.();
+    openAddToLaunchModal({
+      selectedTestCaseIds: testCaseIds,
+      testCaseName,
+      infoMessage,
+      onClearSelection,
+      isUncoveredTestsCheckboxAvailable: false,
+    });
+  }, [
+    onBeforeOpenModal,
+    openAddToLaunchModal,
+    testCaseIds,
+    testCaseName,
+    infoMessage,
+    onClearSelection,
+  ]);
 
-  const handleAddToTestPlan = useCallback(
-    () => openAddToTestPlanModal({ selectedTestCaseIds: testCaseIds, testCaseName, infoMessage }),
-    [openAddToTestPlanModal, testCaseIds, testCaseName, infoMessage],
-  );
+  const handleAddToTestPlan = useCallback(() => {
+    onBeforeOpenModal?.();
+    openAddToTestPlanModal({ selectedTestCaseIds: testCaseIds, testCaseName, infoMessage });
+  }, [onBeforeOpenModal, openAddToTestPlanModal, testCaseIds, testCaseName, infoMessage]);
 
   return (
     <>

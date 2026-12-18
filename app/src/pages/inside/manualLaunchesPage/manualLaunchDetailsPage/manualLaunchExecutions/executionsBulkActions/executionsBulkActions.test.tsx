@@ -55,6 +55,7 @@ const executions = [
   { id: 2, testCaseId: 20, testCaseName: 'Logout' },
 ] as TestCaseExecution[];
 const onClearSelection = jest.fn();
+const onBeforeOpenModal = jest.fn();
 
 describe('ExecutionsBulkActions', () => {
   let container: HTMLDivElement;
@@ -70,6 +71,7 @@ describe('ExecutionsBulkActions', () => {
           executions={executions}
           selectedExecutionIds={selectedExecutionIds}
           onClearSelection={onClearSelection}
+          onBeforeOpenModal={onBeforeOpenModal}
         />,
       ),
     );
@@ -109,6 +111,20 @@ describe('ExecutionsBulkActions', () => {
       expect.objectContaining({ selectedTestCaseIds: [20], testCaseName: 'Logout' }),
     );
   });
+
+  test.each(['Add to Launch', 'Add to Test Plan'])(
+    '%s cancels a pending navigation before the modal opens',
+    (label) => {
+      render([1]);
+      act(() => button(label)?.click());
+
+      const openModal = label === 'Add to Launch' ? mockOpenAddToLaunch : mockOpenAddToTestPlan;
+      expect(onBeforeOpenModal).toHaveBeenCalledTimes(1);
+      expect(onBeforeOpenModal.mock.invocationCallOrder[0]).toBeLessThan(
+        openModal.mock.invocationCallOrder[0],
+      );
+    },
+  );
 
   test('Add to Test Plan is enabled, so a Test Plan can be created from the modal', () => {
     render([1]);
