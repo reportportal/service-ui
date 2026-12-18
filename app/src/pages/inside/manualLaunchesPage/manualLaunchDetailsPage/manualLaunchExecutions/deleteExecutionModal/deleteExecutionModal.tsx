@@ -48,18 +48,17 @@ const DeleteExecutionModalComponent = ({ data }: UseModalData<DeleteExecutionMod
   const { formatMessage } = useIntl();
   const { trackEvent } = useTracking();
   const isBatch = data.type === 'batch';
+  const batchCount = isBatch ? (data.count ?? data.executionIds.length) : 1;
   const { deleteExecutions, isLoading } = useDeleteExecution();
 
   const handleSubmit = useCallback(() => {
     if (isBatch) {
-      trackEvent(
-        MANUAL_LAUNCHES_PAGE_EVENTS.submitBulkDeleteTestExecution(data.executionIds.length),
-      );
+      trackEvent(MANUAL_LAUNCHES_PAGE_EVENTS.submitBulkDeleteTestExecution(batchCount));
     } else {
       trackEvent(MANUAL_LAUNCHES_PAGE_EVENTS.SUBMIT_DELETE_TEST_EXECUTION);
     }
     deleteExecutions(data).catch(noop);
-  }, [deleteExecutions, data, trackEvent]);
+  }, [deleteExecutions, data, trackEvent, batchCount, isBatch]);
 
   const { okButton, cancelButton, hideModal } = useModalButtons({
     okButtonText: (
@@ -69,13 +68,13 @@ const DeleteExecutionModalComponent = ({ data }: UseModalData<DeleteExecutionMod
     ),
     isLoading,
     variant: 'danger',
-    onSubmit: handleSubmit as () => void,
+    onSubmit: handleSubmit,
   });
 
   const title = isBatch ? messages.batchDeleteExecutionsTitle : messages.deleteExecutionTitle;
   const description = isBatch
     ? formatMessage(messages.batchDeleteDescription, {
-        count: data.executionIds.length,
+        count: batchCount,
         b: boldFormatter,
       })
     : formatMessage(messages.deleteExecutionText, {

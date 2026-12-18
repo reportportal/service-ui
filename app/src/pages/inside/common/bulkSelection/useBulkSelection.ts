@@ -36,6 +36,11 @@ interface UseBulkSelectionParams<T, R extends SelectableRow> {
   filter: Record<string, string[]>;
   /** The selection is cleared when it changes (another folder, search or filter). */
   scopeKey: string;
+  /**
+   * When false, rows selected one by one are kept only while they are on the page, so a bulk
+   * action applies to rows the user can see. "Select all" is not affected.
+   */
+  keepRowsAcrossPages?: boolean;
 }
 
 /**
@@ -50,15 +55,28 @@ export const useBulkSelection = <T, R extends SelectableRow>({
   totalPages,
   filter,
   scopeKey,
+  keepRowsAcrossPages = true,
 }: UseBulkSelectionParams<T, R>) => {
   const [state, setState] = useState<SelectionState<R>>(nothingSelected);
   const [scope, setScope] = useState(scopeKey);
+  const [prunedForItems, setPrunedForItems] = useState(pageItems);
 
   const [knownTotalCount, setKnownTotalCount] = useState(totalCount);
 
   if (scope !== scopeKey) {
     setScope(scopeKey);
     setState(nothingSelected<R>());
+  }
+
+  if (!keepRowsAcrossPages && prunedForItems !== pageItems) {
+    setPrunedForItems(pageItems);
+    const pageIds = new Set(pageItems.map((item) => toRow(item).id));
+
+    setState((current) =>
+      current.mode === 'rows'
+        ? { mode: 'rows', rows: current.rows.filter((row) => pageIds.has(row.id)) }
+        : current,
+    );
   }
 
   // Paging and sorting keep the total. When it changes in the same scope (for example, a deleted
@@ -131,6 +149,10 @@ export const useBulkSelection = <T, R extends SelectableRow>({
 
   const clearSelection = useCallback(() => setState(nothingSelected<R>()), []);
 
+  // Selects exactly these rows, also after "Select all" (for example, the rows a bulk action
+  // could not change)
+  const replaceSelection = useCallback((rows: R[]) => setState({ mode: 'rows', rows }), []);
+
   // Drops rows selected one by one (for example, of a deleted folder). An updater, so a reset in
   // the same render is kept. "Select all" is resolved by the server and is not affected.
   const removeRows = useCallback(
@@ -154,6 +176,7 @@ export const useBulkSelection = <T, R extends SelectableRow>({
     handleSelectedRows,
     selectAll,
     clearSelection,
+    replaceSelection,
     removeRows,
   };
 };

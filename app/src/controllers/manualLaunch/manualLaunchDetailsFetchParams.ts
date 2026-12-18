@@ -23,8 +23,13 @@ import {
 import { importantLaunchesEnabledSelector } from 'controllers/appInfo';
 import type { AppState } from 'types/store';
 
+import { normalizePrioritiesForExecutionApi } from 'pages/inside/common/testCaseList/filterSidePanel/utils';
+import { MANUAL_LAUNCH_EXECUTION_FILTER_KEYS } from 'pages/inside/common/testCaseList/constants';
+
 import {
   MANUAL_LAUNCHES_NAMESPACE,
+  MANUAL_LAUNCH_NAME_FILTER_KEY,
+  MANUAL_LAUNCH_STATUS_FILTER_KEY,
   MANUAL_LAUNCH_TEST_CASE_EXECUTIONS_NAMESPACE,
   defaultManualLaunchesQueryParams,
 } from './constants';
@@ -135,3 +140,43 @@ export const buildGetManualLaunchFoldersParams = (
   ...(params.filterTags && { filterTags: params.filterTags }),
   ...(params.statusFilter && { statusFilter: params.statusFilter }),
 });
+
+/**
+ * Filter parameters of the execution list of a launch. "Select all" sends the same parameters,
+ * so the server selects the executions the list shows.
+ */
+export const buildManualLaunchExecutionFilterParams = ({
+  folderFilter,
+  searchQuery,
+  statusFilter,
+  filterPriorities,
+  filterTags,
+}: Omit<GetManualLaunchTestCaseExecutionsParams, 'launchId' | 'offset' | 'limit' | 'folderId'> & {
+  // The folder as the tree view mode of the launch sends it (getFolderFilterForViewMode)
+  folderFilter?: Record<string, string | number>;
+}) => {
+  const params: Record<string, string | number> = {};
+  const normalizedExecutionPriorities = normalizePrioritiesForExecutionApi(filterPriorities);
+
+  if (normalizedExecutionPriorities) {
+    params[MANUAL_LAUNCH_EXECUTION_FILTER_KEYS.priority] = normalizedExecutionPriorities;
+  }
+
+  if (filterTags) {
+    params[MANUAL_LAUNCH_EXECUTION_FILTER_KEYS.attributeKey] = filterTags;
+  }
+
+  Object.assign(params, folderFilter);
+
+  const trimmedSearch = searchQuery?.trim();
+
+  if (trimmedSearch) {
+    params[MANUAL_LAUNCH_NAME_FILTER_KEY] = trimmedSearch;
+  }
+
+  if (statusFilter) {
+    params[MANUAL_LAUNCH_STATUS_FILTER_KEY] = statusFilter;
+  }
+
+  return params;
+};

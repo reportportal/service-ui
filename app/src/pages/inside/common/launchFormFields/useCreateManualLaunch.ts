@@ -254,6 +254,12 @@ export const useCreateManualLaunch = (
     async (formValues: LaunchFormData) => {
       setIsLoading(true);
 
+      // The server applies "uncovered tests only" to a selection of a Test Plan list
+      const submitSelection =
+        selection && formValues.uncoveredTestsOnly
+          ? { ...selection, uncoveredOnly: true }
+          : selection;
+
       const linkedTestPlan = getTestPlanLinkRQ(formValues);
       const resolvedTestPlanId =
         testPlanId ?? (isNewTestPlanRQ(linkedTestPlan) ? undefined : linkedTestPlan?.id);
@@ -363,7 +369,7 @@ export const useCreateManualLaunch = (
           const { result, planSyncError } = await addTestCasesToExistingLaunch(
             projectKey,
             existingLaunchId,
-            getExistingLaunchRequest({ folderIds, selection, testCaseIds }),
+            getExistingLaunchRequest({ folderIds, selection: submitSelection, testCaseIds }),
           );
 
           if (result.failureCount > 0) {
@@ -392,7 +398,7 @@ export const useCreateManualLaunch = (
             formValues,
             testCaseIds,
             folderIds,
-            selection,
+            selection: submitSelection,
             testPlanId,
           });
 

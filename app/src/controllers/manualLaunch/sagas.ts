@@ -22,10 +22,7 @@ import { isEmpty, isNil, isNumber } from 'es-toolkit/compat';
 import { URLS } from 'common/urls';
 import { fetch } from 'common/utils';
 import { normalizePrioritiesForExecutionApi } from 'pages/inside/common/testCaseList/filterSidePanel/utils';
-import {
-  FOLDER_FILTER_KEYS,
-  MANUAL_LAUNCH_EXECUTION_FILTER_KEYS,
-} from 'pages/inside/common/testCaseList/constants';
+import { FOLDER_FILTER_KEYS } from 'pages/inside/common/testCaseList/constants';
 import { fetchSuccessAction, fetchErrorAction } from 'controllers/fetch';
 import { apiErrorNotificationAction } from 'common/manualLaunches/batchResultNotifications';
 import { FETCH_START } from 'controllers/fetch/constants';
@@ -70,7 +67,6 @@ import {
   MANUAL_LAUNCH_TEST_CASE_EXECUTIONS_NAMESPACE,
   ACTIVE_MANUAL_LAUNCH_EXECUTION_NAMESPACE,
   MANUAL_LAUNCH_NAME_FILTER_KEY,
-  MANUAL_LAUNCH_STATUS_FILTER_KEY,
   MANUAL_LAUNCH_FOLDER_SEARCH_FILTER_KEY,
   MANUAL_LAUNCH_FOLDER_STATUS_FILTER_KEY,
   MANUAL_LAUNCH_ITEM_STATUS_FILTER_KEY,
@@ -94,6 +90,7 @@ import {
 } from './utils';
 import {
   buildGetManualLaunchFoldersParams,
+  buildManualLaunchExecutionFilterParams,
   getManualLaunchDetailsFetchParams,
 } from './manualLaunchDetailsFetchParams';
 import {
@@ -455,39 +452,23 @@ function* getManualLaunchTestCaseExecutions(
     });
 
     const typedURLS = URLS as UrlsHelper;
+    const folderFilter = isNil(folderId)
+      ? undefined
+      : ((yield call(getExecutionFolderFilter, launchId, folderId)) as Record<
+          string,
+          string | number
+        >);
     const params: Record<string, string | number> = {
       offset,
       limit,
+      ...buildManualLaunchExecutionFilterParams({
+        folderFilter,
+        searchQuery,
+        statusFilter,
+        filterPriorities,
+        filterTags,
+      }),
     };
-
-    const normalizedExecutionPriorities = normalizePrioritiesForExecutionApi(filterPriorities);
-
-    if (normalizedExecutionPriorities) {
-      params[MANUAL_LAUNCH_EXECUTION_FILTER_KEYS.priority] = normalizedExecutionPriorities;
-    }
-
-    if (filterTags) {
-      params[MANUAL_LAUNCH_EXECUTION_FILTER_KEYS.attributeKey] = filterTags;
-    }
-
-    if (!isNil(folderId)) {
-      const folderFilter = (yield call(getExecutionFolderFilter, launchId, folderId)) as Record<
-        string,
-        string | number
-      >;
-
-      Object.assign(params, folderFilter);
-    }
-
-    const trimmedSearch = searchQuery?.trim();
-
-    if (trimmedSearch) {
-      params[MANUAL_LAUNCH_NAME_FILTER_KEY] = trimmedSearch;
-    }
-
-    if (statusFilter) {
-      params[MANUAL_LAUNCH_STATUS_FILTER_KEY] = statusFilter;
-    }
 
     const data = (yield call(
       fetch,
