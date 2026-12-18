@@ -17,8 +17,18 @@
 import { shallow } from 'enzyme';
 import createSagaMiddleware from 'redux-saga';
 import { createStore, applyMiddleware } from 'redux';
-import { attachmentSagas, fetchFirstAttachmentsAction } from 'controllers/log/attachments';
+import { fetch } from 'common/utils/fetch';
+import { fetchSagas } from 'controllers/fetch';
+import {
+  attachmentSagas,
+  attachmentsReducer,
+  clearAttachmentsAction,
+  fetchAttachmentsConcatAction,
+  fetchFirstAttachmentsAction,
+} from 'controllers/log/attachments';
 import { LogItemInfoTabs } from './logItemInfoTabs';
+
+jest.mock('common/utils/fetch', () => ({ fetch: jest.fn() }));
 
 jest.mock('react-tracking', () => ({
   ...jest.requireActual('react-tracking'),
@@ -92,9 +102,13 @@ test('waits until a retry path is available before fetching attachments', () => 
   expect(fetchFirstAttachments).toHaveBeenCalledTimes(2);
 });
 
-test('the attachment fetch action requests binary logs under the selected retry path', () => {
-  const retry = { id: 2, path: '10.1.2' };
-  const parent = { id: 1, path: '10.1', retries: [retry] };
+test.each([
+  ['first page', fetchFirstAttachmentsAction(), true],
+  ['page while the tab is closed', fetchFirstAttachmentsAction(), false],
+  ['next page', fetchAttachmentsConcatAction({ params: { 'page.page': 2 }, concat: true }), true],
+])('ignores a late %s from the previous retry', async (_, previousRequest, tabOpen) => {
+  const retries = [2, 3].map((id) => ({ id, path: `10.1.${id}` }));
+  const parent = { id: 1, path: '10.1', retries };
   const state = {
     project: { info: { projectKey: 'example' } },
     testItem: { parentItems: [{ id: 10 }, parent] },
@@ -102,25 +116,53 @@ test('the attachment fetch action requests binary logs under the selected retry 
     location: { payload: { testItemIds: '10/1' }, query: { logParams: 'retryId=2' } },
   };
   const saga = createSagaMiddleware();
-  const dispatch = jest.fn();
-  const store = createStore((current = state, action) => {
-    dispatch(action);
-    return current;
-  }, applyMiddleware(saga));
-  const task = saga.run(attachmentSagas);
+  const store = createStore(
+    (current = state, action) => ({
+      ...current,
+      location:
+        action.type === 'switchRetry'
+          ? { ...current.location, query: { logParams: 'retryId=3' } }
+          : current.location,
+      attachments: attachmentsReducer(current.attachments, action),
+    }),
+    applyMiddleware(saga),
+  );
+  const tasks = [saga.run(attachmentSagas), saga.run(fetchSagas)];
+  const replies = [];
+  fetch.mockImplementation(() => new Promise((resolve) => replies.push(resolve)));
   try {
+    store.dispatch(previousRequest);
+    store.dispatch({ type: 'switchRetry' });
+    if (!tabOpen) {
+      store.dispatch(clearAttachmentsAction());
+      replies[0]({ content: ['stale'] });
+      await Promise.resolve();
+      expect(store.getState().attachments.logsWithAttachments).toEqual([]);
+      expect(store.getState().attachments.loading).toBe(false);
+      return;
+    }
     store.dispatch(fetchFirstAttachmentsAction());
-    expect(dispatch).toHaveBeenCalledWith(
+    expect(fetch).toHaveBeenLastCalledWith(
+      expect.stringContaining('filter.under.path=10.1.3'),
       expect.objectContaining({
-        payload: expect.objectContaining({
-          url: expect.stringContaining('filter.under.path=10.1.2'),
-          options: expect.objectContaining({
-            params: expect.objectContaining({ 'filter.ex.binaryContent': true }),
-          }),
-        }),
+        params: expect.objectContaining({ 'filter.ex.binaryContent': true }),
       }),
     );
+    store.dispatch(clearAttachmentsAction());
+    expect(store.getState().attachments.loading).toBe(true);
+    replies[1]({ content: ['selected'] });
+    await Promise.resolve();
+    expect(store.getState().attachments.logsWithAttachments).toEqual(['selected']);
+    replies[0]({ content: ['stale'] });
+    await Promise.resolve();
+    expect(store.getState().attachments.logsWithAttachments).toEqual(['selected']);
+
+    store.dispatch(fetchAttachmentsConcatAction({ params: { 'page.page': 2 }, concat: true }));
+    replies[2]({ content: ['next'] });
+    await Promise.resolve();
+    expect(store.getState().attachments.logsWithAttachments).toEqual(['selected', 'next']);
   } finally {
-    task.cancel();
+    tasks.forEach((task) => task.cancel());
+    fetch.mockReset();
   }
 });
