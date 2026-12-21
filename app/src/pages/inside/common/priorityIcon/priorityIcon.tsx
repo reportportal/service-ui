@@ -21,10 +21,13 @@ import {
   PriorityMediumIcon,
   PriorityLowIcon,
   PriorityUnspecifiedIcon,
+  Tooltip,
 } from '@reportportal/ui-kit';
+import { useIntl } from 'react-intl';
 
 import { createClassnames } from 'common/utils';
 
+import { messages as priorityMessages } from 'pages/inside/testCaseLibraryPage/createTestCaseModal/basicInformation/messages';
 import type { TestCasePriority } from 'types/testCase';
 
 import styles from './priorityIcon.scss';
@@ -34,6 +37,7 @@ const cx = createClassnames(styles);
 interface PriorityIconProps {
   priority: TestCasePriority;
   className?: string;
+  withTooltip?: boolean;
 }
 
 const iconMap = {
@@ -45,8 +49,51 @@ const iconMap = {
   unspecified: <PriorityUnspecifiedIcon />,
 } as const;
 
-export const PriorityIcon = ({ priority, className }: PriorityIconProps) => {
-  const icon = iconMap[priority?.toLowerCase() as TestCasePriority] || iconMap.unspecified;
+const priorityLabels = {
+  blocker: priorityMessages.priorityBlocker,
+  critical: priorityMessages.priorityCritical,
+  high: priorityMessages.priorityHigh,
+  medium: priorityMessages.priorityMedium,
+  low: priorityMessages.priorityLow,
+  unspecified: priorityMessages.priorityUnspecified,
+} as const satisfies Record<TestCasePriority, unknown>;
 
-  return <div className={cx('priority-icon', className)}>{icon}</div>;
+const getPriorityKey = (priority: TestCasePriority): TestCasePriority => {
+  const key = priority?.toLowerCase() as TestCasePriority;
+
+  return key in iconMap ? key : 'unspecified';
+};
+
+const PriorityIconWithTooltip = ({
+  priority,
+  className,
+}: {
+  priority: TestCasePriority;
+  className?: string;
+}) => {
+  const { formatMessage } = useIntl();
+
+  return (
+    <Tooltip
+      content={formatMessage(priorityLabels[priority])}
+      placement="top"
+      wrapperClassName={cx('priority-icon', 'priority-icon--with-tooltip', className)}
+      // the icon is not a tab stop: it may sit inside a button or a link
+      wrapperTabIndex={-1}
+      // the table cells and side panels clip anything drawn outside them
+      portalRoot={document.getElementById('tooltip-root') ?? undefined}
+    >
+      {iconMap[priority]}
+    </Tooltip>
+  );
+};
+
+export const PriorityIcon = ({ priority, className, withTooltip = false }: PriorityIconProps) => {
+  const priorityKey = getPriorityKey(priority);
+
+  if (withTooltip) {
+    return <PriorityIconWithTooltip priority={priorityKey} className={className} />;
+  }
+
+  return <div className={cx('priority-icon', className)}>{iconMap[priorityKey]}</div>;
 };
