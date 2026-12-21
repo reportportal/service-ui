@@ -73,11 +73,17 @@
   gap: 8px;
 }
 
-/* First thing in the body, so it needs room under the header rather than beside the block after
-   it — and full width, like the marketplace alerts it sits above. */
+/* In the marketplace alerts' column and with their spacing: clear of the logo gutter, as wide as
+   the blocks under it, and with room under the header. */
 .disabled-notice,
 .not-configured-notice {
-  margin-bottom: 24px;
+  max-width: 600px;
+  margin-top: 25px;
+  margin-left: 145px;
+
+  @media (max-width: $SCREEN_XS_MAX) {
+    margin-left: 0;
+  }
 }
 
 .disabled-notice > *,

@@ -644,8 +644,10 @@ export class InstalledTab extends Component {
                 <>
                   {/* first in the body, above everything it is describing */}
                   {this.renderDisabledNotice(data)}
-                  {this.renderNotConfiguredNotice(data)}
                   {this.renderMarketplaceBlocks(data)}
+                  {/* after what the registry says (blocked, removed, advisory), just above the
+                      integrations it is about */}
+                  {this.renderNotConfiguredNotice(data)}
                   {/* at the foot of the content area, clear of the blocks it is reporting on */}
                   {this.renderVersionChangeAlert(data)}
                 </>
@@ -1088,9 +1090,12 @@ export class InstalledTab extends Component {
    * Installed. Integrations Empty (26918:4368): a plugin that takes integrations and has none does
    * nothing yet. `configured` is the catalogue row's own verdict, left undefined for a plugin that
    * takes no integrations, so only an explicit false raises this.
+   *
+   * <p>Not on a plugin that is switched off: the switched-off notice already says it does nothing,
+   * and two notices for one fact read as two problems.
    */
   renderNotConfiguredNotice = (data) => {
-    if (data.configured !== false) {
+    if (data.configured !== false || data.enabled === false) {
       return null;
     }
 

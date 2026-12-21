@@ -443,6 +443,42 @@ describe('InstalledTab', () => {
         expect(notice(['jira'])).toHaveLength(0);
       });
 
+      // Installed. Disabled (27360:14619): the switched-off notice is the only one
+      test('a switched-off plugin is not also told it is not configured', () => {
+        const { wrapper, call } = render();
+        const row = mergeInstalledRows(
+          [{ ...localJira, enabled: false }],
+          catalogue.installed,
+          true,
+          [],
+        )[0];
+        call(PluginsCatalog, 'onInstalledItemClick', row);
+
+        expect(row.configured).toBe(false);
+        expect(
+          wrapper.find('[data-automation-id="pluginDisabledNotice"]').hostNodes(),
+        ).toHaveLength(1);
+        expect(
+          wrapper.find('[data-automation-id="pluginNotConfiguredNotice"]').hostNodes(),
+        ).toHaveLength(0);
+      });
+
+      // after the registry's alerts, just above the integrations
+      test('comes after the marketplace alerts', () => {
+        const { wrapper, call } = render();
+        call(
+          PluginsCatalog,
+          'onInstalledItemClick',
+          mergeInstalledRows([localJira], catalogue.installed, true, [])[0],
+        );
+        const html = wrapper.html();
+
+        expect(html.indexOf('plugin-marketplace-blocks')).toBeGreaterThan(-1);
+        expect(html.indexOf('pluginNotConfiguredNotice')).toBeGreaterThan(
+          html.indexOf('plugin-marketplace-blocks'),
+        );
+      });
+
       test('the integrations block uses the page copy', () => {
         const { wrapper, call } = render();
         call(PluginsCatalog, 'onInstalledItemClick', installedRowFrom(catalogue));

@@ -40,7 +40,10 @@ export const InstancesList = ({
     <div className={cx('instances-list-wrapper')}>
       <h3 className={cx('instances-list-title')}>{title}</h3>
       {description && (
-        <p className={cx('instances-list-description')} data-automation-id="instancesListDescription">
+        <p
+          className={cx('instances-list-description')}
+          data-automation-id="instancesListDescription"
+        >
           {description}
         </p>
       )}
