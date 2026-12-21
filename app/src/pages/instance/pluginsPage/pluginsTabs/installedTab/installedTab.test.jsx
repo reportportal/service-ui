@@ -855,7 +855,12 @@ describe('InstalledTab', () => {
           ...jiraRow,
           marketplace: {
             ...jiraRow.marketplace,
-            removed: { removed: true, removalReason: 'Abandoned', removedBy: 'operator' },
+            // as the contract sends it: `removed` is when, not whether
+            removed: {
+              removed: '2026-01-05T12:00:00Z',
+              removalReason: 'Abandoned',
+              removedBy: 'operator',
+            },
           },
         });
 

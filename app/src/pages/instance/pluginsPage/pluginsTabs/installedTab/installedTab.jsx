@@ -908,8 +908,9 @@ export class InstalledTab extends Component {
       return undefined;
     }
 
-    // a plugin the registry removed has no listing to reinstall from either (every version is 410)
-    const listed = Boolean(data.registryId) && !data.marketplace?.removed?.removed;
+    // a plugin the registry removed has no listing to reinstall from either (every version is 410).
+    // The block's presence is the signal: its `removed` field is the removal timestamp, not a flag.
+    const listed = Boolean(data.registryId) && !data.marketplace?.removed;
 
     return formatMessage(listed ? messages.reinstallFromMarketplace : messages.reinstallFromJar);
   };
