@@ -203,72 +203,77 @@ const ComponentHealthCheckContent = ({ widget, fetchWidget }) => {
 
   const colorCalculator = (value) => getColor(value, passingRate);
 
-  const renderGroups = (groupItems, isClickable) => {
-    if (isLoading) {
-      return (
-        <div className={cx('state-wrapper')}>
-          <WidgetStateMessage isLoading />
-        </div>
-      );
-    }
+  const renderState = () => (
+    <div className={cx('state-wrapper')}>
+      {isLoading ? (
+        <WidgetStateMessage isLoading />
+      ) : (
+        <WidgetStateMessage
+          title={formatMessage(commonMessages.noDataTitle)}
+          description={formatMessage(commonMessages.noDataDescription)}
+        />
+      )}
+    </div>
+  );
 
-    if (!groupItems?.failedGroupItems.length && !groupItems?.passedGroupItems.length) {
-      return (
-        <div className={cx('state-wrapper')}>
-          <WidgetStateMessage
-            title={formatMessage(commonMessages.noDataTitle)}
-            description={formatMessage(commonMessages.noDataDescription)}
-          />
-        </div>
-      );
-    }
-
-    return (
-      <Fragment>
-        {!!groupItems.failedGroupItems.length && (
-          <GroupsSection
-            sectionTitle={formatMessage(messages.failedGroupsTitle)}
-            itemsCount={groupItems.failedGroupItems.length}
-            groups={groupItems.failedGroupItems}
-            colorCalculator={colorCalculator}
-            onClickGroupItem={onClickGroupItem}
-            getSpecificTestListLink={getSpecificTestListLink}
-            isClickable={isClickable}
-          />
-        )}
-        {!!groupItems.passedGroupItems.length && (
-          <GroupsSection
-            sectionTitle={formatMessage(messages.passedGroupsTitle)}
-            itemsCount={groupItems.passedGroupItems.length}
-            groups={groupItems.passedGroupItems}
-            colorCalculator={colorCalculator}
-            onClickGroupItem={onClickGroupItem}
-            getSpecificTestListLink={getSpecificTestListLink}
-            isClickable={isClickable}
-          />
-        )}
-      </Fragment>
-    );
-  };
+  const renderGroups = (groupItems, isClickable) => (
+    <Fragment>
+      {!!groupItems.failedGroupItems.length && (
+        <GroupsSection
+          sectionTitle={formatMessage(messages.failedGroupsTitle)}
+          itemsCount={groupItems.failedGroupItems.length}
+          groups={groupItems.failedGroupItems}
+          colorCalculator={colorCalculator}
+          onClickGroupItem={onClickGroupItem}
+          getSpecificTestListLink={getSpecificTestListLink}
+          isClickable={isClickable}
+        />
+      )}
+      {!!groupItems.passedGroupItems.length && (
+        <GroupsSection
+          sectionTitle={formatMessage(messages.passedGroupsTitle)}
+          itemsCount={groupItems.passedGroupItems.length}
+          groups={groupItems.passedGroupItems}
+          colorCalculator={colorCalculator}
+          onClickGroupItem={onClickGroupItem}
+          getSpecificTestListLink={getSpecificTestListLink}
+          isClickable={isClickable}
+        />
+      )}
+    </Fragment>
+  );
 
   const breadcrumbs = getBreadcrumbs(attributes, activeBreadcrumbId);
   const isClickableGroupItem =
     breadcrumbs.length > 1 &&
     activeBreadcrumbId !== (activeBreadcrumbs && activeBreadcrumbs.length - 1);
+  const groupItems = getGroupItems(widget.content.result, passingRate);
+  const hasGroups = !!(groupItems?.failedGroupItems.length || groupItems?.passedGroupItems.length);
+
+  const legend = (
+    <ComponentHealthCheckLegend
+      breadcrumbs={breadcrumbs}
+      activeBreadcrumbs={activeBreadcrumbs}
+      onClickBreadcrumbs={onClickBreadcrumbs}
+      passingRate={passingRate}
+    />
+  );
 
   return (
     <div className={cx('component-health-check')}>
-      <ScrollWrapper hideTracksWhenNotNeeded>
-        <div className={cx('content')}>
-          <ComponentHealthCheckLegend
-            breadcrumbs={breadcrumbs}
-            activeBreadcrumbs={activeBreadcrumbs}
-            onClickBreadcrumbs={onClickBreadcrumbs}
-            passingRate={passingRate}
-          />
-          {renderGroups(getGroupItems(widget.content.result, passingRate), isClickableGroupItem)}
+      {isLoading || !hasGroups ? (
+        <div className={cx('content', 'state-content')}>
+          {legend}
+          {renderState()}
         </div>
-      </ScrollWrapper>
+      ) : (
+        <ScrollWrapper hideTracksWhenNotNeeded updateOnResize>
+          <div className={cx('content')}>
+            {legend}
+            {renderGroups(groupItems, isClickableGroupItem)}
+          </div>
+        </ScrollWrapper>
+      )}
     </div>
   );
 };
