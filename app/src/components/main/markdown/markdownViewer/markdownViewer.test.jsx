@@ -15,6 +15,7 @@
  */
 
 import { mount } from 'enzyme';
+import atomOneLight from 'react-syntax-highlighter/dist/cjs/styles/hljs/atom-one-light';
 import { MarkdownViewer } from './markdownViewer';
 
 const boldMock = '**bold**';
@@ -146,5 +147,46 @@ describe('MarkdownViewer', () => {
     expect(wrapper.find('form')).toHaveLength(0);
     expect(wrapper.find('button')).toHaveLength(0);
     expect(container.innerHTML).not.toMatch(/position:fixed/i);
+  });
+  test('fenced code block with a language is highlighted', () => {
+    const code = ['```java', 'public class Foo {', '  String s = "text";', '}', '```'].join('\n');
+    const wrapper = mount(<MarkdownViewer value={code} />);
+    const codeElement = wrapper.find('.markdown-viewer pre code.language-java');
+
+    expect(codeElement).toHaveLength(1);
+    expect(codeElement.text()).toBe('public class Foo {\n  String s = "text";\n}');
+    const keyword = codeElement.find('span').filterWhere((node) => node.text() === 'public');
+    const string = codeElement.find('span').filterWhere((node) => node.text() === '"text"');
+    expect(keyword.prop('style')).toEqual(atomOneLight['hljs-keyword']);
+    expect(string.prop('style')).toEqual(atomOneLight['hljs-string']);
+  });
+  test('fenced code block without a language is not highlighted', () => {
+    const wrapper = mount(
+      <MarkdownViewer value={['```', 'public class Foo {}', '```'].join('\n')} />,
+    );
+    const codeElement = wrapper.find('.markdown-viewer pre code');
+
+    expect(codeElement).toHaveLength(1);
+    expect(codeElement.find('span')).toHaveLength(0);
+    expect(codeElement.text()).toBe('public class Foo {}\n');
+  });
+  test('error code block keeps its own look', () => {
+    const wrapper = mount(
+      <MarkdownViewer value={['```error', 'java.lang.Exception: boom', '```'].join('\n')} />,
+    );
+    const codeElement = wrapper.find('.markdown-viewer pre code.language-error');
+
+    expect(codeElement).toHaveLength(1);
+    expect(codeElement.find('span')).toHaveLength(0);
+  });
+  test('HTML in a highlighted code block is shown as text', () => {
+    const code = ['```html', '<img src="x" onerror="alert(1)">', '```'].join('\n');
+    const wrapper = mount(<MarkdownViewer value={code} />);
+    const container = wrapper.instance().container.current;
+
+    expect(container.querySelector('img')).toBeNull();
+    expect(wrapper.find('.markdown-viewer pre code').text()).toBe(
+      '<img src="x" onerror="alert(1)">',
+    );
   });
 });
