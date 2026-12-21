@@ -144,9 +144,7 @@ describe('AvailablePluginDetail', () => {
 
     expect(find(wrapper, 'pluginDetailTitle').hostNodes().text()).toBe('Slack');
     expect(find(wrapper, 'installAction').hostNodes().prop('disabled')).toBe(false);
-    expect(find(wrapper, 'pluginDetailLoader').hostNodes().text()).toBe(
-      'Loading plugin details…',
-    );
+    expect(find(wrapper, 'pluginDetailLoader').hostNodes().text()).toBe('Loading plugin details…');
     // the frame draws nothing under the loader
     expect(find(wrapper, 'managingPluginsDocsLink')).toHaveLength(0);
   });
