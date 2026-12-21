@@ -55,6 +55,7 @@ export interface GetManualLaunchFoldersParams {
 }
 
 export interface GetManualLaunchTestCaseExecutionsParams {
+  silent?: boolean;
   launchId: string | number;
   offset?: string | number;
   limit?: string | number;

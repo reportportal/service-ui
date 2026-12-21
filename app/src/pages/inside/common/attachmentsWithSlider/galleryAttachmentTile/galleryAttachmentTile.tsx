@@ -19,6 +19,8 @@ import { AttachedFile } from '@reportportal/ui-kit';
 import { convertBytesToMB } from 'common/utils';
 
 import { EXTERNAL_IMAGE_STATUS, useImageUrlStatus } from '../hooks/useImageUrlStatus';
+import videoThumbnail from '../attachmentsGallerySlider/video-thumbnail.svg';
+import { videoType } from '../utils';
 import type { AttachmentWithSlider } from '../types';
 
 import styles from './galleryAttachmentTile.scss';
@@ -43,12 +45,15 @@ export const GalleryAttachmentTile = ({
   const previewImageSrc =
     thumbnailSrc && thumbnailLoadStatus !== EXTERNAL_IMAGE_STATUS.ERROR ? thumbnailSrc : undefined;
 
+  const showVideoIcon = !previewImageSrc && Boolean(videoType(attachment));
+
   return (
     <button
       type="button"
       disabled={!isReady}
       className={classNames(galleryItemClass, {
         [styles.notReadyButton]: !isReady,
+        [styles.video]: showVideoIcon,
       })}
       onClick={() => onOpen(index)}
     >
@@ -56,7 +61,7 @@ export const GalleryAttachmentTile = ({
         fileName={fileName}
         size={convertBytesToMB(fileSize)}
         textPosition="bottom"
-        imageSrc={previewImageSrc}
+        imageSrc={showVideoIcon ? String(videoThumbnail) : previewImageSrc}
         withPreview
         isFullWidth
       />

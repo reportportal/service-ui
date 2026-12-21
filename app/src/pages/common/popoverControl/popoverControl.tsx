@@ -29,7 +29,7 @@ import styles from './popoverControl.scss';
 const cx = createClassnames(styles);
 
 export interface PopoverItem {
-  label: string;
+  label: string | ReactElement;
   icon?: ReactElement;
   /** @deprecated Consider defining a variant instead */
   className?: string;
@@ -93,10 +93,12 @@ export const PopoverControl = ({
       onClick,
     } = item;
     const isItemDisabled = Boolean(disabled) || isItemLoading;
+    const labelKey = typeof label === 'string' ? label : label.key;
 
     const buttonContent = (
       <>
-        {icon} {isLabelTruncated ? <TruncatedText text={label} /> : label}
+        {icon}{' '}
+        {isLabelTruncated && typeof label === 'string' ? <TruncatedText text={label} /> : label}
         {isItemLoading && (
           <span className={cx('popover-control__item-loader')} aria-hidden="true">
             <BubblesLoader />
@@ -124,7 +126,7 @@ export const PopoverControl = ({
     );
 
     return (
-      <li key={`popover-control-g${groupIndex}-i${itemIndex}-${label}`}>
+      <li key={`popover-control-g${groupIndex}-i${itemIndex}-${labelKey}`}>
         {link && !isItemDisabled ? (
           <NavLink to={link} className={itemClassName} onClick={onClick}>
             {itemContent}

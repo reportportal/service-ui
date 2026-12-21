@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import { useExecutionRefresh } from 'pages/inside/manualLaunchesPage/executionExtensions';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useIntl } from 'react-intl';
 import { useDispatch, useSelector, useStore } from 'react-redux';
@@ -197,6 +198,14 @@ export const ManualLaunchDetailsPage = () => {
     },
     [dispatch, store],
   );
+
+  useExecutionRefresh(() => {
+    if (isLoadingExecutions) return;
+    const params = buildGetManualLaunchTestCaseExecutionsParams(
+      getManualLaunchDetailsFetchParams(store.getState()),
+    );
+    if (params) dispatch(getManualLaunchTestCaseExecutionsAction({ ...params, silent: true }));
+  });
 
   // Refresh reloads the shown launch in place; Retry after a failed load shows the page loader.
   const handleRefresh = useCallback(() => reloadPage(true), [reloadPage]);

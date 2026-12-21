@@ -46,20 +46,24 @@ export type ManualLaunchListOrSidebarPlace =
   | typeof MANUAL_LAUNCHES_PLACE.LAUNCH_DETAILS_SIDEBAR;
 
 export type ExecutionStatusChangePlace =
+  | typeof MANUAL_LAUNCHES_PLACE.ALL_TEST_EXECUTIONS
   | typeof MANUAL_LAUNCHES_PLACE.EXECUTION_DETAILS_SIDEBAR
   | typeof MANUAL_LAUNCHES_PLACE.TEST_EXECUTION_PAGE;
 
 export type BtsModalEntryPlace =
+  | typeof MANUAL_LAUNCHES_PLACE.ALL_TEST_EXECUTIONS
   | typeof MANUAL_LAUNCHES_PLACE.TEST_EXECUTION_PAGE_HEADER
   | typeof MANUAL_LAUNCHES_PLACE.TEST_EXECUTION_PAGE_BTS_SECTION
   | typeof MANUAL_LAUNCHES_PLACE.EXECUTION_DETAILS_SIDEBAR_FAILED;
 
 export const getBtsModalEntryPlaceFromStatusChangePlace = (
   place: ExecutionStatusChangePlace,
-): BtsModalEntryPlace =>
-  place === MANUAL_LAUNCHES_PLACE.EXECUTION_DETAILS_SIDEBAR
+): BtsModalEntryPlace => {
+  if (place === MANUAL_LAUNCHES_PLACE.ALL_TEST_EXECUTIONS) return place;
+  return place === MANUAL_LAUNCHES_PLACE.EXECUTION_DETAILS_SIDEBAR
     ? MANUAL_LAUNCHES_PLACE.EXECUTION_DETAILS_SIDEBAR_FAILED
     : MANUAL_LAUNCHES_PLACE.TEST_EXECUTION_PAGE_HEADER;
+};
 
 const MANUAL_LAUNCHES_MODAL = {
   EDIT_LAUNCH: 'edit_launch',
@@ -219,10 +223,7 @@ export const MANUAL_LAUNCHES_PAGE_EVENTS = {
     place: MANUAL_LAUNCHES_PLACE.TEST_EXECUTION_PAGE,
     type,
   }),
-  chooseExecutionStatus: (
-    place: ExecutionStatusChangePlace,
-    type: ExecutionStatusType,
-  ) => ({
+  chooseExecutionStatus: (place: ExecutionStatusChangePlace, type: ExecutionStatusType) => ({
     ...CHOOSE,
     place,
     element_name: MANUAL_LAUNCHES_ELEMENT.CHANGE_STATUS,

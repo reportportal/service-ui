@@ -14,9 +14,10 @@
  * limitations under the License.
  */
 
-import { ExecutionStatus } from "pages/inside/manualLaunchesPage/types";
+import { ExecutionStatus } from 'pages/inside/manualLaunchesPage/types';
 
 export interface ExecutionStatusChipProps {
   status: ExecutionStatus;
+  icon?: React.ReactNode;
   disabled?: boolean;
 }

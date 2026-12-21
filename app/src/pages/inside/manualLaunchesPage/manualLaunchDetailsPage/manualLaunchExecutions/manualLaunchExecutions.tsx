@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import { useExecutionExtensions } from 'pages/inside/manualLaunchesPage/executionExtensions';
 import { useState, useCallback, useMemo, type KeyboardEvent, type MouseEvent } from 'react';
 import { useIntl } from 'react-intl';
 import { useDispatch, useSelector } from 'react-redux';
@@ -47,10 +48,19 @@ import {
   normalizeExecutionStatusFilter,
 } from 'controllers/manualLaunch';
 import type { TestCaseExecution } from 'controllers/manualLaunch';
-import { MANUAL_LAUNCHES_PAGE_EVENTS } from 'components/main/analytics/events/ga4Events/manualLaunchesPageEvents';
+import {
+  MANUAL_LAUNCHES_PAGE_EVENTS,
+  MANUAL_LAUNCHES_PLACE,
+} from 'components/main/analytics/events/ga4Events/manualLaunchesPageEvents';
 import { ExecutionStatus } from 'pages/inside/manualLaunchesPage/types';
+import { ExecutionStatusBadge } from 'pages/inside/manualLaunchesPage/executionStatusBadge';
 import { EXECUTION_STATUS_BADGE_LABELS } from 'pages/inside/manualLaunchesPage/executionStatusBadge/constants';
 
+import { useExecutionStatusModal } from '../../manualLaunchExecutionPage/executionStatusConfirmModal';
+import { STATUS_CONFIG } from '../../manualLaunchExecutionPage/constants';
+import type { ExecutionStatusType } from '../../manualLaunchExecutionPage/types';
+import { messages as executionMessages } from '../../manualLaunchExecutionPage/messages';
+import { messages as statusMessages } from '../../executionStatusPopover/messages';
 import { ManualLaunchExecutionsProps } from './types';
 import { ExecutionStatusChip, hasExecutionStatusChip } from './executionStatusChip';
 import { ExecutionSidePanel } from './executionSidePanel';
@@ -77,7 +87,10 @@ export const ManualLaunchExecutions = ({
   const { canManageTestCases, canManageExecutions } = useUserPermissions();
   const [selectedRowIds, setSelectedRowIds] = useState<number[]>([]);
   const launchId = useManualLaunchId();
+  const { actions: extensionActions, status: getExtensionStatus } = useExecutionExtensions();
+  const hasActions = canManageTestCases || canManageExecutions;
   const { organizationSlug, projectSlug } = useProjectDetails();
+  const { openModal: openStatusModal } = useExecutionStatusModal();
   const { openModal: openDeleteExecutionModal } = useDeleteExecutionModal();
   const isAnyRowSelected = !isEmpty(selectedRowIds);
   const [selectedExecutionId, setSelectedExecutionId] = useState<number | null>(null);
@@ -160,18 +173,55 @@ export const ManualLaunchExecutions = ({
     trackEvent,
   ]);
 
-  const getPopoverItems = (executionId: number): PopoverItem[] => {
-    if (!canManageTestCases) {
-      return [];
+  const getPopoverItems = (execution: TestCaseExecution): PopoverItem[][] => {
+    const groups: PopoverItem[][] = [];
+    if (canManageExecutions) {
+      const currentStatus = execution.executionStatus;
+      const changeStatus = (status: ExecutionStatusType | ExecutionStatus.TO_RUN) =>
+        openStatusModal({
+          executionId: execution.id,
+          currentStatus,
+          status,
+          place: MANUAL_LAUNCHES_PLACE.ALL_TEST_EXECUTIONS,
+        });
+      const actions: PopoverItem[] = (Object.keys(STATUS_CONFIG) as ExecutionStatusType[])
+        .filter((status) => status !== currentStatus.toLowerCase())
+        .map((status) => ({
+          label: (
+            <span key={status} className={cx('status-action')}>
+              {formatMessage(statusMessages.markAs, {
+                status: <ExecutionStatusBadge status={status} />,
+              })}
+            </span>
+          ),
+          onClick: () => changeStatus(status),
+        }));
+      if (currentStatus !== ExecutionStatus.TO_RUN) {
+        actions.push({
+          label: formatMessage(executionMessages.clearStatus),
+          onClick: () => changeStatus(ExecutionStatus.TO_RUN),
+        });
+      }
+      groups.push(actions);
     }
-
-    return [
-      {
-        label: formatMessage(messages.deleteExecution),
-        onClick: () => handleDeleteExecution(executionId),
-        variant: 'destructive',
-      },
-    ];
+    if (canManageTestCases) {
+      groups.push([
+        {
+          label: formatMessage(messages.deleteExecution),
+          onClick: () => handleDeleteExecution(execution.id),
+          variant: 'destructive',
+        },
+      ]);
+    }
+    if (canManageExecutions && extensionActions.length) {
+      groups.push(
+        extensionActions.map(({ label, open }) => ({
+          label,
+          onClick: () => open(execution, document.getElementById(`execution-menu-${execution.id}`)),
+        })),
+      );
+    }
+    return groups;
   };
 
   const handleExecutionNameClick = useCallback(
@@ -231,8 +281,18 @@ export const ManualLaunchExecutions = ({
     const isRunControlDisabled =
       !canManageExecutions && execution.executionStatus === ExecutionStatus.TO_RUN;
 
+    const addon = getExtensionStatus(execution);
     const statusLabel = EXECUTION_STATUS_BADGE_LABELS[execution.executionStatus];
-
+    const trigger = (
+      <button
+        id={`execution-menu-${execution.id}`}
+        type="button"
+        aria-label={formatMessage(COMMON_LOCALE_KEYS.ACTIONS) + ' · ' + execution.testCaseName}
+        className={cx('execution-actions-button')}
+      >
+        <MeatballMenuIcon />
+      </button>
+    );
     const statusCell = (
       <div
         role="button"
@@ -245,11 +305,12 @@ export const ManualLaunchExecutions = ({
           <button
             type="button"
             className={cx('execution-status-button')}
-            aria-label={statusLabel ? formatMessage(statusLabel) : undefined}
+            aria-label={addon?.label ?? (statusLabel ? formatMessage(statusLabel) : undefined)}
             disabled={isRunControlDisabled}
             onClick={handleStatusButtonClick}
           >
             <ExecutionStatusChip
+              icon={addon?.icon}
               status={execution.executionStatus}
               disabled={isRunControlDisabled}
             />
@@ -312,12 +373,10 @@ export const ManualLaunchExecutions = ({
       },
       actions: {
         content: '',
-        component: canManageTestCases ? (
+        component: hasActions ? (
           <div className={cx('execution-actions-cell')}>
-            <PopoverControl items={getPopoverItems(execution.id)} placement="bottom-end">
-              <button type="button" className={cx('execution-actions-button')}>
-                <MeatballMenuIcon />
-              </button>
+            <PopoverControl items={getPopoverItems(execution)} placement="bottom-end">
+              {trigger}
             </PopoverControl>
           </div>
         ) : null,
@@ -345,7 +404,7 @@ export const ManualLaunchExecutions = ({
       width: 72,
       align: 'left' as const,
     },
-    ...(canManageTestCases
+    ...(hasActions
       ? [
           {
             key: 'actions',
@@ -368,10 +427,7 @@ export const ManualLaunchExecutions = ({
   if (isEmpty(executions) && !hasActiveSearchOrFilters) {
     return (
       <div className={cx('manual-launch-executions__empty')}>
-        <EmptyPageState
-          emptyIcon={NoResultsIcon}
-          label={formatMessage(messages.noExecutions)}
-        />
+        <EmptyPageState emptyIcon={NoResultsIcon} label={formatMessage(messages.noExecutions)} />
       </div>
     );
   }

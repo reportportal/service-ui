@@ -38,7 +38,13 @@ import { createClassnames } from 'common/utils';
 
 import { svgToBase64 } from '../utils';
 import type { AttachmentWithSlider } from './types';
-import { applyFullImageStateForAttachment, getFileExtension, withThumbnailFlag } from './utils';
+import {
+  applyFullImageStateForAttachment,
+  getFileExtension,
+  hasPreview,
+  videoType,
+  withThumbnailFlag,
+} from './utils';
 import { useAttachmentsWithSlider } from './hooks/useAttachmentsWithSlider';
 import { GalleryAttachmentTile } from './galleryAttachmentTile';
 import { AttachmentsGallerySlider } from './attachmentsGallerySlider';
@@ -102,6 +108,8 @@ export const AttachmentsWithSlider = ({
     });
     fullImageCacheRef.current.clear();
   }, []);
+
+  useEffect(() => revokeFullImageCache, [revokeFullImageCache]);
 
   const getFallbackIcon = (fileExtension: string | undefined): string => {
     const FallbackIcon = svgFallbacks[fileExtension as keyof typeof svgFallbacks] || FileOtherIcon;
@@ -190,7 +198,8 @@ export const AttachmentsWithSlider = ({
           console.error('Full-resolution attachment request returned an empty body');
           return;
         }
-        const url = URL.createObjectURL(blob);
+        const mime = videoType(attachment);
+        const url = URL.createObjectURL(mime ? blob.slice(0, blob.size, mime) : blob);
         fullImageCacheRef.current.set(requestedAttachmentId, url);
         if (displayedListRef.current[galleryIndexRef.current]?.id === requestedAttachmentId) {
           setGalleryFullImageUrl(url);
@@ -251,7 +260,7 @@ export const AttachmentsWithSlider = ({
   const extension = getFileExtension(activeAttachment?.fileName);
   const fallbackSrc = getFallbackIcon(extension);
   const mainImageSrc =
-    activeAttachment?.hasThumbnail && isGalleryOpen ? galleryFullImageUrl || '' : fallbackSrc;
+    hasPreview(activeAttachment) && isGalleryOpen ? galleryFullImageUrl || '' : fallbackSrc;
   const showZoomExternalDownload = !!(
     mainImageSrc && !mainImageSrc.startsWith('data:image/svg+xml')
   );

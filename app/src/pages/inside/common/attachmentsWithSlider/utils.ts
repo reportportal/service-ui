@@ -21,6 +21,20 @@ import type { AttachmentWithSlider } from './types';
 export const getFileExtension = (fileName: string | undefined): string | undefined =>
   fileName?.split('.').pop()?.toLowerCase();
 
+export const videoType = (attachment?: AttachmentWithSlider) => {
+  if (!attachment) return undefined;
+  const mime = attachment.fileType?.split(';')[0]?.toLowerCase();
+  if (mime === 'video/mp4' || mime === 'video/webm') return mime;
+  const extension = getFileExtension(attachment.fileName);
+  if (!mime || mime === 'application/octet-stream') {
+    if (extension === 'mp4' || extension === 'webm') return 'video/' + extension;
+  }
+  return undefined;
+};
+
+export const hasPreview = (attachment?: AttachmentWithSlider) =>
+  Boolean(attachment?.hasThumbnail || videoType(attachment));
+
 // The server makes TMS attachment thumbnails only for PNG and JPEG uploads.
 const THUMBNAIL_FILE_TYPES = new Set(['image/png', 'image/jpeg']);
 
@@ -46,7 +60,7 @@ export const applyFullImageStateForAttachment = (
     return false;
   }
 
-  if (!attachment.hasThumbnail) {
+  if (!hasPreview(attachment)) {
     setGalleryFullImageUrl(null);
     setGalleryFullImageLoading(false);
 

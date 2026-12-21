@@ -31,8 +31,11 @@ import {
   ArrowLeftIcon,
   ArrowRightIcon,
 } from '@reportportal/ui-kit';
+import { containTab } from 'common/utils/containTab';
 import { createClassnames } from 'common/utils';
 
+import { hasPreview, videoType } from '../utils';
+import { VideoPlayer } from './videoPlayer';
 import { GalleryThumbImage } from '../galleryThumbImage';
 import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
 import type { AttachmentWithSlider } from '../types';
@@ -91,7 +94,6 @@ export const AttachmentsGallerySlider = ({
     startY: 0,
     offsetAtPointerDown: IMAGE_DRAG_OFFSET_ZERO,
   });
-  const wasOpenRef = useRef(false);
   const attachmentCount = attachments.length;
 
   const goNext = useCallback((): void => {
@@ -110,46 +112,50 @@ export const AttachmentsGallerySlider = ({
     onActiveIndexChange(activeIndex > 0 ? activeIndex - 1 : attachmentCount - 1);
   }, [activeIndex, attachmentCount, onActiveIndexChange]);
 
-  const onWindowKeyDown = useCallback((event: globalThis.KeyboardEvent): void => {
-    if (event.key === 'Escape') {
-      event.preventDefault();
-      // Close only the gallery, not a side panel or modal opened under it.
-      event.stopPropagation();
-      onClose();
+  const onWindowKeyDown = useCallback(
+    (event: globalThis.KeyboardEvent): void => {
+      if (document.fullscreenElement && overlayRef.current?.contains(document.fullscreenElement))
+        return;
+      if (event.key === 'Tab') containTab(event, overlayRef.current);
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        // Close only the gallery, not a side panel or modal opened under it.
+        event.stopPropagation();
+        onClose();
 
-      return;
-    }
+        return;
+      }
 
-    if (attachmentCount <= 1) {
-      return;
-    }
+      if (
+        attachmentCount <= 1 ||
+        event.target instanceof HTMLVideoElement ||
+        event.target instanceof HTMLInputElement
+      ) {
+        return;
+      }
 
-    if (event.key === 'ArrowLeft') {
-      event.preventDefault();
-      goPrev();
-    } else if (event.key === 'ArrowRight') {
-      event.preventDefault();
-      goNext();
-    }
-  }, [onClose, goNext, goPrev, attachmentCount]);
+      if (event.key === 'ArrowLeft') {
+        event.preventDefault();
+        goPrev();
+      } else if (event.key === 'ArrowRight') {
+        event.preventDefault();
+        goNext();
+      }
+    },
+    [onClose, goNext, goPrev, attachmentCount],
+  );
 
   useBodyScrollLock(isOpen);
 
   useEffect(() => {
-    if (isOpen && !wasOpenRef.current) {
-      const animationFrame = requestAnimationFrame(() => {
-        overlayRef.current?.focus();
-      });
-      wasOpenRef.current = true;
-
-      return () => {
-        cancelAnimationFrame(animationFrame);
-      };
-    }
-
-    if (!isOpen) {
-      wasOpenRef.current = false;
-    }
+    if (!isOpen) return undefined;
+    const trigger = document.activeElement;
+    const frame = requestAnimationFrame(() => overlayRef.current?.focus());
+    return () => {
+      cancelAnimationFrame(frame);
+      if (trigger instanceof HTMLElement && trigger.isConnected)
+        trigger.focus({ preventScroll: true });
+    };
   }, [isOpen]);
 
   useEffect(() => {
@@ -242,39 +248,38 @@ export const AttachmentsGallerySlider = ({
     [],
   );
 
-  const onZoomedImagePointerUp = useCallback((event: PointerEventFromReact<HTMLDivElement>): void => {
-    if (
-      !zoomedImageDragRef.current.active ||
-      event.pointerId !== zoomedImageDragRef.current.pointerId
-    ) {
-      return;
-    }
-
-    zoomedImageDragRef.current.active = false;
-
-    try {
-      event.currentTarget.releasePointerCapture(event.pointerId);
-    } catch (err) {
-      console.error(`Zooming error: ${err}`);
-    }
-
-    setIsDragging(false);
-  }, []);
-
-  const activeAttachment =
-    isOpen && attachmentCount > 0 ? attachments[activeIndex] : undefined;
-  const mainFallbackSrc = activeAttachment ? getFallbackSrc(activeAttachment) : '';
-
-  const onMainImageError = useCallback(
-    (): void => {
-      if (isMainImageFailed || !mainImageSrc || mainImageSrc === mainFallbackSrc) {
+  const onZoomedImagePointerUp = useCallback(
+    (event: PointerEventFromReact<HTMLDivElement>): void => {
+      if (
+        !zoomedImageDragRef.current.active ||
+        event.pointerId !== zoomedImageDragRef.current.pointerId
+      ) {
         return;
       }
 
-      setIsMainImageFailed(true);
+      zoomedImageDragRef.current.active = false;
+
+      try {
+        event.currentTarget.releasePointerCapture(event.pointerId);
+      } catch (err) {
+        console.error(`Zooming error: ${err}`);
+      }
+
+      setIsDragging(false);
     },
-    [isMainImageFailed, mainImageSrc, mainFallbackSrc],
+    [],
   );
+
+  const activeAttachment = isOpen && attachmentCount > 0 ? attachments[activeIndex] : undefined;
+  const mainFallbackSrc = activeAttachment ? getFallbackSrc(activeAttachment) : '';
+
+  const onMainImageError = useCallback((): void => {
+    if (isMainImageFailed || !mainImageSrc || mainImageSrc === mainFallbackSrc) {
+      return;
+    }
+
+    setIsMainImageFailed(true);
+  }, [isMainImageFailed, mainImageSrc, mainFallbackSrc]);
 
   if (!isOpen || attachmentCount === 0) {
     return null;
@@ -311,10 +316,10 @@ export const AttachmentsGallerySlider = ({
   };
 
   const isSingleAttachment = attachmentCount === 1;
-  const needsFullResImage = Boolean(activeAttachment?.hasThumbnail);
+  const isVideo = Boolean(videoType(activeAttachment));
+  const needsFullResImage = hasPreview(activeAttachment);
   const awaitingFullImage = needsFullResImage && fullImageLoading && !mainImageSrc;
-  const mainDisplaySrc =
-    !mainImageSrc || isMainImageFailed ? mainFallbackSrc : mainImageSrc;
+  const mainDisplaySrc = !mainImageSrc || isMainImageFailed ? mainFallbackSrc : mainImageSrc;
   const slideKey = `${activeIndex}-${awaitingFullImage ? 'loading' : mainDisplaySrc}`;
   const canDragZoomedImage = zoomScale > ZOOM_MIN;
   const showMainImage = !awaitingFullImage;
@@ -322,6 +327,9 @@ export const AttachmentsGallerySlider = ({
   return createPortal(
     <div
       ref={overlayRef}
+      role="dialog"
+      aria-modal="true"
+      aria-label={activeAttachment.fileName}
       tabIndex={-1}
       className={cx('overlay', { singleItem: isSingleAttachment })}
       // The gallery is portaled to <body>: keep its clicks from reaching "click outside" handlers
@@ -333,7 +341,7 @@ export const AttachmentsGallerySlider = ({
         <button
           type="button"
           className={cx('toolbarButton', 'toolbarButtonZoomMinus', {
-            toolbarButtonHidden: !showZoomExternalDownload,
+            toolbarButtonHidden: isVideo || !showZoomExternalDownload,
           })}
           aria-label={formatMessage(attachmentsGalleryMessages.zoomOut)}
           onClick={handleZoomOut}
@@ -343,7 +351,7 @@ export const AttachmentsGallerySlider = ({
         <button
           type="button"
           className={cx('toolbarButton', 'toolbarButtonZoomPlus', {
-            toolbarButtonHidden: !showZoomExternalDownload,
+            toolbarButtonHidden: isVideo || !showZoomExternalDownload,
           })}
           aria-label={formatMessage(attachmentsGalleryMessages.zoomIn)}
           onClick={handleZoomIn}
@@ -377,7 +385,7 @@ export const AttachmentsGallerySlider = ({
           <CloseIcon />
         </button>
       </div>
-      <div className={styles.stageRow}>
+      <div className={cx('stageRow', { videoStage: isVideo })}>
         <button
           type="button"
           className={cx('navButton', 'navPrev')}
@@ -397,35 +405,51 @@ export const AttachmentsGallerySlider = ({
                 <BubblesLoader />
               </div>
             )}
-            <div
-              className={cx('zoomedImageViewport', {
-                zoomedImageViewportDragging: isDragging,
-                zoomedImageViewportDraggable: canDragZoomedImage,
-              })}
-              onPointerDown={onZoomedImagePointerDown}
-              onPointerMove={onZoomedImagePointerMove}
-              onPointerUp={onZoomedImagePointerUp}
-              onPointerCancel={onZoomedImagePointerUp}
-            >
+            {isVideo ? (
+              !awaitingFullImage &&
+              (mainImageSrc && !isMainImageFailed ? (
+                <VideoPlayer
+                  key={slideKey}
+                  src={mainImageSrc}
+                  name={activeAttachment.fileName}
+                  onError={onMainImageError}
+                />
+              ) : (
+                <span role="alert" className={styles.videoError}>
+                  {formatMessage(attachmentsGalleryMessages.videoError)}
+                </span>
+              ))
+            ) : (
               <div
-                key={slideKey}
-                className={cx('zoomedImageLayer')}
-                style={{
-                  transform: `translate(${imageDragOffset.x}px, ${imageDragOffset.y}px) scale(${zoomScale})`,
-                  transition: isDragging ? 'none' : 'transform 0.2s ease-out',
-                }}
+                className={cx('zoomedImageViewport', {
+                  zoomedImageViewportDragging: isDragging,
+                  zoomedImageViewportDraggable: canDragZoomedImage,
+                })}
+                onPointerDown={onZoomedImagePointerDown}
+                onPointerMove={onZoomedImagePointerMove}
+                onPointerUp={onZoomedImagePointerUp}
+                onPointerCancel={onZoomedImagePointerUp}
               >
-                {showMainImage && (
-                  <img
-                    className={styles.mainImage}
-                    src={mainDisplaySrc}
-                    alt={activeAttachment?.fileName ?? ''}
-                    draggable={false}
-                    onError={onMainImageError}
-                  />
-                )}
+                <div
+                  key={slideKey}
+                  className={cx('zoomedImageLayer')}
+                  style={{
+                    transform: `translate(${imageDragOffset.x}px, ${imageDragOffset.y}px) scale(${zoomScale})`,
+                    transition: isDragging ? 'none' : 'transform 0.2s ease-out',
+                  }}
+                >
+                  {showMainImage && (
+                    <img
+                      className={styles.mainImage}
+                      src={mainDisplaySrc}
+                      alt={activeAttachment?.fileName ?? ''}
+                      draggable={false}
+                      onError={onMainImageError}
+                    />
+                  )}
+                </div>
               </div>
-            </div>
+            )}
           </div>
         </div>
         <button
@@ -452,12 +476,16 @@ export const AttachmentsGallerySlider = ({
                 onActiveIndexChange(thumbIndex);
               }}
             >
-              <GalleryThumbImage
-                key={`${attachment.id}-${getThumbSrc(attachment)}`}
-                attachment={attachment}
-                getThumbSrc={getThumbSrc}
-                getFallbackSrc={getFallbackSrc}
-              />
+              {videoType(attachment) ? (
+                <span className={styles.videoThumb} role="img" aria-label={attachment.fileName} />
+              ) : (
+                <GalleryThumbImage
+                  key={`${attachment.id}-${getThumbSrc(attachment)}`}
+                  attachment={attachment}
+                  getThumbSrc={getThumbSrc}
+                  getFallbackSrc={getFallbackSrc}
+                />
+              )}
             </button>
           ))}
         </div>

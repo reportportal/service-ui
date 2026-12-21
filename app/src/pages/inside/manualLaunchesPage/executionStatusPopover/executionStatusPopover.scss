@@ -25,6 +25,10 @@
   flex-direction: column;
   min-width: 150px;
 
+  &.with-action {
+    min-width: 200px;
+  }
+
   [class*='divider'] {
     margin: 8px 0;
   }

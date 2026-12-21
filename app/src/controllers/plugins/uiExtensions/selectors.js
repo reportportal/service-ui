@@ -21,6 +21,7 @@ import {
   isPluginManifestAvailable,
 } from 'controllers/plugins/uiExtensions/utils';
 import {
+  EXTENSION_TYPE_MANUAL_EXECUTION,
   EXTENSION_TYPE_SETTINGS_TAB,
   EXTENSION_TYPE_ORGANIZATION_SETTINGS_TAB,
   EXTENSION_TYPE_ADMIN_PAGE,
@@ -110,6 +111,9 @@ const createExtensionSelectorByExtensionPoints = (
     return extensions.filter((extension) => extensionPoints.includes(extension.extensionPoint));
   });
 
+export const manualExecutionExtensionsSelector = createExtensionSelectorByExtensionPoints([
+  EXTENSION_TYPE_MANUAL_EXECUTION,
+]);
 export const uiExtensionSettingsTabsSelector = createExtensionSelectorByExtensionPoints([
   EXTENSION_TYPE_SETTINGS_TAB,
 ]);

@@ -1,3 +1,7 @@
+import {
+  ExecutionActions,
+  ExecutionDetailsAddons,
+} from 'pages/inside/manualLaunchesPage/executionExtensions';
 import { useEffect, useRef, useState } from 'react';
 import { useIntl } from 'react-intl';
 import { useTracking } from 'react-tracking';
@@ -248,10 +252,19 @@ export const ExecutionSidePanel = ({ executionId, onClose }: ExecutionSidePanelP
     !isEmpty(executionDetails?.executionComment?.attachments) ||
     !isEmpty(executionDetails?.btsTickets);
 
+  const detailsAddons = executionDetails && (
+    <ExecutionDetailsAddons
+      placement={hasExecutionInfo ? 'embedded' : 'panel'}
+      execution={{ ...executionDetails, executionStatus: currentStatus }}
+    />
+  );
+
   const contentComponent = (
     <div className={cx('content-wrapper')}>
+      {!hasExecutionInfo && detailsAddons}
       {hasExecutionInfo && (
         <div className={cx('execution-info')}>
+          {detailsAddons}
           {!isEmpty(executionDetails?.btsTickets) && (
             <div className={cx('info-item')}>
               <span className={cx('info-label')}>{formatMessage(messages.linkedToBTS)}</span>
@@ -341,6 +354,7 @@ export const ExecutionSidePanel = ({ executionId, onClose }: ExecutionSidePanelP
   const manageActions =
     canManageExecutions && executionDetails ? (
       <div className={cx('footer-actions')}>
+        <ExecutionActions execution={{ ...executionDetails, executionStatus: currentStatus }} />
         <ExecutionStatusPopover
           executionId={executionId}
           isOpened={isStatusPopoverOpen}

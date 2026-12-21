@@ -448,11 +448,13 @@ function* getManualLaunchTestCaseExecutions(
       filterTags,
     } = action.payload;
 
-    yield put({
-      type: FETCH_START,
-      payload: { projectKey },
-      meta: { namespace: MANUAL_LAUNCH_TEST_CASE_EXECUTIONS_NAMESPACE },
-    });
+    if (!action.payload.silent) {
+      yield put({
+        type: FETCH_START,
+        payload: { projectKey },
+        meta: { namespace: MANUAL_LAUNCH_TEST_CASE_EXECUTIONS_NAMESPACE },
+      });
+    }
 
     const typedURLS = URLS as UrlsHelper;
     const params: Record<string, string | number> = {

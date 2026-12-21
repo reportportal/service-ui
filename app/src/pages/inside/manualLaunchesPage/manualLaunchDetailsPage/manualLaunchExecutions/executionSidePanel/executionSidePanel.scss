@@ -15,8 +15,8 @@
  */
 
 .execution-side-panel {
-  min-width: 720px;
-  max-width: 720px;
+  min-width: min(720px, 100vw);
+  max-width: min(720px, 100vw);
   z-index: 15;
 
   & [class*='bubbles-loader']:nth-child(2) {
@@ -157,6 +157,11 @@
     font-weight: 400;
     font-size: 13px;
   }
+}
+
+.footer,
+.footer-actions {
+  flex-wrap: wrap;
 }
 
 .footer {

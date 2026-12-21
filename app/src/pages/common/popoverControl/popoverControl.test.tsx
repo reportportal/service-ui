@@ -80,6 +80,18 @@ describe('PopoverControl', () => {
     expect(buttons.map((button) => button.textContent?.trim())).toEqual(['Action']);
   });
 
+  test('keeps a formatted label inside the clickable menu item', () => {
+    const onClick = jest.fn();
+    const label = createElement('span', null, 'Mark as ', createElement('span', null, 'Passed'));
+
+    renderControl([{ label, onClick }]);
+
+    const status = document.querySelector<HTMLElement>('li button span span');
+    expect(status?.textContent).toBe('Passed');
+    act(() => status?.click());
+    expect(onClick).toHaveBeenCalledTimes(1);
+  });
+
   test('renders a disabled item with a link as a disabled button', () => {
     renderControl([{ label: 'Folder', link: { type: 'FOLDER_PAGE' }, disabled: true }]);
 

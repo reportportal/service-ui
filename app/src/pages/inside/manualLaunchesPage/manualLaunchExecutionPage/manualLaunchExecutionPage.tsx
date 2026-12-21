@@ -14,9 +14,14 @@
  * limitations under the License.
  */
 
+import {
+  useExecutionRefresh,
+  ExecutionActions,
+  ExecutionDetailsAddons,
+} from 'pages/inside/manualLaunchesPage/executionExtensions';
 import { useEffect, useRef, useState } from 'react';
 import { useIntl } from 'react-intl';
-import { useSelector } from 'react-redux';
+import { useSelector, useDispatch } from 'react-redux';
 import { useTracking } from 'react-tracking';
 import { isEmpty } from 'es-toolkit/compat';
 import { Button, RunManualIcon } from '@reportportal/ui-kit';
@@ -30,6 +35,7 @@ import { ExecutionStatus } from 'pages/inside/manualLaunchesPage/types';
 import { MANUAL_LAUNCHES_PAGE, MANUAL_LAUNCH_DETAILS_PAGE } from 'controllers/pages';
 import { availableBtsIntegrationsSelector } from 'controllers/plugins';
 import {
+  getManualLaunchExecutionAction,
   activeManualLaunchExecutionSelector,
   isLoadingActiveManualLaunchExecutionSelector,
   manualLaunchFoldersSelector,
@@ -77,6 +83,15 @@ export const ManualLaunchExecutionPage = () => {
   const [showStatusButtons, setShowStatusButtons] = useState(false);
   const [resetScroll, setResetScroll] = useState(false);
   const prevExecutionIdRef = useRef<number | undefined>(undefined);
+
+  const dispatch = useDispatch();
+  useExecutionRefresh(() => {
+    if (execution?.id && !isExecutionLoading) {
+      dispatch(
+        getManualLaunchExecutionAction({ launchId, executionId: execution.id, silent: true }),
+      );
+    }
+  }, execution?.id ?? null);
 
   const launchName = launch?.name ?? '';
 
@@ -265,7 +280,12 @@ export const ManualLaunchExecutionPage = () => {
             <PageHeaderWithBreadcrumbsAndActions
               title={executionTitle}
               breadcrumbDescriptors={breadcrumbDescriptors}
-              actions={renderHeaderActions()}
+              actions={
+                <div className={cx('header-actions')}>
+                  {canManageExecutions && <ExecutionActions execution={execution} />}
+                  {renderHeaderActions()}
+                </div>
+              }
               titleTailNumChars={0}
             />
           </div>
@@ -275,6 +295,7 @@ export const ManualLaunchExecutionPage = () => {
             ) : (
               <StepsBasedContent execution={execution} />
             )}
+            <ExecutionDetailsAddons placement="page" execution={execution} />
             {(!isEmpty(availableBtsIntegrations) || !isEmpty(execution.btsTickets)) && (
               <LinkedToBTSSection
                 execution={execution}

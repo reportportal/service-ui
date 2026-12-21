@@ -14,4 +14,7 @@
  * limitations under the License.
  */
 
-export { ManualLaunchDetailsPage } from './manualLaunchDetailsPage';
+import { withExecutionExtensions } from '../executionExtensionsProvider';
+import { ManualLaunchDetailsPage as Page } from './manualLaunchDetailsPage';
+
+export const ManualLaunchDetailsPage = withExecutionExtensions(Page);

@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { withThumbnailFlag } from './utils';
+import { hasPreview, videoType, withThumbnailFlag } from './utils';
 
 const attachment = (fileType: string, hasThumbnail?: boolean) => ({
   id: 1,
@@ -42,5 +42,21 @@ describe('withThumbnailFlag', () => {
     expect(withThumbnailFlag(attachment('application/pdf')).hasThumbnail).toBe(false);
     expect(withThumbnailFlag(attachment('text/plain')).hasThumbnail).toBe(false);
     expect(withThumbnailFlag({ ...attachment(''), fileType: undefined }).hasThumbnail).toBe(false);
+  });
+});
+
+describe('execution recordings', () => {
+  test('loads video on demand even without a server thumbnail', () => {
+    const video = attachment('video/mp4', false);
+    expect(hasPreview(video)).toBe(true);
+    expect(videoType(video)).toBe('video/mp4');
+    expect(
+      videoType({ ...video, fileName: 'clip.WEBM', fileType: 'application/octet-stream' }),
+    ).toBe('video/webm');
+  });
+  test('keeps images and unsupported downloads out of the player', () => {
+    expect(videoType(attachment('image/png', true))).toBeUndefined();
+    expect(hasPreview(attachment('application/pdf', false))).toBe(false);
+    expect(videoType({ ...attachment('text/html'), fileName: 'video.mp4' })).toBeUndefined();
   });
 });

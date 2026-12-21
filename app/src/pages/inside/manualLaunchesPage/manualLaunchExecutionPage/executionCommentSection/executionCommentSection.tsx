@@ -14,7 +14,15 @@
  * limitations under the License.
  */
 
-import { FC, useCallback, useMemo, useRef, useState, FormEventHandler, ChangeEventHandler } from 'react';
+import {
+  FC,
+  useCallback,
+  useMemo,
+  useRef,
+  useState,
+  FormEventHandler,
+  ChangeEventHandler,
+} from 'react';
 import { useIntl } from 'react-intl';
 import { useDispatch, useSelector } from 'react-redux';
 import { useTracking } from 'react-tracking';
@@ -75,6 +83,7 @@ export const ExecutionCommentSection: FC<ExecutionCommentSectionProps> = ({ exec
   const savedComment = execution.executionComment?.comment ?? '';
 
   const [prevExecutionId, setPrevExecutionId] = useState(execution.id);
+  const [previousSavedComment, setPreviousSavedComment] = useState(savedComment);
   const [comment, setComment] = useState(savedComment);
   const [isSaving, setIsSaving] = useState(false);
 
@@ -99,7 +108,13 @@ export const ExecutionCommentSection: FC<ExecutionCommentSectionProps> = ({ exec
 
   if (execution.id !== prevExecutionId) {
     setPrevExecutionId(execution.id);
+    setPreviousSavedComment(savedComment);
     setComment(savedComment);
+  } else if (previousSavedComment !== savedComment) {
+    setPreviousSavedComment(savedComment);
+    if (comment === previousSavedComment) {
+      setComment(savedComment);
+    }
   }
 
   const isDirty = useMemo(() => {
@@ -325,7 +340,10 @@ export const ExecutionCommentSection: FC<ExecutionCommentSectionProps> = ({ exec
               }}
             >
               {canManageExecutions && (
-                <FileDropArea.DropZone className={cx('attachments-block__dropzone')} icon={<div />} />
+                <FileDropArea.DropZone
+                  className={cx('attachments-block__dropzone')}
+                  icon={<div />}
+                />
               )}
               <div className={cx('attachments-block__header')}>
                 <span className={cx('attachments-block__title')}>

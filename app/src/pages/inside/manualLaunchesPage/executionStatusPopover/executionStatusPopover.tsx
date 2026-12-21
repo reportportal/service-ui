@@ -14,7 +14,8 @@
  * limitations under the License.
  */
 
-import { ComponentProps, FC, ReactNode } from 'react';
+import { containTab } from 'common/utils/containTab';
+import { ComponentProps, FC, ReactNode, useCallback } from 'react';
 import { useIntl } from 'react-intl';
 import { useSelector } from 'react-redux';
 import { Popover } from '@reportportal/ui-kit';
@@ -46,6 +47,7 @@ interface ExecutionStatusPopoverProps {
   shouldUsePortal?: ComponentProps<typeof Popover>['shouldUsePortal'];
   strategy?: ComponentProps<typeof Popover>['strategy'];
   onStatusSet?: () => void;
+  footerAction?: { label: string; onClick: () => void };
 }
 
 export const ExecutionStatusPopover: FC<ExecutionStatusPopoverProps> = ({
@@ -58,6 +60,7 @@ export const ExecutionStatusPopover: FC<ExecutionStatusPopoverProps> = ({
   shouldUsePortal,
   strategy,
   onStatusSet,
+  footerAction,
 }) => {
   const { formatMessage } = useIntl();
   const { openModal } = useExecutionStatusModal();
@@ -80,8 +83,29 @@ export const ExecutionStatusPopover: FC<ExecutionStatusPopoverProps> = ({
     setIsOpened(false);
   };
 
+  const focusFirst = useCallback((element: HTMLDivElement | null) => {
+    element?.querySelector('button')?.focus({ preventScroll: true });
+  }, []);
+
   const renderPopoverContent = () => (
-    <div className={cx('status-options')}>
+    <div
+      className={cx('status-options', { 'with-action': Boolean(footerAction) })}
+      ref={footerAction ? focusFirst : undefined}
+      onKeyDown={
+        footerAction
+          ? (event) => {
+              containTab(event);
+              if (event.key === 'Escape') {
+                event.stopPropagation();
+                setIsOpened(false);
+                document
+                  .getElementById(`execution-menu-${executionId}`)
+                  ?.focus({ preventScroll: true });
+              }
+            }
+          : undefined
+      }
+    >
       {availableStatuses.map((status) => (
         <button
           key={status}
@@ -94,7 +118,7 @@ export const ExecutionStatusPopover: FC<ExecutionStatusPopoverProps> = ({
       ))}
       {status !== ExecutionStatus.TO_RUN && (
         <>
-          <Divider />
+          {!footerAction && <Divider />}
           <button
             key={status}
             type="button"
@@ -105,6 +129,21 @@ export const ExecutionStatusPopover: FC<ExecutionStatusPopoverProps> = ({
           </button>
         </>
       )}
+      {footerAction && (
+        <>
+          <Divider />
+          <button
+            type="button"
+            className={cx('status-option')}
+            onClick={() => {
+              setIsOpened(false);
+              footerAction.onClick();
+            }}
+          >
+            {footerAction.label}
+          </button>
+        </>
+      )}
     </div>
   );
 
@@ -112,7 +151,7 @@ export const ExecutionStatusPopover: FC<ExecutionStatusPopoverProps> = ({
     <Popover
       content={renderPopoverContent()}
       className={cx('popover')}
-      placement="bottom"
+      placement={footerAction ? 'bottom-end' : 'bottom'}
       isOpened={isOpened}
       setIsOpened={setIsOpened}
       isCentered={false}

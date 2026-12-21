@@ -101,6 +101,14 @@ $MAX_IMAGE_HEIGHT: calc(100vh - 280px);
   cursor: pointer;
 }
 
+.videoStage {
+  padding-top: 32px;
+
+  .navButton {
+    background-color: var(--rp-ui-base-bg-000);
+  }
+}
+
 .navPrev {
   margin-left: 67px;
 }
@@ -248,4 +256,118 @@ $MAX_IMAGE_HEIGHT: calc(100vh - 280px);
   justify-content: center;
   width: 100%;
   pointer-events: none;
+}
+
+.videoError {
+  color: var(--rp-ui-base-bg-000);
+}
+
+.screen {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  background: rgb(0, 0, 0);
+  video {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+}
+.player {
+  width: min(928px, calc(100vw - 248px), calc((100vh - 360px) * 16 / 9));
+  min-width: 240px;
+  max-width: 100%;
+  border-radius: 8px;
+  background: var(--rp-ui-base-dark-bg-solid-96);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  &::before {
+    content: '';
+    display: block;
+    height: 36px;
+    background: url('./video-chevron.svg') no-repeat center;
+  }
+  &:fullscreen {
+    display: flex;
+    flex-direction: column;
+    .screen {
+      flex: 1;
+      min-height: 0;
+    }
+  }
+  button {
+    border: none;
+    cursor: pointer;
+    padding: 0;
+  }
+}
+.playOverlay,
+.pauseOverlay {
+  position: absolute;
+  inset: 0;
+  background: transparent;
+}
+.playOverlay {
+  background: url('./video-play.svg') center no-repeat;
+}
+.controls {
+  display: flex;
+  align-items: center;
+  padding: 14px 20px;
+  gap: 12px;
+  color: rgba(255, 255, 255, 0.75);
+  font: 12px/16px var(--rp-ui-base-font-family);
+  input {
+    flex: 1;
+    min-width: 0;
+    accent-color: var(--rp-ui-base-bg-000);
+    height: 4px;
+    cursor: pointer;
+  }
+  button {
+    width: 16px;
+    height: 16px;
+  }
+}
+.play {
+  background: url('./video-start.svg') no-repeat center;
+}
+.pause {
+  background: linear-gradient(
+    to right,
+    transparent 15%,
+    var(--rp-ui-base-bg-000) 15% 40%,
+    transparent 40% 60%,
+    var(--rp-ui-base-bg-000) 60% 85%,
+    transparent 85%
+  );
+}
+.fullscreen {
+  background: url('./video-fullscreen.svg') center no-repeat;
+}
+.videoThumb {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: rgb(0, 0, 0) url('./video-thumbnail.svg') center no-repeat;
+}
+
+@media (max-width: 640px) {
+  .videoStage {
+    .navButton {
+      flex-shrink: 0;
+      margin: 0 4px;
+    }
+    .stage {
+      min-width: 0;
+      margin: 0 4px;
+    }
+    .player {
+      min-width: 0;
+      width: 100%;
+    }
+    .controls {
+      gap: 6px;
+      padding: 10px 6px;
+    }
+  }
 }

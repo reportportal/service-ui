@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useExecutionRefresh } from 'pages/inside/manualLaunchesPage/executionExtensions';
 import { useDispatch, useSelector } from 'react-redux';
 
 import { URLS } from 'common/urls';
@@ -34,20 +35,21 @@ interface ExecutionItem {
 
 export const useExecutionDetails = (executionId: number | null) => {
   const [executionDetails, setExecutionDetails] = useState<ExecutionItem | null>(null);
+  const [refresh, setRefresh] = useState(0);
+  useExecutionRefresh(() => setRefresh((value) => value + 1), executionId);
   const [isLoading, setIsLoading] = useState(true);
   const projectKey = useSelector(projectKeySelector);
   const launchId = useManualLaunchId();
   const dispatch = useDispatch();
 
   useEffect(() => {
-    if (!executionId || !launchId) {
-      setExecutionDetails(null);
-      return;
-    }
-
-    const abortController = new AbortController();
     setExecutionDetails(null);
     setIsLoading(true);
+  }, [executionId, launchId, projectKey]);
+
+  useEffect(() => {
+    if (!executionId || !launchId) return undefined;
+    const abortController = new AbortController();
 
     const fetchExecutionDetails = async () => {
       try {
@@ -58,7 +60,9 @@ export const useExecutionDetails = (executionId: number | null) => {
           },
         );
 
-        setExecutionDetails(response);
+        if (!abortController.signal.aborted) {
+          setExecutionDetails(response);
+        }
       } catch {
         if (abortController.signal.aborted) {
           return;
@@ -81,7 +85,7 @@ export const useExecutionDetails = (executionId: number | null) => {
     return () => {
       abortController.abort();
     };
-  }, [executionId, projectKey]);
+  }, [executionId, projectKey, launchId, refresh, dispatch]);
 
   return {
     executionDetails,

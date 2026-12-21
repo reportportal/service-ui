@@ -27,18 +27,20 @@ import styles from './executionStatusChip.scss';
 
 const cx = createClassnames(styles);
 
-export const ExecutionStatusChip = memo(({ status, disabled = false }: ExecutionStatusChipProps) => {
-  const statusKey = status.toUpperCase() as ExecutionStatus;
-  const statusClass = STATUS_CLASS_MAP[statusKey];
-  const statusIcon = STATUS_ICON_MAP[statusKey] as string;
+export const ExecutionStatusChip = memo(
+  ({ status, icon, disabled = false }: ExecutionStatusChipProps) => {
+    const statusKey = status.toUpperCase() as ExecutionStatus;
+    const statusClass = STATUS_CLASS_MAP[statusKey];
+    const statusIcon = STATUS_ICON_MAP[statusKey] as string;
 
-  if (!statusIcon) {
-    return null;
-  }
+    if (!statusIcon) {
+      return null;
+    }
 
-  return (
-    <div className={cx('execution-status-chip', statusClass, { disabled })}>
-      <div className={cx('status-icon')}>{Parser(statusIcon)}</div>
-    </div>
-  );
-});
+    return (
+      <div className={cx('execution-status-chip', statusClass, { disabled })}>
+        <div className={cx('status-icon')}>{icon ?? Parser(statusIcon)}</div>
+      </div>
+    );
+  },
+);

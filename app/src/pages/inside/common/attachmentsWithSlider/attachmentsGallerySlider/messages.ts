@@ -17,6 +17,14 @@
 import { defineMessages } from 'react-intl';
 
 export const attachmentsGalleryMessages = defineMessages({
+  play: { id: 'AttachmentsGallerySlider.play', defaultMessage: 'Play recording' },
+  pause: { id: 'AttachmentsGallerySlider.pause', defaultMessage: 'Pause' },
+  seek: { id: 'AttachmentsGallerySlider.seek', defaultMessage: 'Playback position' },
+  fullscreen: { id: 'AttachmentsGallerySlider.fullscreen', defaultMessage: 'Full screen' },
+  videoError: {
+    id: 'AttachmentsGallerySlider.videoError',
+    defaultMessage: 'Unable to play this recording. Download it to view it locally.',
+  },
   zoomOut: {
     id: 'AttachmentsGallerySlider.zoomOut',
     defaultMessage: 'Zoom out',
@@ -39,10 +47,10 @@ export const attachmentsGalleryMessages = defineMessages({
   },
   previous: {
     id: 'AttachmentsGallerySlider.previous',
-    defaultMessage: 'Previous image',
+    defaultMessage: 'Previous attachment',
   },
   next: {
     id: 'AttachmentsGallerySlider.next',
-    defaultMessage: 'Next image',
+    defaultMessage: 'Next attachment',
   },
 });
