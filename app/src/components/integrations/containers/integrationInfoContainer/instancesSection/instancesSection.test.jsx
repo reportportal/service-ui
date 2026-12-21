@@ -42,11 +42,11 @@ const state = {
 
 const integration = { id: 7, name: 'Jira main', creator: 'admin', creationDate: 1752364800000 };
 
-const render = async (props = {}) => {
+const render = async (props = {}, storeState = state) => {
   let wrapper;
   await act(async () => {
     wrapper = mount(
-      <Provider store={createStore(() => state)}>
+      <Provider store={createStore(() => storeState)}>
         <IntlProvider locale="en" onError={() => {}}>
           <InstancesSection
             instanceType="jira"
@@ -110,6 +110,35 @@ describe('InstancesSection', () => {
 
       expect(getTestIntegrationConnection).not.toHaveBeenCalled();
       expect(find(wrapper, 'integrationStatusBadge')).toHaveLength(0);
+    });
+  });
+
+  // Installed. Disabled (27360:14619): switching off is not uninstalling
+  describe('a plugin that is switched off', () => {
+    const switchedOff = {
+      ...state,
+      plugins: { plugins: [{ name: 'jira', enabled: false }] },
+    };
+    const integrations = (wrapper) => wrapper.find('InstancesList');
+
+    test('on the plugin page its configuration stays, without a connection check', async () => {
+      const test = jest.fn(() => Promise.resolve());
+      getTestIntegrationConnection.mockReturnValue(test);
+
+      const wrapper = await render(
+        { checkConnections: true, keepConfigurationWhenDisabled: true },
+        switchedOff,
+      );
+
+      expect(integrations(wrapper)).not.toHaveLength(0);
+      expect(test).not.toHaveBeenCalled();
+      expect(find(wrapper, 'integrationStatusBadge')).toHaveLength(0);
+    });
+
+    test('elsewhere the configuration is hidden as before', async () => {
+      const wrapper = await render({}, switchedOff);
+
+      expect(integrations(wrapper)).toHaveLength(0);
     });
   });
 

@@ -644,6 +644,7 @@ export class InstalledTab extends Component {
               uninstallNote={this.uninstallNote(data)}
               checkConnections
               coreUninstallAsText
+              keepConfigurationWhenDisabled
             />
             <PluginDocsFooter
               name={data.name}

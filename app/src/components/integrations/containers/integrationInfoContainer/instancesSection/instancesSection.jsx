@@ -161,6 +161,7 @@ export class InstancesSection extends Component {
     checkConnections: PropTypes.bool,
     /** A bundled plugin gets the explanation only — no Uninstall button, disabled or not. */
     coreUninstallAsText: PropTypes.bool,
+    keepConfigurationWhenDisabled: PropTypes.bool,
     intl: PropTypes.object.isRequired,
     instanceType: PropTypes.string.isRequired,
     pluginType: PropTypes.string.isRequired,
@@ -189,6 +190,7 @@ export class InstancesSection extends Component {
   static defaultProps = {
     checkConnections: false,
     coreUninstallAsText: false,
+    keepConfigurationWhenDisabled: false,
     pluginDetails: {},
     projectIntegrations: [],
     globalIntegrations: [],
@@ -345,6 +347,7 @@ export class InstancesSection extends Component {
       pluginType,
       isEnabled,
       coreUninstallAsText,
+      keepConfigurationWhenDisabled,
     } = this.props;
     const isProjectIntegrationsExists = !!projectIntegrations.length;
     const disabled = !canUpdateSettings(userRoles);
@@ -352,10 +355,14 @@ export class InstancesSection extends Component {
       ? messages.globalIntegrations
       : messages.globalIntegration;
     const isIntegrationsAllowed = arePluginIntegrationsAllowed(pluginType, metadata);
+    // Installed. Disabled (27360:14619): switching a plugin off is not uninstalling it, so where the
+    // caller asks for it the configuration stays readable and editable. No connection is checked
+    // while the plugin is off: Connected would assert a live check that is not happening.
+    const showIntegrations = isIntegrationsAllowed && (isEnabled || keepConfigurationWhenDisabled);
 
     return (
       <div className={cx('instances-section')}>
-        {isIntegrationsAllowed && isEnabled && (
+        {showIntegrations && (
           <Fragment>
             {isProjectIntegrationsExists && !isGlobal && (
               <Fragment>
@@ -389,7 +396,7 @@ export class InstancesSection extends Component {
               )}
               items={globalIntegrations}
               onItemClick={onItemClick}
-              testConnection={this.testConnection}
+              testConnection={isEnabled ? this.testConnection : undefined}
               {...(isGlobal
                 ? {}
                 : {
