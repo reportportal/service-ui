@@ -136,4 +136,53 @@ describe('InstancesSection', () => {
       expect(wrapper.find(BigButton)).toHaveLength(1);
     });
   });
+
+  // Installed. Integrations Empty / List (26918:4368, 26918:4369), Single Config (26918:4370)
+  // and No Configuration (27360:14585)
+  describe('the global block on the plugins page', () => {
+    const heading = (wrapper) => wrapper.find('h3.instances-list-title').text();
+    const description = (wrapper) => find(wrapper, 'instancesListDescription');
+
+    test('a plugin with many integrations says where they apply', async () => {
+      const wrapper = await render({
+        describeGlobalIntegrations: true,
+        pluginDetails: { metadata: { multiple: true } },
+      });
+
+      expect(heading(wrapper)).toBe('Global integrations');
+      expect(description(wrapper).text()).toBe(
+        'Created at the instance level and applied to all projects, unless organization or project-specific configurations are set.',
+      );
+    });
+
+    test('a plugin with one integration says it is one per instance', async () => {
+      const wrapper = await render({ describeGlobalIntegrations: true });
+
+      expect(heading(wrapper)).toBe('Global integrations');
+      expect(description(wrapper).text()).toBe(
+        'One configuration per instance, applied to every project unless a project defines its own.',
+      );
+    });
+
+    test('a plugin with no settings says so', async () => {
+      const wrapper = await render({
+        describeGlobalIntegrations: true,
+        pluginDetails: { metadata: { isIntegrationsAllowed: false } },
+      });
+
+      expect(find(wrapper, 'noConfiguration').text()).toBe(
+        'ConfigurationThis plugin has no settings. It starts working as soon as it is installed and enabled.',
+      );
+      expect(wrapper.find('InstancesList')).toHaveLength(0);
+    });
+
+    test('elsewhere the headings and the empty gap stay as they were', async () => {
+      const multiple = await render({ pluginDetails: { metadata: { multiple: true } } });
+      const none = await render({ pluginDetails: { metadata: { isIntegrationsAllowed: false } } });
+
+      expect(heading(multiple)).toBe('All global  integrations');
+      expect(description(multiple)).toHaveLength(0);
+      expect(find(none, 'noConfiguration')).toHaveLength(0);
+    });
+  });
 });

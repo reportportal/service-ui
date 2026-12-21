@@ -108,6 +108,29 @@ const messages = defineMessages({
     id: 'InstancesSection.uninstallPluginConfirmation',
     defaultMessage: 'Are you sure you want to uninstall <b>{pluginName}</b> plugin?',
   },
+  // Installed. Integrations Empty / List (26918:4368, 26918:4369) and Single Config (26918:4370)
+  globalIntegrationsMultipleDescription: {
+    id: 'InstancesSection.globalIntegrationsMultipleDescription',
+    defaultMessage:
+      'Created at the instance level and applied to all projects, unless organization or'
+      + ' project-specific configurations are set.',
+  },
+  globalIntegrationsSingleDescription: {
+    id: 'InstancesSection.globalIntegrationsSingleDescription',
+    defaultMessage:
+      'One configuration per instance, applied to every project unless a project defines its own.',
+  },
+  // Installed. No Configuration (27360:14585): a plugin with nothing to set up says so, rather than
+  // leaving an empty gap that reads as a page still loading
+  noConfigurationTitle: {
+    id: 'InstancesSection.noConfigurationTitle',
+    defaultMessage: 'Configuration',
+  },
+  noConfigurationMessage: {
+    id: 'InstancesSection.noConfigurationMessage',
+    defaultMessage:
+      'This plugin has no settings. It starts working as soon as it is installed and enabled.',
+  },
   uninstallPluginTitle: {
     id: 'InstancesSection.uninstallPluginTitle',
     defaultMessage: 'Uninstall plugin',
@@ -167,6 +190,9 @@ export class InstancesSection extends Component {
     onItemClick: PropTypes.func.isRequired,
     removePluginSuccessCallback: PropTypes.func.isRequired,
     showModalAction: PropTypes.func.isRequired,
+    /** The plugins page's copy for the global block: always "Global integrations", with a line
+     * under it saying where they apply, and a "Configuration" note for a plugin that takes none. */
+    describeGlobalIntegrations: PropTypes.bool,
     removeProjectIntegrationsByTypeAction: PropTypes.func.isRequired,
     addIntegrationAction: PropTypes.func.isRequired,
     removePluginAction: PropTypes.func.isRequired,
@@ -197,6 +223,7 @@ export class InstancesSection extends Component {
     pluginId: null,
     events: {},
     userRoles: {},
+    describeGlobalIntegrations: false,
   };
 
   constructor(props) {
@@ -222,6 +249,9 @@ export class InstancesSection extends Component {
 
     return this.props.coreUninstallAsText ? messages.uninstallCoreNote : messages.uninstallBuiltinNote;
   };
+
+  // the plugins page's own wording for the global block, opted into by its caller
+  describesGlobal = () => this.props.isGlobal && this.props.describeGlobalIntegrations;
 
   removePlugin = () => {
     const { pluginId, removePluginSuccessCallback, instanceType } = this.props;
@@ -379,14 +409,27 @@ export class InstancesSection extends Component {
             )}
             <InstancesList
               blocked={!isGlobal}
-              title={formatMessage(
-                isGlobal && this.multiple
-                  ? messages.allGlobalIntegrations
-                  : globalIntegrationMessage,
-                {
-                  pluginName: this.props.title,
-                },
-              )}
+              title={
+                this.describesGlobal()
+                  ? formatMessage(messages.globalIntegrations)
+                  : formatMessage(
+                      isGlobal && this.multiple
+                        ? messages.allGlobalIntegrations
+                        : globalIntegrationMessage,
+                      {
+                        pluginName: this.props.title,
+                      },
+                    )
+              }
+              description={
+                this.describesGlobal()
+                  ? formatMessage(
+                      this.multiple
+                        ? messages.globalIntegrationsMultipleDescription
+                        : messages.globalIntegrationsSingleDescription,
+                    )
+                  : null
+              }
               items={globalIntegrations}
               onItemClick={onItemClick}
               testConnection={this.testConnection}
@@ -410,6 +453,16 @@ export class InstancesSection extends Component {
               </div>
             )}
           </Fragment>
+        )}
+        {!isIntegrationsAllowed && this.describesGlobal() && (
+          <div className={cx('no-configuration')} data-automation-id="noConfiguration">
+            <h3 className={cx('no-configuration-title')}>
+              {formatMessage(messages.noConfigurationTitle)}
+            </h3>
+            <p className={cx('no-configuration-message')}>
+              {formatMessage(messages.noConfigurationMessage)}
+            </p>
+          </div>
         )}
         {/* Installed. Core (27032:9148): a bundled plugin cannot be uninstalled, and the block
             stays so an admin looking for the control learns why. Where the caller asks for it, the

@@ -416,6 +416,43 @@ describe('InstalledTab', () => {
       expect(wrapper.find('[data-automation-id="pluginUnmatchedAlert"]')).toHaveLength(0);
     });
 
+    // Installed. Integrations Empty (26918:4368)
+    describe('a plugin with no integration yet', () => {
+      // the row as the catalogue merges it, with the names of the plugins that have one
+      const notice = (configuredPlugins) => {
+        const { wrapper, call } = render();
+        const row = mergeInstalledRows(
+          [localJira],
+          catalogue.installed,
+          true,
+          configuredPlugins,
+        )[0];
+        call(PluginsCatalog, 'onInstalledItemClick', row);
+
+        return wrapper.find('[data-automation-id="pluginNotConfiguredNotice"]').hostNodes();
+      };
+
+      test('is told it does nothing until one is created', () => {
+        expect(notice([]).text()).toBe(
+          'Plugin is not configuredThe plugin is installed but does nothing on this instance until an integration is created.',
+        );
+        expect(notice([]).prop('data-tone')).toBe('warning');
+      });
+
+      test('the notice goes once an integration exists', () => {
+        expect(notice(['jira'])).toHaveLength(0);
+      });
+
+      test('the integrations block uses the page copy', () => {
+        const { wrapper, call } = render();
+        call(PluginsCatalog, 'onInstalledItemClick', installedRowFrom(catalogue));
+
+        expect(
+          wrapper.find(IntegrationInfoContainer).first().prop('describeGlobalIntegrations'),
+        ).toBe(true);
+      });
+    });
+
     // One button, one behaviour. The row used to jump straight to the contact link while the
     // plugin page opened the promo modal, so a user who met both had no way to tell which they
     // would get. Kills reinstating window.open on the row.

@@ -75,10 +75,12 @@
 
 /* First thing in the body, so it needs room under the header rather than beside the block after
    it — and full width, like the marketplace alerts it sits above. */
-.disabled-notice {
+.disabled-notice,
+.not-configured-notice {
   margin-bottom: 24px;
 }
 
-.disabled-notice > * {
+.disabled-notice > *,
+.not-configured-notice > * {
   width: 100%;
 }

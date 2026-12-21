@@ -194,6 +194,16 @@ const messages = defineMessages({
       'The configuration below is kept. The plugin does nothing on this instance until it is'
       + ' switched back on.',
   },
+  // Installed. Integrations Empty (26918:4368)
+  pluginNotConfigured: {
+    id: 'PluginItem.pluginNotConfigured',
+    defaultMessage: 'Plugin is not configured',
+  },
+  pluginNotConfiguredBody: {
+    id: 'PluginItem.pluginNotConfiguredBody',
+    defaultMessage:
+      'The plugin is installed but does nothing on this instance until an integration is created.',
+  },
   uploadedManually: {
     id: 'PluginItem.uploadedManually',
     defaultMessage: 'Uploaded Manually',
@@ -629,10 +639,12 @@ export class InstalledTab extends Component {
               showToggleConfirmationModal={this.showToggleConfirmationModal}
               removePluginSuccessCallback={this.goToMainPageHandler}
               events={PLUGINS_PAGE_EVENTS}
+              describeGlobalIntegrations
               afterInfoSection={
                 <>
                   {/* first in the body, above everything it is describing */}
                   {this.renderDisabledNotice(data)}
+                  {this.renderNotConfiguredNotice(data)}
                   {this.renderMarketplaceBlocks(data)}
                   {/* at the foot of the content area, clear of the blocks it is reporting on */}
                   {this.renderVersionChangeAlert(data)}
@@ -1067,6 +1079,31 @@ export class InstalledTab extends Component {
       >
         <SystemMessage mode="info" header={formatMessage(messages.pluginSwitchedOff)}>
           {formatMessage(messages.pluginSwitchedOffBody)}
+        </SystemMessage>
+      </div>
+    );
+  };
+
+  /**
+   * Installed. Integrations Empty (26918:4368): a plugin that takes integrations and has none does
+   * nothing yet. `configured` is the catalogue row's own verdict, left undefined for a plugin that
+   * takes no integrations, so only an explicit false raises this.
+   */
+  renderNotConfiguredNotice = (data) => {
+    if (data.configured !== false) {
+      return null;
+    }
+
+    const { formatMessage } = this.props.intl;
+
+    return (
+      <div
+        className={cx('not-configured-notice')}
+        data-automation-id="pluginNotConfiguredNotice"
+        data-tone="warning"
+      >
+        <SystemMessage mode="warning" header={formatMessage(messages.pluginNotConfigured)}>
+          {formatMessage(messages.pluginNotConfiguredBody)}
         </SystemMessage>
       </div>
     );

@@ -67,3 +67,21 @@
   font-size: 13px;
   font-family: $FONT-REGULAR;
 }
+
+.no-configuration {
+  margin-bottom: 25px;
+}
+
+.no-configuration-title {
+  padding: 10px 0;
+  color: $COLOR--black-2;
+  font-size: 20px;
+  font-family: $FONT-SEMIBOLD;
+}
+
+.no-configuration-message {
+  color: var(--rp-ui-base-grey-800);
+  font-size: 13px;
+  font-family: $FONT-REGULAR;
+  line-height: 1.54;
+}
