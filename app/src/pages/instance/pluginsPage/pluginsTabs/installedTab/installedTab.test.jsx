@@ -27,6 +27,7 @@ import {
   INSTALL_MARKETPLACE_PLUGIN,
 } from 'controllers/plugins/constants';
 import { SHOW_MODAL } from 'controllers/modal/constants';
+import { PLUGIN_TYPE_BUILTIN } from 'controllers/plugins/uiExtensions/constants';
 import { SERVER_SETTINGS_TAB_PAGE } from 'controllers/pages';
 import { PremiumPromoModal } from 'components/premiumPromoModal';
 import { BigButton } from 'components/buttons/bigButton';
@@ -414,6 +415,31 @@ describe('InstalledTab', () => {
 
       expect(of(FETCH_MARKETPLACE_PLUGIN_DETAIL).pop().payload).toBe('plugin-bts-jira');
       expect(wrapper.find('[data-automation-id="pluginUnmatchedAlert"]')).toHaveLength(0);
+    });
+
+    // Installed. Integrations Empty (26918:4368): "Category: {group} │ Current version: X"
+    test('an installed plugin names its category and the version running here', () => {
+      const { wrapper, call } = render();
+
+      call(PluginsCatalog, 'onInstalledItemClick', installedRowFrom(catalogue));
+      const meta = (id) => wrapper.find(`[data-automation-id="${id}"]`).hostNodes().text();
+
+      expect(meta('pluginMetaCategory')).toBe('Category: Bug Tracking Systems');
+      expect(meta('pluginMetaVersion')).toBe('Current version: 1.5.2');
+    });
+
+    // Installed. Core (27032:9148): a bundled plugin carries the Official seal by its name too
+    test('a plugin bundled with ReportPortal shows the Official seal by its name', () => {
+      const { wrapper, call } = render();
+      const bundled = mergeInstalledRows(
+        [{ ...localJira, pluginType: PLUGIN_TYPE_BUILTIN }],
+        catalogueOffline.installed,
+      )[0];
+
+      call(PluginsCatalog, 'onInstalledItemClick', bundled);
+      const titleRow = wrapper.find('[data-automation-id="infoSectionTitleRow"]').hostNodes();
+
+      expect(titleRow.find('[data-automation-id="pluginTrustMark"]').hostNodes()).toHaveLength(1);
     });
 
     // One button, one behaviour. The row used to jump straight to the contact link while the
@@ -1022,6 +1048,25 @@ describe('InstalledTab', () => {
         rendered.wrapper.update();
       };
       const openPremium = (rendered) => openWithAccess(rendered, 'premium');
+
+      // Installed. Premium (27706:18118): the seal and the pill by the name, not in a body row
+      test('the trust mark and the Premium pill sit by the name', () => {
+        const rendered = render();
+        openPremium(rendered);
+        const titleRow = rendered.wrapper
+          .find('[data-automation-id="infoSectionTitleRow"]')
+          .hostNodes();
+
+        expect(titleRow.find('[data-automation-id="pluginTrustMark"]').hostNodes()).toHaveLength(
+          1,
+        );
+        expect(titleRow.find('[data-automation-id="pluginBadge"]').hostNodes().text()).toBe(
+          'Premium',
+        );
+        expect(rendered.wrapper.find(PluginMarketplaceBlocks).first().prop('showTier')).toBe(
+          false,
+        );
+      });
 
       test('the action is offered on a premium plugin', () => {
         const rendered = render();

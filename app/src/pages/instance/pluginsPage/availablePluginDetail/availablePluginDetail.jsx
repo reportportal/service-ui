@@ -21,8 +21,7 @@ import { defineMessages, useIntl } from 'react-intl';
 import { useDispatch } from 'react-redux';
 import { useTracking } from 'react-tracking';
 import { Button } from '@reportportal/ui-kit';
-import { PluginBadge, BADGE_TONES } from '../pluginBadge';
-import { PluginTrustMark } from '../pluginTrustMark';
+import { PluginMetaRow, PluginTierMarks } from '../pluginHeaderMeta';
 import { PluginIcon } from 'components/integrations/elements/pluginIcon';
 import { PLUGINS_PAGE_EVENTS } from 'components/main/analytics/events';
 import { showModalAction } from 'controllers/modal';
@@ -36,10 +35,6 @@ import styles from './availablePluginDetail.scss';
 const cx = classNames.bind(styles);
 
 const messages = defineMessages({
-  premium: {
-    id: 'PluginItem.premium',
-    defaultMessage: 'Premium',
-  },
   premiumDescription: {
     id: 'PluginItem.premiumDescription',
     defaultMessage: 'Upgrade your subscription to access this plugin',
@@ -55,10 +50,6 @@ const messages = defineMessages({
   installing: {
     id: 'PluginItem.installingState',
     defaultMessage: 'Installing…',
-  },
-  version: {
-    id: 'AvailablePluginDetail.version',
-    defaultMessage: 'version {version}',
   },
   author: {
     id: 'AvailablePluginDetail.author',
@@ -177,15 +168,10 @@ export const AvailablePluginDetail = ({
                   <h2 className={cx('title')} data-automation-id="pluginDetailTitle">
                     {title}
                   </h2>
-                  {/* the other axis, and the reason it sits by the name rather than in the row
-                    below: who wrote the plugin is not what it costs */}
-                  <PluginTrustMark trust={plugin.trust} />
+                  {/* both axes by the name, as drawn: who wrote it, then what it costs */}
+                  <PluginTierMarks trust={plugin.trust} tier={plugin.tier} />
                 </div>
-                {version && (
-                  <span className={cx('version')} data-automation-id="pluginDetailVersion">
-                    {formatMessage(messages.version, { version })}
-                  </span>
-                )}
+                <PluginMetaRow groupType={plugin.groupType} version={version} />
                 {/* FR-U-02 names the author among what a detail page shows. Absent, not guessed:
                   the registry either named someone or it did not. */}
                 {author && (
@@ -193,23 +179,17 @@ export const AvailablePluginDetail = ({
                     {formatMessage(messages.author, { author })}
                   </span>
                 )}
-                {/* No pill for a free plugin, and no line claiming a licence covers a premium one:
-                  the licence is checked only when the artifact is downloaded (ADR-011), so this
-                  page cannot know. Only a locked plugin — no licence configured here — is told
-                  what it takes. */}
-                {isPremium && (
+                {/* No line claiming a licence covers a premium one: the licence is checked only
+                  when the artifact is downloaded (ADR-011), so this page cannot know. Only a
+                  locked plugin — no licence configured here — is told what it takes. */}
+                {isPremium && isLocked && (
                   <div className={cx('tier-row')} data-automation-id="pluginDetailAccessRow">
-                    <PluginBadge tone={BADGE_TONES.PREMIUM}>
-                      {formatMessage(messages.premium)}
-                    </PluginBadge>
-                    {isLocked && (
-                      <span
-                        className={cx('tier-description')}
-                        data-automation-id="pluginDetailTierDescription"
-                      >
-                        {formatMessage(messages.premiumDescription)}
-                      </span>
-                    )}
+                    <span
+                      className={cx('tier-description')}
+                      data-automation-id="pluginDetailTierDescription"
+                    >
+                      {formatMessage(messages.premiumDescription)}
+                    </span>
                   </div>
                 )}
               </div>
@@ -288,6 +268,8 @@ AvailablePluginDetail.propTypes = {
     description: PropTypes.string,
     author: PropTypes.string,
     latestVersion: PropTypes.string,
+    /** The category, named in the line under the title. */
+    groupType: PropTypes.string,
     locked: PropTypes.bool,
     contactUrl: PropTypes.string,
     registryId: PropTypes.string,

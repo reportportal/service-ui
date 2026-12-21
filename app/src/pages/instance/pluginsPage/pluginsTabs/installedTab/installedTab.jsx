@@ -88,6 +88,7 @@ import {
 } from '../../pluginsCatalog';
 import { PluginMarketplaceBlocks } from '../../pluginMarketplaceBlocks';
 import { PluginBadge, BADGE_TONES } from '../../pluginBadge';
+import { PluginMetaRow, PluginTierMarks } from '../../pluginHeaderMeta';
 import { compareVersions, findOfferedVersion } from '../../versionsTable/utils';
 import { PluginDocsFooter } from '../../pluginDocsFooter';
 import { premiumPromoModal } from '../../premiumPromo';
@@ -640,7 +641,10 @@ export class InstalledTab extends Component {
               }
               title={getDisplayName(data)}
               headerAction={this.renderHeaderActions(data)}
-              afterTitle={this.renderProvenance(data)}
+              afterTitle={this.renderTitleMarks(data)}
+              meta={
+                <PluginMetaRow groupType={data.groupType} version={data.details?.version} installed />
+              }
               uninstallNote={this.uninstallNote(data)}
               checkConnections
               coreUninstallAsText
@@ -929,6 +933,17 @@ export class InstalledTab extends Component {
     );
   };
 
+  // Both axes and the provenance badge by the name, as drawn (Installed. Premium, Uploaded
+  // Manually). The trust and access tiers are the catalogue row's, which drops them whenever the
+  // registry half cannot be believed, and keeps the Official seal of a plugin bundled with
+  // ReportPortal (Installed. Core).
+  renderTitleMarks = (data) => (
+    <>
+      <PluginTierMarks trust={data.trust} tier={data.tier} />
+      {this.renderProvenance(data)}
+    </>
+  );
+
   /**
    * The registry's answer for this plugin, or null while it is loading, when it could not be
    * believed, or when what is on the store is still another plugin's.
@@ -1092,6 +1107,8 @@ export class InstalledTab extends Component {
         unmatched={unmatched}
         registryHost={unmatched ? this.props.registryHost : this.props.detailRegistryHost}
         onRetry={unmatched ? this.refetchCatalogue : this.refetchPluginDetail}
+        // the header states both tiers by the name, so the blocks do not say them again
+        showTier={false}
         installedVersion={data.details?.version || null}
         installing={this.props.installingIds.includes(data.registryId)}
         productVersion={this.props.productVersion}

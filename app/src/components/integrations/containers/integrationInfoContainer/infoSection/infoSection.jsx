@@ -49,6 +49,8 @@ export class InfoSection extends Component {
     headerAction: PropTypes.node,
     /** A mark beside the plugin's name — the plugins page puts provenance there. */
     afterTitle: PropTypes.node,
+    /** Replaces the version line under the name — the plugins page puts its meta row there. */
+    meta: PropTypes.node,
     isGlobal: PropTypes.bool,
     pluginDetails: PropTypes.object,
   };
@@ -59,6 +61,7 @@ export class InfoSection extends Component {
     showToggleConfirmationModal: () => {},
     headerAction: null,
     afterTitle: null,
+    meta: null,
     isGlobal: false,
     pluginDetails: {},
   };
@@ -130,6 +133,7 @@ export class InfoSection extends Component {
       data: { groupType },
       title,
       afterTitle,
+      meta,
       description,
       isGlobal,
       pluginDetails: { disabledPluginTooltip, version },
@@ -152,9 +156,10 @@ export class InfoSection extends Component {
           ) : (
             heading
           )}
-          {version && (
-            <span className={cx('version')}>{`${formatMessage(messages.version)} ${version}`}</span>
-          )}
+          {meta ||
+            (version && (
+              <span className={cx('version')}>{`${formatMessage(messages.version)} ${version}`}</span>
+            ))}
           {isGlobal && (
             <div className={cx('switcher-block')}>
               <span className={cx('switcher-status')}>
