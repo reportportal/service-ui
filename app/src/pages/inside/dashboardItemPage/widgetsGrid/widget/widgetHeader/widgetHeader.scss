@@ -71,14 +71,11 @@
   font-weight: var(--rp-ui-base-fw-regular);
 }
 
-// The tooltip is portaled to the end of body: if it gets taller than the viewport, the window
-// gets a scrollbar and the whole dashboard re-lays out under the cursor.
-.info-tooltip-description {
-  display: -webkit-box;
-  -webkit-line-clamp: 10;
-  line-clamp: 10;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+// An absolutely positioned tooltip taller than the viewport gives the window a scrollbar, and
+// the dashboard re-lays out under the cursor. A fixed one never adds to the page's scroll area.
+// The window itself does not scroll, so the position computed by the ui-kit stays correct.
+.info-tooltip-popup {
+  position: fixed !important;
 }
 
 .controls-block {
