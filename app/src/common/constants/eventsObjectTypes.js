@@ -20,6 +20,7 @@ export const WIDGET = 'widget';
 export const FILTER = 'filter';
 export const IMPORT = 'import';
 export const PROJECT = 'project';
+export const ORGANIZATION = 'organization';
 export const ITEM_ISSUE = 'itemIssue';
 export const INTEGRATION = 'integration';
 export const DEFECT_TYPE = 'defectType';

@@ -48,6 +48,9 @@ import {
   UPDATE_DASHBOARD_STATE,
   ACTIONS_UPDATE_DASHBOARD,
   DELETE_DASHBOARD,
+  CREATE_ORGANIZATION_DASHBOARD,
+  UPDATE_ORGANIZATION_DASHBOARD,
+  DELETE_ORGANIZATION_DASHBOARD,
   CREATE_WIDGET,
   UPDATE_WIDGET,
   DELETE_WIDGET,
@@ -81,6 +84,8 @@ import {
   CHANGE_ROLE,
   UPDATE_AUTO_PATTERN_ANALYSIS_SETTINGS,
   CREATE_PROJECT,
+  CREATE_ORGANIZATION,
+  UPDATE_ORGANIZATION,
   IMPORT as EVENT_ACTIONS_IMPORT,
   START_IMPORT,
   FINISH_IMPORT,
@@ -102,6 +107,7 @@ import {
   FILTER,
   IMPORT,
   PROJECT,
+  ORGANIZATION,
   DEFECT_TYPE,
   LOG_TYPE,
   USER,
@@ -210,6 +216,18 @@ export const EventsEntities = (props) => {
             {
               label: formatMessage(actionMessages[DELETE_DASHBOARD]),
               value: DELETE_DASHBOARD,
+            },
+            {
+              label: formatMessage(actionMessages[CREATE_ORGANIZATION_DASHBOARD]),
+              value: CREATE_ORGANIZATION_DASHBOARD,
+            },
+            {
+              label: formatMessage(actionMessages[UPDATE_ORGANIZATION_DASHBOARD]),
+              value: UPDATE_ORGANIZATION_DASHBOARD,
+            },
+            {
+              label: formatMessage(actionMessages[DELETE_ORGANIZATION_DASHBOARD]),
+              value: DELETE_ORGANIZATION_DASHBOARD,
             },
             {
               label: formatMessage(actionMessages[CREATE_WIDGET]),
@@ -391,6 +409,14 @@ export const EventsEntities = (props) => {
               label: formatMessage(actionMessages[CREATE_PROJECT]),
               value: CREATE_PROJECT,
             },
+            {
+              label: formatMessage(actionMessages[CREATE_ORGANIZATION]),
+              value: CREATE_ORGANIZATION,
+            },
+            {
+              label: formatMessage(actionMessages[UPDATE_ORGANIZATION]),
+              value: UPDATE_ORGANIZATION,
+            },
           ],
         },
       },
@@ -428,6 +454,10 @@ export const EventsEntities = (props) => {
             {
               label: formatMessage(objectTypesMessages[PROJECT]),
               value: PROJECT,
+            },
+            {
+              label: formatMessage(objectTypesMessages[ORGANIZATION]),
+              value: ORGANIZATION,
             },
             {
               label: formatMessage(objectTypesMessages[DEFECT_TYPE]),

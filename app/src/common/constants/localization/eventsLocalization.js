@@ -22,6 +22,7 @@ import {
   FILTER,
   IMPORT,
   PROJECT,
+  ORGANIZATION,
   DEFECT_TYPE,
   LOG_TYPE,
   USER,
@@ -38,6 +39,9 @@ import {
   UPDATE_DASHBOARD,
   UPDATE_DASHBOARD_STATE,
   DELETE_DASHBOARD,
+  CREATE_ORGANIZATION_DASHBOARD,
+  UPDATE_ORGANIZATION_DASHBOARD,
+  DELETE_ORGANIZATION_DASHBOARD,
   CREATE_WIDGET,
   UPDATE_WIDGET,
   DELETE_WIDGET,
@@ -74,6 +78,8 @@ import {
   UNASSIGN_USER,
   CHANGE_ROLE,
   CREATE_PROJECT,
+  CREATE_ORGANIZATION,
+  UPDATE_ORGANIZATION,
   UPDATE_AUTO_PATTERN_ANALYSIS_SETTINGS,
   CREATE_INVITATION_LINK,
   IMPORT as EVENT_ACTIONS_IMPORT,
@@ -105,6 +111,18 @@ export const actionMessages = defineMessages({
   [DELETE_DASHBOARD]: {
     id: 'EventActions.deleteDashboard',
     defaultMessage: 'Delete dashboard',
+  },
+  [CREATE_ORGANIZATION_DASHBOARD]: {
+    id: 'EventActions.createOrganizationDashboard',
+    defaultMessage: 'Create organization dashboard',
+  },
+  [UPDATE_ORGANIZATION_DASHBOARD]: {
+    id: 'EventActions.updateOrganizationDashboard',
+    defaultMessage: 'Update organization dashboard',
+  },
+  [DELETE_ORGANIZATION_DASHBOARD]: {
+    id: 'EventActions.deleteOrganizationDashboard',
+    defaultMessage: 'Delete organization dashboard',
   },
   [CREATE_WIDGET]: {
     id: 'EventActions.createWidget',
@@ -275,6 +293,14 @@ export const actionMessages = defineMessages({
     id: 'EventActions.createProject',
     defaultMessage: 'Create project',
   },
+  [CREATE_ORGANIZATION]: {
+    id: 'EventActions.createOrganization',
+    defaultMessage: 'Create organization',
+  },
+  [UPDATE_ORGANIZATION]: {
+    id: 'EventActions.updateOrganization',
+    defaultMessage: 'Update organization',
+  },
   [CREATE_INVITATION_LINK]: {
     id: 'EventActions.createInvitationLink',
     defaultMessage: 'Create invitation link',
@@ -325,6 +351,10 @@ export const objectTypesMessages = defineMessages({
   [PROJECT]: {
     id: 'EventObjectTypes.project',
     defaultMessage: 'Project',
+  },
+  [ORGANIZATION]: {
+    id: 'EventObjectTypes.organization',
+    defaultMessage: 'Organization',
   },
   [DEFECT_TYPE]: {
     id: 'EventObjectTypes.defectType',
