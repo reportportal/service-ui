@@ -20,7 +20,7 @@ import detail from 'controllers/plugins/__fixtures__/plugin-detail.json';
 import removedDetail from 'controllers/plugins/__fixtures__/plugin-detail-removed.json';
 import offlineDetail from 'controllers/plugins/__fixtures__/plugin-detail-offline.json';
 import { PLUGIN_TRUST_TIERS } from 'common/constants/pluginTiers';
-import { PluginMarketplaceBlocks } from './pluginMarketplaceBlocks';
+import { PluginMarketplaceBlocks, BLOCK_SECTIONS } from './pluginMarketplaceBlocks';
 
 // the same answer with one part of it taken out, rather than a shape of this test's own making
 const without = (...keys) =>
@@ -70,6 +70,43 @@ describe('PluginMarketplaceBlocks', () => {
     // the page that carries the tier in its own header turns this off rather than doubling it
     test('the row can be left to the page above it', () => {
       expect(tierRow(render({ showTier: false }))).toHaveLength(0);
+    });
+  });
+
+  // Available. Public (26918:4365): Versions, then Screenshots
+  describe('the order of the blocks', () => {
+    const ids = (wrapper) =>
+      wrapper
+        .find('[data-automation-id]')
+        .hostNodes()
+        .map((node) => node.prop('data-automation-id'));
+
+    test('the versions come before the screenshots', () => {
+      const order = ids(render());
+
+      expect(order.indexOf('pluginVersions')).toBeGreaterThan(-1);
+      expect(order.indexOf('pluginVersions')).toBeLessThan(order.indexOf('pluginScreenshots'));
+    });
+
+    // Installed. Integrations Empty (26918:4368): alerts above the integrations, versions below
+    test('the alerts part has the alerts and no versions', () => {
+      const wrapper = render({ section: BLOCK_SECTIONS.ALERTS });
+
+      expect(find(wrapper, 'pluginAdvisoryAlert')).not.toHaveLength(0);
+      expect(find(wrapper, 'pluginVersions')).toHaveLength(0);
+      expect(find(wrapper, 'pluginScreenshots')).toHaveLength(0);
+    });
+
+    test('the versions part has the versions and no alerts', () => {
+      const wrapper = render({ section: BLOCK_SECTIONS.VERSIONS });
+
+      expect(find(wrapper, 'pluginVersions')).not.toHaveLength(0);
+      expect(find(wrapper, 'pluginAdvisoryAlert')).toHaveLength(0);
+      expect(find(wrapper, 'pluginDetailTierRow')).toHaveLength(0);
+    });
+
+    test('screenshots can be left out', () => {
+      expect(find(render({ showScreenshots: false }), 'pluginScreenshots')).toHaveLength(0);
     });
   });
 

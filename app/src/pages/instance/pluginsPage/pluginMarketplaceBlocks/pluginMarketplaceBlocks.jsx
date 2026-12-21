@@ -173,6 +173,17 @@ const messages = defineMessages({
 });
 
 /**
+ * Which part of the blocks to render. The installed plugin's page splits them around its
+ * integrations (Installed. Integrations Empty, 26918:4368): the alerts above, the versions below,
+ * just over the danger zone. Every other page takes them whole.
+ */
+export const BLOCK_SECTIONS = {
+  ALL: 'all',
+  ALERTS: 'alerts',
+  VERSIONS: 'versions',
+};
+
+/**
  * Everything on a plugin's page that comes out of the registry: the three marketplace alerts, the
  * screenshots strip and the version history, whose rows carry the changelog.
  *
@@ -196,6 +207,8 @@ export const PluginMarketplaceBlocks = ({
   installing = false,
   productVersion = null,
   installedCompatibility = null,
+  section = BLOCK_SECTIONS.ALL,
+  showScreenshots = true,
 }) => {
   const { formatMessage, formatDate } = useIntl();
   const trusted = isMarketplaceTrusted({ offline, failed, unmatched });
@@ -216,6 +229,8 @@ export const PluginMarketplaceBlocks = ({
       };
   const date = (value) => formatPublishDate(formatDate, value);
   const advisoryMode = isLowSeverityAdvisory(advisory) ? 'warning' : 'error';
+  const withAlerts = section !== BLOCK_SECTIONS.VERSIONS;
+  const withVersions = section !== BLOCK_SECTIONS.ALERTS;
 
   // which bound failed, when service-api names it; otherwise the range exactly as it was sent
   const installedIncompatibleBody = () => {
@@ -238,11 +253,15 @@ export const PluginMarketplaceBlocks = ({
   };
 
   return (
-    <div className={cx('plugin-marketplace-blocks')}>
+    <div
+      className={cx('plugin-marketplace-blocks', `section-${section}`)}
+      data-automation-id="pluginMarketplaceBlocks"
+      data-section={section}
+    >
       {/* What the plugin is, before what has happened to it. An installed plugin's page has a
           header of its own that knows nothing of the registry, so this is the only place its
           tier can be stated; the available-plugin page states it up there and turns this off. */}
-      {showTier && (trust || isPremium) && (
+      {withAlerts && showTier && (trust || isPremium) && (
         <div className={cx('tier-row')} data-automation-id="pluginDetailTierRow">
           <PluginTrustMark trust={trust} />
           {/* public is the ordinary case and the design gives it no pill of its own */}
@@ -257,26 +276,28 @@ export const PluginMarketplaceBlocks = ({
           )}
         </div>
       )}
-      {offline && <RegistryOfflineAlert />}
+      {withAlerts && offline && <RegistryOfflineAlert />}
       {/* an unmatched plugin is one the catalogue could not place, so that is the request that
           failed; otherwise the failure is this plugin's own detail request */}
-      {failed && (
+      {withAlerts && failed && (
         <CatalogueUnavailableAlert onRetry={onRetry} scope={unmatched ? 'catalogue' : 'plugin'} />
       )}
       {/* offline and failed already say why the registry knows nothing of this plugin */}
       {unmatched && !offline && !failed && (
         <>
-          <div className={cx('alert')} data-automation-id="pluginUnmatchedAlert">
-            <SystemMessage mode="info" header={formatMessage(messages.unmatchedHeader)}>
-              {installedVersion
-                ? formatMessage(messages.unmatchedBody, { version: installedVersion })
-                : formatMessage(messages.unmatchedBodyNoVersion)}
-            </SystemMessage>
-          </div>
+          {withAlerts && (
+            <div className={cx('alert')} data-automation-id="pluginUnmatchedAlert">
+              <SystemMessage mode="info" header={formatMessage(messages.unmatchedHeader)}>
+                {installedVersion
+                  ? formatMessage(messages.unmatchedBody, { version: installedVersion })
+                  : formatMessage(messages.unmatchedBodyNoVersion)}
+              </SystemMessage>
+            </div>
+          )}
           {/* One row, because one version is all that is known. The table is still the table —
               the row expands and says it is the current one — it simply has nothing to offer,
               since changing the version here means uploading another .jar. */}
-          {installedVersion && (
+          {withVersions && installedVersion && (
             <VersionsTable
               versions={[{ version: installedVersion }]}
               installedVersion={installedVersion}
@@ -289,7 +310,7 @@ export const PluginMarketplaceBlocks = ({
       {/* No skeletons: this design system has no skeleton pattern and the frame says none should be
           added here. The caption is what tells a reader the empty column is a fetch rather than a
           plugin with nothing on it. */}
-      {loading && (
+      {withVersions && loading && (
         <div className={cx('loader')} data-automation-id="pluginDetailLoader">
           <BubblesLoader />
           <p className={cx('loader-caption')}>{formatMessage(messages.loadingPlugin)}</p>
@@ -297,81 +318,99 @@ export const PluginMarketplaceBlocks = ({
       )}
       {!loading && (
         <div className={cx('sections')}>
-          {/* One rule for every alert (STATUS_SYSTEM): red for a blocked version, a removed
-              plugin and a high or critical advisory; yellow for a low or medium advisory and for
-              a version this release does not support. Action-blocking first: blocked, removed,
-              then the advisory, then the warnings. */}
-          {blocked && (
-            <div className={cx('alert')} data-automation-id="pluginBlockedAlert" data-tone="error">
-              <SystemMessage mode="error" header={formatMessage(messages.blockedHeader)}>
-                {formatMessage(messages.blockedBody, {
-                  date: date(blocked.blockedAt),
-                  reason: blocked.reason || '',
-                })}
-              </SystemMessage>
-            </div>
-          )}
-          {removed && (
-            <div className={cx('alert')} data-automation-id="pluginRemovedAlert" data-tone="error">
-              <SystemMessage mode="error" header={formatMessage(messages.removedHeader)}>
-                {formatMessage(messages.removedBody, {
-                  date: date(removed.removed),
-                  reason: removed.removalReason || '',
-                })}
-              </SystemMessage>
-            </div>
-          )}
-          {advisory && (
-            <div
-              className={cx('alert')}
-              data-automation-id="pluginAdvisoryAlert"
-              data-tone={advisoryMode}
-            >
-              <SystemMessage
-                mode={advisoryMode}
-                header={formatMessage(messages.advisoryHeader, {
-                  severity: advisory.severity || '',
-                })}
+          {withAlerts && (
+            <>
+            {/* One rule for every alert (STATUS_SYSTEM): red for a blocked version, a removed
+                plugin and a high or critical advisory; yellow for a low or medium advisory and for
+                a version this release does not support. Action-blocking first: blocked, removed,
+                then the advisory, then the warnings. */}
+            {blocked && (
+              <div className={cx('alert')} data-automation-id="pluginBlockedAlert" data-tone="error">
+                <SystemMessage mode="error" header={formatMessage(messages.blockedHeader)}>
+                  {formatMessage(messages.blockedBody, {
+                    date: date(blocked.blockedAt),
+                    reason: blocked.reason || '',
+                  })}
+                </SystemMessage>
+              </div>
+            )}
+            {removed && (
+              <div className={cx('alert')} data-automation-id="pluginRemovedAlert" data-tone="error">
+                <SystemMessage mode="error" header={formatMessage(messages.removedHeader)}>
+                  {formatMessage(messages.removedBody, {
+                    date: date(removed.removed),
+                    reason: removed.removalReason || '',
+                  })}
+                </SystemMessage>
+              </div>
+            )}
+            {advisory && (
+              <div
+                className={cx('alert')}
+                data-automation-id="pluginAdvisoryAlert"
+                data-tone={advisoryMode}
               >
-                {advisory.text}{' '}
-                {advisory.attachedAt &&
-                  `${formatMessage(messages.advisoryReported, {
-                    date: date(advisory.attachedAt),
-                  })} `}
-                {/* the registry states only what the advisory is, never which version fixes it */}
-                {formatMessage(messages.advisoryKeepsRunning)}
-              </SystemMessage>
-            </div>
-          )}
-          {/* only an explicit false: `{}` is a failed registry read, which proves nothing */}
-          {trusted && installedCompatibility?.compatible === false && (
-            <div
-              className={cx('alert')}
-              data-automation-id="pluginInstalledIncompatibleAlert"
-              data-tone="warning"
-            >
-              <SystemMessage
-                mode="warning"
-                header={formatMessage(messages.installedIncompatibleHeader)}
+                <SystemMessage
+                  mode={advisoryMode}
+                  header={formatMessage(messages.advisoryHeader, {
+                    severity: advisory.severity || '',
+                  })}
+                >
+                  {advisory.text}{' '}
+                  {advisory.attachedAt &&
+                    `${formatMessage(messages.advisoryReported, {
+                      date: date(advisory.attachedAt),
+                    })} `}
+                  {/* the registry states only what the advisory is, never which version fixes it */}
+                  {formatMessage(messages.advisoryKeepsRunning)}
+                </SystemMessage>
+              </div>
+            )}
+            {/* only an explicit false: `{}` is a failed registry read, which proves nothing */}
+            {trusted && installedCompatibility?.compatible === false && (
+              <div
+                className={cx('alert')}
+                data-automation-id="pluginInstalledIncompatibleAlert"
+                data-tone="warning"
               >
-                {installedIncompatibleBody()}{' '}
-                {formatMessage(messages.installedIncompatibleKeepsRunning)}
-                {installedCompatibility.ceilingReason && (
-                  <>
-                    <br />
-                    {formatMessage(messages.installedIncompatibleReason, {
-                      reason: installedCompatibility.ceilingReason,
-                    })}
-                  </>
-                )}
-              </SystemMessage>
-            </div>
+                <SystemMessage
+                  mode="warning"
+                  header={formatMessage(messages.installedIncompatibleHeader)}
+                >
+                  {installedIncompatibleBody()}{' '}
+                  {formatMessage(messages.installedIncompatibleKeepsRunning)}
+                  {installedCompatibility.ceilingReason && (
+                    <>
+                      <br />
+                      {formatMessage(messages.installedIncompatibleReason, {
+                        reason: installedCompatibility.ceilingReason,
+                      })}
+                    </>
+                  )}
+                </SystemMessage>
+              </div>
+            )}
+            </>
           )}
+          {/* No "What's new" card: the changelog is read in the versions table, on the row it
+              belongs to. */}
+          {withVersions && (
+            <VersionsTable
+              versions={versions}
+              installedVersion={installedVersion}
+              productVersion={productVersion}
+              changelog={changelog}
+              onUseVersion={onUseVersion}
+              installing={installing}
+              removed={Boolean(removed)}
+            />
+          )}
+          {/* Versions first, then screenshots (Available. Public, 26918:4365). */}
           {/* The block stays when the registry answered and the plugin has none. An absent block
               reads as one still loading; an empty one says the author published no screenshots,
               which is the fact. Untrusted is the other case and keeps its silence: then nothing is
               known about screenshots, and an empty state would be a claim. */}
-          {trusted && (
+          {withVersions && showScreenshots && trusted && (
             <section className={cx('block')} data-automation-id="pluginScreenshots">
               <h3 className={cx('block-header')}>{formatMessage(messages.screenshots)}</h3>
               {screenshots.length > 0 ? (
@@ -393,17 +432,6 @@ export const PluginMarketplaceBlocks = ({
               )}
             </section>
           )}
-          {/* No "What's new" card: the changelog is read in the versions table, on the row it
-              belongs to. */}
-          <VersionsTable
-            versions={versions}
-            installedVersion={installedVersion}
-            productVersion={productVersion}
-            changelog={changelog}
-            onUseVersion={onUseVersion}
-            installing={installing}
-            removed={Boolean(removed)}
-          />
         </div>
       )}
     </div>
@@ -446,4 +474,8 @@ PluginMarketplaceBlocks.propTypes = {
   onUseVersion: PropTypes.func,
   /** False on a page whose own header already carries the tier, so it is not said twice. */
   showTier: PropTypes.bool,
+  /** Which part to render — see BLOCK_SECTIONS. */
+  section: PropTypes.oneOf(Object.values(BLOCK_SECTIONS)),
+  /** False on the installed page, which no frame draws with a Screenshots block. */
+  showScreenshots: PropTypes.bool,
 };

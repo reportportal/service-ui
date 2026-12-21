@@ -30,6 +30,12 @@
   }
 }
 
+// the versions half sits inside the integrations column, which already clears the logo
+.section-versions {
+  margin-left: 0;
+  margin-top: 0;
+}
+
 .sections {
   display: flex;
   flex-direction: column;

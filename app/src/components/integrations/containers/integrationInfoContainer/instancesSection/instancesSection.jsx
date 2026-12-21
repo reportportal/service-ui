@@ -167,6 +167,9 @@ export class InstancesSection extends Component {
     onItemClick: PropTypes.func.isRequired,
     removePluginSuccessCallback: PropTypes.func.isRequired,
     showModalAction: PropTypes.func.isRequired,
+    /** Rendered between the integrations and the danger zone — the plugins page puts its
+     * versions there. */
+    beforeUninstall: PropTypes.node,
     removeProjectIntegrationsByTypeAction: PropTypes.func.isRequired,
     addIntegrationAction: PropTypes.func.isRequired,
     removePluginAction: PropTypes.func.isRequired,
@@ -197,6 +200,7 @@ export class InstancesSection extends Component {
     pluginId: null,
     events: {},
     userRoles: {},
+    beforeUninstall: null,
   };
 
   constructor(props) {
@@ -410,6 +414,9 @@ export class InstancesSection extends Component {
               </div>
             )}
           </Fragment>
+        )}
+        {this.props.beforeUninstall && (
+          <div className={cx('before-uninstall')}>{this.props.beforeUninstall}</div>
         )}
         {/* Installed. Core (27032:9148): a bundled plugin cannot be uninstalled, and the block
             stays so an admin looking for the control learns why. Where the caller asks for it, the

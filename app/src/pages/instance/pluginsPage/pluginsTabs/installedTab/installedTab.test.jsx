@@ -416,6 +416,20 @@ describe('InstalledTab', () => {
       expect(wrapper.find('[data-automation-id="pluginUnmatchedAlert"]')).toHaveLength(0);
     });
 
+    // Installed. Integrations Empty (26918:4368): alerts, integrations, versions, danger zone,
+    // and no Screenshots block on an installed plugin
+    test('an installed plugin page has its versions below the integrations', () => {
+      const { wrapper, call } = render();
+
+      call(PluginsCatalog, 'onInstalledItemClick', installedRowFrom(catalogue));
+      const blocks = wrapper.find(PluginMarketplaceBlocks);
+      const instances = wrapper.find('InstancesSection').first();
+
+      expect(blocks.map((block) => block.prop('section'))).toEqual(['alerts', 'versions']);
+      expect(blocks.everyWhere((block) => block.prop('showScreenshots') === false)).toBe(true);
+      expect(instances.find(PluginMarketplaceBlocks).prop('section')).toBe('versions');
+    });
+
     // One button, one behaviour. The row used to jump straight to the contact link while the
     // plugin page opened the promo modal, so a user who met both had no way to tell which they
     // would get. Kills reinstating window.open on the row.
