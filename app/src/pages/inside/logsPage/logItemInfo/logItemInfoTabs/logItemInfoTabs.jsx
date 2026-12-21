@@ -35,7 +35,11 @@ import {
 } from 'controllers/log';
 import { querySelector } from 'controllers/log/selectors';
 import { showNotification, NOTIFICATION_TYPES } from 'controllers/notification';
-import { noLogsCollapsingSelector } from 'controllers/user';
+import {
+  noLogsCollapsingSelector,
+  failedItemTabSelector,
+  setFailedItemTabAction,
+} from 'controllers/user';
 import { projectKeySelector } from 'controllers/project';
 import { fetchFirstAttachmentsAction, attachmentItemsSelector } from 'controllers/log/attachments';
 import { fetch } from 'common/utils/fetch';
@@ -65,6 +69,7 @@ import {
   isMobitruVideoSubtreeTab,
 } from './utils/checkMobitruLogTabVisibility';
 import { resolveMobitruLogForJump } from './utils/resolveMobitruLogForJump';
+import { getDefaultTabId, isFailedItem, isRememberedTab } from './utils/defaultTab';
 
 const cx = classNames.bind(styles);
 
@@ -113,6 +118,7 @@ const LOG_TAB_ELEMENT_EVENTS = {
     attachments: attachmentItemsSelector(state),
     activeTabId: activeTabIdSelector(state),
     noLogsCollapsing: noLogsCollapsingSelector(state),
+    failedItemTab: failedItemTabSelector(state),
     logTabExtensions: uiExtensionLogTabSelector(state),
     projectKey: projectKeySelector(state),
     logQuery: querySelector(state, NAMESPACE),
@@ -120,6 +126,7 @@ const LOG_TAB_ELEMENT_EVENTS = {
   {
     fetchFirstAttachments: fetchFirstAttachmentsAction,
     setActiveTabId: setActiveTabIdAction,
+    setFailedItemTab: setFailedItemTabAction,
     showNotification,
   },
 )
@@ -138,6 +145,8 @@ export class LogItemInfoTabs extends Component {
     sauceLabsIntegrations: PropTypes.array.isRequired,
     fetchFirstAttachments: PropTypes.func,
     setActiveTabId: PropTypes.func,
+    failedItemTab: PropTypes.string,
+    setFailedItemTab: PropTypes.func,
     attachments: PropTypes.array,
     tracking: PropTypes.shape({
       trackEvent: PropTypes.func,
@@ -157,6 +166,8 @@ export class LogItemInfoTabs extends Component {
     attachments: [],
     activeTabId: LOGS_TAB,
     setActiveTabId: () => {},
+    failedItemTab: undefined,
+    setFailedItemTab: () => {},
     noLogsCollapsing: false,
     logTabExtensions: [],
     projectKey: '',
@@ -171,6 +182,8 @@ export class LogItemInfoTabs extends Component {
 
   logTabVisibilityRequestId = 0;
 
+  defaultTabItemId = null;
+
   static getDerivedStateFromProps(props) {
     return props.loading
       ? {
@@ -180,7 +193,8 @@ export class LogItemInfoTabs extends Component {
   }
 
   componentDidMount() {
-    const { activeTabId, fetchFirstAttachments } = this.props;
+    const { fetchFirstAttachments } = this.props;
+    const activeTabId = this.applyDefaultTab() ?? this.props.activeTabId;
     if (activeTabId === ATTACHMENTS_TAB_ID) {
       fetchFirstAttachments();
     }
@@ -202,6 +216,7 @@ export class LogItemInfoTabs extends Component {
     if (loading && isSauceLabsIntegrationView) {
       this.props.onToggleSauceLabsIntegrationView();
     }
+    this.applyDefaultTab();
     if (prevProps.logId !== logId && activeTabId === ATTACHMENTS_TAB_ID) {
       fetchFirstAttachments();
     }
@@ -215,6 +230,20 @@ export class LogItemInfoTabs extends Component {
       this.fetchLogTabVisibility();
     }
   }
+
+  applyDefaultTab = () => {
+    const { loading, logId, retryId, activeRetry, failedItemTab, activeTabId, setActiveTabId } =
+      this.props;
+    if (loading || activeRetry?.id !== retryId || this.defaultTabItemId === logId) {
+      return null;
+    }
+    this.defaultTabItemId = logId;
+    const defaultTabId = getDefaultTabId(activeRetry, failedItemTab);
+    if (defaultTabId !== activeTabId) {
+      setActiveTabId(defaultTabId);
+    }
+    return defaultTabId;
+  };
 
   getLogTabId = (extension) => `log-tab:${extension.pluginName}:${extension.name}`;
 
@@ -320,7 +349,13 @@ export class LogItemInfoTabs extends Component {
       fetchFirstAttachments,
       attachments,
       setActiveTabId,
+      activeRetry,
+      failedItemTab,
+      setFailedItemTab,
     } = this.props;
+    if (isFailedItem(activeRetry) && isRememberedTab(tabId) && tabId !== failedItemTab) {
+      setFailedItemTab(tabId);
+    }
     if (isSauceLabsIntegrationView && tabId) {
       onToggleSauceLabsIntegrationView();
     }

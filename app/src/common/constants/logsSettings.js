@@ -21,3 +21,11 @@ export const LOGS_SIZE = {
 };
 
 export const DEFAULT_LOGS_SIZE = LOGS_SIZE.MEDIUM;
+
+// the tab a failed test item opens on, the values are the tab ids of the log page
+export const FAILED_ITEM_TAB = {
+  LOGS: 'logs',
+  STACK_TRACE: 'stack',
+};
+
+export const DEFAULT_FAILED_ITEM_TAB = FAILED_ITEM_TAB.LOGS;
