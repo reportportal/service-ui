@@ -377,7 +377,10 @@ export const VersionsTable = ({
         // The wire carries release notes for one version only, so only that row expands: a
         // chevron on every row would promise notes the registry never sent.
         const hasNotes = Boolean(changelog) && changelog.version === entry.version;
-        const isOpen = hasNotes && expanded === entry.version;
+        // State. No Changelog (27357:14155): with no changelog at all, the row on offer still
+        // opens, and says nothing was documented for it
+        const expandable = hasNotes || (!changelog && entry.version === newerThanInstalled);
+        const isOpen = expandable && expanded === entry.version;
         const notes = hasNotes ? changelog.lines || [] : [];
 
         return (
@@ -389,7 +392,7 @@ export const VersionsTable = ({
           >
             <div className={cx('row')}>
               <span className={cx('cell', 'version-cell')}>
-                {hasNotes ? (
+                {expandable ? (
                   <button
                     type="button"
                     className={cx('chevron', { open: isOpen })}

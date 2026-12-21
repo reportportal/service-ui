@@ -293,8 +293,32 @@ describe('VersionsTable', () => {
       expect(find(wrapper, 'noReleaseNotes')).toHaveLength(0);
     });
 
-    test('with no changelog at all no row expands', () => {
+    test('with no changelog and nothing on offer no row expands', () => {
       expect(find(render(), 'expandVersion')).toHaveLength(0);
+    });
+
+    // State. No Changelog (27357:14155): the registry sent no changelog, and the row on offer
+    // still opens on load with the grey "nothing documented" panel
+    test('with no changelog the row on offer opens and says nothing was documented', () => {
+      const wrapper = render({ installedVersion: '5.7.0' });
+      const offered = rowFor(wrapper, '5.8.0');
+
+      expect(find(offered, 'expandVersion')).not.toHaveLength(0);
+      expect(find(offered, 'noReleaseNotes').hostNodes().text()).toBe(
+        'No changes were documented for this version.',
+      );
+      // only that row: the others have nothing to open
+      expect(find(rowFor(wrapper, '5.6.1'), 'expandVersion')).toHaveLength(0);
+    });
+
+    test('the row on offer can be closed and opened again', () => {
+      const wrapper = render({ installedVersion: '5.7.0' });
+
+      expand(wrapper, '5.8.0');
+      expect(find(wrapper, 'versionReleaseNotes')).toHaveLength(0);
+
+      expand(wrapper, '5.8.0');
+      expect(find(wrapper, 'noReleaseNotes').hostNodes()).toHaveLength(1);
     });
 
     test('a changelog with no lines is empty too, not half-rendered', () => {
