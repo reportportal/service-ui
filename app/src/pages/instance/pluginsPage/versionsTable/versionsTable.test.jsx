@@ -17,7 +17,7 @@
 import { act } from 'react';
 import { mount } from 'enzyme';
 import { IntlProvider } from 'react-intl';
-import { VersionMark } from '../versionMark';
+import { VersionMark, VERSION_MARK_TONES } from '../versionMark';
 import { VersionsTable } from './versionsTable';
 
 // midday UTC, so the day a date renders on is the same in every timezone a CI box might run in
@@ -536,15 +536,68 @@ describe('VersionsTable', () => {
       expect(find(rowFor(wrapper, '5.7.0'), 'advisoryVersionMark')).toHaveLength(0);
     });
 
-    test('the two marks are different things and can sit on one row together', () => {
+    // one mark per row, at the most severe cause, with every cause in its tooltip
+    test('a row with several causes carries one mark, in the colour of the worst', () => {
+      const wrapper = render({
+        versions: [
+          {
+            version: '5.8.0',
+            blocked: true,
+            advisory,
+            compatible: false,
+            requires: '>=26.2',
+            ceiling: '<26.0',
+          },
+        ],
+        productVersion: '26.1',
+      });
+      const marks = rowFor(wrapper, '5.8.0').find(VersionMark);
+
+      expect(marks).toHaveLength(1);
+      expect(marks.prop('tone')).toBe(VERSION_MARK_TONES.DANGER);
+      expect(marks.prop('automationId')).toBe('blockedVersionMark');
+    });
+
+    test('the tooltip lists every cause, the most severe first', () => {
+      const wrapper = render({
+        versions: [
+          {
+            version: '5.8.0',
+            advisory: { severity: 'low', attachedAt: '2026-02-15T00:00:00Z' },
+            compatible: false,
+            requires: '>=26.2',
+          },
+        ],
+        productVersion: '26.1',
+      });
+      const tooltip = tooltipOf(wrapper, '5.8.0', 'incompatibleVersionMark');
+      const causes = tooltip.split('<br />');
+
+      expect(causes).toHaveLength(2);
+      expect(causes[0]).toContain('26.2');
+      expect(causes[1]).toContain('security advisory');
+    });
+
+    test('a high advisory outranks a version that does not run here', () => {
       const wrapper = render({
         versions: [{ version: '5.8.0', advisory, compatible: false, requires: '>=26.2' }],
         productVersion: '26.1',
       });
-      const row = rowFor(wrapper, '5.8.0');
+      const marks = rowFor(wrapper, '5.8.0').find(VersionMark);
 
-      expect(find(row, 'advisoryVersionMark')).toHaveLength(1);
-      expect(find(row, 'incompatibleVersionMark')).toHaveLength(1);
+      expect(marks).toHaveLength(1);
+      expect(marks.prop('automationId')).toBe('advisoryVersionMark');
+      expect(marks.prop('tone')).toBe(VERSION_MARK_TONES.DANGER);
+    });
+
+    test('a low advisory alone is amber', () => {
+      const wrapper = render({
+        versions: [{ version: '5.8.0', advisory: { ...advisory, severity: 'medium' } }],
+      });
+
+      expect(rowFor(wrapper, '5.8.0').find(VersionMark).prop('tone')).toBe(
+        VERSION_MARK_TONES.INCOMPATIBLE,
+      );
     });
   });
 

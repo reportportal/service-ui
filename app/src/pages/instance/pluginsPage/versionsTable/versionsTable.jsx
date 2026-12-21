@@ -318,6 +318,63 @@ export const VersionsTable = ({
       attachedAt: day(advisory.attachedAt),
     });
 
+  /**
+   * Every reason a version carries a mark, the most severe first: a block, then a high or critical
+   * advisory, then the rest (it does not run here, a low or medium advisory, the operator's cap).
+   */
+  const markCauses = (entry) => {
+    const lowAdvisory = Boolean(entry.advisory) && isLowSeverityAdvisory(entry.advisory);
+
+    return [
+      entry.blocked && {
+        tone: VERSION_MARK_TONES.DANGER,
+        automationId: 'blockedVersionMark',
+        reason: blockedReason(entry),
+      },
+      entry.advisory &&
+        !lowAdvisory && {
+          tone: VERSION_MARK_TONES.DANGER,
+          automationId: 'advisoryVersionMark',
+          reason: advisoryReason(entry),
+        },
+      entry.compatible === false && {
+        tone: VERSION_MARK_TONES.INCOMPATIBLE,
+        automationId: 'incompatibleVersionMark',
+        reason: incompatibleReason(entry),
+      },
+      lowAdvisory && {
+        tone: VERSION_MARK_TONES.INCOMPATIBLE,
+        automationId: 'advisoryVersionMark',
+        reason: advisoryReason(entry),
+      },
+      entry.compatible !== false &&
+        entry.ceiling && {
+          tone: VERSION_MARK_TONES.NEUTRAL,
+          automationId: 'cappedVersionMark',
+          reason: cappedNote(entry),
+        },
+    ].filter(Boolean);
+  };
+
+  // One mark per row, in the colour of the most severe cause, as the design draws it: three
+  // identical triangles side by side said only that something was wrong, not what. The tooltip
+  // lists every cause, most severe first.
+  const renderMark = (entry) => {
+    const causes = markCauses(entry);
+    if (causes.length === 0) {
+      return null;
+    }
+    const [top] = causes;
+
+    return (
+      <VersionMark
+        tone={top.tone}
+        automationId={top.automationId}
+        tooltipContent={causes.map(({ reason }) => reason).join('<br />')}
+      />
+    );
+  };
+
   const renderInstalledState = () => (
     <span className={cx('state')} data-automation-id="installedVersionMarker">
       {formatMessage(messages.currentVersion)}
@@ -408,40 +465,7 @@ export const VersionsTable = ({
                   <span className={cx('chevron-placeholder')} />
                 )}
                 <span className={cx('number')}>{entry.version}</span>
-                {/* red, because a withdrawn version is about risk rather than about fit */}
-                {entry.blocked && (
-                  <VersionMark
-                    tone={VERSION_MARK_TONES.DANGER}
-                    automationId="blockedVersionMark"
-                    tooltipContent={blockedReason(entry)}
-                  />
-                )}
-                {entry.compatible === false && (
-                  <VersionMark
-                    tone={VERSION_MARK_TONES.INCOMPATIBLE}
-                    automationId="incompatibleVersionMark"
-                    tooltipContent={incompatibleReason(entry)}
-                  />
-                )}
-                {entry.compatible !== false && entry.ceiling && (
-                  <VersionMark
-                    tone={VERSION_MARK_TONES.NEUTRAL}
-                    automationId="cappedVersionMark"
-                    tooltipContent={cappedNote(entry)}
-                  />
-                )}
-                {/* red for a high or critical advisory, yellow for low and medium */}
-                {entry.advisory && (
-                  <VersionMark
-                    tone={
-                      isLowSeverityAdvisory(entry.advisory)
-                        ? VERSION_MARK_TONES.INCOMPATIBLE
-                        : VERSION_MARK_TONES.DANGER
-                    }
-                    automationId="advisoryVersionMark"
-                    tooltipContent={advisoryReason(entry)}
-                  />
-                )}
+                {renderMark(entry)}
               </span>
               <span className={cx('cell', 'date-cell')}>{day(entry.publishedAt)}</span>
               <span className={cx('cell', 'action-cell')}>{renderAction(entry)}</span>
