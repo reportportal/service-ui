@@ -56,7 +56,7 @@ export const TestsTable = ({
 
   return (
     <div className={cx('tests-table')} ref={tableRef}>
-      <ScrollWrapper>
+      <ScrollWrapper hideTracksWhenNotNeeded updateOnResize>
         <TestsTableHeader columns={columns} size={size} />
         <TestsTableBody
           columns={columns}

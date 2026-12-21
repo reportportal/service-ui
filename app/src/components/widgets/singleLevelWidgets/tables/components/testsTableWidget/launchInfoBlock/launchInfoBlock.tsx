@@ -16,6 +16,7 @@
 
 import { ReactNode } from 'react';
 import { FormattedMessage } from 'react-intl';
+import { useEllipsisTitle } from '@reportportal/ui-kit';
 
 import { createClassnames } from 'common/utils';
 
@@ -28,17 +29,21 @@ interface LaunchInfoBlockProps {
   issueType?: ReactNode;
 }
 
-export const LaunchInfoBlock = ({ launchName, issueType = null }: LaunchInfoBlockProps) => (
-  <div className={cx('info-block')}>
-    <p>
-      <FormattedMessage id="TestsTableWidget.header.launchName" defaultMessage="Launch name" />:{' '}
-      <span className={cx('info-block-launch-name')}>{launchName}</span>
-    </p>
-    {issueType && (
-      <p>
-        <FormattedMessage id="TestsTableWidget.header.basedOn" defaultMessage="Based on" />:{' '}
-        <span className={cx('info-block-launch-name')}>{issueType}</span>
+export const LaunchInfoBlock = ({ launchName, issueType = null }: LaunchInfoBlockProps) => {
+  const { ref, title } = useEllipsisTitle<HTMLParagraphElement>(launchName);
+
+  return (
+    <div className={cx('info-block')}>
+      <p ref={ref} title={title}>
+        <FormattedMessage id="TestsTableWidget.header.launchName" defaultMessage="Launch name" />:{' '}
+        <span className={cx('info-block-launch-name')}>{launchName}</span>
       </p>
-    )}
-  </div>
-);
+      {issueType && (
+        <p>
+          <FormattedMessage id="TestsTableWidget.header.basedOn" defaultMessage="Based on" />:{' '}
+          <span className={cx('info-block-launch-name')}>{issueType}</span>
+        </p>
+      )}
+    </div>
+  );
+};

@@ -15,11 +15,13 @@
  */
 
 import {
+  COLOR_ALMOST_BLACK,
   COLOR_CHART_FAILED,
   COLOR_CHART_PASSED,
   COLOR_CHART_SKIPPED,
+  COLOR_TEXT_SECONDARY,
 } from 'common/constants/colors';
-import { DURATION } from 'components/widgets/common/constants';
+import { CHART_FONT_FAMILY, DURATION } from 'components/widgets/common/constants';
 import { getOption } from './getOption';
 import { sampleContent, sampleContentLongMinutes } from './fixtures/sampleContent';
 
@@ -69,6 +71,19 @@ describe('mostTimeConsumingTestCasesChart/getOption', () => {
         max: 810,
         interval: 100,
         splitLine: { show: false },
+      }),
+    );
+    expect(option.xAxis.axisLabel).toEqual(
+      expect.objectContaining({
+        fontFamily: CHART_FONT_FAMILY,
+        fontSize: 12,
+        color: COLOR_ALMOST_BLACK,
+      }),
+    );
+    expect(option.xAxis.nameTextStyle).toEqual(
+      expect.objectContaining({
+        fontFamily: CHART_FONT_FAMILY,
+        color: COLOR_TEXT_SECONDARY,
       }),
     );
     expect(option.xAxis.axisLabel.formatter(800)).toBe('0.80');
