@@ -26,7 +26,7 @@ import {
   isLoadingManualLaunchTestCaseExecutionsSelector,
   urlManualLaunchFolderIdSelector,
   expandManualLaunchFoldersToLevelAction,
-  defaultManualLaunchesQueryParams,
+  defaultManualLaunchExecutionsQueryParams,
   normalizeExecutionStatusFilter,
   getManualLaunchTestCaseExecutionsAction,
   getManualLaunchDetailsFetchParams,
@@ -134,12 +134,12 @@ export const ManualLaunchFolders = () => {
         },
         meta: {
           query: {
-            ...defaultManualLaunchesQueryParams,
+            ...defaultManualLaunchExecutionsQueryParams,
             ...(searchQuery && { searchQuery }),
             ...(filterPriorities && { filterPriorities }),
             ...(filterTags && { filterTags }),
             ...(statusFilter && { statusFilter }),
-            limit: queryLimit ?? defaultManualLaunchesQueryParams.limit,
+            limit: queryLimit ?? defaultManualLaunchExecutionsQueryParams.limit,
           },
         },
       });

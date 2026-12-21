@@ -32,6 +32,7 @@ import {
   MANUAL_LAUNCH_STATUS_FILTER_KEY,
   MANUAL_LAUNCH_TEST_CASE_EXECUTIONS_NAMESPACE,
   defaultManualLaunchesQueryParams,
+  defaultManualLaunchExecutionsQueryParams,
 } from './constants';
 import { normalizeExecutionStatusFilter } from './executionStatusFilter';
 import type {
@@ -87,7 +88,7 @@ export const getManualLaunchDetailsFetchParams = (state: AppState) => {
 
   const { offset, limit } = getRouterParams({
     namespace: MANUAL_LAUNCH_TEST_CASE_EXECUTIONS_NAMESPACE,
-    defaultParams: defaultManualLaunchesQueryParams,
+    defaultParams: defaultManualLaunchExecutionsQueryParams,
     state,
   });
 

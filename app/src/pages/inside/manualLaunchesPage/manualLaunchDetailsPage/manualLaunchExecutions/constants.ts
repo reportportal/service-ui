@@ -14,5 +14,4 @@
  * limitations under the License.
  */
 
-export const ITEMS_PER_PAGE_OPTIONS = [25, 50, 100];
-export const DEFAULT_PAGE_SIZE = 50;
+export { TABLE_PAGE_SIZE_OPTIONS as ITEMS_PER_PAGE_OPTIONS } from 'pages/inside/common/paginationConstants';
