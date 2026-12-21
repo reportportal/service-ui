@@ -2286,6 +2286,7 @@
   "PluginItem.securityRiskBadge": "Riesgo de seguridad",
   "PluginItem.titleVersion": "versión {version}",
   "PluginItem.versionHint": "Versión {version}",
+  "PluginMarketplaceBlocks.advisoryRiskHeader": "Riesgo de seguridad",
   "PluginMarketplaceBlocks.installedIncompatibleCeiling": "El operador del marketplace limitó la versión {version} a versiones anteriores a ReportPortal {productVersion} ({ceiling}).",
   "PluginMarketplaceBlocks.installedIncompatibleKeepsRunning": "El plugin sigue funcionando (ReportPortal no lo desactiva), pero puede no funcionar correctamente. Instale una versión compatible con esta versión de ReportPortal.",
   "PluginMarketplaceBlocks.installedIncompatibleLower": "La versión {version} requiere una versión más reciente de ReportPortal ({requires}); esta instancia ejecuta {productVersion}.",

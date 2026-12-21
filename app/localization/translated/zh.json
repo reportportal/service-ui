@@ -2284,6 +2284,7 @@
   "PluginItem.securityRiskBadge": "安全风险",
   "PluginItem.titleVersion": "{version}",
   "PluginItem.versionHint": "版本 {version}",
+  "PluginMarketplaceBlocks.advisoryRiskHeader": "安全风险",
   "PluginMarketplaceBlocks.installedIncompatibleCeiling": "市场运营方已将版本 {version} 限制在 ReportPortal {productVersion} 以下（{ceiling}）。",
   "PluginMarketplaceBlocks.installedIncompatibleKeepsRunning": "插件会继续运行（ReportPortal 不会将其关闭），但可能无法正常工作。请安装支持此版本的插件版本。",
   "PluginMarketplaceBlocks.installedIncompatibleLower": "版本 {version} 需要更新版本的 ReportPortal（{requires}）；此实例运行的是 {productVersion}。",

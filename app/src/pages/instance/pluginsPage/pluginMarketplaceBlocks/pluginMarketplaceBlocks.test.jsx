@@ -273,25 +273,37 @@ describe('PluginMarketplaceBlocks', () => {
   });
 
   describe('marketplace alerts', () => {
-    test('the advisory names what happened, its severity and when it was reported', () => {
+    // State. Advisory (27032:9186): "Security risk" for high or critical, "Security advisory"
+    // for low or medium, and no severity word in the header
+    test.each([
+      ['critical', 'Security risk'],
+      ['high', 'Security risk'],
+      ['medium', 'Security advisory'],
+      ['low', 'Security advisory'],
+    ])('a %s advisory is headed "%s"', (severity, header) => {
+      const wrapper = render({ detail: { ...detail, advisory: { ...detail.advisory, severity } } });
+
+      expect(find(wrapper, 'pluginAdvisoryAlert').hostNodes().text()).toBe(
+        `${header}Leaks the API key into the log Reported Mar 12, 2026.`,
+      );
+    });
+
+    // the frame's "Fixed in {version}" is not on the wire, and the keeps-running line is not drawn
+    test('the advisory body is the text and when it was reported, nothing more', () => {
       const text = find(render(), 'pluginAdvisoryAlert').text();
 
-      expect(text).toContain('high');
-      expect(text).toContain('Leaks the API key into the log');
-      expect(text).toContain('Mar 12, 2026');
+      expect(text).not.toContain('keeps running');
+      expect(text).not.toContain('Fixed in');
     });
 
-    test('the advisory says the plugin keeps running', () => {
-      expect(find(render(), 'pluginAdvisoryAlert').text()).toContain('keeps running');
-    });
-
-    test('a blocked version says it keeps running but cannot be rolled back to', () => {
+    // State. Version Blocked (27032:9205), as drawn
+    test('a blocked version says it keeps running but cannot be downgraded to', () => {
       const text = find(render(), 'pluginBlockedAlert').text();
 
       expect(text).toContain('Signed with a revoked key');
-      expect(text).toContain('keeps running');
-      expect(text).toContain('cannot be reinstalled or rolled back to');
-      expect(text).toContain('Archive the current .jar');
+      expect(text).toContain(
+        'The plugin keeps running, but this version cannot be reinstalled or downgraded to. Only a .jar you already have would let you return to it.',
+      );
     });
 
     test('a removed plugin keeps running and leaves manual upload as the only path', () => {

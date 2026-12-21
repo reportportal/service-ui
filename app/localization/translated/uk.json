@@ -2310,6 +2310,7 @@
   "PluginItem.securityRiskBadge": "Ризик безпеки",
   "PluginItem.titleVersion": "версія {version}",
   "PluginItem.versionHint": "Версія {version}",
+  "PluginMarketplaceBlocks.advisoryRiskHeader": "Ризик безпеки",
   "PluginMarketplaceBlocks.installedIncompatibleCeiling": "Оператор маркетплейсу обмежив версію {version} релізами нижче ReportPortal {productVersion} ({ceiling}).",
   "PluginMarketplaceBlocks.installedIncompatibleKeepsRunning": "Плагін продовжує працювати — ReportPortal його не вимикає, — але може працювати некоректно. Встановіть версію, яка підтримує цей реліз.",
   "PluginMarketplaceBlocks.installedIncompatibleLower": "Версії {version} потрібна новіша версія ReportPortal ({requires}); на цьому екземплярі встановлено {productVersion}.",

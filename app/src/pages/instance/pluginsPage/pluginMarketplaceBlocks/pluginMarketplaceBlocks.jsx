@@ -73,19 +73,18 @@ const messages = defineMessages({
     id: 'PluginMarketplaceBlocks.loadingPlugin',
     defaultMessage: 'Loading plugin…',
   },
+  // State. Advisory (27032:9186): the header names how bad it is, not the severity word
+  advisoryRiskHeader: {
+    id: 'PluginMarketplaceBlocks.advisoryRiskHeader',
+    defaultMessage: 'Security risk',
+  },
   advisoryHeader: {
     id: 'PluginMarketplaceBlocks.advisoryHeader',
-    defaultMessage: 'Security advisory — {severity}',
+    defaultMessage: 'Security advisory',
   },
   advisoryReported: {
     id: 'PluginMarketplaceBlocks.advisoryReported',
     defaultMessage: 'Reported {date}.',
-  },
-  // marketplace state is about what may be installed, never about switching off what is here
-  advisoryKeepsRunning: {
-    id: 'PluginMarketplaceBlocks.advisoryKeepsRunning',
-    defaultMessage:
-      'The plugin keeps running; an advisory changes which version you should be on, not whether this one works.',
   },
   blockedHeader: {
     id: 'PluginMarketplaceBlocks.blockedHeader',
@@ -94,7 +93,7 @@ const messages = defineMessages({
   blockedBody: {
     id: 'PluginMarketplaceBlocks.blockedBody',
     defaultMessage:
-      'Blocked on {date}: {reason}. The plugin keeps running, but this version cannot be reinstalled or rolled back to. Archive the current .jar before upgrading if you may need to return to it.',
+      'Blocked on {date}: {reason}. The plugin keeps running, but this version cannot be reinstalled or downgraded to. Only a .jar you already have would let you return to it.',
   },
   installedIncompatibleHeader: {
     id: 'PluginMarketplaceBlocks.installedIncompatibleHeader',
@@ -329,17 +328,17 @@ export const PluginMarketplaceBlocks = ({
             >
               <SystemMessage
                 mode={advisoryMode}
-                header={formatMessage(messages.advisoryHeader, {
-                  severity: advisory.severity || '',
-                })}
+                header={formatMessage(
+                  advisoryMode === 'warning' ? messages.advisoryHeader : messages.advisoryRiskHeader,
+                )}
               >
-                {advisory.text}{' '}
+                {advisory.text}
+                {/* The frame ends with "Fixed in {version}", which the registry does not publish:
+                    an advisory says what it is, never which version fixes it. */}
                 {advisory.attachedAt &&
-                  `${formatMessage(messages.advisoryReported, {
+                  ` ${formatMessage(messages.advisoryReported, {
                     date: date(advisory.attachedAt),
-                  })} `}
-                {/* the registry states only what the advisory is, never which version fixes it */}
-                {formatMessage(messages.advisoryKeepsRunning)}
+                  })}`}
               </SystemMessage>
             </div>
           )}
