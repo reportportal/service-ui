@@ -140,7 +140,21 @@ const messages = defineMessages({
   removedBody: {
     id: 'PluginMarketplaceBlocks.removedBody',
     defaultMessage:
-      'Removed on {date} following {reason}. It keeps running here, but no version can be installed, updated or rolled back to. Manual .jar upload is the only remaining path.',
+      'Removed from the marketplace on {date} following {reason}. The plugin keeps running, but no version can be installed, upgraded or downgraded. From here on, only a .jar you already have can reinstall it.',
+  },
+  // State. Plugin Removed (27032:9224) and Registry Offline (27358:14115): one row, the version
+  // running here, because that is all that is known
+  removedVersions: {
+    id: 'PluginMarketplaceBlocks.removedVersions',
+    defaultMessage:
+      'The marketplace no longer returns versions for this plugin. Only the version running on'
+      + ' this instance is known.',
+  },
+  offlineVersions: {
+    id: 'PluginMarketplaceBlocks.offlineVersions',
+    defaultMessage:
+      "Can't reach the marketplace, so the version list is unavailable. The plugin keeps running"
+      + ' on the version below.',
   },
   // silence would read as "nothing to report", which is a claim this screen cannot make
   unmatchedHeader: {
@@ -216,6 +230,12 @@ export const PluginMarketplaceBlocks = ({
       };
   const date = (value) => formatPublishDate(formatDate, value);
   const advisoryMode = isLowSeverityAdvisory(advisory) ? 'warning' : 'error';
+  // with no version list to show, an installed plugin still shows the one version it runs
+  const listUnavailable = installedVersion && (offline || removed) && !versions?.length;
+  let localOnlyDescription = null;
+  if (listUnavailable) {
+    localOnlyDescription = formatMessage(offline ? messages.offlineVersions : messages.removedVersions);
+  }
 
   // which bound failed, when service-api names it; otherwise the range exactly as it was sent
   const installedIncompatibleBody = () => {
@@ -257,7 +277,7 @@ export const PluginMarketplaceBlocks = ({
           )}
         </div>
       )}
-      {offline && <RegistryOfflineAlert />}
+      {offline && <RegistryOfflineAlert pluginVersion={installedVersion} />}
       {/* an unmatched plugin is one the catalogue could not place, so that is the request that
           failed; otherwise the failure is this plugin's own detail request */}
       {failed && (
@@ -396,13 +416,14 @@ export const PluginMarketplaceBlocks = ({
           {/* No "What's new" card: the changelog is read in the versions table, on the row it
               belongs to. */}
           <VersionsTable
-            versions={versions}
+            versions={listUnavailable ? [{ version: installedVersion }] : versions}
             installedVersion={installedVersion}
             productVersion={productVersion}
             changelog={changelog}
             onUseVersion={onUseVersion}
             installing={installing}
             removed={Boolean(removed)}
+            description={localOnlyDescription}
           />
         </div>
       )}
