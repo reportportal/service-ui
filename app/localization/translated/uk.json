@@ -1426,6 +1426,7 @@
   "IntegrationsDescription.integrationList": "Інтеграції",
   "IntegrationsDescription.integrationStatusActive": "Активна",
   "IntegrationsDescription.integrationStatusConnected": "Підключено",
+  "IntegrationsDescription.integrationStatusDisabled": "Вимкнена",
   "IntegrationsDescription.integrationStatusError": "Помилка з'єднання",
   "IntegrationsDescription.integrationStatusInactive": "Неактивна",
   "IntegrationsDescription.integrationStatusNotConfigured": "Не налаштовано",

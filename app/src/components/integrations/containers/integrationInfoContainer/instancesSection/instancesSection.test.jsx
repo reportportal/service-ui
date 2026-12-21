@@ -132,7 +132,63 @@ describe('InstancesSection', () => {
 
       expect(integrations(wrapper)).not.toHaveLength(0);
       expect(test).not.toHaveBeenCalled();
-      expect(find(wrapper, 'integrationStatusBadge')).toHaveLength(0);
+      // the card's one badge says the plugin is off, not whether it connects
+      expect(find(wrapper, 'integrationStatusBadge').text()).toBe('Disabled');
+    });
+
+    const addButton = (wrapper) =>
+      wrapper.find('GhostButton').filterWhere((node) => node.text().includes('Create Integration'));
+
+    test('a plugin with a built-in form can still be configured', async () => {
+      const emailOff = { ...state, plugins: { plugins: [{ name: 'email', enabled: false }] } };
+      const props = { instanceType: 'email', keepConfigurationWhenDisabled: true };
+      const onItemClick = jest.fn();
+      const wrapper = await render({ ...props, onItemClick }, emailOff);
+
+      wrapper.find('li').first().simulate('click');
+
+      expect(onItemClick).toHaveBeenCalled();
+
+      const empty = await render({ ...props, globalIntegrations: [] }, emailOff);
+      expect(addButton(empty)).toHaveLength(1);
+    });
+
+    // A UI extension's form is loaded only while its plugin is on, so creating or opening one would
+    // land on "Configuration form is not available" or an empty page.
+    describe('a plugin whose form comes from a UI extension', () => {
+      const extensionOff = {
+        ...state,
+        plugins: { plugins: [{ name: 'acme-tms', enabled: false }] },
+      };
+      const props = { instanceType: 'acme-tms', keepConfigurationWhenDisabled: true };
+
+      test('its integrations are listed but not opened', async () => {
+        const onItemClick = jest.fn();
+        const wrapper = await render({ ...props, onItemClick }, extensionOff);
+
+        expect(wrapper.find('li')).toHaveLength(1);
+        wrapper.find('li').first().simulate('click');
+
+        expect(onItemClick).not.toHaveBeenCalled();
+        expect(find(wrapper, 'integrationStatusBadge').text()).toBe('Disabled');
+      });
+
+      test('no integration can be created', async () => {
+        const wrapper = await render({ ...props, globalIntegrations: [] }, extensionOff);
+
+        expect(addButton(wrapper)).toHaveLength(0);
+      });
+
+      test('switched on, both work as before', async () => {
+        const onItemClick = jest.fn();
+        const on = { ...state, plugins: { plugins: [{ name: 'acme-tms', enabled: true }] } };
+        const wrapper = await render({ ...props, onItemClick }, on);
+
+        wrapper.find('li').first().simulate('click');
+
+        expect(onItemClick).toHaveBeenCalled();
+        expect(find(wrapper, 'integrationStatusBadge')).toHaveLength(0);
+      });
     });
 
     test('elsewhere the configuration is hidden as before', async () => {

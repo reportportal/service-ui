@@ -81,12 +81,16 @@ export const InstancesListItem = ({
   onClick,
   disabled,
   testConnection,
+  switchedOff,
 }) => {
   const status = useConnectionStatus(id, testConnection);
 
   return (
     // eslint-disable-next-line
-    <li className={cx('instances-list-item', { disabled })} onClick={onClick}>
+    <li
+      className={cx('instances-list-item', { disabled, 'read-only': !onClick })}
+      onClick={onClick || undefined}
+    >
       <div className={cx('item-data')}>
         <div className={cx('title-row')}>
           <h4 className={cx('integration-name')}>{title}</h4>
@@ -96,19 +100,23 @@ export const InstancesListItem = ({
             </span>
           )}
           {status && status !== CONNECTION.CHECKING && <IntegrationStatusBadge variant={status} />}
+          {/* Installed. Disabled (27360:14619): the card says the plugin is off, not whether it
+              connects — no check runs while it is off */}
+          {switchedOff && <IntegrationStatusBadge variant={IntegrationStatus.DISABLED} />}
         </div>
         {/* the creator only: nothing on the wire says who changed it last, or when */}
         <span className={cx('creation-info')}>
           {creator ? `${creator} on ${creationInfo}` : creationInfo}
         </span>
       </div>
-      <div className={cx('arrow-control')}>{Parser(ArrowIcon)}</div>
+      {onClick && <div className={cx('arrow-control')}>{Parser(ArrowIcon)}</div>}
     </li>
   );
 };
 
 InstancesListItem.propTypes = {
-  onClick: PropTypes.func.isRequired,
+  /** Null: the card is read only — no pointer, no arrow. */
+  onClick: PropTypes.func,
   title: PropTypes.string.isRequired,
   creationInfo: PropTypes.string.isRequired,
   id: PropTypes.number,
@@ -116,6 +124,8 @@ InstancesListItem.propTypes = {
   disabled: PropTypes.bool,
   /** Opt-in: tests this integration's connection on mount and shows the result as a badge. */
   testConnection: PropTypes.func,
+  /** The plugin is switched off: a grey Disabled tag in the badge slot. */
+  switchedOff: PropTypes.bool,
 };
 
 InstancesListItem.defaultProps = {
@@ -123,4 +133,6 @@ InstancesListItem.defaultProps = {
   disabled: false,
   creator: '',
   testConnection: null,
+  switchedOff: false,
+  onClick: null,
 };

@@ -1423,6 +1423,7 @@
   "IntegrationsDescription.integrationList": "集成",
   "IntegrationsDescription.integrationStatusActive": "活跃",
   "IntegrationsDescription.integrationStatusConnected": "已连接",
+  "IntegrationsDescription.integrationStatusDisabled": "已禁用",
   "IntegrationsDescription.integrationStatusError": "连接错误",
   "IntegrationsDescription.integrationStatusInactive": "未激活",
   "IntegrationsDescription.integrationStatusNotConfigured": "未配置",

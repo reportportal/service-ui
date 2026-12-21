@@ -1424,6 +1424,7 @@
   "IntegrationsDescription.integrationList": "Lista de integraciones",
   "IntegrationsDescription.integrationStatusActive": "Activa",
   "IntegrationsDescription.integrationStatusConnected": "Conectada",
+  "IntegrationsDescription.integrationStatusDisabled": "Deshabilitada",
   "IntegrationsDescription.integrationStatusError": "Error de conexión",
   "IntegrationsDescription.integrationStatusInactive": "Inactiva",
   "IntegrationsDescription.integrationStatusNotConfigured": "Sin configurar",

@@ -44,6 +44,8 @@ import {
 import { getTestIntegrationConnection } from 'controllers/plugins/utils';
 import { LDAP } from 'common/constants/pluginNames';
 import { applyIntegrationFormPrepare } from 'components/integrations/integrationFormPrepareMap';
+import { INTEGRATIONS_FORM_FIELDS_COMPONENTS_MAP } from 'components/integrations/formFieldComponentsMap';
+import { INTEGRATIONS_SETTINGS_COMPONENTS_MAP } from 'components/integrations/settingsComponentsMap';
 import { InstancesList } from './instancesList';
 import styles from './instancesSection.scss';
 
@@ -348,6 +350,7 @@ export class InstancesSection extends Component {
       isEnabled,
       coreUninstallAsText,
       keepConfigurationWhenDisabled,
+      instanceType,
     } = this.props;
     const isProjectIntegrationsExists = !!projectIntegrations.length;
     const disabled = !canUpdateSettings(userRoles);
@@ -359,6 +362,13 @@ export class InstancesSection extends Component {
     // caller asks for it the configuration stays readable and editable. No connection is checked
     // while the plugin is off: Connected would assert a live check that is not happening.
     const showIntegrations = isIntegrationsAllowed && (isEnabled || keepConfigurationWhenDisabled);
+    const switchedOff = !isEnabled && keepConfigurationWhenDisabled;
+    // A form a plugin brings itself (a UI extension) is only loaded while the plugin is on, so a
+    // switched-off plugin of that kind can be read but not edited: the create dialog would say no
+    // form is available, and the settings page would open empty. Built-in forms stay editable.
+    const canCreate =
+      !switchedOff || Boolean(INTEGRATIONS_FORM_FIELDS_COMPONENTS_MAP[instanceType]);
+    const canOpen = !switchedOff || Boolean(INTEGRATIONS_SETTINGS_COMPONENTS_MAP[instanceType]);
 
     return (
       <div className={cx('instances-section')}>
@@ -395,8 +405,9 @@ export class InstancesSection extends Component {
                 },
               )}
               items={globalIntegrations}
-              onItemClick={onItemClick}
+              onItemClick={canOpen ? onItemClick : null}
               testConnection={isEnabled ? this.testConnection : undefined}
+              switchedOff={switchedOff}
               {...(isGlobal
                 ? {}
                 : {
@@ -409,13 +420,16 @@ export class InstancesSection extends Component {
                 {formatMessage(messages.noGlobalIntegrationMessage)}
               </p>
             )}
-            {(this.multiple || !globalIntegrations.length) && !disabled && isGlobal && (
-              <div className={cx('add-integration-button')}>
-                <GhostButton icon={PlusIcon} onClick={this.addIntegrationClickHandler}>
-                  {formatMessage(messages.addIntegrationButtonTitle)}
-                </GhostButton>
-              </div>
-            )}
+            {(this.multiple || !globalIntegrations.length) &&
+              !disabled &&
+              isGlobal &&
+              canCreate && (
+                <div className={cx('add-integration-button')}>
+                  <GhostButton icon={PlusIcon} onClick={this.addIntegrationClickHandler}>
+                    {formatMessage(messages.addIntegrationButtonTitle)}
+                  </GhostButton>
+                </div>
+              )}
           </Fragment>
         )}
         {/* Installed. Core (27032:9148): a bundled plugin cannot be uninstalled, and the block
