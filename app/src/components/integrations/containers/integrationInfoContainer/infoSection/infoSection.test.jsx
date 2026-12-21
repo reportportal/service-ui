@@ -83,10 +83,41 @@ describe('InfoSection', () => {
 
     test('the switch reads Enabled or Disabled, not On or Off', () => {
       expect(group(actions()).text()).toContain('Enabled');
-      expect(group(actions({ data: { name: 'junit', enabled: false, groupType: 'BTS' } })).text()).toContain(
-        'Disabled',
-      );
+      expect(
+        group(actions({ data: { name: 'junit', enabled: false, groupType: 'BTS' } })).text(),
+      ).toContain('Disabled');
       expect(group(actions()).text()).not.toMatch(/\bOn\b/);
+    });
+
+    test('pressing the switch asks before it changes anything', () => {
+      const showToggleConfirmationModal = jest.fn();
+      const wrapper = actions({ showToggleConfirmationModal });
+
+      group(wrapper).find('input[type="checkbox"]').simulate('change');
+
+      expect(showToggleConfirmationModal).toHaveBeenCalledTimes(1);
+      expect(showToggleConfirmationModal).toHaveBeenCalledWith(
+        true,
+        'JUnit',
+        expect.any(Function),
+        undefined,
+        'junit',
+      );
+    });
+
+    test('the description shares its row with the actions; the name keeps the whole column', () => {
+      const wrapper = actions();
+      const row = wrapper.find('div.description-row');
+
+      expect(wrapper.find('div.info-section').hasClass('with-aside-actions')).toBe(true);
+      expect(row).toHaveLength(1);
+      expect(row.find('p.description')).toHaveLength(1);
+      expect(row.find('[data-automation-id="infoSectionActions"]').hostNodes()).toHaveLength(1);
+      expect(row.find('h2')).toHaveLength(0);
+    });
+
+    test('the switch label is not squeezed into the bare 32px toggle', () => {
+      expect(group(actions()).find('label').hasClass('aside-toggle')).toBe(true);
     });
 
     test('there is no bordered switch row', () => {
@@ -99,6 +130,8 @@ describe('InfoSection', () => {
       expect(wrapper.find('div.switcher-block')).toHaveLength(1);
       expect(wrapper.find('span.switcher-status').text()).toBe('On');
       expect(group(wrapper)).toHaveLength(0);
+      expect(wrapper.find('div.info-section').hasClass('with-aside-actions')).toBe(false);
+      expect(wrapper.find('div.description-row')).toHaveLength(0);
     });
   });
 });

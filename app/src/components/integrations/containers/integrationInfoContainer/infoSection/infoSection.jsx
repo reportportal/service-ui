@@ -169,6 +169,7 @@ export class InfoSection extends Component {
         {this.props.leadingAction}
         <div className={cx('aside-switcher')} title={this.switcherTitle()}>
           <Toggle
+            className={cx('aside-toggle')}
             value={isEnabled}
             onChange={this.onChangeHandler}
             data-automation-id="pluginEnabledToggle"
@@ -194,9 +195,25 @@ export class InfoSection extends Component {
     const { expanded, withShowMore, isEnabled } = this.state;
     const isPartiallyShown = withShowMore && !expanded;
     const heading = <h2 className={cx('title')}>{title}</h2>;
+    const withAside = isGlobal && this.props.asideActions;
+    const descriptionText = (
+      <>
+        <p
+          ref={this.descriptionRef}
+          className={cx('description', { 'partially-shown': isPartiallyShown })}
+        >
+          {description}
+        </p>
+        {isPartiallyShown && (
+          <button className={cx('expand-button')} onClick={this.expandDescription}>
+            {formatMessage(messages.showMore)}
+          </button>
+        )}
+      </>
+    );
 
     return (
-      <div className={cx('info-section')}>
+      <div className={cx('info-section', { 'with-aside-actions': withAside })}>
         <PluginIcon className={cx('logo')} pluginData={this.props.data} alt={title} />
         <div className={cx('description-block')}>
           {/* the mark sits beside the heading, not in it: the heading stays the plugin's name
@@ -237,19 +254,17 @@ export class InfoSection extends Component {
               {this.props.headerAction}
             </div>
           )}
-          <p
-            ref={this.descriptionRef}
-            className={cx('description', { 'partially-shown': isPartiallyShown })}
-          >
-            {description}
-          </p>
-          {isPartiallyShown && (
-            <button className={cx('expand-button')} onClick={this.expandDescription}>
-              {formatMessage(messages.showMore)}
-            </button>
+          {withAside ? (
+            // the name and the meta row keep the whole column; only the description gives up room
+            // to the actions, which sit level with it on the right (27032:9186)
+            <div className={cx('description-row')}>
+              <div className={cx('description-column')}>{descriptionText}</div>
+              {this.renderAsideActions()}
+            </div>
+          ) : (
+            descriptionText
           )}
         </div>
-        {isGlobal && this.props.asideActions && this.renderAsideActions()}
       </div>
     );
   }

@@ -97,18 +97,48 @@
   width: 20px;
 }
 
-// right of the plugin's text and level with its last line, as the plugins page draws it
+// The plugins page header (27032:9186): the name and the meta row take the whole column beside
+// the logo, and the actions share only the description's row, right-aligned and level with its
+// last line. Nothing here applies to the other pages that use this header.
+.with-aside-actions {
+  .description-block {
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: none;
+  }
+}
+
+.description-row {
+  display: flex;
+  align-items: flex-end;
+}
+
+.description-column {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 600px;
+}
+
 .aside-actions {
   display: flex;
   flex-shrink: 0;
   align-items: center;
-  align-self: flex-end;
   gap: 24px;
   margin-left: auto;
   padding-left: 24px;
+  // level with the description's last line, which has its own bottom margin
+  margin-bottom: 5px;
 }
 
 .aside-switcher {
   display: flex;
   align-items: center;
+}
+
+// The kit's toggle is a 32px label with its text hanging out of it, so the text ran under the
+// next action. Two classes deep to outrank the kit's own one.
+.aside-switcher .aside-toggle {
+  width: auto;
+  min-height: 20px;
+  white-space: nowrap;
 }
