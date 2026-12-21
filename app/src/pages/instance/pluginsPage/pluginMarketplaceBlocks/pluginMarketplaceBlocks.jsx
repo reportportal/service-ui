@@ -68,10 +68,10 @@ const messages = defineMessages({
     id: 'PluginMarketplaceBlocks.noScreenshots',
     defaultMessage: 'No screenshots for this plugin.',
   },
-  // The plugin's own name is part of the unresolved fetch, so it cannot be named here
+  // State. Loading (27399:15147), as drawn
   loadingPlugin: {
-    id: 'PluginMarketplaceBlocks.loadingPlugin',
-    defaultMessage: 'Loading plugin…',
+    id: 'PluginMarketplaceBlocks.loadingPluginDetails',
+    defaultMessage: 'Loading plugin details…',
   },
   advisoryHeader: {
     id: 'PluginMarketplaceBlocks.advisoryHeader',

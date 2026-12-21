@@ -2313,6 +2313,7 @@
   "PluginMarketplaceBlocks.installedIncompatibleKeepsRunning": "Плагін працягвае працаваць — ReportPortal яго не адключае, — але можа працаваць некарэктна. Усталюйце версію, якая падтрымлівае гэты рэліз.",
   "PluginMarketplaceBlocks.installedIncompatibleLower": "Версіі {version} патрэбна навейшая версія ReportPortal ({requires}); на гэтым экзэмпляры ўсталявана {productVersion}.",
   "PluginMarketplaceBlocks.installedIncompatibleUpper": "Версія {version} пакуль не падтрымлівае ReportPortal {productVersion} ({requires}).",
+  "PluginMarketplaceBlocks.loadingPluginDetails": "Загрузка звестак пра плагін…",
   "Plugins.disabled.bts": "не будзе паказаны ў наладах праекта. Карыстальнікі не змогуць стварыць дэфект або прымацаваць праблему да існуючага дэфекту ў СОД",
   "Plugins.disabled.import": "Зараз у асобнік не ўключаны/запампаваны плагін {name}. <a>Дакументацыя</a>",
   "Plugins.disabled.notification": "не будзе паказаны ў наладах праекта. Карыстальнікі не змогуць атрымліваць абвесткі аб завершаных запусках, а таксама не змогуць адпраўляць запрашэння",

@@ -164,75 +164,73 @@ export const AvailablePluginDetail = ({
 
   return (
     <div className={cx('available-plugin-detail')}>
-      {/* Plugin Detail. State. Loading: no header while the page is loading, only the caption
-          the blocks below put under the loader. The header would otherwise be drawn from the
-          catalogue row and then re-read against an answer that has not landed. */}
-      {!loading && (
-        <div className={cx('head')}>
-          <PluginIcon className={cx('logo')} pluginData={plugin} alt={title} />
-          <div className={cx('content')}>
-            <div className={cx('header')}>
-              <div className={cx('info')}>
-                <div className={cx('title-row')}>
-                  <h2 className={cx('title')} data-automation-id="pluginDetailTitle">
-                    {title}
-                  </h2>
-                  {/* the other axis, and the reason it sits by the name rather than in the row
-                    below: who wrote the plugin is not what it costs */}
-                  <PluginTrustMark trust={plugin.trust} />
-                </div>
-                {version && (
-                  <span className={cx('version')} data-automation-id="pluginDetailVersion">
-                    {formatMessage(messages.version, { version })}
-                  </span>
-                )}
-                {/* FR-U-02 names the author among what a detail page shows. Absent, not guessed:
-                  the registry either named someone or it did not. */}
-                {author && (
-                  <span className={cx('author')} data-automation-id="pluginDetailAuthor">
-                    {formatMessage(messages.author, { author })}
-                  </span>
-                )}
-                {/* No pill for a free plugin, and no line claiming a licence covers a premium one:
-                  the licence is checked only when the artifact is downloaded (ADR-011), so this
-                  page cannot know. Only a locked plugin — no licence configured here — is told
-                  what it takes. */}
-                {isPremium && (
-                  <div className={cx('tier-row')} data-automation-id="pluginDetailAccessRow">
-                    <PluginBadge tone={BADGE_TONES.PREMIUM}>
-                      {formatMessage(messages.premium)}
-                    </PluginBadge>
-                    {isLocked && (
-                      <span
-                        className={cx('tier-description')}
-                        data-automation-id="pluginDetailTierDescription"
-                      >
-                        {formatMessage(messages.premiumDescription)}
-                      </span>
-                    )}
-                  </div>
-                )}
+      {/* Plugin Detail. State. Loading (27399:15147): the frame keeps the header, drawn from the
+          catalogue row, while the blocks below wait under the loader. Its SPEC says to hide it;
+          the drawn frame wins. */}
+      <div className={cx('head')}>
+        <PluginIcon className={cx('logo')} pluginData={plugin} alt={title} />
+        <div className={cx('content')}>
+          <div className={cx('header')}>
+            <div className={cx('info')}>
+              <div className={cx('title-row')}>
+                <h2 className={cx('title')} data-automation-id="pluginDetailTitle">
+                  {title}
+                </h2>
+                {/* the other axis, and the reason it sits by the name rather than in the row
+                  below: who wrote the plugin is not what it costs */}
+                <PluginTrustMark trust={plugin.trust} />
               </div>
-              {/* the reason is written out rather than put in a tooltip: a disabled button takes no
-                hover, and the button sits alone, with no row beside it to explain it */}
-              {noVersionInstallable ? (
-                <div className={cx('install-block')}>
-                  {actionButton}
-                  <p
-                    className={cx('install-unavailable')}
-                    data-automation-id="installUnavailableReason"
-                  >
-                    {unavailableReason()}
-                  </p>
+              {version && (
+                <span className={cx('version')} data-automation-id="pluginDetailVersion">
+                  {formatMessage(messages.version, { version })}
+                </span>
+              )}
+              {/* FR-U-02 names the author among what a detail page shows. Absent, not guessed:
+                the registry either named someone or it did not. */}
+              {author && (
+                <span className={cx('author')} data-automation-id="pluginDetailAuthor">
+                  {formatMessage(messages.author, { author })}
+                </span>
+              )}
+              {/* No pill for a free plugin, and no line claiming a licence covers a premium one:
+                the licence is checked only when the artifact is downloaded (ADR-011), so this
+                page cannot know. Only a locked plugin — no licence configured here — is told
+                what it takes. */}
+              {isPremium && (
+                <div className={cx('tier-row')} data-automation-id="pluginDetailAccessRow">
+                  <PluginBadge tone={BADGE_TONES.PREMIUM}>
+                    {formatMessage(messages.premium)}
+                  </PluginBadge>
+                  {isLocked && (
+                    <span
+                      className={cx('tier-description')}
+                      data-automation-id="pluginDetailTierDescription"
+                    >
+                      {formatMessage(messages.premiumDescription)}
+                    </span>
+                  )}
                 </div>
-              ) : (
-                actionButton
               )}
             </div>
-            <p className={cx('description')}>{plugin.description}</p>
+            {/* the reason is written out rather than put in a tooltip: a disabled button takes no
+              hover, and the button sits alone, with no row beside it to explain it */}
+            {noVersionInstallable ? (
+              <div className={cx('install-block')}>
+                {actionButton}
+                <p
+                  className={cx('install-unavailable')}
+                  data-automation-id="installUnavailableReason"
+                >
+                  {unavailableReason()}
+                </p>
+              </div>
+            ) : (
+              actionButton
+            )}
           </div>
+          <p className={cx('description')}>{plugin.description}</p>
         </div>
-      )}
+      </div>
       {/* this page states both axes in its own header, so the blocks are told not to */}
       <PluginMarketplaceBlocks
         detail={detail}
