@@ -136,6 +136,13 @@ describe('ComponentHealthCheck', () => {
       'browser',
     ]);
     expect(wrapper.find('.group-item')).toHaveLength(0);
+    expect(wrapper.find('ScrollWrapper')).toHaveLength(0);
+  });
+
+  test('re-measures the scrollbar when the widget is resized', () => {
+    const wrapper = mountWidget(getWidget(groups));
+
+    expect(wrapper.find('ScrollWrapper').prop('updateOnResize')).toBe(true);
   });
 
   test('drills down to the next level on a group click', async () => {
