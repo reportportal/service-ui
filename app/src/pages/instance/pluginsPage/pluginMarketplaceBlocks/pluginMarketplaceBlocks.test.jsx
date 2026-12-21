@@ -284,7 +284,29 @@ describe('PluginMarketplaceBlocks', () => {
       const wrapper = render({ detail: { ...detail, advisory: { ...detail.advisory, severity } } });
 
       expect(find(wrapper, 'pluginAdvisoryAlert').hostNodes().text()).toBe(
-        `${header}Leaks the API key into the log Reported Mar 12, 2026.`,
+        `${header}Leaks the API key into the log. Reported Mar 12, 2026.`,
+      );
+    });
+
+    // the report date is its own sentence, so text without an end of its own gets a period
+    test.each([
+      ['Leaks the API key into the log', 'Leaks the API key into the log. Reported'],
+      ['Leaks the API key into the log.', 'Leaks the API key into the log. Reported'],
+      ['Leaks the API key!', 'Leaks the API key! Reported'],
+      ['Leaks the API key?', 'Leaks the API key? Reported'],
+    ])('the advisory text "%s" reads "%s"', (text, expected) => {
+      const wrapper = render({ detail: { ...detail, advisory: { ...detail.advisory, text } } });
+
+      expect(find(wrapper, 'pluginAdvisoryAlert').hostNodes().text()).toContain(expected);
+    });
+
+    test('without a report date the advisory text is left as sent', () => {
+      const wrapper = render({
+        detail: { ...detail, advisory: { ...detail.advisory, attachedAt: null } },
+      });
+
+      expect(find(wrapper, 'pluginAdvisoryAlert').hostNodes().text()).toMatch(
+        /Leaks the API key into the log$/,
       );
     });
 

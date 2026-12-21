@@ -31,6 +31,13 @@ import styles from './pluginMarketplaceBlocks.scss';
 
 const cx = classNames.bind(styles);
 
+// The registry's text is free-form and may or may not end a sentence.
+const withClosingPunctuation = (text) => {
+  const trimmed = (text || '').trim();
+
+  return !trimmed || /[.!?…]$/.test(trimmed) ? trimmed : `${trimmed}.`;
+};
+
 const messages = defineMessages({
   versions: {
     id: 'PluginMarketplaceBlocks.versions',
@@ -329,10 +336,13 @@ export const PluginMarketplaceBlocks = ({
               <SystemMessage
                 mode={advisoryMode}
                 header={formatMessage(
-                  advisoryMode === 'warning' ? messages.advisoryHeader : messages.advisoryRiskHeader,
+                  advisoryMode === 'warning'
+                    ? messages.advisoryHeader
+                    : messages.advisoryRiskHeader,
                 )}
               >
-                {advisory.text}
+                {/* the report date is a sentence of its own, so the text before it needs an end */}
+                {advisory.attachedAt ? withClosingPunctuation(advisory.text) : advisory.text}
                 {/* The frame ends with "Fixed in {version}", which the registry does not publish:
                     an advisory says what it is, never which version fixes it. */}
                 {advisory.attachedAt &&
