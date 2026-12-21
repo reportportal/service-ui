@@ -177,8 +177,9 @@ export const AvailablePluginDetail = ({
   // Available. Premium Locked (26918:4366): Add License Key left of Discover Premium
   const headerActions = isLocked ? (
     <div className={cx('header-actions')}>
+      {/* a text button, as drawn: the licence route is secondary to Discover Premium */}
       <Button
-        variant="ghost"
+        variant="text"
         adjustWidthOn="content"
         data-automation-id="addLicenceKeyAction"
         onClick={handleAddLicenceKey}

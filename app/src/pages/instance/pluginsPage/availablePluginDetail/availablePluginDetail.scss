@@ -94,12 +94,13 @@
   margin-top: 8px;
 }
 
+// set like the meta row it sits in (Available. Premium Locked, 26918:4366): 13/20, secondary
 .tier-description {
-  font-size: 11px;
+  font-size: 13px;
   font-family: var(--rp-ui-base-font-family-heading);
   font-weight: var(--rp-ui-base-fw-regular);
-  color: $COLOR--black-2;
-  line-height: 100%;
+  color: var(--rp-ui-color-text-secondary);
+  line-height: 20px;
   letter-spacing: 0;
 }
 
@@ -211,4 +212,11 @@
   flex-shrink: 0;
   align-items: center;
   gap: 16px;
+}
+
+// The page's own gap already separates the header from the blocks, and the versions table brings
+// its own top margin; the blocks' margin under an installed plugin's header stacked a third gap
+// on top, which left ~90px of nothing above Versions.
+.available-plugin-detail > [data-automation-id='pluginMarketplaceBlocks'] {
+  margin-top: 0;
 }

@@ -142,10 +142,17 @@ describe('AvailablePluginDetail', () => {
       });
     });
 
+    // a text button beside Discover Premium, as drawn, not an outlined one
+    test('Add License Key is a text button', () => {
+      const action = find(render({ plugin: azure }), 'addLicenceKeyAction').first();
+
+      expect(action.prop('variant')).toBe('text');
+    });
+
     test('a plugin that is not locked has no Add License Key', () => {
-      expect(find(render({ plugin: { ...azure, locked: false } }), 'addLicenceKeyAction')).toHaveLength(
-        0,
-      );
+      expect(
+        find(render({ plugin: { ...azure, locked: false } }), 'addLicenceKeyAction'),
+      ).toHaveLength(0);
     });
 
     // every version is drawn with Install, and none can be taken while locked
