@@ -21,7 +21,18 @@ export {
   collectAllTransformedFolderIds,
   getAllFolderIdsToDelete,
   getAllSubfolderIds,
+  countFolderTestCases,
+  countSubtreeTestCases,
   filterEmptyFolders,
   type BaseFolder,
   type TransformedFolder,
 } from './transformFolders';
+export {
+  FolderTreeViewMode,
+  FolderTreeViewModeScope,
+  getFolderTreeViewMode,
+  saveFolderTreeViewMode,
+  getFolderFilterForViewMode,
+  TEST_FOLDER_ID_WITH_SUBFOLDERS_FILTER_KEY,
+  isSingleFolderList,
+} from './folderTreeViewMode';

@@ -60,7 +60,7 @@ const launchDistinctReducer = (
       return state;
   }
 };
-const updateLaunchLocallyReducer = (state, { type, payload }) => {
+export const updateLaunchLocallyReducer = (state, { type, payload }) => {
   switch (type) {
     case UPDATE_LAUNCH_LOCALLY:
       return state.map((item) => {

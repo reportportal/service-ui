@@ -17,7 +17,7 @@
 import { useCallback, CSSProperties, KeyboardEvent } from 'react';
 import { ChevronDownDropdownIcon, DragNDropIcon, FolderIcon } from '@reportportal/ui-kit';
 
-import { createClassnames } from 'common/utils';
+import { createClassnames, highlightText } from 'common/utils';
 import { useUserPermissions } from 'hooks/useUserPermissions';
 import { useDraggableRow } from 'components/main/draggableTableRow';
 
@@ -49,12 +49,17 @@ interface SelectableFolderRowProps {
 export const SelectableFolderRow = ({ row, nextRowDepth, style }: SelectableFolderRowProps) => {
   const { folder, depth, isOpen, hasChildren, connectorDepths, isLastChild } = row;
   const { toggleFolder, batchSelectFolder, batchDeselectFolder } = usePanelActions();
-  const { checkboxStatesMap, batchLoadingFolderIds } = usePanelState();
+  const { checkboxStatesMap, batchLoadingFolderIds, searchQuery, searchPartialFolderIds } =
+    usePanelState();
   const { canManageTestCases } = useUserPermissions();
 
   const checkboxState = checkboxStatesMap.get(folder.id) ?? CheckboxSelectionState.UNCHECKED;
   const isBatchLoading = batchLoadingFolderIds.has(folder.id);
-  const canDrag = canManageTestCases && (folder.testsCount > 0 || hasChildren);
+  // A folder kept by a search only for some of its test cases is not dragged as a whole.
+  const canDrag =
+    canManageTestCases &&
+    (folder.testsCount > 0 || hasChildren) &&
+    !searchPartialFolderIds.has(folder.id);
 
   const handleToggle = useCallback(() => {
     if (hasChildren) {
@@ -72,9 +77,9 @@ export const SelectableFolderRow = ({ row, nextRowDepth, style }: SelectableFold
 
   const dragPayload = useFolderDragPayload({ folder, checkboxState });
 
-  const isDimmed = useFolderDragOpacity(folder.id, checkboxState);
+  const isDragSource = useFolderDragOpacity(folder.id, checkboxState);
 
-  const { dragSourceRef, handleDragHandleMouseDown, startDragFromHandle } =
+  const { dragSourceRef, handleDragHandleMouseDown, startDragFromHandle, resetDragFromHandle } =
     useDraggableRow<DragItem>({
       type: dragPayload.type,
       item: dragPayload.item,
@@ -92,7 +97,7 @@ export const SelectableFolderRow = ({ row, nextRowDepth, style }: SelectableFold
       ref={dragSourceRef}
       className={cx('folders-tree__item', 'selectable-tree__item', 'selectable-folder-row-global', {
         'folders-tree__item--open': isOpen,
-        'selectable-tree__item--dimmed': isDimmed,
+        'selectable-tree__item--drag-source': isDragSource,
       })}
       role="treeitem"
       tabIndex={0}
@@ -100,6 +105,7 @@ export const SelectableFolderRow = ({ row, nextRowDepth, style }: SelectableFold
       aria-expanded={hasChildren ? isOpen : undefined}
       aria-selected={checkboxState === CheckboxSelectionState.CHECKED}
       style={{ ...style, paddingLeft: BASE_INDENT_PX + depth * INDENT_PX }}
+      onMouseDownCapture={resetDragFromHandle}
     >
       <ConnectorLines
         depth={depth}
@@ -119,8 +125,14 @@ export const SelectableFolderRow = ({ row, nextRowDepth, style }: SelectableFold
           onClick={handleToggle}
         >
           <FolderIcon className={cx('folders-tree__item-title--icon')} />
-          <span className={cx('folders-tree__item-title--text')} title={folder.name}>
-            {folder.name}
+          <span
+            className={cx('folders-tree__item-title--text', 'selectable-tree__item-name', {
+              'selectable-tree__item-name--draggable': canDrag,
+            })}
+            title={folder.name}
+            onMouseDown={canDrag ? startDragFromHandle : undefined}
+          >
+            {searchQuery ? highlightText(folder.name, searchQuery, cx('highlight')) : folder.name}
           </span>
         </button>
         {canDrag && (
@@ -137,6 +149,7 @@ export const SelectableFolderRow = ({ row, nextRowDepth, style }: SelectableFold
           </button>
         )}
         <DepthAwareCheckbox
+          className={cx('selectable-tree__item-checkbox')}
           depth={depth}
           isChecked={checkboxState === CheckboxSelectionState.CHECKED}
           isPartiallyChecked={checkboxState === CheckboxSelectionState.INDETERMINATE}

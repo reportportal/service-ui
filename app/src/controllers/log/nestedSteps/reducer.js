@@ -15,9 +15,11 @@
  */
 
 import { omit } from 'common/utils/omit';
+import { isEmptyObject } from 'common/utils/isEmptyObject';
 import {
   FETCH_NESTED_STEP_START,
   FETCH_NESTED_STEP_SUCCESS,
+  FETCH_NESTED_STEP_ERROR,
   CLEAR_NESTED_STEP,
   CLEAR_NESTED_STEPS,
   TOGGLE_NESTED_STEP,
@@ -26,9 +28,8 @@ import {
 export const nestedStepsReducer = (state = {}, action) => {
   switch (action.type) {
     case FETCH_NESTED_STEP_START: {
-      const {
-        payload: { id },
-      } = action;
+      const { payload } = action;
+      const { id } = payload;
       return {
         ...state,
         [id]: {
@@ -37,6 +38,8 @@ export const nestedStepsReducer = (state = {}, action) => {
           collapsed: true,
           ...state[id],
           loading: true,
+          // a FAILED step is opened automatically only once, no matter how often its header is mounted
+          ...(payload.autoExpand && { autoExpandDone: true }),
         },
       };
     }
@@ -50,8 +53,24 @@ export const nestedStepsReducer = (state = {}, action) => {
         [id]: {
           ...state[id],
           loading: false,
+          initial: false,
           content,
           page,
+        },
+      };
+    }
+    case FETCH_NESTED_STEP_ERROR: {
+      const id = action.meta?.id;
+      if (!state[id]) {
+        return state;
+      }
+      return {
+        ...state,
+        [id]: {
+          ...state[id],
+          loading: false,
+          // nothing was loaded yet: the next click requests the step again
+          ...(isEmptyObject(state[id].page || {}) && { initial: true }),
         },
       };
     }
@@ -72,6 +91,7 @@ export const nestedStepsReducer = (state = {}, action) => {
         [id]: {
           ...state[id],
           collapsed: !state[id].collapsed,
+          autoExpandDone: true,
         },
       };
     }

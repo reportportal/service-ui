@@ -23,7 +23,18 @@ import { FETCH_MARKETPLACE_CATALOGUE } from 'controllers/plugins/constants';
 import catalogue from 'controllers/plugins/__fixtures__/catalogue.json';
 import { InstalledTab } from './pluginsTabs/installedTab';
 import { LegacyInstalledTab } from './legacy';
+import { PageHeader } from 'layouts/pageLayout';
 import { PluginsPage } from './pluginsPage';
+
+// The legacy installed tab asks for the catalogue on mount. A real request settled after the suite
+// had ended and set state outside act, failing whichever suite the worker ran next. These tests do
+// not look at the answer, so the request never settles; the pages are unmounted after each test.
+jest.mock('common/utils', () => ({
+  ...jest.requireActual('common/utils'),
+  fetch: jest.fn(() => new Promise(() => {})),
+}));
+
+const mounted = [];
 
 const initialState = {
   location: { payload: {} },
@@ -58,6 +69,7 @@ const render = () => {
       </IntlProvider>
     </Provider>,
   );
+  mounted.push(wrapper);
   const catalogueRequests = () =>
     dispatched.filter(({ type }) => type === FETCH_MARKETPLACE_CATALOGUE).length;
 
@@ -87,6 +99,7 @@ describe('PluginsPage marketplace flag', () => {
   });
 
   afterEach(() => {
+    mounted.splice(0).forEach((wrapper) => wrapper.unmount());
     localStorage.clear();
   });
 
@@ -104,5 +117,26 @@ describe('PluginsPage marketplace flag', () => {
 
     expect(wrapper.find(InstalledTab).exists()).toBe(true);
     expect(wrapper.find(LegacyInstalledTab).exists()).toBe(false);
+  });
+
+  // EPMRPP-124280: the marketplace page has its own header and background; the shared layout and
+  // its breadcrumb stay with the legacy page, which must not change
+  test('with the flag set the page has its own header instead of the shared one', () => {
+    localStorage.setItem('marketplace', 'true');
+    const { wrapper } = render();
+    const header = wrapper.find('[data-automation-id="pluginsPageHeader"]').hostNodes();
+
+    expect(header).toHaveLength(1);
+    expect(header.find('h1').text()).toBe('Plugins');
+    expect(wrapper.find(PageHeader).exists()).toBe(false);
+    expect(wrapper.find('.marketplace-page').exists()).toBe(true);
+  });
+
+  test('without the flag the legacy page keeps the shared header', () => {
+    const { wrapper } = render();
+
+    expect(wrapper.find(PageHeader).exists()).toBe(true);
+    expect(wrapper.find('[data-automation-id="pluginsPageHeader"]')).toHaveLength(0);
+    expect(wrapper.find('.marketplace-page').exists()).toBe(false);
   });
 });

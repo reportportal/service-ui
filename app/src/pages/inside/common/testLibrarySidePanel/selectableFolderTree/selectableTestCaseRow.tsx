@@ -42,7 +42,7 @@ interface SelectableTestCaseRowProps {
 export const SelectableTestCaseRow = ({ row, nextRowDepth, style }: SelectableTestCaseRowProps) => {
   const { testCase, folderId, depth, isAddedToTestPlan, connectorDepths } = row;
   const { toggleTestCasesSelection } = usePanelActions();
-  const { selectedIds, selectedTestCases } = usePanelState();
+  const { selectedIds, selectedTestCases, searchQuery } = usePanelState();
   const { canManageTestCases } = useUserPermissions();
 
   const handleToggle = useCallback(
@@ -53,7 +53,10 @@ export const SelectableTestCaseRow = ({ row, nextRowDepth, style }: SelectableTe
   );
 
   return (
-    <div className={cx('folders-tree__item')} style={{ ...style, paddingLeft: BASE_INDENT_PX + depth * INDENT_PX }}>
+    <div
+      className={cx('folders-tree__item')}
+      style={{ ...style, paddingLeft: BASE_INDENT_PX + depth * INDENT_PX }}
+    >
       <ConnectorLines
         depth={depth}
         connectorDepths={connectorDepths}
@@ -69,6 +72,7 @@ export const SelectableTestCaseRow = ({ row, nextRowDepth, style }: SelectableTe
         folderId={folderId}
         canDrag={canManageTestCases && !isAddedToTestPlan}
         selectedTestCases={selectedTestCases}
+        searchQuery={searchQuery}
         onToggle={handleToggle}
       />
     </div>

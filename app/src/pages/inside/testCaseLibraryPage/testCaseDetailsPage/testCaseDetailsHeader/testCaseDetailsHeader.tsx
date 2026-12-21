@@ -16,17 +16,10 @@
 
 import { useIntl } from 'react-intl';
 import { isEmpty } from 'es-toolkit/compat';
-import Parser from 'html-react-parser';
 import { useDispatch, useSelector } from 'react-redux';
 import { useTracking } from 'react-tracking';
 import moment from 'moment';
-import {
-  Button,
-  EditIcon,
-  MeatballMenuIcon,
-  Tooltip,
-} from '@reportportal/ui-kit';
-import { CopyToClipboard } from 'react-copy-to-clipboard';
+import { Button, EditIcon, MeatballMenuIcon } from '@reportportal/ui-kit';
 
 import {
   TEST_CASE_LIBRARY_EVENTS,
@@ -34,7 +27,6 @@ import {
   TEST_CASE_PLACE,
 } from 'analyticsEvents/testCaseLibraryPageEvents';
 import { createClassnames } from 'common/utils';
-import IconDuplicate from 'common/img/duplicate-inline.svg';
 import { ProjectDetails } from 'pages/organization/constants';
 import { PopoverControl } from 'pages/common/popoverControl';
 import { PopoverItem } from 'pages/common/popoverControl/popoverControl';
@@ -42,13 +34,13 @@ import { COMMON_LOCALE_KEYS } from 'common/constants/localization';
 import { REVERSED_DATE_FORMAT } from 'common/constants/timeDateFormat';
 import { TEST_CASE_LIBRARY_PAGE, urlOrganizationAndProjectSelector } from 'controllers/pages';
 import { useUserPermissions } from 'hooks/useUserPermissions';
-import { useHasTestPlans } from 'hooks/useHasTestPlans';
 import { PriorityIcon } from 'pages/inside/common/priorityIcon';
 import { ExecutionEstimationTime } from 'pages/inside/common/executionEstimationTime';
 import type { ExtendedTestCase, TestCasePriority } from 'types/testCase';
 
 import { messages } from './messages';
 import { TestCaseBreadcrumbs } from './testCaseBreadcrumbs';
+import { TestCaseIdMetaItem } from './testCaseIdMetaItem';
 import { commonMessages } from '../../commonMessages';
 import { useEditNameAndPriorityModal } from '../editTestCaseModal';
 import { useDeleteTestCaseModal } from '../../deleteTestCaseModal';
@@ -87,12 +79,10 @@ export const TestCaseDetailsHeader = ({
   const { openModal: openDuplicateSelectedTestCaseModal } = useDuplicateSelectedTestCaseModal();
   const { openModal: openEditScenarioModal } = useEditScenarioModal();
   const { openModal: openEditNameAndPriorityModal } = useEditNameAndPriorityModal();
-  const { hasTestPlans } = useHasTestPlans();
 
   const testCaseBusinessId = testCase.displayId;
 
-  const testCasePriority = (testCase.priority?.toLowerCase() ??
-    'unspecified') as TestCasePriority;
+  const testCasePriority = (testCase.priority?.toLowerCase() ?? 'unspecified') as TestCasePriority;
 
   const handleHistoryOfActions = () => {
     trackEvent(
@@ -191,16 +181,14 @@ export const TestCaseDetailsHeader = ({
             <span className={cx('header__meta-label')}>{formatMessage(messages.created)}</span>
             <span className={cx('header__meta-value')}>{getCreationDate(testCase.createdAt)}</span>
           </div>
-          <div className={cx('header__meta-item')}>
-            <span className={cx('header__meta-label')}>{formatMessage(messages.id)}</span>
-            <span className={cx('header__meta-value')}>{testCaseBusinessId}</span>
-            <CopyToClipboard text={testCaseBusinessId} className={cx('header__copy')}>
-              {Parser(IconDuplicate)}
-            </CopyToClipboard>
-          </div>
+          <TestCaseIdMetaItem
+            testCaseBusinessId={testCaseBusinessId}
+            labelClassName={cx('header__meta-label')}
+            valueClassName={cx('header__meta-value')}
+          />
           <ExecutionEstimationTime
             executionEstimationTime={testCase?.manualScenario?.executionEstimationTime}
-            className={cx('header__meta-item')}
+            className={cx('header__meta-item', 'header__meta-item--estimation')}
             valueClassName={cx('header__meta-value')}
           />
         </div>
@@ -229,17 +217,9 @@ export const TestCaseDetailsHeader = ({
                 testCaseId={testCase.id}
                 place={TEST_CASE_PLACE.DETAILS_PAGE}
               />
-              {hasTestPlans ? (
-                <Button onClick={onAddToTestPlan} variant="primary">
-                  {formatMessage(COMMON_LOCALE_KEYS.ADD_TO_TEST_PLAN)}
-                </Button>
-              ) : (
-                <Tooltip placement="top" content={formatMessage(commonMessages.noTestPlanCreated)}>
-                  <Button variant="primary" disabled>
-                    {formatMessage(COMMON_LOCALE_KEYS.ADD_TO_TEST_PLAN)}
-                  </Button>
-                </Tooltip>
-              )}
+              <Button onClick={onAddToTestPlan} variant="primary">
+                {formatMessage(COMMON_LOCALE_KEYS.ADD_TO_TEST_PLAN)}
+              </Button>
             </>
           )}
         </div>

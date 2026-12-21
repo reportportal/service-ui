@@ -18,7 +18,6 @@ import { isEmpty } from 'es-toolkit/compat';
 
 import { fetch } from 'common/utils';
 import { URLS } from 'common/urls';
-import { uniqueId } from 'common/utils/uniqueId';
 import { Attribute, Requirement, TestCase } from 'types/testCase';
 
 // A key can have more values than one page holds: look the tag up by its value too. A key-only

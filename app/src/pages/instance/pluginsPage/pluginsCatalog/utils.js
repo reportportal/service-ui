@@ -19,9 +19,13 @@ import { PLUGIN_FILTER_GROUP_VALUES } from 'common/constants/pluginsFilter';
 import {
   PLUGIN_ACCESS_TIERS,
   PLUGIN_TIERS,
+  PLUGIN_TRUST_TIERS,
   toPluginTier,
   toTrustTier,
 } from 'common/constants/pluginTiers';
+import { PLUGIN_TYPE_BUILTIN } from 'controllers/plugins/uiExtensions/constants';
+import { arePluginIntegrationsAllowed } from 'components/integrations/utils';
+import { getInstalledPluginDescription } from 'components/integrations/pluginDescription';
 import { compareVersions } from '../versionsTable/utils';
 
 export const PREMIUM_ACCESS = PLUGIN_ACCESS_TIERS.PREMIUM;
@@ -130,10 +134,14 @@ export const ROW_BADGES = {
 export const getDisplayName = ({ details, marketplace, name }) =>
   details?.name || marketplace?.name || name || '';
 
-/** The one-line description under the name. Available rows carry their own; installed rows read
- * the registry's, which is absent while offline or unmatched — and then the row simply has none. */
-export const getDescription = ({ description, marketplace }) =>
-  description || marketplace?.description || '';
+/**
+ * The one-line description under the name. An available row has only the registry's — there is
+ * no jar yet to read one from. An installed row reads the same order as the plugin's own page:
+ * the plugin's own text, then ReportPortal's, then the registry's, so it describes the build that
+ * is installed, and a plugin the registry does not know still says what it is.
+ */
+export const getDescription = (row) =>
+  isAvailableRow(row) ? row.description || '' : getInstalledPluginDescription(row) || '';
 
 /**
  * Who wrote the plugin, per the registry.
@@ -167,6 +175,15 @@ export const sortByGroupAndName = (a, b) =>
 
 export const sortByTierGroupAndName = (a, b) =>
   (a.tier !== PLUGIN_TIERS.PREMIUM) - (b.tier !== PLUGIN_TIERS.PREMIUM) || sortByGroupAndName(a, b);
+
+/**
+ * Shipped with ReportPortal itself rather than installed from a .jar or from the marketplace.
+ *
+ * <p>Read off the plugin type the instance reports, not off a list of names: a bundled plugin is
+ * absent from the registry index just like a hand-uploaded one, so absence alone cannot tell them
+ * apart, and a name list goes stale the moment another plugin is bundled.
+ */
+export const isBuiltInPlugin = (plugin) => plugin?.pluginType === PLUGIN_TYPE_BUILTIN;
 
 /** An `available` entry of GET /v1/plugins turned into the row shape the list renders. */
 export const toAvailableRow = (entry) => ({
@@ -215,9 +232,10 @@ export const toInstalledRow = (plugin, mergedEntry, marketplaceTrusted = true) =
     /**
      * Installed from a .jar rather than from the marketplace. Not simply "has no block": that is
      * equally true while the registry is unreachable, and calling a plugin hand-installed because
-     * nobody could be asked would be a guess. Only when the registry answered and had nothing.
+     * nobody could be asked would be a guess. Only when the registry answered and had nothing, and
+     * never for a plugin bundled with ReportPortal, which nobody uploaded.
      */
-    handInstalled: marketplaceTrusted && !mergedEntry?.marketplace,
+    handInstalled: marketplaceTrusted && !mergedEntry?.marketplace && !isBuiltInPlugin(plugin),
     registryId: marketplace?.pluginId || null,
     updateAvailable: marketplace?.updateAvailable?.version || null,
     // the verdict on the newest published version, which is what tells a row that is genuinely
@@ -226,15 +244,33 @@ export const toInstalledRow = (plugin, mergedEntry, marketplaceTrusted = true) =
     requires: marketplace?.requires || null,
     // the verdict on the version running here, which `compatible` above does not speak for
     installedCompatibility: marketplace?.installedCompatibility || null,
-    // who wrote it is the registry's claim like every other one here, so it goes with the block
-    trust: toTrustTier(marketplace?.tier),
+    // Who wrote it is the registry's claim like every other one here, so it goes with the block.
+    // A plugin bundled with ReportPortal is the one exception: the registry does not list it, but
+    // the instance itself reports it as shipped by the ReportPortal team, so it is official
+    // whether or not the registry can be reached (EPMRPP-124322: Email Server had no seal).
+    trust:
+      toTrustTier(marketplace?.tier) ||
+      (isBuiltInPlugin(plugin) ? PLUGIN_TRUST_TIERS.OFFICIAL : null),
   };
 };
 
 /**
+ * Whether "configured" is a question this plugin can be asked at all.
+ *
+ * <p>Only a plugin that takes instance integrations can be missing one. A plugin that declares no
+ * integrations — a notification channel set up per project, or an extension that simply runs —
+ * has nothing to configure here, and calling it unconfigured sends an admin looking for a form that
+ * does not exist. The rule is the one the plugin page already uses to show "Add integration", read
+ * from the plugin's own manifest metadata and type, so no plugin is named.
+ */
+const takesIntegrations = (plugin) =>
+  arePluginIntegrationsAllowed(plugin.pluginType, plugin.details?.metadata);
+
+/**
  * @param configuredPlugins names of the plugins that have at least one integration set up. Passing
  *     nothing means the answer is unknown — not "none configured" — so no row claims to be
- *     unconfigured on the strength of a list that was never supplied.
+ *     unconfigured on the strength of a list that was never supplied. A plugin that takes no
+ *     integrations is never configured or unconfigured either.
  */
 export const mergeInstalledRows = (
   plugins,
@@ -248,7 +284,10 @@ export const mergeInstalledRows = (
       mergedInstalled.find((entry) => entry.name === plugin.name),
       marketplaceTrusted,
     ),
-    configured: configuredPlugins ? configuredPlugins.includes(plugin.name) : undefined,
+    configured:
+      configuredPlugins && takesIntegrations(plugin)
+        ? configuredPlugins.includes(plugin.name)
+        : undefined,
   }));
 
 export const isAvailableRow = (row) => row.kind === ROW_KINDS.AVAILABLE;

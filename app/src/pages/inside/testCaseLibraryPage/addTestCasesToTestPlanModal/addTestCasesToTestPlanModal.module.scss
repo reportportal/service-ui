@@ -22,6 +22,12 @@
   font-family: $FONT-ROBOTO-BOLD;
 }
 
-.autocomplete-wrapper {
-  position: relative;
+.mode {
+  margin-bottom: 16px;
+}
+
+.fields {
+  display: flex;
+  flex-direction: column;
+  row-gap: 16px;
 }

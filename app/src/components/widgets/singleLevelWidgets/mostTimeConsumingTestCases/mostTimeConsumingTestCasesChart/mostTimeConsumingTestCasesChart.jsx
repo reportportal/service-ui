@@ -31,6 +31,7 @@ export const MostTimeConsumingTestCasesChart = ({
   onItemClick = () => {},
   isPreview = false,
   observer = {},
+  heightOffset = 0,
 }) => {
   const { formatMessage } = useIntl();
 
@@ -55,7 +56,7 @@ export const MostTimeConsumingTestCasesChart = ({
   return (
     <div className={cx('most-time-consuming-chart')}>
       <EChart
-        {...getChartDefaultProps({ widget, container, isPreview, observer })}
+        {...getChartDefaultProps({ widget, container, isPreview, observer, heightOffset })}
         legendConfig={{
           showLegend: false,
         }}
@@ -72,4 +73,5 @@ MostTimeConsumingTestCasesChart.propTypes = {
   onItemClick: PropTypes.func,
   isPreview: PropTypes.bool,
   observer: PropTypes.object,
+  heightOffset: PropTypes.number,
 };

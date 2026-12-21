@@ -22,6 +22,7 @@ import { Table, ChevronDownDropdownIcon } from '@reportportal/ui-kit';
 
 import { MILESTONES_PAGE_EVENTS, PLACE_TP_ROW } from 'analyticsEvents/milestonesPageEvents';
 import { createClassnames } from 'common/utils';
+import { highlightText } from 'common/utils/textHighlight';
 import { PROJECT_TEST_PLAN_DETAILS_PAGE } from 'controllers/pages';
 import { useProjectDetails } from 'hooks/useTypedSelector';
 import type { TestPlanDto } from 'controllers/testPlan/types';
@@ -42,11 +43,21 @@ import styles from './testPlansTable.scss';
 
 const cx = createClassnames(styles);
 
+/**
+ * ui-kit Table treats a missing `sortingColumn` as the primary column and shows its sort arrow.
+ * A column that is not sortable keeps all arrows hidden (except on hover) in the default order.
+ */
+const UNSORTED_COLUMN = { key: '', header: '' };
+
 export const TestPlansTable = ({
   testPlans,
   isLoading,
   showTestPlanBusinessId = true,
   analyticsPlace,
+  sortableColumns = [],
+  sorting = null,
+  onChangeSorting,
+  highlightQuery = '',
 }: TestPlansTableProps) => {
   const { formatMessage } = useIntl();
   const { organizationSlug, projectSlug } = useProjectDetails();
@@ -159,16 +170,23 @@ export const TestPlansTable = ({
         const rowTestPlan = testPlansById.get(row.id as number);
         const testPlanName = rowTestPlan?.name || '';
         const testPlanDisplayId = rowTestPlan?.displayId;
+        const testPlanNameContent = highlightText(
+          testPlanName,
+          highlightQuery,
+          cx('milestone-test-plan-table__plan-name-highlight'),
+        );
 
         const nameCell = showTestPlanBusinessId ? (
           <span className={cx('milestone-test-plan-table__plan-name-row')}>
             {testPlanDisplayId ? (
               <span className={cx('milestone-test-plan-table__plan-business-id')}>{testPlanDisplayId}</span>
             ) : null}
-            <span className={cx('milestone-test-plan-table__plan-name')}>{testPlanName}</span>
+            <span className={cx('milestone-test-plan-table__plan-name')}>
+              {testPlanNameContent}
+            </span>
           </span>
         ) : (
-          <span className={cx('milestone-test-plan-table__plan-name')}>{testPlanName}</span>
+          <span className={cx('milestone-test-plan-table__plan-name')}>{testPlanNameContent}</span>
         );
 
         const contentForRow = showTestPlanBusinessId
@@ -198,7 +216,13 @@ export const TestPlansTable = ({
           },
         };
       }),
-    [getOpenTestPlanDetailsButton, showTestPlanBusinessId, testPlansById, testPlansTableData],
+    [
+      getOpenTestPlanDetailsButton,
+      highlightQuery,
+      showTestPlanBusinessId,
+      testPlansById,
+      testPlansTableData,
+    ],
   );
 
   const primaryColumn = useMemo(
@@ -257,7 +281,14 @@ export const TestPlansTable = ({
           data={currentTestPlans}
           fixedColumns={fixedColumns}
           primaryColumn={primaryColumn}
-          sortableColumns={[]}
+          sortableColumns={sortableColumns}
+          sortingColumn={
+            sorting
+              ? [primaryColumn, ...fixedColumns].find(({ key }) => key === sorting.key)
+              : UNSORTED_COLUMN
+          }
+          sortingDirection={sorting?.direction}
+          onChangeSorting={onChangeSorting}
           className={cx('milestone-test-plan-table__table')}
           rowClassName={cx('milestone-test-plan-table__table-row')}
           headerClassName={cx('milestone-test-plan-table__table-header')}

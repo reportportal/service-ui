@@ -31,11 +31,12 @@ import {
   defaultTestPlanTestCasesQueryParams,
   TEST_PLAN_FOLDERS_NAMESPACE,
 } from 'controllers/testPlan';
-import { fetchAllFolders } from 'controllers/testCase/utils/fetchAllFolders';
+import { fetchAllTestPlanFolders } from 'controllers/testPlan/utils/fetchAllTestPlanFolders';
 import { PROJECT_TEST_PLAN_DETAILS_PAGE } from 'controllers/pages';
 import { LocationInfo } from 'controllers/pages/typed-selectors';
 import { useTestPlanId } from 'hooks/useTypedSelector';
 import { useTestPlanActiveFolders } from 'pages/inside/common/hooks';
+import { BatchSelection, getTestCasesPayload } from 'pages/inside/common/bulkSelection';
 
 import { removeTestCasesFromTestPlanMessages } from './messages';
 import { UseRemoveTestCasesFromTestPlanOptions } from './types';
@@ -57,22 +58,23 @@ export const useRemoveTestCasesFromTestPlan = ({
   const { showSuccessNotification, showErrorNotification } = useNotification();
 
   const removeTestCasesFromTestPlan = useCallback(
-    async (testCaseIds: number[]) => {
+    async (testCaseIds: number[], selection?: BatchSelection) => {
       const numericTestPlanId = Number(testPlanId);
 
       try {
         showSpinner();
 
-        await fetch(URLS.testPlanTestCasesBatch(projectKey, numericTestPlanId), {
-          method: 'delete',
-          data: {
-            testCaseIds,
+        const result = await fetch<{ successCount?: number }>(
+          URLS.testPlanTestCasesBatch(projectKey, numericTestPlanId),
+          {
+            method: 'delete',
+            data: getTestCasesPayload(testCaseIds, selection),
           },
-        });
+        );
 
-        const updatedFolders = await fetchAllFolders({
+        const updatedFolders = await fetchAllTestPlanFolders({
           projectKey,
-          filters: { 'filter.eq.testPlanId': numericTestPlanId },
+          testPlanId: numericTestPlanId,
         });
 
         dispatch(fetchSuccessAction(TEST_PLAN_FOLDERS_NAMESPACE, { content: updatedFolders }));
@@ -104,7 +106,7 @@ export const useRemoveTestCasesFromTestPlan = ({
 
         showSuccessNotification({
           messageId: 'removeFromTestPlanSuccess',
-          values: { count: testCaseIds.length },
+          values: { count: selection ? result?.successCount : testCaseIds.length },
         });
 
         onSuccess?.();

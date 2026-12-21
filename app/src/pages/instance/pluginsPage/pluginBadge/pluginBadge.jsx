@@ -37,6 +37,14 @@ export const BADGE_TONES = {
   PREMIUM: 'premium',
   WARNING: 'warning',
   DANGER: 'danger',
+  /** The catalogue row's local state (Disabled, Not configured): an outlined grey tag. */
+  STATUS: 'status',
+  /** The catalogue row's marketplace health signal (Security risk): the same tag, in red. */
+  STATUS_DANGER: 'status-danger',
+  /** Premium, beside the plugin name in a catalogue row. */
+  PREMIUM_LABEL: 'premium-label',
+  /** Uploaded Manually, beside the plugin name in a catalogue row. */
+  PROVENANCE: 'provenance',
 };
 
 export const PluginBadge = ({ tone = BADGE_TONES.FREE, children, ...rest }) => (

@@ -43,6 +43,8 @@ const BoldText = ({ children, className }: { children: ReactNode; className?: st
 const RemoveTestCasesFromTestPlanModal = ({ data }: RemoveTestCasesFromTestPlanModalProps) => {
   const {
     selectedTestCaseIds = [],
+    selection,
+    count = selectedTestCaseIds.length,
     onClearSelection = noop,
     testCaseName,
     source,
@@ -59,8 +61,8 @@ const RemoveTestCasesFromTestPlanModal = ({ data }: RemoveTestCasesFromTestPlanM
   });
 
   const handleRemove = useCallback(() => {
-    removeTestCasesFromTestPlan(selectedTestCaseIds).catch(noop);
-  }, [removeTestCasesFromTestPlan, selectedTestCaseIds]);
+    removeTestCasesFromTestPlan(selectedTestCaseIds, selection).catch(noop);
+  }, [removeTestCasesFromTestPlan, selectedTestCaseIds, selection]);
 
   const renderBoldText = useCallback(
     (text: ReactNode) => <BoldText className={cx('remove-modal__text--bold')}>{text}</BoldText>,
@@ -89,7 +91,7 @@ const RemoveTestCasesFromTestPlanModal = ({ data }: RemoveTestCasesFromTestPlanM
               b: renderBoldText,
             })
           : formatMessage(removeTestCasesFromTestPlanMessages.removeFromTestPlanDescription, {
-              count: selectedTestCaseIds.length,
+              count,
               b: renderBoldText,
             })}
         <ModalLoadingOverlay isVisible={isLoading} />

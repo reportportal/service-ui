@@ -14,29 +14,45 @@
  * limitations under the License.
  */
 
-import { ComponentProps, ReactNode, useCallback, useMemo, useState } from 'react';
-import { noop } from 'es-toolkit';
+import { ReactNode, useEffect, useMemo } from 'react';
 import { useIntl } from 'react-intl';
 import { useDispatch, useSelector } from 'react-redux';
-import { InjectedFormProps, reduxForm, SubmitHandler } from 'redux-form';
+import { formValueSelector, InjectedFormProps, reduxForm, SubmitHandler } from 'redux-form';
 
-import { FieldLabel, Modal, SingleAutocomplete } from '@reportportal/ui-kit';
+import { Modal, SegmentedControl } from '@reportportal/ui-kit';
 
 import { COMMON_LOCALE_KEYS } from 'common/constants/localization';
 import { createClassnames } from 'common/utils';
 import { commonValidators } from 'common/utils/validation';
 import { LoadingSubmitButton } from 'components/loadingSubmitButton';
 import { hideModalAction, withModal } from 'controllers/modal';
-import { projectKeySelector } from 'controllers/project';
-import type { TestPlanDto } from 'controllers/testPlan/types';
 import { MODAL_Z_INDEX } from 'common/constants/zIndex';
+import type { TmsMilestoneRS } from 'controllers/milestone';
+import {
+  MilestoneTestPlanPicker,
+  milestoneTestPlanPickerMessages,
+  useProjectHasMilestones,
+} from 'pages/inside/common/milestoneTestPlanPicker';
+import {
+  validateTestPlanForm,
+  type TestPlanFormValues,
+} from 'pages/inside/testPlansPage/testPlanModals/testPlanModal';
 
-import { ADD_TO_TEST_PLAN_MODAL_FORM } from './constants';
-import { filterTestPlansByName } from './fetchMilestoneTestPlans';
+import {
+  ADD_TO_TEST_PLAN_MODAL_FORM,
+  AddToTestPlanMode,
+  MODE_FIELD_NAME,
+  NEW_TEST_PLAN_SECTION,
+} from './constants';
 import { messages } from './messages';
-import { AddTestCasesToTestPlanFormData, AddTestCasesToTestPlanModalProps } from './types';
+import {
+  AddTestCasesToTestPlanFormData,
+  AddTestCasesToTestPlanModalProps,
+  AddToTestPlanFieldError,
+} from './types';
 import { useAddTestCasesToTestPlan } from './useAddTestCasesToTestPlan';
-import { useLaunchTestPlansForAddModal } from './useLaunchTestPlansForAddModal';
+import { useCreateTestPlanWithTestCases } from './useCreateTestPlanWithTestCases';
+import { NewTestPlanFields } from './newTestPlanFields';
 
 import styles from './addTestCasesToTestPlanModal.module.scss';
 
@@ -45,116 +61,185 @@ type AddTestCasesSubmitHandler = SubmitHandler<
   AddTestCasesToTestPlanModalProps
 >;
 
-type TestPlanAutocompleteStateChange = ComponentProps<
-  typeof SingleAutocomplete<TestPlanDto>
->['onStateChange'];
-
 const cx = createClassnames(styles);
 
+const selectFormValue = formValueSelector(ADD_TO_TEST_PLAN_MODAL_FORM);
+
 export const ADD_TO_TEST_PLAN_MODAL_KEY = 'addToTestPlanModalKey';
+
+const normalizeName = (name: string) => name.trim().toLocaleLowerCase();
+
+const isNameTakenInMilestone = (name?: string, milestone?: TmsMilestoneRS | null) =>
+  !!name?.trim() &&
+  !!milestone?.testPlans?.some((testPlan) => normalizeName(testPlan.name) === normalizeName(name));
+
+// Create Test Plan validation with a required Milestone, and a name not used in that Milestone.
+const validateNewTestPlan = (newTestPlan: Partial<TestPlanFormValues> = {}) => {
+  const errors = validateTestPlanForm(newTestPlan as TestPlanFormValues, { milestoneField: true });
+
+  return {
+    ...errors,
+    name:
+      errors.name ||
+      (isNameTakenInMilestone(newTestPlan.name, newTestPlan.milestone)
+        ? 'testPlanNameExistsHint'
+        : undefined),
+  };
+};
+
+// Only the chosen option is validated: "Create new test plan" needs a Milestone and a Name,
+// "Add to existing test plan" a Milestone, then a Test Plan of that Milestone.
+export const validateAddToTestPlanForm = ({
+  mode,
+  milestone,
+  selectedTestPlan,
+  newTestPlan,
+}: Partial<AddTestCasesToTestPlanFormData>) =>
+  mode === AddToTestPlanMode.EXISTING
+    ? {
+        milestone: commonValidators.requiredField(milestone),
+        selectedTestPlan: commonValidators.requiredField(selectedTestPlan),
+      }
+    : { [NEW_TEST_PLAN_SECTION]: validateNewTestPlan(newTestPlan) };
 
 export const AddTestCasesToTestPlanModal = ({
   change,
   handleSubmit,
-  data: { folderId, itemCount, selectedTestCaseIds },
+  data,
   invalid,
 }: AddTestCasesToTestPlanModalProps &
-  InjectedFormProps<AddTestCasesToTestPlanFormData, AddTestCasesToTestPlanModalProps>) => {
+  InjectedFormProps<
+    AddTestCasesToTestPlanFormData,
+    AddTestCasesToTestPlanModalProps,
+    AddToTestPlanFieldError
+  >) => {
+  const {
+    folderId,
+    itemCount,
+    selectedTestCaseIds,
+    testCaseName,
+    infoMessage,
+    selection,
+    selectedCount,
+  } = data;
   const { formatMessage } = useIntl();
   const dispatch = useDispatch();
-  const projectKey = useSelector(projectKeySelector);
-  const [testPlanSearchInput, setTestPlanSearchInput] = useState('');
-  const { launchTestPlans, isLaunchTestPlansLoading } =
-    useLaunchTestPlansForAddModal(projectKey);
+  const hasMilestones = useProjectHasMilestones();
+  const hasNoMilestones = hasMilestones === false;
 
   const isFromFolder = folderId && !selectedTestCaseIds;
-  const testCaseCount = isFromFolder ? itemCount : selectedTestCaseIds?.length || 0;
+  const testCaseCount = isFromFolder
+    ? itemCount
+    : (selectedCount ?? selectedTestCaseIds?.length ?? 0);
 
   const {
     isAddTestCasesToTestPlanLoading,
+    selectedMilestone,
     selectedTestPlan,
+    setSelectedMilestone,
     setSelectedTestPlan,
     addTestCasesToTestPlan,
-    inputRefFunction,
   } = useAddTestCasesToTestPlan({
     folderId,
     itemCount,
     selectedTestCaseIds,
+    selection,
+    selectedCount,
     change,
   });
+  const { isCreateTestPlanLoading, createTestPlanWithTestCases } =
+    useCreateTestPlanWithTestCases(data);
 
-  const filteredTestPlans = useMemo(
-    () => filterTestPlansByName(launchTestPlans, testPlanSearchInput),
-    [launchTestPlans, testPlanSearchInput],
+  const mode = useSelector((state) => selectFormValue(state, MODE_FIELD_NAME) as AddToTestPlanMode);
+  const isCreateMode = mode !== AddToTestPlanMode.EXISTING;
+  const isLoading = isAddTestCasesToTestPlanLoading || isCreateTestPlanLoading;
+  const onSubmit = handleSubmit(
+    isCreateMode ? createTestPlanWithTestCases : addTestCasesToTestPlan,
+  ) as AddTestCasesSubmitHandler;
+  const noMilestonesText = formatMessage(milestoneTestPlanPickerMessages.noMilestonesCreatedYet);
+
+  // without Milestones only "Create new test plan" is left
+  useEffect(() => {
+    if (hasNoMilestones && !isCreateMode) {
+      change(MODE_FIELD_NAME, AddToTestPlanMode.CREATE);
+    }
+  }, [hasNoMilestones, isCreateMode, change]);
+
+  const modeOptions = useMemo(
+    () => [
+      {
+        value: AddToTestPlanMode.CREATE,
+        label: formatMessage(messages.createNewTestPlan),
+        selected: isCreateMode,
+      },
+      {
+        value: AddToTestPlanMode.EXISTING,
+        label: formatMessage(messages.addToExistingTestPlan),
+        selected: !isCreateMode,
+        disabled: hasNoMilestones,
+        tooltip: hasNoMilestones ? noMilestonesText : undefined,
+      },
+    ],
+    [formatMessage, isCreateMode, hasNoMilestones, noMilestonesText],
   );
 
-  const handleTestPlanAutocompleteStateChange: TestPlanAutocompleteStateChange = useCallback(
-    (changes) => {
-      if ('inputValue' in changes) {
-        setTestPlanSearchInput(changes.inputValue || '');
-      }
-    },
-    [],
-  );
+  // the intro counts the Test Cases, or names a single one when its name is known
+  const description = useMemo(() => {
+    const bold = (value: ReactNode) => <b className={cx('selected-test-cases')}>{value}</b>;
 
-  const description = useMemo(
-    () => (
-      <p className={cx('description')}>
-        {formatMessage(messages.description, {
-          testPlansQuantity: testCaseCount,
-          bold: (value: ReactNode) => <b className={cx('selected-test-cases')}>{value}</b>,
-        })}
-      </p>
-    ),
-    [formatMessage, testCaseCount],
-  );
+    if (testCaseCount > 1) {
+      return formatMessage(messages.description, { testPlansQuantity: testCaseCount, bold });
+    }
+
+    return testCaseName ? formatMessage(messages.singleDescription, { testCaseName, bold }) : null;
+  }, [formatMessage, testCaseCount, testCaseName]);
 
   return (
     <Modal
       title={formatMessage(COMMON_LOCALE_KEYS.ADD_TO_TEST_PLAN)}
       zIndex={MODAL_Z_INDEX}
+      scrollable
       onClose={() => dispatch(hideModalAction())}
       okButton={{
         children: (
-          <LoadingSubmitButton isLoading={isAddTestCasesToTestPlanLoading}>
+          <LoadingSubmitButton isLoading={isLoading}>
             {formatMessage(COMMON_LOCALE_KEYS.ADD)}
           </LoadingSubmitButton>
         ),
         type: 'submit',
-        onClick: handleSubmit(addTestCasesToTestPlan) as AddTestCasesSubmitHandler,
-        disabled: invalid || !selectedTestPlan || isAddTestCasesToTestPlanLoading,
+        onClick: onSubmit,
+        // the picker values are not registered fields, so redux-form does not count their errors
+        disabled: invalid || isLoading || (!isCreateMode && !selectedTestPlan),
       }}
       cancelButton={{
         children: formatMessage(COMMON_LOCALE_KEYS.CANCEL),
         onClick: () => dispatch(hideModalAction()),
       }}
     >
-      <form onSubmit={handleSubmit(addTestCasesToTestPlan) as AddTestCasesSubmitHandler}>
+      <form onSubmit={onSubmit}>
         <div>
-          {testCaseCount > 1 && description}
-          <div className={cx('autocomplete-wrapper')}>
-            <FieldLabel>{formatMessage(COMMON_LOCALE_KEYS.TEST_PLAN_LABEL)}</FieldLabel>
-            <SingleAutocomplete<TestPlanDto>
-              value={selectedTestPlan ?? null}
-              placeholder={formatMessage(COMMON_LOCALE_KEYS.SELECT_TEST_PLAN_PLACEHOLDER)}
-              options={filteredTestPlans}
-              loading={isLaunchTestPlansLoading}
-              onChange={setSelectedTestPlan}
-              refFunction={inputRefFunction}
-              isDropdownMode
-              inputProps={{ clearable: !!selectedTestPlan, onClear: () => setSelectedTestPlan(null) }}
-              parseValueToString={(value: TestPlanDto | null) => value?.name ?? ''}
-              getUniqKey={(value: TestPlanDto) => String(value?.id)}
-              createWithoutConfirmation
-              skipOptionCreation
-              onStateChange={handleTestPlanAutocompleteStateChange}
-              useFixedPositioning={false}
-              onFocus={noop}
-              onBlur={noop}
-              error={undefined}
-              touched={false}
+          {description && <p className={cx('description')}>{description}</p>}
+          {infoMessage}
+          <SegmentedControl
+            className={cx('mode')}
+            ariaLabel={formatMessage(COMMON_LOCALE_KEYS.ADD_TO_TEST_PLAN)}
+            options={modeOptions}
+            onChange={(value) => change(MODE_FIELD_NAME, value)}
+          />
+          {isCreateMode ? (
+            <NewTestPlanFields
+              className={cx('fields')}
+              emptyMilestonesMessage={hasNoMilestones ? noMilestonesText : undefined}
             />
-          </div>
+          ) : (
+            <MilestoneTestPlanPicker
+              milestone={selectedMilestone}
+              testPlan={selectedTestPlan}
+              onMilestoneChange={setSelectedMilestone}
+              onTestPlanChange={setSelectedTestPlan}
+              noTestPlansNotice="message"
+            />
+          )}
         </div>
       </form>
     </Modal>
@@ -162,11 +247,14 @@ export const AddTestCasesToTestPlanModal = ({
 };
 
 export default withModal(ADD_TO_TEST_PLAN_MODAL_KEY)(
-  reduxForm<AddTestCasesToTestPlanFormData, AddTestCasesToTestPlanModalProps>({
+  reduxForm<
+    AddTestCasesToTestPlanFormData,
+    AddTestCasesToTestPlanModalProps,
+    AddToTestPlanFieldError
+  >({
     form: ADD_TO_TEST_PLAN_MODAL_FORM,
     destroyOnUnmount: true,
-    validate: ({ selectedTestPlan }) => ({
-      selectedTestPlan: commonValidators.requiredField(selectedTestPlan),
-    }),
+    initialValues: { mode: AddToTestPlanMode.CREATE },
+    validate: validateAddToTestPlanForm,
   })(AddTestCasesToTestPlanModal),
 );

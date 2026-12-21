@@ -63,18 +63,20 @@ const resolveSelectedTestCases = ({
     testCasesById.set(testCaseDetails.id, testCaseDetails);
   }
 
-  return selectedTestCaseIds.map(
-    (id) => testCasesById.get(id) ?? ({ id } as ExtendedTestCase),
-  );
+  return selectedTestCaseIds.map((id) => testCasesById.get(id) ?? ({ id } as ExtendedTestCase));
 };
 
 const AddToLaunchModalComponent = ({
   folderId,
   itemCount,
   selectedTestCaseIds,
+  selection,
+  selectedCount,
   onClearSelection,
   isUncoveredTestsCheckboxAvailable,
   place,
+  testCaseName,
+  infoMessage,
   ...reduxFormProps
 }: AddToLaunchModalProps & InjectedFormProps<LaunchFormData>) => {
   const { formatMessage } = useIntl();
@@ -96,21 +98,22 @@ const AddToLaunchModalComponent = ({
     [allTestCases, isFromFolder, selectedTestCaseIds, testCaseDetails],
   );
 
-  const count = isFromFolder ? (itemCount ?? 0) : selectedTestCaseIds.length;
+  const count = isFromFolder ? (itemCount ?? 0) : (selectedCount ?? selectedTestCaseIds.length);
   const isBulk = count > 1;
 
   const descriptionText = useMemo(
     () =>
-      isFromFolder || count > 1
+      // After "Select all" a single selected test case may not be loaded, so its name is unknown
+      isFromFolder || selection || count > 1
         ? formatMessage(messages.addSelectedTestCases, {
             count,
             bold: BoldTestCasesCount,
           })
         : formatMessage(messages.addSelectedTestCase, {
-            testCaseName: testCases?.[0]?.name,
+            testCaseName: testCases?.[0]?.name ?? testCaseName,
             bold: BoldTestCasesCount,
           }),
-    [count, isFromFolder, testCases, formatMessage],
+    [count, isFromFolder, selection, testCases, testCaseName, formatMessage],
   );
 
   const handleSubmitSuccess = (mode: LaunchMode) => {
@@ -139,10 +142,20 @@ const AddToLaunchModalComponent = ({
       {...reduxFormProps}
       testCases={testCases}
       selectedTestCaseIds={isFromFolder ? undefined : selectedTestCaseIds}
+      selection={selection}
       folderId={folderId}
       modalTitle={formatMessage(messages.addToLaunch)}
       okButtonText={COMMON_LOCALE_KEYS.ADD}
-      description={descriptionText}
+      description={
+        infoMessage ? (
+          <>
+            {descriptionText}
+            {infoMessage}
+          </>
+        ) : (
+          descriptionText
+        )
+      }
       className={cx('add-to-launch-modal')}
       onClearSelection={onClearSelection}
       isUncoveredTestsCheckboxAvailable={isUncoveredTestsCheckboxAvailable}

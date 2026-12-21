@@ -53,7 +53,7 @@ const getExecutionStatistics = (launch: Launch): ResolvedLaunchExecutionStats =>
 
 export const transformLaunchToManualTestCase = (launch: Launch): ManualTestCase => {
   const { total, passed, failed, skipped, inProgress, testsToRun } = getExecutionStatistics(launch);
-  const { id, number, name, startTime, displayId, retentionPolicy } = launch;
+  const { id, number, name, startTime, displayId, retentionPolicy, quickLaunch } = launch;
 
   return {
     id,
@@ -68,6 +68,7 @@ export const transformLaunchToManualTestCase = (launch: Launch): ManualTestCase 
     inProgressTests: inProgress,
     testsToRun,
     retentionPolicy,
+    quickLaunch,
   };
 };
 

@@ -220,7 +220,7 @@ export class SingleAutocomplete extends Component {
                     <ThemeProvider theme={variant}>
                       <FieldText
                         {...getInputProps({
-                          placeholder: !disabled ? placeholder : '',
+                          placeholder,
                           maxLength,
                           onFocus: () => {
                             onFocus();

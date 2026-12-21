@@ -403,11 +403,13 @@ export const URLS = {
     `${urlBase}project/${projectKey}/tms/test-case/${testCaseId}`,
   testPlanTestCaseDetails: (projectKey, testPlanId, testCaseId) =>
     `${urlBase}project/${projectKey}/tms/test-plan/${testPlanId}/test-case/${testCaseId}`,
+  testPlanTestCaseQuickRun: (projectKey, testPlanId, testCaseId) =>
+    `${urlBase}project/${projectKey}/tms/test-plan/${testPlanId}/test-case/${testCaseId}/quick-run`,
   testCasesBatch: (projectKey) => `${urlBase}project/${projectKey}/tms/test-case/batch`,
   testCaseBatchDuplicate: (projectKey) =>
     `${urlBase}project/${projectKey}/tms/test-case/batch/duplicate`,
   testCases: (projectKey, query = {}) =>
-    `${urlBase}project/${projectKey}/tms/test-case${getQueryParams(query)}`,
+    `${urlBase}project/${projectKey}/tms/test-case${getQueryParams(query, { arrayFormat: 'repeat' })}`,
   testPlanTestCases: (projectKey, id, query = {}) =>
     `${urlBase}project/${projectKey}/tms/test-plan/${id}/test-case${getQueryParams(query)}`,
   testPlan: (projectKey, query = {}) =>
@@ -419,8 +421,9 @@ export const URLS = {
         limit: 20,
         ...(search ? { search } : {}),
       })}`,
-  tmsMilestone: (projectKey, query = {}) =>
-    `${urlBase}project/${projectKey}/tms/milestone${getQueryParams(query)}`,
+  tmsUserSettings: (projectKey) => `${urlBase}project/${projectKey}/tms/user-settings`,
+  tmsMilestone: (projectKey, query = {}, queryOptions = {}) =>
+    `${urlBase}project/${projectKey}/tms/milestone${getQueryParams(query, queryOptions)}`,
   tmsMilestoneById: (projectKey, milestoneId) =>
     `${urlBase}project/${projectKey}/tms/milestone/${milestoneId}`,
   tmsMilestoneDuplicate: (projectKey, milestoneId) =>
@@ -433,11 +436,15 @@ export const URLS = {
     `${urlBase}project/${projectKey}/tms/test-plan/${testPlanId}`,
   testPlanDuplicate: (projectKey, testPlanId) =>
     `${urlBase}project/${projectKey}/tms/test-plan/${testPlanId}/duplicate`,
+  testPlanTestCasesCountByPriority: (projectKey, testPlanId) =>
+    `${urlBase}project/${projectKey}/tms/test-plan/${testPlanId}/test-case/count-by-priority`,
   testFolders: (projectKey) => `${urlBase}project/${projectKey}/tms/folder`,
   testFolderSearches: (projectKey) =>
     `${urlCommonBase}projects/${projectKey}/test-folders/searches`,
   testFolderDuplicate: (projectKey, folderId) =>
     `${urlBase}project/${projectKey}/tms/folder/${folderId}/duplicate`,
+  testFolderTestCaseOrder: (projectKey, folderId) =>
+    `${urlBase}project/${projectKey}/tms/folder/${folderId}/test-case/order`,
   folder: (projectKey, folderId) => `${urlBase}project/${projectKey}/tms/folder/${folderId}`,
   attachmentThumbnail: (projectKey, attachmentId) =>
     `${urlBase}project/${projectKey}/tms/attachment/${attachmentId}/thumbnail`,
@@ -447,6 +454,10 @@ export const URLS = {
   manualLaunchesList: (projectKey) => `${urlBase}/${projectKey}/launch`,
   manualLaunchById: (projectKey, launchId) =>
     `${urlBase}project/${projectKey}/launch/manual/${launchId}`,
+  manualLaunchDuplicate: (projectKey, launchId) =>
+    `${urlBase}project/${projectKey}/launch/manual/${launchId}/duplicate`,
+  manualLaunchTestCaseCount: (projectKey, launchId) =>
+    `${urlBase}project/${projectKey}/launch/manual/${launchId}/test-case/count`,
   manualLaunchesListPagination: (projectKey, query = {}) =>
     `${urlBase}project/${projectKey}/launch/manual${getQueryParams(query)}`,
   manualLaunchFolders: (projectKey, launchId, query = {}) =>

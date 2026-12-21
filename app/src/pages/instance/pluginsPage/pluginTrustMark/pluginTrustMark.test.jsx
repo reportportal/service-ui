@@ -43,6 +43,15 @@ describe('PluginTrustMark', () => {
     expect(mark(wrapper).first().prop('title')).toMatch(/built and maintained/i);
   });
 
+  // EPMRPP-124280 #4: the official mark is the design's verified seal, drawn as an icon
+  test('an official plugin is marked with the verified seal, not a glyph', () => {
+    const official = mark(render({ trust: PLUGIN_TRUST_TIERS.OFFICIAL })).first();
+
+    // the icon is a file import, which the test environment stubs with a placeholder string
+    expect(official.text()).not.toContain('✓');
+    expect(official.text()).toBe('**FILE_MOCK**');
+  });
+
   // the registry publishes no such tier, and inventing a mark for one would say something
   // about the plugin that nobody has claimed
   test('a tier this UI has no mark for is drawn as nothing at all', () => {

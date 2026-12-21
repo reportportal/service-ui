@@ -18,87 +18,37 @@
   width: 100%;
 }
 
-.plugins-catalog-search {
-  margin-bottom: 16px;
+// a search that matched nothing has no Categories row above it (EPMRPP-124321): the frame
+// (27048:39186) puts the zero state 168px below the top of the content column. Scoped under the
+// root so it outranks .plugins-catalog-empty's own padding further down.
+.plugins-catalog .plugins-catalog-empty-search {
+  padding-top: 168px;
 }
 
 .plugins-catalog-loader {
   display: flex;
-  justify-content: center;
-  padding: 48px 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  // the frame puts the state 200px below the chips' divider; the list area already starts 32px
+  // under it
+  padding: 168px 0 48px;
 }
 
-.plugins-catalog-list {
-  position: relative;
-}
-
-// laid over the top of the stale rows, not above them, so the list does not shift under the
-// user when a refetch starts or lands
-.plugins-catalog-refresh-loader {
-  position: absolute;
-  top: 16px;
-  left: 0;
-  right: 0;
-  z-index: 1;
-  display: flex;
-  justify-content: center;
-  pointer-events: none;
-}
-
-.plugins-catalog-groups {
-  transition: opacity 0.2s;
-}
-
-// the previous answer, kept on screen until the next one lands: legible, but not actionable.
-// The markup makes it inert for the keyboard; this covers the pointer.
-.plugins-catalog-groups-stale {
-  opacity: 0.4;
-  pointer-events: none;
-  user-select: none;
+.plugins-catalog-loader-caption {
+  font-family: $FONT-ROBOTO-REGULAR;
+  font-size: 13px;
+  line-height: 20px;
+  color: $COLOR--e-400;
 }
 
 .plugins-catalog-group + .plugins-catalog-group {
-  margin-top: 24px;
+  margin-top: 32px;
 }
 
+// The zero state stands where the list would be, a little below the chips, as in the frame.
 .plugins-catalog-empty {
-  padding: 48px 0;
-  text-align: center;
-}
-
-.plugins-catalog-empty-title {
-  margin: 0 0 8px;
-  font-family: var(--rp-ui-base-font-family);
-  font-size: 15px;
-  font-weight: 500;
-  line-height: 24px;
-  color: var(--rp-ui-color-text-3);
-}
-
-.plugins-catalog-empty-description {
-  margin: 0 0 16px;
-  font-family: var(--rp-ui-base-font-family);
-  font-size: 13px;
-  line-height: 20px;
-  // --rp-ui-base-gray-47 never existed — it was the app's $COLOR--gray-47 spliced into kit
-  // syntax, so the declaration was invalid at computed-value time and this line quietly
-  // inherited its parent's colour instead of going grey. The kit's own name for secondary
-  // text resolves to e-400 (#8d95a1), which is what the design calls Text/Secondary.
-  color: var(--rp-ui-color-text-secondary);
-}
-
-.plugins-catalog-empty-actions {
   display: flex;
   justify-content: center;
-  gap: 8px;
-}
-
-// the refresh loader's words, for a screen reader only: the dots say the same thing to the eye
-.plugins-catalog-visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
+  padding: 104px 0 48px;
 }

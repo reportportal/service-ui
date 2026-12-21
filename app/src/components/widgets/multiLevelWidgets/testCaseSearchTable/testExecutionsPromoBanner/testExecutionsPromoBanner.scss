@@ -16,32 +16,34 @@
 
 .banner {
   display: flex;
+  flex-shrink: 0;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  padding: 25px 32px 24px 22px;
-  background-color: var(--rp-ui-base-bg-000);
-  background-image:
-    url('~common/img/tcs-promo-banner-bg.png'),
-    linear-gradient(to right, transparent 70%, var(--rp-ui-base-bg-000) 70%);
-  background-repeat: no-repeat, repeat;
-  background-size:
-    100% 100%,
-    auto;
-  border-top: 1px solid var(--rp-ui-base-e-100);
+  gap: 16px;
+  padding: 24px 32px 24px 20px;
+  border: 1px solid var(--rp-ui-base-e-100);
+  background: var(--rp-ui-base-bg-000) url('~common/img/tcs-promo-banner-bg.png') no-repeat;
+  background-size: 100% 100%;
 
   @media (max-width: $SCREEN_XS_MAX) {
     flex-direction: column;
     align-items: flex-start;
-    gap: 16px;
     padding: 20px 16px;
   }
 }
 
+// on a narrow card the actions move to a second row instead of squeezing the title
 .banner-content {
   display: flex;
+  flex: 1 1 280px;
   align-items: center;
-  gap: 21px;
+  gap: 20px;
   min-width: 0;
+
+  @media (max-width: $SCREEN_XS_MAX) {
+    flex-basis: auto;
+  }
 }
 
 .search-icon {
@@ -53,7 +55,8 @@
   height: 46px;
   border-radius: 8px;
   background: linear-gradient(180deg, var(--rp-ui-base-bg-000) 0%, var(--rp-ui-base-bg-100) 100%);
-  box-shadow: var(--rp-ui-base-shadow);
+  box-shadow: 0 3px 8px rgba(83, 83, 97, 0.15);
+  color: var(--rp-ui-base-topaz);
 
   svg {
     width: 27px;
@@ -64,14 +67,14 @@
 .banner-text {
   display: flex;
   flex-direction: column;
+  min-width: 0;
 }
 
 .banner-title {
   font-family: var(--rp-ui-base-font-family);
   font-weight: var(--rp-ui-base-fw-light);
   font-size: 18px;
-  line-height: 30px;
-  letter-spacing: 0.25px;
+  line-height: 28px;
   color: var(--rp-ui-base-almost-black);
 }
 
@@ -80,8 +83,7 @@
   font-weight: var(--rp-ui-base-fw-regular);
   font-size: 12px;
   line-height: 16px;
-  letter-spacing: 0.25px;
-  color: var(--rp-ui-base-e-300);
+  color: var(--rp-ui-base-almost-black);
 }
 
 .banner-actions {
@@ -100,43 +102,31 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  height: 18px;
-  font-family: var(--rp-ui-base-font-family-heading);
+  font-family: var(--rp-ui-base-font-family);
   font-weight: var(--rp-ui-base-fw-regular);
   font-size: 13px;
-  line-height: 18px;
-  color: var(--rp-ui-base-topaz);
+  line-height: 20px;
+  color: var(--rp-ui-color-primary-text);
   text-decoration: none;
-  cursor: pointer;
   white-space: nowrap;
+  outline: none;
 
   &:hover {
-    color: var(--rp-ui-base-topaz-hover);
+    color: var(--rp-ui-color-primary-hover);
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    color: var(--rp-ui-color-primary-focused);
+    text-decoration: underline;
+  }
+
+  &:active {
+    color: var(--rp-ui-color-primary-pressed);
+    text-decoration: underline;
   }
 
   i svg * {
-    fill: var(--rp-ui-base-e-300);
-  }
-}
-
-.open-new-search-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 9px 17px;
-  min-width: 120px;
-  border: none;
-  border-radius: 3px;
-  background-color: var(--rp-ui-base-topaz);
-  font-family: var(--rp-ui-base-font-family-heading);
-  font-weight: var(--rp-ui-base-fw-regular);
-  font-size: 13px;
-  line-height: 18px;
-  color: var(--rp-ui-base-bg-000);
-  cursor: pointer;
-  white-space: nowrap;
-
-  &:hover {
-    background-color: var(--rp-ui-base-topaz-hover);
+    fill: var(--rp-ui-base-e-400);
   }
 }

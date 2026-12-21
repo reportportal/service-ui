@@ -30,19 +30,23 @@ export const ExternalLink = ({
   className = '',
   variant = 'default',
   isColoredIcon = true,
+  showIcon = true,
   onClick = () => {},
 }) => (
   <a
     href={href}
     target="_blank"
+    rel="noopener noreferrer"
     className={cx('link', variant, className)}
     data-automation-id={dataAutomationId}
     onClick={onClick}
   >
     <span>{children}</span>
-    <span className={cx('icon', { 'default-color': !isColoredIcon })}>
-      <ExternalLinkIcon />
-    </span>
+    {showIcon && (
+      <span className={cx('icon', { 'default-color': !isColoredIcon })}>
+        <ExternalLinkIcon />
+      </span>
+    )}
   </a>
 );
 
@@ -53,5 +57,6 @@ ExternalLink.propTypes = {
   className: PropTypes.string,
   variant: PropTypes.oneOf(['default', 'compact']),
   isColoredIcon: PropTypes.bool,
+  showIcon: PropTypes.bool,
   onClick: PropTypes.func,
 };

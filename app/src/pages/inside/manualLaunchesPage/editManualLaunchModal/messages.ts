@@ -25,10 +25,6 @@ export const messages = defineMessages({
     id: 'EditManualLaunchModal.descriptionPlaceholder',
     defaultMessage: 'Describe the launch',
   },
-  testPlanPlaceholder: {
-    id: 'EditManualLaunchModal.testPlanPlaceholder',
-    defaultMessage: 'Select the Test Plan',
-  },
   testPlanChangedTitle: {
     id: 'EditManualLaunchModal.testPlanChangedTitle',
     defaultMessage: 'Test plan changed',
@@ -50,6 +46,10 @@ export const messages = defineMessages({
   launchUpdatedSuccess: {
     id: 'EditManualLaunchModal.launchUpdatedSuccess',
     defaultMessage: 'Launch "{launchName}" updated successfully',
+  },
+  changesSavedSuccess: {
+    id: 'EditManualLaunchModal.changesSavedSuccess',
+    defaultMessage: 'Changes have been saved successfully.',
   },
   launchUpdateFailed: {
     id: 'EditManualLaunchModal.launchUpdateFailed',

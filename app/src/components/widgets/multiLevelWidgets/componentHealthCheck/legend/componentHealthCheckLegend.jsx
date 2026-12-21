@@ -14,10 +14,9 @@
  * limitations under the License.
  */
 
-import { PureComponent } from 'react';
 import PropTypes from 'prop-types';
 import classNames from 'classnames/bind';
-import { injectIntl } from 'react-intl';
+import { useIntl } from 'react-intl';
 import Parser from 'html-react-parser';
 import OwnerIcon from 'common/img/owner-icon-inline.svg';
 import { Breadcrumbs } from 'components/widgets/multiLevelWidgets/common/breadcrumbs';
@@ -30,47 +29,35 @@ import styles from './componentHealthCheckLegend.scss';
 
 const cx = classNames.bind(styles);
 
-@injectIntl
-export class ComponentHealthCheckLegend extends PureComponent {
-  static propTypes = {
-    intl: PropTypes.object.isRequired,
-    breadcrumbs: PropTypes.array,
-    activeBreadcrumbs: PropTypes.array,
-    onClickBreadcrumbs: PropTypes.func,
-    passingRate: PropTypes.number,
-  };
+export const ComponentHealthCheckLegend = ({
+  breadcrumbs = [],
+  activeBreadcrumbs = [],
+  onClickBreadcrumbs = () => {},
+  passingRate = null,
+}) => {
+  const { formatMessage } = useIntl();
 
-  static defaultProps = {
-    breadcrumbs: [],
-    activeBreadcrumbs: [],
-    onClickBreadcrumbs: () => {},
-    passingRate: null,
-  };
-
-  render() {
-    const {
-      intl: { formatMessage },
-      breadcrumbs,
-      activeBreadcrumbs,
-      onClickBreadcrumbs,
-      passingRate,
-    } = this.props;
-
-    return (
-      <div className={cx('legend')}>
-        <Breadcrumbs
-          breadcrumbs={breadcrumbs}
-          activeBreadcrumbs={activeBreadcrumbs}
-          onClickBreadcrumbs={onClickBreadcrumbs}
-          getKeyLabel={(key) =>
-            key === LAUNCH_OWNER_LEVEL_KEY
-              ? formatMessage(launchOwnerLevelMessages.ownerLevelOption)
-              : key
-          }
-          getKeyIcon={(key) => (key === LAUNCH_OWNER_LEVEL_KEY ? Parser(OwnerIcon) : null)}
-        />
-        <ComponentHealthCheckColorScheme passingRate={passingRate} />
-      </div>
-    );
-  }
-}
+  return (
+    <div className={cx('legend')}>
+      <Breadcrumbs
+        breadcrumbs={breadcrumbs}
+        activeBreadcrumbs={activeBreadcrumbs}
+        onClickBreadcrumbs={onClickBreadcrumbs}
+        getKeyLabel={(key) =>
+          key === LAUNCH_OWNER_LEVEL_KEY
+            ? formatMessage(launchOwnerLevelMessages.ownerLevelOption)
+            : key
+        }
+        getKeyIcon={(key) => (key === LAUNCH_OWNER_LEVEL_KEY ? Parser(OwnerIcon) : null)}
+        isRedesigned
+      />
+      <ComponentHealthCheckColorScheme passingRate={passingRate} />
+    </div>
+  );
+};
+ComponentHealthCheckLegend.propTypes = {
+  breadcrumbs: PropTypes.array,
+  activeBreadcrumbs: PropTypes.array,
+  onClickBreadcrumbs: PropTypes.func,
+  passingRate: PropTypes.number,
+};

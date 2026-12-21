@@ -25,6 +25,10 @@ export const messages = defineMessages({
     id: 'MilestonesTable.daysLeftLabel',
     defaultMessage: 'Days left',
   },
+  daysOverdueLabel: {
+    id: 'MilestonesTable.daysOverdueLabel',
+    defaultMessage: 'Days overdue',
+  },
   plansLabel: {
     id: 'MilestonesTable.plansLabel',
     defaultMessage: 'Plans',
@@ -48,6 +52,14 @@ export const messages = defineMessages({
   createTestPlanUnderMilestone: {
     id: 'MilestonesTable.createTestPlanUnderMilestone',
     defaultMessage: 'Create Test Plan',
+  },
+  showAllTestPlans: {
+    id: 'MilestonesTable.showAllTestPlans',
+    defaultMessage: 'Show All {count}',
+  },
+  showLessTestPlans: {
+    id: 'MilestonesTable.showLessTestPlans',
+    defaultMessage: 'Show Less',
   },
   statusScheduled: {
     id: 'MilestonesTable.statusScheduled',

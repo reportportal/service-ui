@@ -19,7 +19,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { useIntl } from 'react-intl';
 import { useTracking } from 'react-tracking';
 import { isEmpty, noop, countBy } from 'es-toolkit/compat';
-import { Button, MeatballMenuIcon, Pagination, Selection, Tooltip } from '@reportportal/ui-kit';
+import { Button, MeatballMenuIcon, Pagination, Tooltip } from '@reportportal/ui-kit';
 
 import {
   TEST_CASE_BULK_OPERATION_ELEMENT_NAME,
@@ -36,21 +36,20 @@ import {
 import { TestCase } from 'types/testCase';
 import { Page } from 'types/common';
 import { TMS_INSTANCE_KEY } from 'pages/inside/common/constants';
-import { SelectedTestCaseRow } from 'pages/inside/common/testCaseList/types';
+import { BulkSelectionPanel } from 'pages/inside/common/bulkSelection';
 import { PopoverControl, PopoverItem } from 'pages/common/popoverControl/popoverControl';
 import { showModalAction } from 'controllers/modal';
 import { locationQuerySelector, payloadSelector, urlFolderIdSelector } from 'controllers/pages';
-import { foldersSelector } from 'controllers/testCase';
+import { foldersSelector, isCustomOrderSorting, TestCaseSorting } from 'controllers/testCase';
 import { COMMON_LOCALE_KEYS } from 'common/constants/localization';
 import { useUserPermissions } from 'hooks/useUserPermissions';
-import { useHasTestPlans } from 'hooks/useHasTestPlans';
 import { useURLBoundPagination } from 'pages/inside/common/testCaseList/useURLBoundPagination';
 import { useProjectDetails } from 'hooks/useTypedSelector';
+import { hasSearchConditions } from 'pages/inside/common/testCaseList/filterSidePanel/searchConditions/utils';
 
 import { CHANGE_PRIORITY_MODAL_KEY } from './changePriorityModal';
 import { messages } from './messages';
 import { FolderEmptyState } from '../emptyState/folder/folderEmptyState';
-import { commonMessages } from '../commonMessages';
 import { isManualScenarioEmpty } from '../addToLaunchButton/isManualScenarioEmpty';
 import { useAddTestCasesToTestPlanModal } from '../addTestCasesToTestPlanModal/useAddTestCasesToTestPlanModal';
 import { useBatchDuplicateTestCasesModal } from './batchDuplicateTestCasesModal';
@@ -58,7 +57,11 @@ import { useBatchDeleteTestCasesModal } from './batchDeleteTestCasesModal';
 import { useMoveTestCaseModal } from '../moveTestCaseModal';
 import { useBatchEditTagsModal } from './batchEditTagsModal';
 import { useAddToLaunchModal } from '../addToLaunchModal';
+import { useReorderTestCases } from '../hooks/useReorderTestCases';
+import { TestCaseSortingControl } from '../testCaseSortingControl';
+import { useTestCaseListSelection } from './useTestCaseListSelection';
 
+import { useResetPageOnSortingChange } from './useResetPageOnSortingChange';
 import styles from './allTestCasesPage.scss';
 
 const cx = createClassnames(styles);
@@ -68,6 +71,10 @@ interface AllTestCasesPageProps {
   testCasesPageData: Page;
   isLoading: boolean;
   instanceKey: TMS_INSTANCE_KEY;
+  sorting: TestCaseSorting;
+  onSortingChange: (sorting: TestCaseSorting) => void;
+  // The list of the selected folder also shows the test cases of its subfolders.
+  isSubfoldersList?: boolean;
 }
 
 export const AllTestCasesPage = ({
@@ -75,37 +82,66 @@ export const AllTestCasesPage = ({
   isLoading,
   instanceKey,
   testCasesPageData,
+  sorting,
+  onSortingChange,
+  isSubfoldersList = false,
 }: AllTestCasesPageProps) => {
   const { formatMessage } = useIntl();
   const { trackEvent } = useTracking();
   const { organizationSlug, projectSlug } = useProjectDetails();
   const payload = useSelector(payloadSelector);
   const query = useSelector(locationQuerySelector);
-  const { setPageNumber, setPageSize, captions, activePage, pageSize, totalPages } =
-    useURLBoundPagination({
-      pageData: testCasesPageData,
-      defaultQueryParams: TestCasePageDefaultValues,
-      namespace: TEST_CASE_LIST_NAMESPACE,
-      shouldSaveUserPreferences: true,
-      baseUrl: `/organizations/${organizationSlug}/projects/${projectSlug}/testLibrary${payload.testCasePageRoute ? '/' + payload.testCasePageRoute : ''}`,
-    });
-  const [selectedRows, setSelectedRows] = useState<SelectedTestCaseRow[]>([]);
+  const {
+    setPageNumber,
+    setPageSize,
+    resetToFirstPage,
+    captions,
+    activePage,
+    pageSize,
+    totalPages,
+  } = useURLBoundPagination({
+    pageData: testCasesPageData,
+    defaultQueryParams: TestCasePageDefaultValues,
+    namespace: TEST_CASE_LIST_NAMESPACE,
+    shouldSaveUserPreferences: true,
+    baseUrl: `/organizations/${organizationSlug}/projects/${projectSlug}/testLibrary${payload.testCasePageRoute ? '/' + payload.testCasePageRoute : ''}`,
+  });
+  // The selection survives paging and sorting but not a change of folder, search, filters or of
+  // the subfolders list mode, so a bulk action never applies to test cases that are no longer in the
+  // list on screen.
+  const {
+    selectedRows,
+    selectedRowIds,
+    selectedCount,
+    selection,
+    isAnyRowSelected,
+    canSelectAll,
+    handleSelectedRows,
+    removeRows,
+    selectAll,
+    clearSelection: onClearSelection,
+  } = useTestCaseListSelection({ testCases, testCasesPageData, totalPages, isSubfoldersList });
   const folderId = useSelector(urlFolderIdSelector);
-  // The selection survives paging but not a change of folder, search or filters, so a bulk action
-  // never applies to test cases that are no longer in the list on screen.
-  const selectionScopeKey = [
-    folderId,
-    query?.testCasesSearchParams,
-    query?.filterPriorities,
-    query?.filterTags,
-  ].join('|');
-  const [selectionScope, setSelectionScope] = useState(selectionScopeKey);
-
-  if (selectionScope !== selectionScopeKey) {
-    setSelectionScope(selectionScopeKey);
-    setSelectedRows([]);
-  }
   const folders = useSelector(foldersSelector);
+  // A deleted folder takes its test cases with it. The list of a folder can show the test cases of
+  // its subfolders, so deleting one of them keeps the folder and the scope above: drop the selected
+  // test cases of the deleted folders and keep the rest of the selection.
+  const [selectionFolders, setSelectionFolders] = useState(folders);
+
+  if (selectionFolders !== folders) {
+    setSelectionFolders(folders);
+
+    const folderIds = new Set(folders.map(({ id }) => id));
+    const deletedFolderIds = new Set(
+      selectionFolders.filter(({ id }) => !folderIds.has(id)).map(({ id }) => id),
+    );
+
+    if (selectedRows.some((row) => deletedFolderIds.has(row.folderId))) {
+      // An updater, so a reset of the selection in the same render is kept. "Select all" is
+      // resolved by the server, so the test cases of the deleted folders are gone from it anyway.
+      removeRows((row) => deletedFolderIds.has(row.folderId));
+    }
+  }
   const dispatch = useDispatch();
   const { openModal: openAddToTestPlanModal } = useAddTestCasesToTestPlanModal();
   const { openModal: openAddToLaunchModal } = useAddToLaunchModal();
@@ -114,12 +150,39 @@ export const AllTestCasesPage = ({
   const { openModal: openMoveTestCaseModal } = useMoveTestCaseModal();
   const { openModal: openBatchEditTagsModal } = useBatchEditTagsModal();
   const { canManageTestCases } = useUserPermissions();
-  const { hasTestPlans } = useHasTestPlans();
 
-  const isAnyRowSelected = !isEmpty(selectedRows);
-  const selectedRowIds = useMemo(() => selectedRows.map((row) => row.id), [selectedRows]);
+  const { reorderTestCases } = useReorderTestCases();
+  // Custom order belongs to one folder: the list of a folder with its subfolders is sorted like
+  // "All test cases"
+  const isFolder = Boolean(folderId) && !isSubfoldersList;
+  const hasSearchOrFilters = Boolean(
+    query?.testCasesSearchParams ||
+      query?.filterPriorities ||
+      query?.filterTags ||
+      query?.filterRequirements ||
+      hasSearchConditions(query?.filterSearch),
+  );
+  // Reordering: Custom order in a folder, Editors only, not while a search or a filter is active
+  const canReorder =
+    isFolder && canManageTestCases && isCustomOrderSorting(sorting) && !hasSearchOrFilters;
+
+  const handleReorder = useCallback(
+    (params: {
+      testCaseIds: number[];
+      anchorTestCaseId: number;
+      placement: 'before' | 'after';
+    }) => {
+      void reorderTestCases({ folderId: Number(folderId), ...params });
+    },
+    [folderId, reorderTestCases],
+  );
 
   const isAddToLaunchDisabled = useMemo(() => {
+    // After "Select all" most selected test cases are not loaded, so the scenarios are unknown
+    if (selection) {
+      return false;
+    }
+
     const loadedSelectedTestCases = selectedRowIds
       .map((id) => testCases.find((testCase) => testCase.id === id))
       .filter((testCase): testCase is TestCase => Boolean(testCase));
@@ -131,7 +194,7 @@ export const AllTestCasesPage = ({
     return loadedSelectedTestCases.every((testCase) =>
       isManualScenarioEmpty(testCase.manualScenario),
     );
-  }, [selectedRowIds, testCases]);
+  }, [selectedRowIds, selection, testCases]);
 
   const trackBulkOperation = useCallback(
     (elementName: TestCaseBulkOperationElementName) => {
@@ -140,9 +203,19 @@ export const AllTestCasesPage = ({
     [trackEvent],
   );
 
-  const onClearSelection = useCallback(() => setSelectedRows([]), []);
+  const handleSortingChange = useCallback(
+    (nextSorting: TestCaseSorting) => {
+      onSortingChange(nextSorting);
 
-  const handleSelectedRows = (rows: SelectedTestCaseRow[]) => setSelectedRows(rows);
+      if (Number(query?.offset) > 0) {
+        resetToFirstPage();
+      }
+    },
+    [onSortingChange, query?.offset, resetToFirstPage],
+  );
+
+  // a sorting saved in another tab arrives through the sorting prop, not through this handler
+  useResetPageOnSortingChange(sorting, Number(query?.offset) || 0, resetToFirstPage);
 
   const folderTitle = useMemo(() => {
     const selectedFolder = folders.find((folder) => String(folder.id) === String(folderId));
@@ -158,7 +231,8 @@ export const AllTestCasesPage = ({
             trackBulkOperation(TEST_CASE_BULK_OPERATION_ELEMENT_NAME.DUPLICATE);
             openBatchDuplicateToFolderModal({
               selectedTestCaseIds: selectedRowIds,
-              count: selectedRowIds.length,
+              selection,
+              count: selectedCount,
               onClearSelection,
             });
           },
@@ -173,6 +247,7 @@ export const AllTestCasesPage = ({
                 data: {
                   priority: 'unspecified',
                   selectedRowIds,
+                  selection,
                   onClearSelection,
                 },
               }),
@@ -185,7 +260,8 @@ export const AllTestCasesPage = ({
             trackBulkOperation(TEST_CASE_BULK_OPERATION_ELEMENT_NAME.EDIT_TAG);
             openBatchEditTagsModal({
               selectedTestCaseIds: selectedRowIds,
-              count: selectedRowIds.length,
+              selection,
+              count: selectedCount,
               onClearSelection,
             });
           },
@@ -199,6 +275,8 @@ export const AllTestCasesPage = ({
 
             openBatchDeleteTestCasesModal({
               selectedTestCaseIds: selectedRowIds,
+              selection,
+              count: selectedCount,
               folderDeltasMap,
               onClearSelection,
             });
@@ -209,17 +287,26 @@ export const AllTestCasesPage = ({
 
   const handleOpenAddToTestPlanModal = useCallback(() => {
     trackBulkOperation(TEST_CASE_BULK_OPERATION_ELEMENT_NAME.ADD_TO_TEST_PLAN);
-    openAddToTestPlanModal({ selectedTestCaseIds: selectedRowIds });
-  }, [selectedRowIds, openAddToTestPlanModal, trackBulkOperation]);
+    openAddToTestPlanModal({ selectedTestCaseIds: selectedRowIds, selection, selectedCount });
+  }, [selectedRowIds, selection, selectedCount, openAddToTestPlanModal, trackBulkOperation]);
 
   const handleOpenAddToLaunchModal = useCallback(() => {
     trackBulkOperation(TEST_CASE_BULK_OPERATION_ELEMENT_NAME.ADD_TO_LAUNCH);
     openAddToLaunchModal({
       selectedTestCaseIds: selectedRowIds,
+      selection,
+      selectedCount,
       onClearSelection,
       isUncoveredTestsCheckboxAvailable: false,
     });
-  }, [openAddToLaunchModal, onClearSelection, selectedRowIds, trackBulkOperation]);
+  }, [
+    openAddToLaunchModal,
+    onClearSelection,
+    selectedRowIds,
+    selection,
+    selectedCount,
+    trackBulkOperation,
+  ]);
 
   const handleOpenMoveTestCaseModal = useCallback(() => {
     trackBulkOperation(TEST_CASE_BULK_OPERATION_ELEMENT_NAME.MOVE_TO_FOLDER);
@@ -228,17 +315,29 @@ export const AllTestCasesPage = ({
 
     openMoveTestCaseModal({
       selectedTestCaseIds: selectedRowIds,
+      selection,
+      selectedCount,
       sourceFolderDeltasMap,
       onClearSelection,
     });
-  }, [trackBulkOperation, selectedRows, openMoveTestCaseModal, selectedRowIds, onClearSelection]);
+  }, [
+    trackBulkOperation,
+    selectedRows,
+    openMoveTestCaseModal,
+    selectedRowIds,
+    selection,
+    selectedCount,
+    onClearSelection,
+  ]);
 
   if (
     isEmpty(testCases) &&
     !isLoading &&
     !query?.testCasesSearchParams &&
     !query?.filterPriorities &&
-    !query?.filterTags
+    !query?.filterTags &&
+    !query?.filterRequirements &&
+    !hasSearchConditions(query?.filterSearch)
   ) {
     return <FolderEmptyState folderTitle={folderTitle} />;
   }
@@ -259,6 +358,14 @@ export const AllTestCasesPage = ({
           folderTitle={folderTitle}
           instanceKey={instanceKey}
           handleSelectedRows={handleSelectedRows}
+          headerControls={
+            <TestCaseSortingControl
+              sorting={sorting}
+              onChange={handleSortingChange}
+              isFolder={isFolder}
+            />
+          }
+          onReorder={canReorder ? handleReorder : undefined}
         />
       </div>
       {Boolean(testCasesPageData?.totalElements) && (
@@ -277,7 +384,12 @@ export const AllTestCasesPage = ({
       )}
       {isAnyRowSelected && (
         <div className={cx('selection')}>
-          <Selection selectedCount={selectedRowIds.length} onClearSelection={onClearSelection} />
+          <BulkSelectionPanel
+            selectedCount={selectedCount}
+            onClearSelection={onClearSelection}
+            totalCount={testCasesPageData?.totalElements}
+            onSelectAll={canSelectAll ? selectAll : undefined}
+          />
           <div className={cx('selection-controls')}>
             <PopoverControl items={popoverItems} placement="bottom-end">
               <Button
@@ -307,19 +419,9 @@ export const AllTestCasesPage = ({
                 {formatMessage(COMMON_LOCALE_KEYS.ADD_TO_LAUNCH)}
               </Button>
             )}
-            {hasTestPlans ? (
-              <Button onClick={handleOpenAddToTestPlanModal}>
-                {formatMessage(COMMON_LOCALE_KEYS.ADD_TO_TEST_PLAN)}
-              </Button>
-            ) : (
-              <Tooltip
-                wrapperClassName={cx('tooltip-wrapper')}
-                placement="top"
-                content={formatMessage(commonMessages.noTestPlanCreated)}
-              >
-                <Button disabled>{formatMessage(COMMON_LOCALE_KEYS.ADD_TO_TEST_PLAN)}</Button>
-              </Tooltip>
-            )}
+            <Button onClick={handleOpenAddToTestPlanModal}>
+              {formatMessage(COMMON_LOCALE_KEYS.ADD_TO_TEST_PLAN)}
+            </Button>
           </div>
         </div>
       )}

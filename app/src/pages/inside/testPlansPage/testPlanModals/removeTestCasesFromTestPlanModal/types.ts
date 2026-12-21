@@ -19,9 +19,13 @@ import { VoidFn } from '@reportportal/ui-kit/common/types/commonTypes';
 import { UseModalData } from 'common/hooks';
 
 import { ActionSource } from 'analyticsEvents/testPlansPageEvents';
+import type { BatchSelection } from 'pages/inside/common/bulkSelection';
 
 export interface RemoveTestCasesFromTestPlanModalData {
   selectedTestCaseIds: number[];
+  // "Select all": the test cases of the list of the plan; count is their number
+  selection?: BatchSelection;
+  count?: number;
   testCaseName?: string;
   onClearSelection?: VoidFn;
   source?: ActionSource;

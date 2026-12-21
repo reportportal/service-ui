@@ -14,16 +14,30 @@
  * limitations under the License.
  */
 
+import { defineMessages } from 'react-intl';
+import classNames from 'classnames/bind';
 import moment from 'moment';
-import { DATETIME_FORMAT_TOOLTIP } from 'common/constants/timeDateFormat';
+import { TOOLTIP_DATE_FORMAT } from '../../../charts/common/trendLineChart/trendChartDesignStyles';
+import styles from '../mostTimeConsumingTestCasesChart.scss';
+
+const cx = classNames.bind(styles);
+
+const localMessages = defineMessages({
+  duration: {
+    id: 'MostTimeConsumingTestCasesChart.duration',
+    defaultMessage: 'Duration:',
+  },
+});
 
 export const calculateTooltipParams = (data, color, customProps) => {
-  const { itemsData } = customProps;
+  const { itemsData, formatMessage } = customProps;
   const { name, duration, startTime } = itemsData[data[0].index];
 
   return {
     itemName: name,
     duration,
-    date: moment(startTime).format(DATETIME_FORMAT_TOOLTIP),
+    date: moment(startTime).format(TOOLTIP_DATE_FORMAT),
+    durationLabel: formatMessage(localMessages.duration),
+    wrapperClassName: cx('tooltip'),
   };
 };

@@ -17,73 +17,35 @@
 import PropTypes from 'prop-types';
 import { defineMessages, useIntl } from 'react-intl';
 import classNames from 'classnames/bind';
-import { BubblesLoader, Button } from '@reportportal/ui-kit';
+import { BubblesLoader } from '@reportportal/ui-kit';
 import { ALL_GROUP_TYPE, AVAILABLE_PLUGINS_TYPE } from 'common/constants/pluginsGroupTypes';
-import { PLUGINS_FILTER_MESSAGES } from 'common/constants/pluginsFilter';
-import { SearchField } from 'components/fields/searchField';
+import { COMMON_LOCALE_KEYS } from 'common/constants/localization';
+import NoResultsIcon from 'common/img/newIcons/no-results-icon-inline.svg';
+import { EmptyPageState } from 'pages/common/emptyPageState';
 import { PluginsListItems } from '../pluginsListItems';
 import { RegistryOfflineAlert } from '../registryOfflineAlert';
 import { CatalogueUnavailableAlert } from '../catalogueUnavailableAlert';
 import {
-  filterRows,
   isMarketplaceTrusted,
-  mergeInstalledRows,
-  sortByGroupAndName,
   sortByTierGroupAndName,
   toAvailableRow,
   withInstallState,
 } from './utils';
+import { getInstalledRows } from './catalogRows';
 import styles from './pluginsCatalog.scss';
 
 const cx = classNames.bind(styles);
 
 const messages = defineMessages({
-  searchPlaceholder: {
-    id: 'PluginsCatalog.searchPlaceholder',
-    defaultMessage: 'Search plugins by name',
-  },
-  noSearchResultsTitle: {
-    id: 'PluginsCatalog.noSearchResultsTitle',
-    defaultMessage: 'No plugins match “{query}”',
-  },
-  noSearchResultsDescription: {
-    id: 'PluginsCatalog.noSearchResultsDescription',
-    defaultMessage: 'Try a shorter name, or clear the search to see the whole catalogue.',
-  },
-  clearSearch: {
-    id: 'PluginsCatalog.clearSearch',
-    defaultMessage: 'Clear search',
-  },
-  noCategoryResultsTitle: {
-    id: 'PluginsCatalog.noCategoryResultsTitle',
-    defaultMessage: 'No plugins in {category}',
-  },
-  noCategoryResultsDescription: {
-    id: 'PluginsCatalog.noCategoryResultsDescription',
+  // the design's Zero Form copy (27048:39189): one sentence for a query, a chip, or both
+  noResultsDescription: {
+    id: 'PluginsCatalog.noResultsDescription',
     defaultMessage:
-      'Nothing in this category is installed on this instance or offered by the marketplace.',
+      "Your search or filter criteria didn't match any results. Please try different keywords or adjust your filter settings.",
   },
-  // offline the marketplace was not asked, so the copy may only speak for this instance
-  noSearchResultsDescriptionOffline: {
-    id: 'PluginsCatalog.noSearchResultsDescriptionOffline',
-    defaultMessage: 'Try a shorter name, or clear the search to see every installed plugin.',
-  },
-  noCategoryResultsDescriptionOffline: {
-    id: 'PluginsCatalog.noCategoryResultsDescriptionOffline',
-    defaultMessage:
-      'Nothing in this category is installed on this instance. The marketplace could not be reached, so nothing else can be offered.',
-  },
-  noFilteredResultsDescription: {
-    id: 'PluginsCatalog.noFilteredResultsDescription',
-    defaultMessage: 'Try a shorter name, clear the search, or look across all categories.',
-  },
-  showAllCategories: {
-    id: 'PluginsCatalog.showAllCategories',
-    defaultMessage: 'Show all categories',
-  },
-  updating: {
-    id: 'PluginsCatalog.updating',
-    defaultMessage: 'Updating…',
+  loadingPlugins: {
+    id: 'PluginsCatalog.loadingPlugins',
+    defaultMessage: 'Loading plugins…',
   },
 });
 
@@ -92,14 +54,11 @@ export const PluginsCatalog = ({
   marketplaceInstalled,
   availablePlugins,
   loading = false,
-  refreshing = false,
   offline = false,
   failed = false,
   registryHost = null,
   activeCategory,
   query,
-  onQueryChange,
-  onCategoryReset = () => {},
   onRowAction,
   onRetry = () => {},
   onInstalledItemClick = () => {},
@@ -121,17 +80,16 @@ export const PluginsCatalog = ({
   // the one rule, shared with the plugin page: enforced here rather than trusting the payload
   // to arrive with the block nulled
   const marketplaceTrusted = isMarketplaceTrusted({ offline, failed });
+  // the same rows the page reads to tell whether a search came back empty
   const installedRows = withInstallState(
-    filterRows(
-      mergeInstalledRows(
-        installedPlugins,
-        marketplaceInstalled,
-        marketplaceTrusted,
-        configuredPlugins,
-      ),
+    getInstalledRows({
+      installedPlugins,
+      marketplaceInstalled,
+      marketplaceTrusted,
+      configuredPlugins,
       activeCategory,
       query,
-    ).sort(sortByGroupAndName),
+    }),
     installState,
   );
 
@@ -146,82 +104,42 @@ export const PluginsCatalog = ({
         installState,
       );
 
-  // a refetch keeps what is on screen, dimmed, until the answer lands; only a first load, with
-  // nothing yet to show, gives the whole list area to the loader
-  const busy = loading || refreshing;
-  const firstLoad = busy && !refreshing;
+  // every request, the first one and each refetch for a query or a chip alike, gives the whole
+  // list area to the same loader: rows from the previous answer are not kept on screen
   const hasQuery = query.trim().length > 0;
   const hasCategory = activeCategory !== ALL_GROUP_TYPE;
   // an empty screen after a failure is explained by the alert, not by a no-results state
   const isEmpty = !failed && installedRows.length === 0 && availableRows.length === 0;
   // a chip narrows the page just as a query does, so a chip that matches nothing gets the same
   // page-level zero state instead of a blank list that reads as a failed load
-  const showZeroState = !busy && isEmpty && (hasQuery || hasCategory);
-  const categoryLabel = PLUGINS_FILTER_MESSAGES[activeCategory]
-    ? formatMessage(PLUGINS_FILTER_MESSAGES[activeCategory])
-    : activeCategory;
-  let zeroStateDescription = offline
-    ? messages.noSearchResultsDescriptionOffline
-    : messages.noSearchResultsDescription;
-  if (hasCategory && hasQuery) {
-    // names no catalogue, so it holds online and offline alike
-    zeroStateDescription = messages.noFilteredResultsDescription;
-  } else if (hasCategory) {
-    zeroStateDescription = offline
-      ? messages.noCategoryResultsDescriptionOffline
-      : messages.noCategoryResultsDescription;
-  }
+  const showZeroState = !loading && isEmpty && (hasQuery || hasCategory);
 
   return (
     <div className={cx('plugins-catalog')}>
-      {/* the shared search field, not a private FieldText: it already carries the kit's icon,
-          the clear affordance and the house sizing. isAlwaysActive because the design keeps the
-          field open — the collapsing variant belongs to toolbars, not to a page's own search. */}
-      <div className={cx('plugins-catalog-search')} data-automation-id="pluginsSearch">
-        <SearchField
-          searchValue={query}
-          setSearchValue={onQueryChange}
-          onFilterChange={() => {}}
-          placeholder={formatMessage(messages.searchPlaceholder)}
-          isAlwaysActive
-        />
-      </div>
+      {/* the query is typed in the page header's search; this list only answers it */}
       {offline && <RegistryOfflineAlert />}
       {failed && <CatalogueUnavailableAlert onRetry={onRetry} />}
       <div
         className={cx('plugins-catalog-list')}
         data-automation-id="catalogList"
-        aria-busy={busy}
+        aria-busy={loading}
       >
-        {firstLoad ? (
-          <div className={cx('plugins-catalog-loader')} data-automation-id="catalogLoader">
+        {loading ? (
+          // Catalog. List. Loading (27023:9524): the kit's dots loader with its caption, centred
+          // under the chips, which stay on screen with the header while the list waits
+          <div
+            className={cx('plugins-catalog-loader')}
+            data-automation-id="catalogLoader"
+            role="status"
+          >
             <BubblesLoader />
+            <span className={cx('plugins-catalog-loader-caption')}>
+              {formatMessage(messages.loadingPlugins)}
+            </span>
           </div>
         ) : (
           <>
-            {/* over the rows rather than above them, so the list does not jump when it comes and
-                goes; the click registered, and nothing flashes away while the answer is awaited */}
-            {refreshing && (
-              <div
-                className={cx('plugins-catalog-refresh-loader')}
-                data-automation-id="catalogRefreshLoader"
-                role="status"
-              >
-                <BubblesLoader />
-                <span className={cx('plugins-catalog-visually-hidden')}>
-                  {formatMessage(messages.updating)}
-                </span>
-              </div>
-            )}
-            {/* the Available half is still the answer to the previous chip or query, so the
-                whole list is dimmed until the new one arrives; inert, not just pointer-events,
-                so a stale Install cannot be reached by Tab and Enter either. React 18 drops a
-                boolean `inert` with a warning, so the presence attribute is written as '' */}
-            <div
-              className={cx('plugins-catalog-groups', { 'plugins-catalog-groups-stale': refreshing })}
-              data-automation-id="catalogGroups"
-              inert={refreshing ? '' : undefined}
-            >
+            <div className={cx('plugins-catalog-groups')} data-automation-id="catalogGroups">
               {/* a group renders only when it has at least one plugin: no heading, no placeholder */}
               {installedRows.length > 0 && (
                 <div
@@ -257,41 +175,22 @@ export const PluginsCatalog = ({
                 </div>
               )}
             </div>
+            {/* Catalog. List. No Search Results (27048:39189): the illustration, "No results
+                found" and one sentence, the same for a query and a chip. No buttons, as drawn.
+                A search with no results hides the chips (InstalledTab); a chip with no match
+                keeps them, so the other categories stay one click away. */}
             {showZeroState && (
               <div
-                className={cx('plugins-catalog-empty')}
+                className={cx('plugins-catalog-empty', {
+                  'plugins-catalog-empty-search': hasQuery,
+                })}
                 data-automation-id={hasQuery ? 'noSearchResults' : 'noCategoryResults'}
               >
-                <h3 className={cx('plugins-catalog-empty-title')}>
-                  {hasQuery
-                    ? formatMessage(messages.noSearchResultsTitle, { query: query.trim() })
-                    : formatMessage(messages.noCategoryResultsTitle, { category: categoryLabel })}
-                </h3>
-                <p className={cx('plugins-catalog-empty-description')}>
-                  {formatMessage(zeroStateDescription)}
-                </p>
-                {/* each action widens one filter; with both set either may be the one that empties
-                    the page, and the server answers for the category, so both are offered */}
-                <div className={cx('plugins-catalog-empty-actions')}>
-                  {hasQuery && (
-                    <Button
-                      variant="ghost"
-                      data-automation-id="clearSearch"
-                      onClick={() => onQueryChange('')}
-                    >
-                      {formatMessage(messages.clearSearch)}
-                    </Button>
-                  )}
-                  {hasCategory && (
-                    <Button
-                      variant="ghost"
-                      data-automation-id="showAllCategories"
-                      onClick={onCategoryReset}
-                    >
-                      {formatMessage(messages.showAllCategories)}
-                    </Button>
-                  )}
-                </div>
+                <EmptyPageState
+                  emptyIcon={NoResultsIcon}
+                  label={formatMessage(COMMON_LOCALE_KEYS.NO_RESULTS)}
+                  description={formatMessage(messages.noResultsDescription)}
+                />
               </div>
             )}
           </>
@@ -305,17 +204,13 @@ PluginsCatalog.propTypes = {
   installedPlugins: PropTypes.array.isRequired,
   marketplaceInstalled: PropTypes.array.isRequired,
   availablePlugins: PropTypes.array.isRequired,
+  /** A catalogue request is in flight: the first one or any refetch. */
   loading: PropTypes.bool,
-  /** A request is in flight over rows already on screen: they stay, dimmed, until it settles. */
-  refreshing: PropTypes.bool,
   offline: PropTypes.bool,
   failed: PropTypes.bool,
   registryHost: PropTypes.string,
   activeCategory: PropTypes.string.isRequired,
   query: PropTypes.string.isRequired,
-  onQueryChange: PropTypes.func.isRequired,
-  /** Puts the category chips back on All, as the All chip itself does. */
-  onCategoryReset: PropTypes.func,
   onRowAction: PropTypes.func.isRequired,
   onRetry: PropTypes.func,
   onInstalledItemClick: PropTypes.func,

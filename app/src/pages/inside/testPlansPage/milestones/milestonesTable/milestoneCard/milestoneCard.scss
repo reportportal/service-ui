@@ -68,6 +68,10 @@
     white-space: nowrap;
   }
 
+  &__name-highlight {
+    color: var(--rp-ui-color-primary-text);
+  }
+
   &__dates {
     @include ms.milestone-body-13;
 
@@ -101,6 +105,17 @@
     margin-top: 2px;
 
     @include ms.milestone-metric-label;
+  }
+
+  // Only the Days left counter is highlighted: its number and its label take the same colour.
+  &__metric_warning &__metric-value,
+  &__metric_warning &__metric-label {
+    color: var(--rp-ui-base-sm-warning);
+  }
+
+  &__metric_overdue &__metric-value,
+  &__metric_overdue &__metric-label {
+    color: var(--rp-ui-color-error);
   }
 
   &__status-popover {
@@ -279,7 +294,13 @@
   }
 
   &__test-plans-footer {
-    margin-top: 16px;
+    display: flex;
+    align-items: center;
+    margin-top: 13px;
+  }
+
+  &__create-test-plan {
+    margin-inline-start: auto;
   }
 
   &__placeholder {

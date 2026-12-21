@@ -16,11 +16,7 @@
 
 import { fetch } from 'common/utils';
 import { URLS } from 'common/urls';
-import {
-  createNewTags,
-  getSkippedTagNames,
-  saveTestCaseWithRequirementRetry,
-} from './testCaseSaveUtils';
+import { createNewTags, getSkippedTagNames } from './testCaseSaveUtils';
 
 jest.mock('common/utils', () => ({
   fetch: jest.fn(),

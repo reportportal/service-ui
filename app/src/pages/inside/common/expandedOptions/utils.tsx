@@ -78,6 +78,17 @@ export const getExpandableFolderIds = (
   return result;
 };
 
+/**
+ * Returns a copy of the folder tree with every counter set to 0.
+ * Used when a search or filter matches nothing: the tree stays and shows the filtered counts.
+ */
+export const resetFolderTestsCount = (folders: TransformedFolder[]): TransformedFolder[] =>
+  folders.map((folder) => ({
+    ...folder,
+    testsCount: 0,
+    folders: resetFolderTestsCount(folder.folders ?? []),
+  }));
+
 interface GetHiddenActiveFolderIndicatorIdParams {
   folders: TransformedFolder[];
   activeFolderId: number | null;
@@ -114,11 +125,44 @@ export const getHiddenActiveFolderIndicatorId = ({
   return [...ancestorIds].reverse().find((id) => !expandedSet.has(id)) ?? null;
 };
 
+// Test cases of a dropped block that are not in the target folder yet
+export const getTestCasesOutsideFolder = (
+  testCases: ExtendedTestCase[],
+  targetFolderId: number,
+): ExtendedTestCase[] => testCases.filter(({ testFolder }) => testFolder?.id !== targetFolderId);
+
 export const createTestCaseDropHandler = (action: TestCaseFolderActionCallback | undefined) => {
   return (draggedItem: TreeDragItem, targetId: string | number, _position: TreeDropPosition) => {
-    const item = draggedItem as TreeDragItem & { testCase?: ExtendedTestCase };
+    const item = draggedItem as TreeDragItem & {
+      testCase?: ExtendedTestCase;
+      testCases?: ExtendedTestCase[];
+      onMoved?: (movedTestCaseIds: number[]) => void;
+    };
     if (item.testCase && action) {
-      action(item.testCase, Number(targetId));
+      void action(item.testCase, Number(targetId), {
+        testCases: item.testCases,
+        onMoved: item.onMoved,
+      });
     }
   };
+};
+
+/** Total test cases of every folder together with all its subfolders, by folder id. */
+export const getSubfolderTotalsById = (folders: TransformedFolder[]): Map<number, number> => {
+  const totals = new Map<number, number>();
+
+  const collectTotal = (folder: TransformedFolder): number => {
+    const total = (folder.folders ?? []).reduce(
+      (sum, subfolder) => sum + collectTotal(subfolder),
+      folder.testsCount || 0,
+    );
+
+    totals.set(folder.id, total);
+
+    return total;
+  };
+
+  folders.forEach(collectTotal);
+
+  return totals;
 };

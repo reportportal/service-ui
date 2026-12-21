@@ -14,47 +14,52 @@
  * limitations under the License.
  */
 
-// Horizontal chips, not a sidebar list: the design puts the category selector in the header
-// above the content column, so the column itself is the full 820px.
+// One line: the label and the chips side by side above the content column, underlined by a
+// divider (Figma 26984:10327).
 .plugins-filter {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid $COLOR--e-100;
 }
 
 .plugins-filter-title {
-  margin-right: 4px;
+  flex: none;
+  width: 80px;
   font-size: 13px;
   line-height: 20px;
-  font-family: $FONT-REGULAR;
-  color: $COLOR--gray-47;
+  font-family: $FONT-ROBOTO-MEDIUM;
+  color: $COLOR--almost-black;
+  white-space: nowrap;
 }
 
 .plugins-filter-list {
   display: flex;
-  flex-wrap: wrap;
   gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 .plugins-filter-button {
   height: 28px;
-  padding: 0 12px;
-  border: 1px solid $COLOR--gray-91;
+  padding: 0 16px;
+  border: 1px solid $COLOR--e-200;
   background: transparent;
-  color: $COLOR--black-2;
+  color: $COLOR--almost-black;
   font-size: 13px;
   line-height: 20px;
-  font-family: $FONT-REGULAR;
-  border-radius: 14px;
+  font-family: $FONT-ROBOTO-REGULAR;
+  border-radius: 40px;
   box-sizing: border-box;
   white-space: nowrap;
   cursor: pointer;
 
   &:hover,
   &:focus {
-    border-color: $COLOR--topaz;
-    color: $COLOR--topaz;
+    border-color: $COLOR--topaz-2;
+    color: $COLOR--topaz-2;
   }
 
   &:focus {
@@ -63,14 +68,13 @@
 }
 
 .active {
-  border-color: $COLOR--topaz;
-  background-color: $COLOR--topaz;
-  color: $COLOR--white-two;
-  font-family: $FONT-SEMIBOLD;
+  border-color: $COLOR--topaz-2;
+  background-color: $COLOR--topaz-2;
+  color: $COLOR--bg-000;
 
   &:hover,
   &:focus {
-    border-color: $COLOR--topaz;
-    color: $COLOR--white-two;
+    border-color: $COLOR--topaz-2;
+    color: $COLOR--bg-000;
   }
 }

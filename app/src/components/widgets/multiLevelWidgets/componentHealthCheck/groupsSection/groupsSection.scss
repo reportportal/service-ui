@@ -17,24 +17,29 @@
 .groups-section {
   display: flex;
   flex-direction: column;
-  margin: 10px 0 5px 25px;
+  gap: 8px;
+  margin-top: 16px;
 }
 
 .section-title {
-  margin: 15px 0;
-  color: $COLOR--black-2;
+  margin: 0;
+  font-family: var(--rp-ui-base-font-family);
+  font-weight: var(--rp-ui-base-fw-regular);
   font-size: 13px;
+  line-height: 20px;
 
   .caption {
-    font-family: $FONT-SEMIBOLD;
+    font-weight: var(--rp-ui-base-fw-medium);
+    color: var(--rp-ui-base-almost-black);
+  }
+
+  .count {
+    color: var(--rp-ui-color-text-secondary);
   }
 }
 
 .section-content {
-  display: flex;
-  flex-wrap: wrap;
-}
-
-.group-item-wrapper {
-  margin: 0 15px 15px 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 12px;
 }

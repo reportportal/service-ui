@@ -25,7 +25,8 @@ import { fetchPluginsAction } from 'controllers/plugins';
 import { Button } from '@reportportal/ui-kit';
 import Parser from 'html-react-parser';
 import { PLUGINS_PAGE_EVENTS } from 'components/main/analytics/events';
-import ImportIcon from 'common/img/import-inline.svg';
+// the design's outline arrow into an open tray, the same glyph as the Test Library's Import
+import ImportIcon from 'common/img/import-thin-inline.svg';
 import styles from './actionPanel.scss';
 
 export const UPLOAD = 'upload';
@@ -38,8 +39,8 @@ const messages = defineMessages({
     defaultMessage: "Don't see the plugin you need? Upload your own.",
   },
   [UPLOAD]: {
-    id: 'PluginsPage.upload',
-    defaultMessage: 'Upload plugin',
+    id: 'PluginsPage.uploadPlugin',
+    defaultMessage: 'Upload Plugin',
   },
 });
 

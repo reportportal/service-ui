@@ -20,7 +20,7 @@ import { CREATE_TEST_PLAN_MODAL_KEY, CreateTestPlanModal } from './createTestPla
 import type { CreateTestPlanModalData } from './types';
 
 export const useCreateTestPlanModal = () =>
-  useModal<CreateTestPlanModalData | undefined>({
+  useModal<CreateTestPlanModalData>({
     modalKey: CREATE_TEST_PLAN_MODAL_KEY,
-    renderModal: (data) => <CreateTestPlanModal milestoneId={data?.milestoneId} />,
+    renderModal: (data) => <CreateTestPlanModal milestoneId={data.milestoneId} />,
   });

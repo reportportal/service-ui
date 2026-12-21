@@ -96,7 +96,7 @@ export const WIDGETS_EVENTS = {
   }),
   clickOnSearchedItemName: (dashboardId) => ({
     ...getBasicClickEventParameters(DASHBOARDS),
-    element_name: 'test_name',
+    element_name: 'open_test_name',
     type: 'search_widget',
     number: dashboardId,
   }),

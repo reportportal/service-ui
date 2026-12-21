@@ -19,11 +19,22 @@ import { Page } from 'types/common';
 export const GET_MILESTONES = 'getMilestones' as const;
 export const MILESTONES_NAMESPACE = 'milestones' as const;
 
+/** URL query key of the Milestones page search (same key as the Manual Launches search). */
+export const MILESTONES_SEARCH_QUERY_KEY = 'searchQuery' as const;
+/** Matches the Milestone name or the name of any of its Test Plans (service-api). */
+export const MILESTONES_SEARCH_FILTER = 'filter.cnt.nameOrTestPlanName' as const;
+
 export const defaultMilestoneQueryParams = {
   sort: 'startDate,desc',
   limit: 20,
   offset: 0,
 };
+
+/**
+ * Sort sent with the Milestones list: unfinished Milestones first, Completed ones at the end,
+ * each group newest start date first. `completed` is a service-api sort criterion.
+ */
+export const MILESTONES_LIST_SORT = ['completed,asc', defaultMilestoneQueryParams.sort];
 
 export enum MilestoneType {
   RELEASE = 'RELEASE',
@@ -68,6 +79,10 @@ export type TmsMilestoneRS = {
   /** UTC midnight of a calendar date; null when the milestone was started/completed without one. */
   startDate: string | null;
   endDate: string | null;
+  /** Automatic status options; absent in responses of older API versions. */
+  autoStartOnStartDate?: boolean;
+  autoStartOnFirstExecution?: boolean;
+  autoCompleteAfterDeadline?: boolean;
   testPlans: TmsTestPlanInMilestoneRS[];
 };
 

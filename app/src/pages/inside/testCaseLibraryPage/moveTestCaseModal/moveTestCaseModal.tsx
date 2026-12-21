@@ -40,6 +40,7 @@ import { DestinationFolderSwitch } from '../testCaseFolders/shared/DestinationFo
 import { commonFolderMessages } from '../testCaseFolders/modals/commonFolderMessages';
 import { useFolderModalMode } from '../hooks/useFolderModalMode';
 import { useModalButtons } from 'hooks/useModalButtons';
+import { BatchSelection } from 'pages/inside/common/bulkSelection';
 import { validateFolderModalForm } from '../utils/validateFolderModalForm';
 import { getFolderFromFormValues } from '../utils/getFolderFromFormValues';
 import { FolderModalFormValues, FOLDER_MODAL_INITIAL_VALUES } from '../utils/folderModalFormConfig';
@@ -56,6 +57,9 @@ const MOVE_TEST_CASE_FORM = 'moveTestCaseForm';
 export interface MoveTestCaseModalData {
   testCase?: ExtendedTestCase;
   selectedTestCaseIds?: number[];
+  // "Select all": the test cases of the list; selectedCount is their number
+  selection?: BatchSelection;
+  selectedCount?: number;
   sourceFolderDeltasMap?: Record<string, number>;
   onClearSelection?: VoidFn;
 }
@@ -72,7 +76,14 @@ const MoveTestCaseModal = reduxForm<FolderModalFormValues, MoveTestCaseModalProp
   dirty,
   pristine,
   invalid,
-  data: { testCase, selectedTestCaseIds = [], sourceFolderDeltasMap = {}, onClearSelection },
+  data: {
+    testCase,
+    selectedTestCaseIds = [],
+    selection,
+    selectedCount = selectedTestCaseIds.length,
+    sourceFolderDeltasMap = {},
+    onClearSelection,
+  },
   handleSubmit,
   change,
 }: MoveTestCaseModalProps & InjectedFormProps<FolderModalFormValues, MoveTestCaseModalProps>) => {
@@ -81,7 +92,7 @@ const MoveTestCaseModal = reduxForm<FolderModalFormValues, MoveTestCaseModalProp
   const { isLoading, patchTestCase, batchMove } = useTestCase();
   const { currentMode, handleModeChange } = useFolderModalMode({ change });
 
-  const isBatch = selectedTestCaseIds.length > 0;
+  const isBatch = selectedCount > 0;
 
   const destinationStatus: MoveDestinationStatusType =
     currentMode === ButtonSwitcherOption.NEW
@@ -112,13 +123,14 @@ const MoveTestCaseModal = reduxForm<FolderModalFormValues, MoveTestCaseModalProp
       if (destinationFolder) {
         await batchMove({
           testCaseIds: selectedTestCaseIds,
+          selection,
           destinationFolder,
           sourceFolderDeltasMap,
           onSuccess: onClearSelection,
         });
       }
     },
-    [selectedTestCaseIds, sourceFolderDeltasMap, onClearSelection, batchMove],
+    [selectedTestCaseIds, selection, sourceFolderDeltasMap, onClearSelection, batchMove],
   );
 
   const onSubmit = useCallback(
@@ -148,7 +160,7 @@ const MoveTestCaseModal = reduxForm<FolderModalFormValues, MoveTestCaseModalProp
 
   const description = isBatch
     ? formatMessage(messages.moveTestCasesDescription, {
-        count: selectedTestCaseIds.length,
+        count: selectedCount,
         b: (text: ReactNode) => <b>{text}</b>,
       })
     : formatMessage(messages.moveTestCaseDescription, {

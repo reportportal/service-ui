@@ -19,14 +19,7 @@ import { useIntl } from 'react-intl';
 import { useDispatch, useSelector } from 'react-redux';
 import { useTracking } from 'react-tracking';
 import { isEmpty } from 'es-toolkit/compat';
-import {
-  Pagination,
-  MeatballMenuIcon,
-  Table,
-  Selection,
-  Button,
-  BubblesLoader,
-} from '@reportportal/ui-kit';
+import { Pagination, MeatballMenuIcon, Table, Button, BubblesLoader } from '@reportportal/ui-kit';
 
 import { createClassnames } from 'common/utils';
 import { isEnterOrSpaceKey } from 'common/utils/helperUtils/eventUtils';
@@ -49,18 +42,25 @@ import {
 import type { TestCaseExecution } from 'controllers/manualLaunch';
 import { MANUAL_LAUNCHES_PAGE_EVENTS } from 'components/main/analytics/events/ga4Events/manualLaunchesPageEvents';
 import { ExecutionStatus } from 'pages/inside/manualLaunchesPage/types';
+import { EXECUTION_STATUS_BADGE_LABELS } from 'pages/inside/manualLaunchesPage/executionStatusBadge/constants';
 
 import { ManualLaunchExecutionsProps } from './types';
-import { ExecutionStatusChip } from './executionStatusChip';
+import { ExecutionStatusChip, hasExecutionStatusChip } from './executionStatusChip';
 import { ExecutionSidePanel } from './executionSidePanel';
 import { ITEMS_PER_PAGE_OPTIONS } from './constants';
 import { useDeleteExecutionModal } from './deleteExecutionModal';
+import { ExecutionsBulkActions } from './executionsBulkActions';
+import { useOpenExecutionFromStatus } from './useOpenExecutionFromStatus';
 import { messages } from './messages';
-import { usePruneSelectionToRows } from '../../usePruneSelectionToRows';
+import { BulkSelectionPanel } from 'pages/inside/common/bulkSelection';
+import { useExecutionListSelection } from './useExecutionListSelection';
 
 import styles from './manualLaunchExecutions.scss';
 
 const cx = createClassnames(styles);
+
+const selectedIdsOnPage = (executions: TestCaseExecution[], ids: number[]) =>
+  executions.filter(({ id }) => ids.includes(id)).map(({ id }) => ({ id }));
 
 export const ManualLaunchExecutions = ({
   executions,
@@ -73,14 +73,11 @@ export const ManualLaunchExecutions = ({
   const { trackEvent } = useTracking();
   const location = useSelector(locationSelector);
   const { canManageTestCases, canManageExecutions } = useUserPermissions();
-  const [selectedRowIds, setSelectedRowIds] = useState<number[]>([]);
   const launchId = useManualLaunchId();
   const { organizationSlug, projectSlug } = useProjectDetails();
   const { openModal: openDeleteExecutionModal } = useDeleteExecutionModal();
-  const isAnyRowSelected = !isEmpty(selectedRowIds);
   const [selectedExecutionId, setSelectedExecutionId] = useState<number | null>(null);
-
-  const keepVisibleSelection = usePruneSelectionToRows(executions, setSelectedRowIds);
+  const { openExecutionFromStatus, cancelPendingRun } = useOpenExecutionFromStatus();
 
   const { activePage, pageSize, setPageNumber, setPageSize, totalPages, captions } =
     useURLBoundPagination({
@@ -90,6 +87,28 @@ export const ManualLaunchExecutions = ({
       shouldSaveUserPreferences: true,
       baseUrl: `/organizations/${organizationSlug}/projects/${projectSlug}/manualLaunches/${launchId}`,
     });
+  const {
+    selectedRows,
+    selectedRowIds,
+    selectedCount,
+    selection,
+    isAnyRowSelected,
+    canSelectAll,
+    handleSelectedRows,
+    selectAll,
+    clearSelection: onClearSelection,
+    replaceSelection,
+  } = useExecutionListSelection({
+    executions,
+    totalCount: pageInfo?.totalElements || 0,
+    totalPages,
+  });
+
+  // After a partial delete, the executions that were not deleted and are shown stay selected
+  const keepVisibleSelection = useCallback(
+    (ids: number[]) => replaceSelection(selectedIdsOnPage(executions, ids)),
+    [executions, replaceSelection],
+  );
 
   const hasActiveSearchOrFilters = useMemo(() => {
     const query = location?.query;
@@ -117,25 +136,32 @@ export const ManualLaunchExecutions = ({
     }
   };
 
-  const onClearSelection = useCallback(() => setSelectedRowIds([]), []);
+  const handleRowSelect = useCallback(
+    (id: number | string) => {
+      const numericId = Number(id);
 
-  const handleRowSelect = useCallback((id: number | string) => {
-    const numericId = Number(id);
-    setSelectedRowIds((prev) =>
-      prev.includes(numericId) ? prev.filter((rowId) => rowId !== numericId) : [...prev, numericId],
-    );
-  }, []);
+      handleSelectedRows(
+        selectedRowIds.includes(numericId)
+          ? selectedRows.filter((row) => row.id !== numericId)
+          : [...selectedRows, { id: numericId }],
+      );
+    },
+    [handleSelectedRows, selectedRows, selectedRowIds],
+  );
 
   const handleSelectAll = useCallback(() => {
     const currentPageIds = executions.map(({ id }) => id);
     const isAllCurrentPageSelected = currentPageIds.every((id) => selectedRowIds.includes(id));
 
-    setSelectedRowIds((prev) =>
+    handleSelectedRows(
       isAllCurrentPageSelected
-        ? prev.filter((id) => !currentPageIds.includes(id))
-        : [...prev, ...currentPageIds.filter((id) => !prev.includes(id))],
+        ? selectedRows.filter((row) => !currentPageIds.includes(row.id))
+        : [
+            ...selectedRows,
+            ...currentPageIds.filter((id) => !selectedRowIds.includes(id)).map((id) => ({ id })),
+          ],
     );
-  }, [executions, selectedRowIds]);
+  }, [executions, handleSelectedRows, selectedRows, selectedRowIds]);
 
   const handleBatchDelete = useCallback(() => {
     if (launchId) {
@@ -143,6 +169,8 @@ export const ManualLaunchExecutions = ({
       openDeleteExecutionModal({
         type: 'batch',
         executionIds: selectedRowIds,
+        selection,
+        count: selectedCount,
         launchId,
         onClearSelection,
         onKeepSelection: keepVisibleSelection,
@@ -150,6 +178,8 @@ export const ManualLaunchExecutions = ({
     }
   }, [
     selectedRowIds,
+    selection,
+    selectedCount,
     launchId,
     openDeleteExecutionModal,
     onClearSelection,
@@ -192,6 +222,7 @@ export const ManualLaunchExecutions = ({
     const tags = execution.attributes?.map((attr) => attr.key).filter(Boolean) || [];
 
     const handleOpenSidePanel = () => {
+      cancelPendingRun();
       if (selectedExecutionId !== execution.id) {
         trackEvent(MANUAL_LAUNCHES_PAGE_EVENTS.CLICK_OPEN_EXECUTION_SIDEBAR);
       }
@@ -207,32 +238,51 @@ export const ManualLaunchExecutions = ({
 
     const handleTestNameLinkClick = (event: MouseEvent<HTMLButtonElement>) => {
       event.stopPropagation();
+      cancelPendingRun();
       handleExecutionNameClick(execution);
+    };
+
+    // Keys pressed on the status button itself must not open the side panel.
+    const handleStatusCellKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+      if (event.target === event.currentTarget) {
+        handleNameCellKeyDown(event);
+      }
+    };
+
+    const handleStatusButtonClick = (event: MouseEvent<HTMLButtonElement>) => {
+      event.stopPropagation();
+      openExecutionFromStatus(execution);
     };
 
     const isSelected = execution.id === selectedExecutionId;
     const isRunControlDisabled =
       !canManageExecutions && execution.executionStatus === ExecutionStatus.TO_RUN;
 
-    const statusCell = isRunControlDisabled ? (
-      <button
-        type="button"
-        className={cx('execution-status-cell', 'execution-cell-button')}
-        disabled
-        aria-disabled="true"
-      >
-        <ExecutionStatusChip status={execution.executionStatus} disabled />
-      </button>
-    ) : (
-      <button
-        type="button"
-        className={cx('execution-status-cell', 'execution-cell-button', {
-          selected: isSelected,
-        })}
+    const statusLabel = EXECUTION_STATUS_BADGE_LABELS[execution.executionStatus];
+
+    const statusCell = (
+      <div
+        role="button"
+        tabIndex={0}
+        className={cx('execution-status-cell', 'execution-cell-button', { selected: isSelected })}
         onClick={handleOpenSidePanel}
+        onKeyDown={handleStatusCellKeyDown}
       >
-        <ExecutionStatusChip status={execution.executionStatus} />
-      </button>
+        {hasExecutionStatusChip(execution.executionStatus) && (
+          <button
+            type="button"
+            className={cx('execution-status-button')}
+            aria-label={statusLabel ? formatMessage(statusLabel) : undefined}
+            disabled={isRunControlDisabled}
+            onClick={handleStatusButtonClick}
+          >
+            <ExecutionStatusChip
+              status={execution.executionStatus}
+              disabled={isRunControlDisabled}
+            />
+          </button>
+        )}
+      </div>
     );
 
     return {
@@ -345,10 +395,7 @@ export const ManualLaunchExecutions = ({
   if (isEmpty(executions) && !hasActiveSearchOrFilters) {
     return (
       <div className={cx('manual-launch-executions__empty')}>
-        <EmptyPageState
-          emptyIcon={NoResultsIcon}
-          label={formatMessage(messages.noExecutions)}
-        />
+        <EmptyPageState emptyIcon={NoResultsIcon} label={formatMessage(messages.noExecutions)} />
       </div>
     );
   }
@@ -364,11 +411,9 @@ export const ManualLaunchExecutions = ({
           isAnyRowSelected ? 'manual-launch-executions--with-panel' : '',
         )}
       >
-        {!hasNoMatchingResults && (
-          <div className={cx('controls')}>
-            <div className={cx('controls-title')}>{formatMessage(messages.allTestExecutions)}</div>
-          </div>
-        )}
+        <div className={cx('controls')}>
+          <div className={cx('controls-title')}>{formatMessage(messages.allTestExecutions)}</div>
+        </div>
         {hasNoMatchingResults ? (
           <div className={cx('executions-table-wrapper', 'executions-table-wrapper--empty')}>
             <EmptyPageState
@@ -420,8 +465,19 @@ export const ManualLaunchExecutions = ({
       )}
       {isAnyRowSelected && canManageTestCases && (
         <div className={cx('selection')}>
-          <Selection selectedCount={selectedRowIds.length} onClearSelection={onClearSelection} />
+          <BulkSelectionPanel
+            selectedCount={selectedCount}
+            onClearSelection={onClearSelection}
+            totalCount={pageInfo?.totalElements}
+            onSelectAll={canSelectAll ? selectAll : undefined}
+          />
           <div className={cx('selection-controls')}>
+            <ExecutionsBulkActions
+              executions={executions}
+              selectedExecutionIds={selectedRowIds}
+              onClearSelection={onClearSelection}
+              onBeforeOpenModal={cancelPendingRun}
+            />
             <Button variant="danger" onClick={handleBatchDelete}>
               {formatMessage(COMMON_LOCALE_KEYS.DELETE)}
             </Button>

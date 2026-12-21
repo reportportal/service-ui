@@ -24,6 +24,7 @@ export const referenceDictionary = {
   rpLinkedin: 'https://linkedin.com/company/reportportal',
   rpSlack: 'https://slack.epmrpp.reportportal.io',
   rpEmail: 'mailto:support@reportportal.io',
+  rpEmailRequestLicenceRenewal: 'mailto:support@reportportal.io?subject=Request%20License%20Renewal',
   rpEpam: 'https://www.epam.com/',
   deliveryEpam: 'https://delivery.epam.com',
   rpEpamPolicy: 'https://privacy.epam.com/core/interaction/showpolicy?type=PrivacyPolicy',

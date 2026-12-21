@@ -61,10 +61,14 @@ export const useDeleteExecution = () => {
             URLS.batchDeleteExecutionsFromLaunch(projectKey, payload.launchId),
             {
               method: 'DELETE',
-              data: { executionIds: payload.executionIds },
+              // "Select all": the server deletes the executions of the list instead of the IDs
+              data: payload.selection
+                ? { selection: payload.selection }
+                : { executionIds: payload.executionIds },
             },
           );
-          const result = readBatchResult(response, payload.executionIds.length);
+          const count = payload.count ?? payload.executionIds.length;
+          const result = readBatchResult(response, count);
 
           if (result.failureCount > 0) {
             // Keep the executions that were not deleted selected so the user can see and retry them.
@@ -72,10 +76,7 @@ export const useDeleteExecution = () => {
             payload.onKeepSelection?.(getBatchRetainedIds(result, payload.executionIds));
           } else {
             showSuccessNotification({
-              messageId:
-                payload.executionIds.length > 1
-                  ? 'executionsDeletedSuccess'
-                  : 'executionDeletedSuccess',
+              messageId: count > 1 ? 'executionsDeletedSuccess' : 'executionDeletedSuccess',
             });
             payload.onClearSelection?.();
           }

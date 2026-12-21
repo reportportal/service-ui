@@ -31,10 +31,9 @@ import {
   TEST_CASE_LIBRARY_EVENTS,
 } from 'analyticsEvents/testCaseLibraryPageEvents';
 import { useUserPermissions } from 'hooks/useUserPermissions';
-import { useHasTestPlans } from 'hooks/useHasTestPlans';
 import { PopoverItem } from 'pages/common/popoverControl';
 import { COMMON_LOCALE_KEYS } from 'common/constants/localization';
-import { getAllSubfolderIds } from 'common/utils/folderUtils';
+import { countFolderTestCases, getAllSubfolderIds } from 'common/utils/folderUtils';
 import { hasTestCaseInFolders } from 'pages/inside/common/testLibrarySidePanel/utils';
 
 import { useAddToLaunchModal } from '../../addToLaunchModal';
@@ -54,13 +53,6 @@ interface UseTestCaseFolderMenuProps {
   setAllTestCases: () => void;
   isMenuOpen?: boolean;
 }
-
-const getTotalFolderTestsCount = (folder: TransformedFolder): number => {
-  return (
-    folder.testsCount +
-    folder.folders.reduce((sum, nestedFolder) => sum + getTotalFolderTestsCount(nestedFolder), 0)
-  );
-};
 
 export const useTestCaseFolderMenu = ({
   folder,
@@ -82,9 +74,8 @@ export const useTestCaseFolderMenu = ({
   const foldersWithFullPath = useSelector(transformedFoldersWithFullPathSelector);
   const allFolders = useSelector(foldersSelector);
   const projectKey = useSelector(projectKeySelector);
-  const totalFolderTestsCount = getTotalFolderTestsCount(folder);
+  const totalFolderTestsCount = countFolderTestCases([folder]);
   const isAddActionsDisabled = totalFolderTestsCount === 0;
-  const { hasTestPlans, isCheckingTestPlansExistence } = useHasTestPlans();
 
   const [hasExecutableTestCases, setHasExecutableTestCases] = useState<boolean | null>(null);
 
@@ -131,18 +122,13 @@ export const useTestCaseFolderMenu = ({
 
   const isCheckingExecutableTestCases =
     isMenuOpen && !isAddActionsDisabled && hasExecutableTestCases === null;
-  const isMenuContentLoading = isMenuOpen && isCheckingTestPlansExistence;
   const isAddToLaunchDisabled = isAddActionsDisabled || hasExecutableTestCases === false;
 
-  const getAddToTestPlanTooltip = () => {
-    if (isAddActionsDisabled) {
-      return formatMessage(commonMessages.noTestCasesAvailableToAddToTestPlan);
-    }
-    if (!hasTestPlans) {
-      return formatMessage(commonMessages.noTestPlanCreated);
-    }
-    return undefined;
-  };
+  // a Test Plan can be created in the modal, so only an empty folder disables the action
+  const getAddToTestPlanTooltip = () =>
+    isAddActionsDisabled
+      ? formatMessage(commonMessages.noTestCasesAvailableToAddToTestPlan)
+      : undefined;
 
   const getAddToLaunchTooltip = () => {
     if (isAddActionsDisabled) {
@@ -223,7 +209,7 @@ export const useTestCaseFolderMenu = ({
           {
             label: formatMessage(COMMON_LOCALE_KEYS.ADD_TO_TEST_PLAN),
             onClick: handleAddToTestPlan,
-            disabled: isAddActionsDisabled || !hasTestPlans,
+            disabled: isAddActionsDisabled,
             tooltip: getAddToTestPlanTooltip(),
           },
           {
@@ -269,6 +255,5 @@ export const useTestCaseFolderMenu = ({
 
   return {
     testCaseFolderTooltipItems,
-    isMenuContentLoading,
   };
 };

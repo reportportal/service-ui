@@ -14,7 +14,8 @@
  * limitations under the License.
  */
 
-import { processFolder } from './testCaseUtils';
+import { ManualScenarioType } from '../types';
+import { buildManualScenario, buildTestCaseData, processFolder } from './testCaseUtils';
 
 describe('processFolder', () => {
   it('sends testFolderId when the selected folder has an id', () => {
@@ -34,7 +35,7 @@ describe('processFolder', () => {
     const result = processFolder({
       id: 52,
       name: 'Test',
-    } as Parameters<typeof processFolder>[0]);
+    });
 
     expect(result.payload).toEqual({ testFolderId: 52 });
     expect(result.existingFolderId).toBe(52);
@@ -64,5 +65,39 @@ describe('processFolder', () => {
     expect(result.payload).toEqual({
       testFolder: { name: 'New folder', parentTestFolderId: 0 },
     });
+  });
+});
+
+describe('requirements in the create/update request body', () => {
+  const formData = {
+    name: 'Case',
+    folder: { id: 1, name: 'F', fullPath: 'F' },
+    manualScenarioType: ManualScenarioType.TEXT,
+    requirements: [
+      { key: 'srv-1', id: 'srv-1', value: 'REQ-1' },
+      { key: '_new', value: 'REQ-2' },
+      { key: '_blank', value: ' ' },
+    ],
+  } as Parameters<typeof buildManualScenario>[0];
+
+  const requirementsOf = (persistedIds?: Set<string>) =>
+    buildTestCaseData(formData, buildManualScenario(formData, persistedIds), []).manualScenario
+      .requirements;
+
+  it('create and duplicate send values only, even for rows that carry the original ids', () => {
+    expect(requirementsOf()).toEqual([{ value: 'REQ-1' }, { value: 'REQ-2' }]);
+  });
+
+  it('edit keeps ids of the loaded test case and sends new rows without id', () => {
+    expect(requirementsOf(new Set(['srv-1']))).toEqual([
+      { id: 'srv-1', value: 'REQ-1' },
+      { value: 'REQ-2' },
+    ]);
+  });
+
+  it('never sends the client key', () => {
+    [requirementsOf(), requirementsOf(new Set(['srv-1']))].forEach((requirements) =>
+      requirements.forEach((requirement) => expect(requirement).not.toHaveProperty('key')),
+    );
   });
 });

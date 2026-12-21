@@ -17,7 +17,7 @@
 import classNames from 'classnames/bind';
 import { useIntl, defineMessages } from 'react-intl';
 import PropTypes from 'prop-types';
-import { Toggle, MeatballMenuIcon, RefreshIcon } from '@reportportal/ui-kit';
+import { Toggle, MeatballMenuIcon, RefreshIcon, InfoIcon, Tooltip } from '@reportportal/ui-kit';
 import { useSelector } from 'react-redux';
 import { activeDashboardItemSelector } from 'controllers/dashboard';
 import { getRelativeUnits } from 'common/utils/timeDateUtils';
@@ -47,7 +47,22 @@ const messages = defineMessages({
     id: 'WidgetHeader.displayLaunches',
     defaultMessage: 'Display launches',
   },
+  widgetType: {
+    id: 'WidgetHeader.widgetType',
+    defaultMessage: 'Widget type',
+  },
+  description: {
+    id: 'WidgetHeader.description',
+    defaultMessage: 'Description',
+  },
+  widgetDetails: {
+    id: 'WidgetHeader.widgetDetails',
+    defaultMessage: 'Widget details',
+  },
 });
+
+const INFO_TOOLTIP_WIDTH = 320;
+const EMPTY_DESCRIPTION = '—';
 
 export const WidgetHeader = ({
   data,
@@ -91,26 +106,44 @@ export const WidgetHeader = ({
     },
   ];
   const hasMenuActions = menuActions.some(({ hasPermission }) => hasPermission);
+  const widgetTypeName = widgetTypesMessages[data.type]
+    ? formatMessage(widgetTypesMessages[data.type])
+    : data.type;
+
+  const infoTooltipContent = (
+    <div className={cx('info-tooltip')}>
+      <div className={cx('info-tooltip-section')}>
+        <span>{formatMessage(messages.widgetType)}</span>
+        <span className={cx('info-tooltip-value')}>{widgetTypeName}</span>
+      </div>
+      <div className={cx('info-tooltip-section')}>
+        <span>{formatMessage(messages.description)}</span>
+        <span className={cx('info-tooltip-value', 'info-tooltip-description')}>
+          {data.description || EMPTY_DESCRIPTION}
+        </span>
+      </div>
+    </div>
+  );
 
   return (
     <div className={cx('widget-header')}>
-      <div className={cx('info-block')}>
-        <div className={cx('title-row')}>
-          <span className={cx('widget-name')} title={data.name}>
-            {data.name}
-          </span>
-          {data.type && (
-            <span className={cx('type-label')}>
-              {widgetTypesMessages[data.type]
-                ? formatMessage(widgetTypesMessages[data.type])
-                : data.type}
-            </span>
-          )}
-        </div>
-        {data.description && (
-          <div className={cx('widget-description')} title={data.description}>
-            {data.description}
-          </div>
+      <div className={cx('title-row')}>
+        <span className={cx('widget-name')} title={data.name}>
+          {data.name}
+        </span>
+        {data.type && !isPrintMode && (
+          <Tooltip
+            content={infoTooltipContent}
+            placement="right"
+            width={INFO_TOOLTIP_WIDTH}
+            wrapperClassName={cx('info-icon', 'draggable-cancel')}
+            wrapperRole="img"
+            wrapperAriaLabel={formatMessage(messages.widgetDetails)}
+            portalRoot={document.getElementById('tooltip-root') ?? undefined}
+            dataAutomationId="widgetInfoTooltip"
+          >
+            <InfoIcon />
+          </Tooltip>
         )}
       </div>
       {!isPrintMode && (

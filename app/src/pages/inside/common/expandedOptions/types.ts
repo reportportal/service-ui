@@ -17,13 +17,22 @@
 import { ReactNode } from 'react';
 
 import { TMS_INSTANCE_KEY } from 'pages/inside/common/constants';
+import { FolderTreeViewMode } from 'common/utils/folderUtils';
 import { Folder, TransformedFolder } from 'controllers/testCase';
 import { TreeDragItem, TreeDropPosition } from '@reportportal/ui-kit/common';
 import { ExtendedTestCase } from 'types/testCase';
 
+export interface TestCaseFolderActionOptions {
+  // The dragged block: the selected test cases of the page when a selected one is dragged
+  testCases?: ExtendedTestCase[];
+  // Called with the IDs of the test cases that were actually moved
+  onMoved?: (movedTestCaseIds: number[]) => void;
+}
+
 export type TestCaseFolderActionCallback = (
   testCase: ExtendedTestCase,
   targetFolderId: number,
+  options?: TestCaseFolderActionOptions,
 ) => void | Promise<void>;
 
 export type FolderTreeViewControl = 'flat_view_active' | 'expand_all' | 'collapse_all';
@@ -47,9 +56,12 @@ export interface ExpandedOptionsProps {
   onFolderClick: (id: number) => void;
   children: ReactNode;
   instanceKey: TMS_INSTANCE_KEY;
-  flatViewScopeId?: string | number | null;
+  viewMode: FolderTreeViewMode;
+  /** View modes offered in the tree footer. Default: Tree, Flat view, All test cases within subfolders. */
+  viewModes?: FolderTreeViewMode[];
+  onViewModeChange: (viewMode: FolderTreeViewMode) => void;
   searchQuery?: string;
-  searchExtraFilters?: Record<string, string | number>;
+  searchExtraFilters?: Record<string, string | number | string[]>;
   searchAllFolders?: Folder[];
   searchFilteredData?: SearchFilteredData;
   hideFolderSidebar?: boolean;

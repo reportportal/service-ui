@@ -23,7 +23,6 @@ import { Tooltip } from '@reportportal/ui-kit';
 import { RowData } from '@reportportal/ui-kit/components/table/types';
 
 import { AbsRelTime } from 'components/main/absRelTime';
-import { SegmentStatus, SegmentedStatusBar } from 'components/statusBar';
 import { createClassnames } from 'common/utils';
 import { COMMON_LOCALE_KEYS } from 'common/constants/localization';
 import { RETENTION_POLICY } from 'common/constants/retentionPolicy';
@@ -39,6 +38,7 @@ import {
 
 import { messages as retentionPolicyMessages } from '../../../retentionPolicyModal/messages';
 import { TestRunButton } from '../../testRunButton/testRunButton';
+import { LaunchStatusBar, hasLaunchStatusBar } from '../../launchStatusTooltip';
 import { ManualTestCase } from '../../../types';
 import { useOpenNotExecutedExecutions } from '../../../useOpenNotExecutedExecutions';
 
@@ -117,8 +117,17 @@ export const useManualLaunchesTableData = (
           successTests,
           inProgressTests,
           retentionPolicy,
+          quickLaunch,
         }) => {
           const isSelected = id === selectedLaunchId;
+          const statusCounts = {
+            totalTests,
+            successTests,
+            failedTests,
+            skippedTests,
+            inProgressTests,
+            testsToRun,
+          };
           const notExecutedTests = getNotExecutedCount({
             toRun: testsToRun,
             inProgress: inProgressTests,
@@ -206,19 +215,16 @@ export const useManualLaunchesTableData = (
             },
             testRunStatus: {
               content: testsToRun,
-              component: (
-                <div {...baseCellProps} {...openSidePanelHandlers}>
-                  <SegmentedStatusBar
-                    data={[
-                      { status: SegmentStatus.Passed, value: successTests ?? 0 },
-                      { status: SegmentStatus.Failed, value: failedTests ?? 0 },
-                      { status: SegmentStatus.Skipped, value: skippedTests ?? 0 },
-                      { status: SegmentStatus.InProgress, value: inProgressTests ?? 0 },
-                      { status: SegmentStatus.ToRun, value: testsToRun ?? 0 },
-                    ]}
+              // the bar is the tab stop; click and Enter bubble up to the cell
+              component: hasLaunchStatusBar(statusCounts) ? (
+                <div className={baseCellProps.className} {...openSidePanelHandlers}>
+                  <LaunchStatusBar
+                    counts={statusCounts}
                     className={cx('manual-launches-list-table-cell-status')}
                   />
                 </div>
+              ) : (
+                <div {...baseCellProps} {...openSidePanelHandlers} />
               ),
             },
             failedTests: {
@@ -247,7 +253,7 @@ export const useManualLaunchesTableData = (
                 />
               ),
             },
-            metaData: { id, name, displayId, retentionPolicy },
+            metaData: { id, name, displayId, retentionPolicy, quickLaunch },
           };
         },
       ),

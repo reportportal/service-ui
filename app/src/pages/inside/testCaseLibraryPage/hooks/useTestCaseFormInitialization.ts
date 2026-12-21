@@ -90,8 +90,8 @@ export const useTestCaseFormInitialization = ({
         manualScenarioType,
         executionEstimationTime: manualScenario?.executionEstimationTime,
         requirements: isEmpty(manualScenario?.requirements)
-          ? [{ id: uniqueId(), value: '' }]
-          : manualScenario?.requirements,
+          ? [{ key: uniqueId(), value: '' }]
+          : manualScenario?.requirements?.map(({ id, value }) => ({ key: id, id, value })),
         precondition: manualScenario?.preconditions?.value ?? '',
         preconditionAttachments: normalizeAttachmentsForForm(
           manualScenario?.preconditions?.attachments,

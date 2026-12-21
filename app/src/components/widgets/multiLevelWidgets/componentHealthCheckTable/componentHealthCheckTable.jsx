@@ -388,6 +388,7 @@ export class ComponentHealthCheckTable extends Component {
                 : key
             }
             getKeyIcon={(key) => (key === LAUNCH_OWNER_LEVEL_KEY ? Parser(OwnerIcon) : null)}
+            isRedesigned
           />
         </div>
         {data && state === STATE_READY && !isLoading ? (

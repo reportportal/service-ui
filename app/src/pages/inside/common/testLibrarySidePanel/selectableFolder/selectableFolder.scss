@@ -16,8 +16,24 @@
 
 .selectable-tree {
   &__item {
-    &--dimmed {
+    // While dragging, the source folder row keeps its chevron and folder icon.
+    &--drag-source {
       opacity: 0.3;
+
+      .selectable-tree__item-name,
+      .selectable-tree__item-checkbox,
+      .selectable-tree__item-drag-handle {
+        visibility: hidden;
+      }
+    }
+
+    // the name is a drag zone, like the handle
+    &-name--draggable {
+      cursor: grab;
+
+      &:active {
+        cursor: grabbing;
+      }
     }
 
     &-content {

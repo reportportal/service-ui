@@ -14,14 +14,20 @@
  * limitations under the License.
  */
 
+import { ReactNode } from 'react';
 import { VoidFn } from '@reportportal/ui-kit/common';
 
 import { AddToLaunchPlace } from 'analyticsEvents/testCaseLibraryPageEvents';
+import type { BatchSelection } from 'pages/inside/common/bulkSelection';
 
 interface BaseAddToLaunchModalProps {
   isUncoveredTestsCheckboxAvailable?: boolean;
   place?: AddToLaunchPlace;
   onClearSelection?: VoidFn;
+  /** Name of a single Test Case that is not in the library list (e.g. added from a launch). */
+  testCaseName?: string;
+  /** Shown under the intro, e.g. when the Test Cases come from a Manual Launch. */
+  infoMessage?: ReactNode;
 }
 
 export type AddToLaunchModalProps =
@@ -29,9 +35,14 @@ export type AddToLaunchModalProps =
       folderId: number;
       itemCount: number;
       selectedTestCaseIds?: never;
+      selection?: never;
+      selectedCount?: never;
     })
   | (BaseAddToLaunchModalProps & {
       selectedTestCaseIds: number[];
+      // "Select all": the test cases of the list; selectedCount is their number
+      selection?: BatchSelection;
+      selectedCount?: number;
       folderId?: never;
       itemCount?: never;
     });
