@@ -18,13 +18,13 @@
   font-family: var(--rp-ui-base-font-family);
   font-size: 13px;
   color: var(--rp-ui-color-text-secondary);
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  overflow: hidden;
 
   p {
+    overflow: hidden;
     margin: 0;
     line-height: 20px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 
     .info-block-launch-name {
       color: var(--rp-ui-base-almost-black);

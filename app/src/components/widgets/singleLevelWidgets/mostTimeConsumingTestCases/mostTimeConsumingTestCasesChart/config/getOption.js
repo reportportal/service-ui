@@ -15,10 +15,12 @@
  */
 
 import {
+  COLOR_ALMOST_BLACK,
   COLOR_CHART_AXIS_LINE,
   COLOR_CHART_FAILED,
   COLOR_CHART_PASSED,
   COLOR_CHART_SKIPPED,
+  COLOR_TEXT_SECONDARY,
 } from 'common/constants/colors';
 import {
   getTimeType,
@@ -30,11 +32,23 @@ import {
   CHART_TOOLTIP_SHELL,
 } from 'components/widgets/common/echarts/configHelpers';
 import { messages } from 'components/widgets/common/messages';
-import { DURATION } from 'components/widgets/common/constants';
-import { AXIS_LABEL_STYLE, STACKED_BAR_EMPHASIS } from '../../../charts/common/stackedBarSeries';
+import { CHART_FONT_FAMILY, DURATION } from 'components/widgets/common/constants';
+import { STACKED_BAR_EMPHASIS } from '../../../charts/common/stackedBarSeries';
 import { buildItemTooltip } from '../../../charts/common/echartsAxisBuilders';
 import { MostTimeConsumingTestCasesTooltip } from './mostTimeConsumingTestCasesTooltip';
 import { calculateTooltipParams } from './utils';
+
+const AXIS_LABEL_STYLE = {
+  fontFamily: CHART_FONT_FAMILY,
+  fontWeight: 400,
+  fontSize: 12,
+  lineHeight: 16,
+  color: COLOR_ALMOST_BLACK,
+};
+const AXIS_TITLE_STYLE = {
+  ...AXIS_LABEL_STYLE,
+  color: COLOR_TEXT_SECONDARY,
+};
 
 const DISPLAY_TICK_STEP = 0.1;
 const VALUE_AXIS_TICKS_COUNT = 10;
@@ -109,10 +123,7 @@ export const getOption = ({ content, isPreview, formatMessage }) => {
       name: isPreview ? undefined : formatMessage(messages[timeType.type]),
       nameLocation: 'middle',
       nameGap: 24,
-      nameTextStyle: {
-        ...AXIS_LABEL_STYLE,
-        fontSize: 12,
-      },
+      nameTextStyle: AXIS_TITLE_STYLE,
       axisLabel: {
         ...AXIS_LABEL_STYLE,
         margin: 4,
