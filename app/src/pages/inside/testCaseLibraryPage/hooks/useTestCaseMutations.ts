@@ -136,8 +136,6 @@ export const useTestCaseMutations = (testCaseId?: number) => {
         const response = await fetch<TestCaseResponse>(options.url, {
           method: options.method,
           data: buildTestCaseData(payload, manualScenario, updatedAttributes),
-          projectKey,
-          testCaseId: options.method === 'PATCH' ? testCaseId : undefined,
         });
 
         const refreshedTestCaseId = response?.id ?? testCaseId;
@@ -233,6 +231,7 @@ export const useTestCaseMutations = (testCaseId?: number) => {
       {
         currentFolderId,
         isDetailsPage = false,
+        persistedRequirementIds,
       }: {
         currentFolderId?: number;
         isDetailsPage?: boolean;
