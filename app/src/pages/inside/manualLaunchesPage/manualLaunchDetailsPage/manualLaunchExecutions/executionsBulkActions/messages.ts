@@ -1,5 +1,5 @@
 /*
- * Copyright 2025 EPAM Systems
+ * Copyright 2026 EPAM Systems
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -14,4 +14,12 @@
  * limitations under the License.
  */
 
-export { EmptyTestPlans } from './emptyTestPlans';
+import { defineMessages } from 'react-intl';
+
+export const messages = defineMessages({
+  infoMessage: {
+    id: 'ExecutionsBulkActions.infoMessage',
+    defaultMessage:
+      'The test cases are taken from the Test Case Library as they are now, not as they were executed in this launch. Results are not copied.',
+  },
+});

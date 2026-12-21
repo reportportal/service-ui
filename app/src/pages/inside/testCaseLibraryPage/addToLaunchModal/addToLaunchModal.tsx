@@ -75,6 +75,8 @@ const AddToLaunchModalComponent = ({
   onClearSelection,
   isUncoveredTestsCheckboxAvailable,
   place,
+  testCaseName,
+  infoMessage,
   ...reduxFormProps
 }: AddToLaunchModalProps & InjectedFormProps<LaunchFormData>) => {
   const { formatMessage } = useIntl();
@@ -108,10 +110,10 @@ const AddToLaunchModalComponent = ({
             bold: BoldTestCasesCount,
           })
         : formatMessage(messages.addSelectedTestCase, {
-            testCaseName: testCases?.[0]?.name,
+            testCaseName: testCases?.[0]?.name ?? testCaseName,
             bold: BoldTestCasesCount,
           }),
-    [count, isFromFolder, selection, testCases, formatMessage],
+    [count, isFromFolder, selection, testCases, testCaseName, formatMessage],
   );
 
   const handleSubmitSuccess = (mode: LaunchMode) => {
@@ -144,7 +146,16 @@ const AddToLaunchModalComponent = ({
       folderId={folderId}
       modalTitle={formatMessage(messages.addToLaunch)}
       okButtonText={COMMON_LOCALE_KEYS.ADD}
-      description={descriptionText}
+      description={
+        infoMessage ? (
+          <>
+            {descriptionText}
+            {infoMessage}
+          </>
+        ) : (
+          descriptionText
+        )
+      }
       className={cx('add-to-launch-modal')}
       onClearSelection={onClearSelection}
       isUncoveredTestsCheckboxAvailable={isUncoveredTestsCheckboxAvailable}

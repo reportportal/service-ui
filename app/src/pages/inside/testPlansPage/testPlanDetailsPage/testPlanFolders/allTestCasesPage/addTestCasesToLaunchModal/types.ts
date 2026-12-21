@@ -16,9 +16,13 @@
 
 import { TestCase } from 'types/testCase';
 import { ActionSource, AddToTestLaunchPlace } from 'analyticsEvents/testPlansPageEvents';
+import type { BatchSelection } from 'pages/inside/common/bulkSelection';
 
 export interface AddTestCasesToLaunchModalProps {
   selectedRowsIds: number[];
+  // "Select all": the test cases of the list of the plan; selectedCount is their number
+  selection?: BatchSelection;
+  selectedCount?: number;
   testCases: TestCase[];
   testPlanId: string;
   onClearSelection?: () => void;

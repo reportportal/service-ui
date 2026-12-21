@@ -49,6 +49,8 @@ const BoldTestCasesCount = (parts: ReactNode[]) => (
 
 const AddTestCasesToLaunchModalComponent = ({
   selectedRowsIds,
+  selection,
+  selectedCount,
   testCases: allTestCases,
   testPlanId,
   onClearSelection,
@@ -63,11 +65,11 @@ const AddTestCasesToLaunchModalComponent = ({
     return allTestCases.filter((testCase) => selectedRowsIds.includes(testCase.id));
   }, [allTestCases, selectedRowsIds]);
 
-  const descriptionText = useMemo(() => {
-    // The ids can come without their test cases (a dropped folder), so they give the count, and a
-    // single test case is named only when it is known.
-    const count = selectedRowsIds.length;
+  // The ids can come without their test cases (a dropped folder), so they give the count, and a
+  // single test case is named only when it is known. After "Select all", the selection does.
+  const count = selectedCount ?? selectedRowsIds.length;
 
+  const descriptionText = useMemo(() => {
     return count === 1 && testCases[0]
       ? formatMessage(messages.addSelectedTestCase, {
           testCaseName: testCases[0].name,
@@ -77,7 +79,7 @@ const AddTestCasesToLaunchModalComponent = ({
           count,
           bold: BoldTestCasesCount,
         });
-  }, [selectedRowsIds, testCases, formatMessage]);
+  }, [count, testCases, formatMessage]);
 
   const handleSubmitSuccess = useCallback(
     (mode: LaunchMode) => {
@@ -103,6 +105,7 @@ const AddTestCasesToLaunchModalComponent = ({
       {...reduxFormProps}
       testCases={testCases}
       selectedTestCaseIds={selectedRowsIds}
+      selection={selection}
       testPlanId={Number(testPlanId)}
       linkedLaunchesTestPlanId={toNumericId(testPlanId)}
       modalTitle={formatMessage(messages.addToLaunch)}

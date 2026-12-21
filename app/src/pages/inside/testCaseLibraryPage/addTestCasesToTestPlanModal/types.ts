@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { TmsMilestoneRS } from 'controllers/milestone';
 import type { TestPlanDto } from 'controllers/testPlan/types';
 import type { BatchSelection } from 'pages/inside/common/bulkSelection';
@@ -11,6 +12,8 @@ export interface AddTestCasesToTestPlanModalData {
   selectedTestCaseIds?: number[];
   /** Name of the single Test Case being added, shown in the intro of the modal. */
   testCaseName?: string;
+  /** Shown under the intro, e.g. when the Test Cases come from a Manual Launch. */
+  infoMessage?: ReactNode;
   // "Select all": the test cases of the list; selectedCount is their number
   selection?: BatchSelection;
   selectedCount?: number;
