@@ -22,6 +22,7 @@ import { useSelector } from 'react-redux';
 import { activeDashboardItemSelector } from 'controllers/dashboard';
 import { getRelativeUnits } from 'common/utils/timeDateUtils';
 import { COMMON_LOCALE_KEYS } from 'common/constants/localization';
+import { OVERLAY_PANEL_Z_INDEX } from 'common/constants/zIndex';
 import { widgetTypesMessages } from 'pages/inside/dashboardItemPage/modals/common/messages';
 import { STATE_RENDERING } from 'components/widgets/common/constants';
 import { MATERIALIZED_VIEW_WIDGETS } from 'components/widgets';
@@ -61,7 +62,11 @@ const messages = defineMessages({
   },
 });
 
-const INFO_TOOLTIP_WIDTH = 320;
+const INFO_TOOLTIP_WIDTH = 240;
+const INFO_TOOLTIP_WIDE_WIDTH = 320;
+const LONG_DESCRIPTION_LENGTH = 200;
+// above the dashboard full-screen overlay, which is also rendered outside of #tooltip-root
+const INFO_TOOLTIP_Z_INDEX = OVERLAY_PANEL_Z_INDEX + 1;
 const EMPTY_DESCRIPTION = '—';
 
 export const WidgetHeader = ({
@@ -118,9 +123,7 @@ export const WidgetHeader = ({
       </div>
       <div className={cx('info-tooltip-section')}>
         <span>{formatMessage(messages.description)}</span>
-        <span className={cx('info-tooltip-value', 'info-tooltip-description')}>
-          {data.description || EMPTY_DESCRIPTION}
-        </span>
+        <span className={cx('info-tooltip-value')}>{data.description || EMPTY_DESCRIPTION}</span>
       </div>
     </div>
   );
@@ -135,7 +138,13 @@ export const WidgetHeader = ({
           <Tooltip
             content={infoTooltipContent}
             placement="right"
-            width={INFO_TOOLTIP_WIDTH}
+            width={
+              data.description?.length > LONG_DESCRIPTION_LENGTH
+                ? INFO_TOOLTIP_WIDE_WIDTH
+                : INFO_TOOLTIP_WIDTH
+            }
+            tooltipClassName={cx('info-tooltip-popup')}
+            zIndex={INFO_TOOLTIP_Z_INDEX}
             wrapperClassName={cx('info-icon', 'draggable-cancel')}
             wrapperRole="img"
             wrapperAriaLabel={formatMessage(messages.widgetDetails)}
