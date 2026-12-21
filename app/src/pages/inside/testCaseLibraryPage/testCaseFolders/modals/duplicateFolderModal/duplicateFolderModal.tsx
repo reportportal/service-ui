@@ -40,6 +40,7 @@ import { DuplicateFolderFormValues } from '../types';
 import { FolderModal } from '../folderModal';
 import { useBooleanFormFieldValue } from '../../../hooks/useFormFieldValue';
 import { useDuplicateFolder } from './useDuplicateFolder';
+import { getDuplicateFolderName } from './getDuplicateFolderName';
 
 import styles from '../folderModal/folderModal.scss';
 
@@ -89,7 +90,7 @@ const DuplicateFolderModal = reduxForm<DuplicateFolderFormValues, DuplicateFolde
         : null;
 
       initialize({
-        folderName: `${folderName} (1)`,
+        folderName: getDuplicateFolderName(folderName),
         destinationFolder: parentFolder || null,
         moveToRoot: false,
         initialParentFolderId: parentFolderId,
