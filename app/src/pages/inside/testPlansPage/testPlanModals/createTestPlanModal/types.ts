@@ -14,7 +14,6 @@
  * limitations under the License.
  */
 
-/** Optional context when opening create-test-plan (e.g. from a milestone card → link plan after create). */
 export type CreateTestPlanModalData = {
-  milestoneId?: number;
+  milestoneId: number;
 };
