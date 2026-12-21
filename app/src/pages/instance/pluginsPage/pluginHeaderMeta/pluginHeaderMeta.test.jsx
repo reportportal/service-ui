@@ -64,6 +64,20 @@ describe('PluginMetaRow', () => {
     expect(find(wrapper, 'pluginMetaRow').text()).toBe('Latest version: 1.0.0More');
   });
 
+  // each segment carries its separator on its left edge, inside a row the clipping box pulls left
+  // by one separator, so a segment that wraps does not open its line with one
+  test('every segment sits in the inner row, under the clipping box', () => {
+    const wrapper = mountIntl(
+      <PluginMetaRow groupType={BTS_GROUP_TYPE} version="5.7.0" installed />,
+    );
+    const row = find(wrapper, 'pluginMetaRow');
+    const segments = row.children().first();
+
+    expect(row.hasClass('meta-row')).toBe(true);
+    expect(segments.hasClass('segments')).toBe(true);
+    expect(segments.children().map((segment) => segment.hasClass('segment'))).toEqual([true, true]);
+  });
+
   test('with nothing to say it renders nothing', () => {
     expect(find(mountIntl(<PluginMetaRow />), 'pluginMetaRow')).toHaveLength(0);
   });

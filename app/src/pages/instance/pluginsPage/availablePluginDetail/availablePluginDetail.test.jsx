@@ -68,9 +68,7 @@ describe('AvailablePluginDetail', () => {
   test('the header carries the category and the version the registry publishes', () => {
     const wrapper = render();
 
-    expect(find(wrapper, 'pluginMetaCategory').hostNodes().text()).toBe(
-      'Category: Notifications',
-    );
+    expect(find(wrapper, 'pluginMetaCategory').hostNodes().text()).toBe('Category: Notifications');
     expect(find(wrapper, 'pluginMetaVersion').hostNodes().text()).toBe('Latest version: 2.0.0');
   });
 
@@ -80,9 +78,7 @@ describe('AvailablePluginDetail', () => {
     const titleRow = wrapper.find('div.title-row');
 
     expect(titleRow.find('[data-automation-id="pluginTrustMark"]').hostNodes()).toHaveLength(1);
-    expect(titleRow.find('[data-automation-id="pluginBadge"]').hostNodes().text()).toBe(
-      'Premium',
-    );
+    expect(titleRow.find('[data-automation-id="pluginBadge"]').hostNodes().text()).toBe('Premium');
   });
 
   test('installing asks for the plugin the page is showing', () => {

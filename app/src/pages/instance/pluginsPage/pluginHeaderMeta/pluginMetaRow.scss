@@ -15,26 +15,32 @@
  */
 
 .meta-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  row-gap: 4px;
+  overflow: hidden;
   margin-top: 4px;
   font-family: var(--rp-ui-base-font-family-heading);
   font-size: 13px;
   line-height: 20px;
 }
 
+// Pulled left by one separator (8px of room + 1px of border), so the separator of whichever
+// segment starts a line falls outside the clipping box above and no wrapped line opens with one.
+.segments {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  row-gap: 4px;
+  margin-left: -9px;
+}
+
 .segment {
   display: inline-flex;
   align-items: center;
   column-gap: 4px;
-
-  & + & {
-    margin-left: 8px;
-    padding-left: 8px;
-    border-left: 1px solid $COLOR--gray-91;
-  }
+  // the gap sits after a segment, never before it, so one that wraps starts flush at the pull
+  margin-right: 8px;
+  padding-left: 8px;
+  border-left: 1px solid $COLOR--gray-91;
+  white-space: nowrap;
 }
 
 .label {

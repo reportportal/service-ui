@@ -46,7 +46,12 @@ const messages = defineMessages({
  *
  * <p>Anything after the version is the caller's, as one more segment.
  */
-export const PluginMetaRow = ({ groupType = null, version = null, installed = false, children }) => {
+export const PluginMetaRow = ({
+  groupType = null,
+  version = null,
+  installed = false,
+  children,
+}) => {
   const { formatMessage } = useIntl();
   const category =
     groupType && groupType !== ALL_GROUP_TYPE ? PLUGINS_FILTER_MESSAGES[groupType] : null;
@@ -56,22 +61,27 @@ export const PluginMetaRow = ({ groupType = null, version = null, installed = fa
   }
 
   return (
+    // The separator is each segment's left edge, and the inner row is pulled left by exactly that
+    // much under a clipping box: a segment that wraps to start a line takes its separator into the
+    // clipped strip, so no line opens with one.
     <div className={cx('meta-row')} data-automation-id="pluginMetaRow">
-      {category && (
-        <span className={cx('segment')} data-automation-id="pluginMetaCategory">
-          <span className={cx('label')}>{formatMessage(messages.category)}</span>{' '}
-          <span className={cx('value')}>{formatMessage(category)}</span>
-        </span>
-      )}
-      {version && (
-        <span className={cx('segment')} data-automation-id="pluginMetaVersion">
-          <span className={cx('label')}>
-            {formatMessage(installed ? messages.currentVersion : messages.latestVersion)}
-          </span>{' '}
-          <span className={cx('value')}>{version}</span>
-        </span>
-      )}
-      {children && <span className={cx('segment')}>{children}</span>}
+      <div className={cx('segments')}>
+        {category && (
+          <span className={cx('segment')} data-automation-id="pluginMetaCategory">
+            <span className={cx('label')}>{formatMessage(messages.category)}</span>{' '}
+            <span className={cx('value')}>{formatMessage(category)}</span>
+          </span>
+        )}
+        {version && (
+          <span className={cx('segment')} data-automation-id="pluginMetaVersion">
+            <span className={cx('label')}>
+              {formatMessage(installed ? messages.currentVersion : messages.latestVersion)}
+            </span>{' '}
+            <span className={cx('value')}>{version}</span>
+          </span>
+        )}
+        {children && <span className={cx('segment')}>{children}</span>}
+      </div>
     </div>
   );
 };

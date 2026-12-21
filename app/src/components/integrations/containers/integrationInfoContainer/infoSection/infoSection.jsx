@@ -158,7 +158,9 @@ export class InfoSection extends Component {
           )}
           {meta ||
             (version && (
-              <span className={cx('version')}>{`${formatMessage(messages.version)} ${version}`}</span>
+              <span className={cx('version')}>
+                {`${formatMessage(messages.version)} ${version}`}
+              </span>
             ))}
           {isGlobal && (
             <div className={cx('switcher-block')}>
