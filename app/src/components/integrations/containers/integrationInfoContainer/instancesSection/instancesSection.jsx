@@ -415,9 +415,9 @@ export class InstancesSection extends Component {
             )}
           </Fragment>
         )}
-        {this.props.beforeUninstall && (
-          <div className={cx('before-uninstall')}>{this.props.beforeUninstall}</div>
-        )}
+        {/* no wrapper of its own: the block brings its own spacing, and draws nothing when it has
+            nothing to show */}
+        {this.props.beforeUninstall}
         {/* Installed. Core (27032:9148): a bundled plugin cannot be uninstalled, and the block
             stays so an admin looking for the control learns why. Where the caller asks for it, the
             reason is the text alone, as drawn — no button, disabled or otherwise, no tooltip.

@@ -637,7 +637,8 @@ export class InstalledTab extends Component {
                   {/* first in the body, above everything it is describing */}
                   {this.renderDisabledNotice(data)}
                   {this.renderMarketplaceBlocks(data, BLOCK_SECTIONS.ALERTS)}
-                  {/* at the foot of the content area, clear of the blocks it is reporting on */}
+                  {/* last in the alerts above the integrations: the failure is about this plugin,
+                      so it stays with the plugin's other alerts rather than by the versions */}
                   {this.renderVersionChangeAlert(data)}
                 </>
               }

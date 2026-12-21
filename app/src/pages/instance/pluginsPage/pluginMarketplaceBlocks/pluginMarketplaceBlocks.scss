@@ -30,16 +30,22 @@
   }
 }
 
-// the versions half sits inside the integrations column, which already clears the logo
+// The versions half sits inside the integrations column, which already clears the logo. Block
+// rather than flex, so the versions table's own top margin meets the bottom margin of the block
+// above it instead of adding to it: 32px from the integrations, as drawn.
 .section-versions {
-  margin-left: 0;
-  margin-top: 0;
+  display: block;
+  margin: 0 0 25px;
 }
 
 .sections {
   display: flex;
   flex-direction: column;
   gap: 24px;
+}
+
+.section-versions .sections {
+  display: block;
 }
 
 // Directly under the plugin's own header, which is where the design puts both axes; the gap of

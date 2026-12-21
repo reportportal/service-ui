@@ -231,6 +231,16 @@ export const PluginMarketplaceBlocks = ({
   const advisoryMode = isLowSeverityAdvisory(advisory) ? 'warning' : 'error';
   const withAlerts = section !== BLOCK_SECTIONS.VERSIONS;
   const withVersions = section !== BLOCK_SECTIONS.ALERTS;
+  const showUnmatched = unmatched && !offline && !failed;
+  const hasRegistryAlerts = Boolean(
+    blocked || removed || advisory || (trusted && installedCompatibility?.compatible === false),
+  );
+  const hasAlerts =
+    (showTier && (trust || isPremium)) ||
+    offline ||
+    failed ||
+    showUnmatched ||
+    (!loading && hasRegistryAlerts);
 
   // which bound failed, when service-api names it; otherwise the range exactly as it was sent
   const installedIncompatibleBody = () => {
@@ -251,6 +261,12 @@ export const PluginMarketplaceBlocks = ({
       values,
     );
   };
+
+  // An alerts part with nothing to say is not drawn at all: its margins would still open a gap
+  // between the header and the integrations.
+  if (!withVersions && !hasAlerts) {
+    return null;
+  }
 
   return (
     <div
@@ -283,7 +299,7 @@ export const PluginMarketplaceBlocks = ({
         <CatalogueUnavailableAlert onRetry={onRetry} scope={unmatched ? 'catalogue' : 'plugin'} />
       )}
       {/* offline and failed already say why the registry knows nothing of this plugin */}
-      {unmatched && !offline && !failed && (
+      {showUnmatched && (
         <>
           {withAlerts && (
             <div className={cx('alert')} data-automation-id="pluginUnmatchedAlert">
@@ -316,80 +332,90 @@ export const PluginMarketplaceBlocks = ({
           <p className={cx('loader-caption')}>{formatMessage(messages.loadingPlugin)}</p>
         </div>
       )}
-      {!loading && (
+      {/* only with something in it: an empty column is still a flex item, and the gap before it
+          pushed the integrations down under the offline alert */}
+      {!loading && (withVersions || hasRegistryAlerts) && (
         <div className={cx('sections')}>
           {withAlerts && (
             <>
-            {/* One rule for every alert (STATUS_SYSTEM): red for a blocked version, a removed
+              {/* One rule for every alert (STATUS_SYSTEM): red for a blocked version, a removed
                 plugin and a high or critical advisory; yellow for a low or medium advisory and for
                 a version this release does not support. Action-blocking first: blocked, removed,
                 then the advisory, then the warnings. */}
-            {blocked && (
-              <div className={cx('alert')} data-automation-id="pluginBlockedAlert" data-tone="error">
-                <SystemMessage mode="error" header={formatMessage(messages.blockedHeader)}>
-                  {formatMessage(messages.blockedBody, {
-                    date: date(blocked.blockedAt),
-                    reason: blocked.reason || '',
-                  })}
-                </SystemMessage>
-              </div>
-            )}
-            {removed && (
-              <div className={cx('alert')} data-automation-id="pluginRemovedAlert" data-tone="error">
-                <SystemMessage mode="error" header={formatMessage(messages.removedHeader)}>
-                  {formatMessage(messages.removedBody, {
-                    date: date(removed.removed),
-                    reason: removed.removalReason || '',
-                  })}
-                </SystemMessage>
-              </div>
-            )}
-            {advisory && (
-              <div
-                className={cx('alert')}
-                data-automation-id="pluginAdvisoryAlert"
-                data-tone={advisoryMode}
-              >
-                <SystemMessage
-                  mode={advisoryMode}
-                  header={formatMessage(messages.advisoryHeader, {
-                    severity: advisory.severity || '',
-                  })}
+              {blocked && (
+                <div
+                  className={cx('alert')}
+                  data-automation-id="pluginBlockedAlert"
+                  data-tone="error"
                 >
-                  {advisory.text}{' '}
-                  {advisory.attachedAt &&
-                    `${formatMessage(messages.advisoryReported, {
-                      date: date(advisory.attachedAt),
-                    })} `}
-                  {/* the registry states only what the advisory is, never which version fixes it */}
-                  {formatMessage(messages.advisoryKeepsRunning)}
-                </SystemMessage>
-              </div>
-            )}
-            {/* only an explicit false: `{}` is a failed registry read, which proves nothing */}
-            {trusted && installedCompatibility?.compatible === false && (
-              <div
-                className={cx('alert')}
-                data-automation-id="pluginInstalledIncompatibleAlert"
-                data-tone="warning"
-              >
-                <SystemMessage
-                  mode="warning"
-                  header={formatMessage(messages.installedIncompatibleHeader)}
+                  <SystemMessage mode="error" header={formatMessage(messages.blockedHeader)}>
+                    {formatMessage(messages.blockedBody, {
+                      date: date(blocked.blockedAt),
+                      reason: blocked.reason || '',
+                    })}
+                  </SystemMessage>
+                </div>
+              )}
+              {removed && (
+                <div
+                  className={cx('alert')}
+                  data-automation-id="pluginRemovedAlert"
+                  data-tone="error"
                 >
-                  {installedIncompatibleBody()}{' '}
-                  {formatMessage(messages.installedIncompatibleKeepsRunning)}
-                  {installedCompatibility.ceilingReason && (
-                    <>
-                      <br />
-                      {formatMessage(messages.installedIncompatibleReason, {
-                        reason: installedCompatibility.ceilingReason,
-                      })}
-                    </>
-                  )}
-                </SystemMessage>
-              </div>
-            )}
+                  <SystemMessage mode="error" header={formatMessage(messages.removedHeader)}>
+                    {formatMessage(messages.removedBody, {
+                      date: date(removed.removed),
+                      reason: removed.removalReason || '',
+                    })}
+                  </SystemMessage>
+                </div>
+              )}
+              {advisory && (
+                <div
+                  className={cx('alert')}
+                  data-automation-id="pluginAdvisoryAlert"
+                  data-tone={advisoryMode}
+                >
+                  <SystemMessage
+                    mode={advisoryMode}
+                    header={formatMessage(messages.advisoryHeader, {
+                      severity: advisory.severity || '',
+                    })}
+                  >
+                    {advisory.text}{' '}
+                    {advisory.attachedAt &&
+                      `${formatMessage(messages.advisoryReported, {
+                        date: date(advisory.attachedAt),
+                      })} `}
+                    {/* the registry states only what the advisory is, never which version fixes it */}
+                    {formatMessage(messages.advisoryKeepsRunning)}
+                  </SystemMessage>
+                </div>
+              )}
+              {/* only an explicit false: `{}` is a failed registry read, which proves nothing */}
+              {trusted && installedCompatibility?.compatible === false && (
+                <div
+                  className={cx('alert')}
+                  data-automation-id="pluginInstalledIncompatibleAlert"
+                  data-tone="warning"
+                >
+                  <SystemMessage
+                    mode="warning"
+                    header={formatMessage(messages.installedIncompatibleHeader)}
+                  >
+                    {installedIncompatibleBody()}{' '}
+                    {formatMessage(messages.installedIncompatibleKeepsRunning)}
+                    {installedCompatibility.ceilingReason && (
+                      <>
+                        <br />
+                        {formatMessage(messages.installedIncompatibleReason, {
+                          reason: installedCompatibility.ceilingReason,
+                        })}
+                      </>
+                    )}
+                  </SystemMessage>
+                </div>
+              )}
             </>
           )}
           {/* No "What's new" card: the changelog is read in the versions table, on the row it

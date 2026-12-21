@@ -148,9 +148,13 @@ describe('InstancesSection', () => {
       expect(html.indexOf('versionsSlot')).toBeLessThan(html.indexOf('Uninstall plugin'));
     });
 
-    test('is absent unless asked for', async () => {
-      const wrapper = await render();
+    // the block carries its own spacing, so an empty one leaves no gap behind
+    test("is not wrapped in a box of the section's own", async () => {
+      const wrapper = await render({ beforeUninstall: <div data-automation-id="versionsSlot" /> });
 
+      expect(
+        wrapper.find('[data-automation-id="versionsSlot"]').parent().hasClass('instances-section'),
+      ).toBe(true);
       expect(wrapper.find('div.before-uninstall')).toHaveLength(0);
     });
   });

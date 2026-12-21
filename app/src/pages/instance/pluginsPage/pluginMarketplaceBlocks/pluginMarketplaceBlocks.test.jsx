@@ -105,6 +105,29 @@ describe('PluginMarketplaceBlocks', () => {
       expect(find(wrapper, 'pluginDetailTierRow')).toHaveLength(0);
     });
 
+    // an empty part has margins of its own, which opened a gap where nothing was shown
+    test('an alerts part with nothing to say draws nothing at all', () => {
+      const wrapper = render({
+        detail: without('advisory', 'blocked', 'removed'),
+        section: BLOCK_SECTIONS.ALERTS,
+        showTier: false,
+      });
+
+      expect(find(wrapper, 'pluginMarketplaceBlocks')).toHaveLength(0);
+    });
+
+    test('an alerts part with one alert outside the column has no empty column under it', () => {
+      const wrapper = render({
+        detail: offlineDetail,
+        offline: true,
+        section: BLOCK_SECTIONS.ALERTS,
+        showTier: false,
+      });
+
+      expect(find(wrapper, 'registryOfflineAlert').hostNodes()).toHaveLength(1);
+      expect(wrapper.find('div.sections')).toHaveLength(0);
+    });
+
     test('screenshots can be left out', () => {
       expect(find(render({ showScreenshots: false }), 'pluginScreenshots')).toHaveLength(0);
     });
