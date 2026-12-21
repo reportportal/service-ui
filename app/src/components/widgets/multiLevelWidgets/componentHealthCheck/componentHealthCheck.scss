@@ -37,7 +37,7 @@
 
 .state-content {
   height: 100%;
-  overflow: hidden;
+  overflow: auto;
 }
 
 .state-wrapper {
@@ -45,5 +45,4 @@
   flex: 1 1 auto;
   flex-direction: column;
   justify-content: center;
-  min-height: 0;
 }
