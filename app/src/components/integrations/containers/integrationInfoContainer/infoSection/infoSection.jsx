@@ -18,6 +18,7 @@ import React, { Component } from 'react';
 import PropTypes from 'prop-types';
 import classNames from 'classnames/bind';
 import { defineMessages, injectIntl, FormattedMessage } from 'react-intl';
+import { Toggle } from '@reportportal/ui-kit';
 import { InputSwitcher } from 'components/inputs/inputSwitcher';
 import { PLUGIN_DISABLED_MESSAGES_BY_GROUP_TYPE } from 'components/integrations/messages';
 import { PluginIcon } from 'components/integrations/elements/pluginIcon';
@@ -34,6 +35,14 @@ const messages = defineMessages({
     id: 'InfoSection.version',
     defaultMessage: 'version',
   },
+  enabled: {
+    id: 'InfoSection.enabled',
+    defaultMessage: 'Enabled',
+  },
+  disabled: {
+    id: 'InfoSection.disabled',
+    defaultMessage: 'Disabled',
+  },
 });
 
 @injectIntl
@@ -49,6 +58,13 @@ export class InfoSection extends Component {
     headerAction: PropTypes.node,
     /** A mark beside the plugin's name — the plugins page puts provenance there. */
     afterTitle: PropTypes.node,
+    /** An action left of the switch, with `asideActions` — the plugins page puts Manage License
+     * there. */
+    leadingAction: PropTypes.node,
+    /** The switch and the actions on the right of the header, on one line, with the switch
+     * labelled Enabled or Disabled — as the plugins page draws it. Off, the older bordered row
+     * under the version. */
+    asideActions: PropTypes.bool,
     isGlobal: PropTypes.bool,
     pluginDetails: PropTypes.object,
   };
@@ -59,6 +75,8 @@ export class InfoSection extends Component {
     showToggleConfirmationModal: () => {},
     headerAction: null,
     afterTitle: null,
+    leadingAction: null,
+    asideActions: false,
     isGlobal: false,
     pluginDetails: {},
   };
@@ -124,6 +142,45 @@ export class InfoSection extends Component {
     );
   };
 
+  switcherTitle = () => {
+    const {
+      intl: { formatMessage },
+      data: { groupType },
+      title,
+      pluginDetails: { disabledPluginTooltip },
+    } = this.props;
+
+    return this.state.isEnabled
+      ? ''
+      : disabledPluginTooltip ||
+          formatMessage(PLUGIN_DISABLED_MESSAGES_BY_GROUP_TYPE[groupType], {
+            name: title,
+          });
+  };
+
+  // Installed. Default and Update Available: [Manage License] [switch Enabled] [Upgrade Version],
+  // right-aligned beside the plugin's text, with no row of their own.
+  renderAsideActions = () => {
+    const { formatMessage } = this.props.intl;
+    const { isEnabled } = this.state;
+
+    return (
+      <div className={cx('aside-actions')} data-automation-id="infoSectionActions">
+        {this.props.leadingAction}
+        <div className={cx('aside-switcher')} title={this.switcherTitle()}>
+          <Toggle
+            value={isEnabled}
+            onChange={this.onChangeHandler}
+            data-automation-id="pluginEnabledToggle"
+          >
+            {formatMessage(isEnabled ? messages.enabled : messages.disabled)}
+          </Toggle>
+        </div>
+        {this.props.headerAction}
+      </div>
+    );
+  };
+
   render() {
     const {
       intl: { formatMessage },
@@ -155,7 +212,7 @@ export class InfoSection extends Component {
           {version && (
             <span className={cx('version')}>{`${formatMessage(messages.version)} ${version}`}</span>
           )}
-          {isGlobal && (
+          {isGlobal && !this.props.asideActions && (
             <div className={cx('switcher-block')}>
               <span className={cx('switcher-status')}>
                 {isEnabled ? (
@@ -192,6 +249,7 @@ export class InfoSection extends Component {
             </button>
           )}
         </div>
+        {isGlobal && this.props.asideActions && this.renderAsideActions()}
       </div>
     );
   }

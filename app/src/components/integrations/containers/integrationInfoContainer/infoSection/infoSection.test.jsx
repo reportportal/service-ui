@@ -57,4 +57,48 @@ describe('InfoSection', () => {
     expect(heading.text()).toBe('JUnit');
     expect(heading.parent().hasClass('description-block')).toBe(true);
   });
+
+  // Installed. Premium (27706:18118) and State. Update Available (27032:9167): one right-aligned
+  // group, [Manage License] [switch Enabled] [Upgrade Version], with no bordered row of its own
+  describe('the header actions on the plugins page', () => {
+    const actions = (props) =>
+      render({
+        isGlobal: true,
+        asideActions: true,
+        leadingAction: <button data-automation-id="leading">Manage License</button>,
+        headerAction: <button data-automation-id="trailing">Upgrade Version</button>,
+        ...props,
+      });
+    const group = (wrapper) =>
+      wrapper.find('[data-automation-id="infoSectionActions"]').hostNodes();
+
+    test('Manage License, then the switch, then Upgrade Version', () => {
+      const children = group(actions()).children();
+
+      expect(children).toHaveLength(3);
+      expect(children.at(0).prop('data-automation-id')).toBe('leading');
+      expect(children.at(1).find('input[type="checkbox"]')).toHaveLength(1);
+      expect(children.at(2).prop('data-automation-id')).toBe('trailing');
+    });
+
+    test('the switch reads Enabled or Disabled, not On or Off', () => {
+      expect(group(actions()).text()).toContain('Enabled');
+      expect(group(actions({ data: { name: 'junit', enabled: false, groupType: 'BTS' } })).text()).toContain(
+        'Disabled',
+      );
+      expect(group(actions()).text()).not.toMatch(/\bOn\b/);
+    });
+
+    test('there is no bordered switch row', () => {
+      expect(actions().find('div.switcher-block')).toHaveLength(0);
+    });
+
+    test('without it the older switch row stays as it was', () => {
+      const wrapper = render({ isGlobal: true });
+
+      expect(wrapper.find('div.switcher-block')).toHaveLength(1);
+      expect(wrapper.find('span.switcher-status').text()).toBe('On');
+      expect(group(wrapper)).toHaveLength(0);
+    });
+  });
 });

@@ -1023,6 +1023,23 @@ describe('InstalledTab', () => {
       };
       const openPremium = (rendered) => openWithAccess(rendered, 'premium');
 
+      // Installed. Premium (27706:18118): Manage License sits left of the switch
+      test('the action sits left of the switch', () => {
+        const rendered = render();
+        openPremium(rendered);
+        const container = rendered.wrapper.find(IntegrationInfoContainer).first();
+
+        expect(container.prop('asideActions')).toBe(true);
+        expect(
+          rendered.wrapper
+            .find('[data-automation-id="infoSectionActions"]')
+            .hostNodes()
+            .childAt(0)
+            .find('[data-automation-id="manageLicenceAction"]')
+            .hostNodes(),
+        ).toHaveLength(1);
+      });
+
       test('the action is offered on a premium plugin', () => {
         const rendered = render();
         openPremium(rendered);

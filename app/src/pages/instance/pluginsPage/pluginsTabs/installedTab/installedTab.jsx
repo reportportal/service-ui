@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import React, { Component, Fragment } from 'react';
+import React, { Component } from 'react';
 import PropTypes from 'prop-types';
 import { connect } from 'react-redux';
 import track from 'react-tracking';
@@ -639,7 +639,9 @@ export class InstalledTab extends Component {
                 </>
               }
               title={getDisplayName(data)}
-              headerAction={this.renderHeaderActions(data)}
+              leadingAction={this.renderManageLicence(data)}
+              headerAction={this.renderUpgradeAction(data)}
+              asideActions
               afterTitle={this.renderProvenance(data)}
               uninstallNote={this.uninstallNote(data)}
               checkConnections
@@ -1012,26 +1014,6 @@ export class InstalledTab extends Component {
       >
         {this.props.intl.formatMessage(messages.manageLicence)}
       </Button>
-    );
-  };
-
-  // Both live left of the toggle, and a premium plugin with an update available shows both.
-  renderHeaderActions = (data) => {
-    const actions = [this.renderManageLicence(data), this.renderUpgradeAction(data)].filter(
-      Boolean,
-    );
-
-    if (actions.length === 0) {
-      return null;
-    }
-
-    return (
-      <div className={cx('header-actions')}>
-        {actions.map((action, index) => (
-          // eslint-disable-next-line react/no-array-index-key
-          <Fragment key={index}>{action}</Fragment>
-        ))}
-      </div>
     );
   };
 

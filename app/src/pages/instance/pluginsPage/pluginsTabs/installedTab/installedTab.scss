@@ -67,12 +67,6 @@
 
 /* Both header actions sit left of the enable toggle, so they need a gap of their own rather than
    relying on a slot that was built for one element. */
-.header-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
 /* First thing in the body, so it needs room under the header rather than beside the block after
    it — and full width, like the marketplace alerts it sits above. */
 .disabled-notice {

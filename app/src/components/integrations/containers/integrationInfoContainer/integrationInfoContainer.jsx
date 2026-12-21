@@ -50,6 +50,10 @@ export class IntegrationInfoContainer extends Component {
     afterInfoSection: PropTypes.node,
     /** An action in the header itself, beside the on/off switch. */
     headerAction: PropTypes.node,
+    /** An action left of the on/off switch, in the right-aligned header group. */
+    leadingAction: PropTypes.node,
+    /** The switch and the header actions on the right of the header — see InfoSection. */
+    asideActions: PropTypes.bool,
     /** A mark beside the plugin's name in the header. */
     afterTitle: PropTypes.node,
     /** Closing sentence of the uninstall dialog — see the plugins page. */
@@ -101,6 +105,8 @@ export class IntegrationInfoContainer extends Component {
           isGlobal={isGlobal}
           pluginDetails={details}
           headerAction={this.props.headerAction}
+          leadingAction={this.props.leadingAction}
+          asideActions={this.props.asideActions}
           afterTitle={this.props.afterTitle}
         />
         {afterInfoSection}
