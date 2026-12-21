@@ -202,8 +202,9 @@ const messages = defineMessages({
     id: 'PluginItem.reinstallFromMarketplace',
     defaultMessage: 'You can install it again from the marketplace at any time.',
   },
-  // The default line is simply false for this plugin: an id the registry never published has no
-  // listing to reinstall from. The way back is the .jar, which the admin has or does not.
+  // The default line is simply false for this plugin: an id the registry never published, or one
+  // it removed, has no listing to reinstall from. The way back is the .jar, which the admin has or
+  // does not.
   reinstallFromJar: {
     id: 'PluginItem.reinstallFromJar',
     defaultMessage:
@@ -907,9 +908,10 @@ export class InstalledTab extends Component {
       return undefined;
     }
 
-    return formatMessage(
-      data.registryId ? messages.reinstallFromMarketplace : messages.reinstallFromJar,
-    );
+    // a plugin the registry removed has no listing to reinstall from either (every version is 410)
+    const listed = Boolean(data.registryId) && !data.marketplace?.removed?.removed;
+
+    return formatMessage(listed ? messages.reinstallFromMarketplace : messages.reinstallFromJar);
   };
 
   renderProvenance = (data) => {
