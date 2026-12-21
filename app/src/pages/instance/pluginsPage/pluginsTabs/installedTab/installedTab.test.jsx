@@ -1002,6 +1002,53 @@ describe('InstalledTab', () => {
     });
 
     /**
+     * Plugin Detail. State. Advisory (27032:9186) and Version Blocked (27032:9205). The detail
+     * answer carries the latest version's advisory and block, but the page warns about the version
+     * that runs here: 5.7.0 affected and 5.8.0 the fix has to raise the alert while 5.7.0 runs.
+     */
+    describe('alerts follow the running version, not the latest', () => {
+      const runningAdvisory = {
+        severity: 'high',
+        text: 'Running one leaks',
+        attachedAt: '2026-03-12T10:15:30Z',
+      };
+      const runningBlock = {
+        version: '1.5.2',
+        blockedAt: '2026-03-12T10:15:30Z',
+        reason: 'Revoked key',
+      };
+      const blocksFor = (rowMarketplace, detail) => {
+        const rendered = render(marketplaceState(), detail);
+        rendered.call(PluginsCatalog, 'onInstalledItemClick', {
+          ...jiraRow,
+          marketplace: { ...jiraRow.marketplace, ...rowMarketplace },
+        });
+
+        return rendered.wrapper.find(PluginMarketplaceBlocks).first().prop('detail');
+      };
+
+      test('an advisory on the running version shows when the latest has none', () => {
+        const detail = blocksFor(
+          { advisory: runningAdvisory, blocked: runningBlock },
+          { ...jiraDetailWith(upgradable), advisory: null, blocked: null },
+        );
+
+        expect(detail.advisory).toEqual(runningAdvisory);
+        expect(detail.blocked).toEqual(runningBlock);
+      });
+
+      test("the latest version's advisory is not shown for a version that does not have it", () => {
+        const detail = blocksFor(
+          { advisory: null, blocked: null },
+          { ...jiraDetailWith(upgradable), advisory: runningAdvisory, blocked: runningBlock },
+        );
+
+        expect(detail.advisory).toBeNull();
+        expect(detail.blocked).toBeNull();
+      });
+    });
+
+    /**
      * Plugin Detail. Installed. Premium (27706:18118). Manage License sits left of the toggle and
      * it is a *route*, not a state: always offered, claiming nothing about the licence. Under
      * ADR-011 the key is checked at artifact download and nowhere else, so the instance never
