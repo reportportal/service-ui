@@ -77,7 +77,6 @@ import {
   fetchMarketplaceLicenceSuccessAction,
   marketplaceLicenceStartAction,
   marketplaceLicenceErrorAction,
-  marketplaceLicenceRejectedAction,
 } from './actionCreators';
 import { fetchExtensionManifests, fetchExtensionManifest } from './uiExtensions';
 import {
@@ -438,12 +437,6 @@ const serverMessage = (error) =>
     ? error.message
     : null;
 
-// A key the service could not use is a 400 (ErrorRS 40016) whose message names the reason.
-const BAD_REQUEST_STATUS = 400;
-const BAD_REQUEST_ERROR_CODE = 40016;
-const isRejectedKey = (error) =>
-  error?.status === BAD_REQUEST_STATUS || error?.errorCode === BAD_REQUEST_ERROR_CODE;
-
 function* isAddLicenceModalOpen() {
   const activeModal = yield select(activeModalSelector);
 
@@ -456,8 +449,8 @@ function* isAddLicenceModalOpen() {
  * is {configured, customerId}.
  *
  * <p>The Add License dialog stays open while this runs. It is closed here, on success, together
- * with the one toast that confirms the save; a key the server refuses keeps the dialog open with
- * the server's message under the key field, and no toast.
+ * with the one toast that confirms the save. A save that fails, a refused key included, keeps the
+ * dialog open so the admin can fix a field and retry, and is told in an error toast.
  */
 export function* setMarketplaceLicence({ payload: { customerId, privateKey } }) {
   // both halves are required, neither may be blank and each is bounded; a body outside that is
@@ -486,14 +479,19 @@ export function* setMarketplaceLicence({ payload: { customerId, privateKey } }) 
     }
     yield put(showSuccessNotification({ messageId: 'updateMarketplaceLicenceSuccess' }));
   } catch (error) {
-    if (isRejectedKey(error)) {
-      // the dialog cannot be closed while the save is in flight, so this lands under its key field
-      yield put(marketplaceLicenceRejectedAction(serverMessage(error) || error.message));
-
+    yield put(marketplaceLicenceErrorAction(error?.message));
+    if (isSilentError(error)) {
       return;
     }
-    yield put(marketplaceLicenceErrorAction(error.message));
-    yield put(showDefaultErrorNotification(error));
+    // what the server said when it said something (a refused key names the reason), otherwise a
+    // sentence of our own; a toast rather than a line under the key field, since the fault can as
+    // well be the customer ID, and a long server message does not fit under a field
+    const message = serverMessage(error);
+    yield put(
+      message
+        ? showErrorNotification({ message })
+        : showErrorNotification({ messageId: 'updateMarketplaceLicenceFailed' }),
+    );
   }
 }
 

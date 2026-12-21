@@ -39,13 +39,15 @@ afterEach(() => {
 });
 
 const render = ({ onSubmit = () => {}, licence = {}, attach = false } = {}) => {
-  const initial = { plugins: { marketplaceLicence: { loading: false, rejection: null, ...licence } } };
+  const initial = { plugins: { marketplaceLicence: { loading: false, error: null, ...licence } } };
   // the licence slice is set directly, the way the save saga would leave it
   const store = createStore((state = initial, action) =>
     action.type === SET_LICENCE_STATE
       ? {
           ...state,
-          plugins: { marketplaceLicence: { ...state.plugins.marketplaceLicence, ...action.payload } },
+          plugins: {
+            marketplaceLicence: { ...state.plugins.marketplaceLicence, ...action.payload },
+          },
         }
       : state,
   );
@@ -278,7 +280,7 @@ describe('AddLicenceModal', () => {
 
     test('once the save has answered, Esc reaches the dialog again', () => {
       const r = renderSaving();
-      r.setLicence({ loading: false, rejection: SERVER_MESSAGE });
+      r.setLicence({ loading: false, error: SERVER_MESSAGE });
       const seen = jest.fn();
       document.addEventListener('keydown', seen);
 
@@ -336,41 +338,30 @@ describe('AddLicenceModal', () => {
     });
   });
 
-  describe('the server refuses the key', () => {
-    const submitAndReject = () => {
+  // BA 2026-12-11: a refused save is told in a toast, and the dialog stays for a fix and a retry
+  describe('the server refuses the save', () => {
+    const submitAndFail = () => {
       const r = render();
       fill(r);
       r.add();
       r.setLicence({ loading: true });
-      r.setLicence({ loading: false, rejection: SERVER_MESSAGE });
+      r.setLicence({ loading: false, error: SERVER_MESSAGE });
 
       return r;
     };
 
-    test('the dialog stays and shows the server message under the key field', () => {
-      const r = submitAndReject();
+    test('the dialog stays, with nothing from the server under the key field', () => {
+      const r = submitAndFail();
 
       expect(r.wrapper.find(Modal)).toHaveLength(1);
-      expect(r.field('licenceKeyField').prop('error')).toBe(SERVER_MESSAGE);
-      expect(r.field('licenceKeyField').prop('helpText')).toBeUndefined();
+      expect(r.field('licenceKeyField').prop('error')).toBeUndefined();
+      expect(r.field('licenceKeyField').prop('value')).toBe(GOOD_KEY);
     });
 
-    test('the same key is not offered again until it is changed', () => {
-      const r = submitAndReject();
+    test('the same fields can be sent again, or changed first', () => {
+      const r = submitAndFail();
 
-      expect(r.okButton().disabled).toBe(true);
-
-      r.type('licenceKeyField', `${GOOD_KEY.slice(0, -1)}A`);
-
-      expect(r.field('licenceKeyField').prop('error')).toBeUndefined();
       expect(r.okButton().disabled).toBe(false);
-    });
-
-    test('a rejection left from an earlier dialog is not shown in a new one', () => {
-      const r = render({ licence: { rejection: SERVER_MESSAGE } });
-      fill(r);
-
-      expect(r.field('licenceKeyField').prop('error')).toBeUndefined();
     });
   });
 });

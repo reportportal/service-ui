@@ -137,7 +137,6 @@ export const SET_MARKETPLACE_LICENCE = 'setMarketplaceLicence';
 export const DELETE_MARKETPLACE_LICENCE = 'deleteMarketplaceLicence';
 export const MARKETPLACE_LICENCE_START = 'marketplaceLicenceStart';
 export const MARKETPLACE_LICENCE_ERROR = 'marketplaceLicenceError';
-export const MARKETPLACE_LICENCE_REJECTED = 'marketplaceLicenceRejected';
 // The id the Add License dialog is raised under, so a save can tell whether it is still open.
 export const ADD_LICENCE_MODAL_ID = 'addLicenceModal';
 
