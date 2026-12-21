@@ -142,19 +142,25 @@ const messages = defineMessages({
     defaultMessage:
       'Removed from the marketplace on {date} following {reason}. The plugin keeps running, but no version can be installed, upgraded or downgraded. From here on, only a .jar you already have can reinstall it.',
   },
+  // the same sentence without its reason: the registry does not always give one
+  removedBodyNoReason: {
+    id: 'PluginMarketplaceBlocks.removedBodyNoReason',
+    defaultMessage:
+      'Removed from the marketplace on {date}. The plugin keeps running, but no version can be installed, upgraded or downgraded. From here on, only a .jar you already have can reinstall it.',
+  },
   // State. Plugin Removed (27032:9224) and Registry Offline (27358:14115): one row, the version
   // running here, because that is all that is known
   removedVersions: {
     id: 'PluginMarketplaceBlocks.removedVersions',
     defaultMessage:
-      'The marketplace no longer returns versions for this plugin. Only the version running on'
-      + ' this instance is known.',
+      'The marketplace no longer returns versions for this plugin. Only the version running on' +
+      ' this instance is known.',
   },
   offlineVersions: {
     id: 'PluginMarketplaceBlocks.offlineVersions',
     defaultMessage:
-      "Can't reach the marketplace, so the version list is unavailable. The plugin keeps running"
-      + ' on the version below.',
+      "Can't reach the marketplace, so the version list is unavailable. The plugin keeps running" +
+      ' on the version below.',
   },
   // silence would read as "nothing to report", which is a claim this screen cannot make
   unmatchedHeader: {
@@ -230,11 +236,15 @@ export const PluginMarketplaceBlocks = ({
       };
   const date = (value) => formatPublishDate(formatDate, value);
   const advisoryMode = isLowSeverityAdvisory(advisory) ? 'warning' : 'error';
+  // the sentence supplies its own full stop
+  const removalReason = (removed?.removalReason || '').trim().replace(/[.!?]+$/, '');
   // with no version list to show, an installed plugin still shows the one version it runs
   const listUnavailable = installedVersion && (offline || removed) && !versions?.length;
   let localOnlyDescription = null;
   if (listUnavailable) {
-    localOnlyDescription = formatMessage(offline ? messages.offlineVersions : messages.removedVersions);
+    localOnlyDescription = formatMessage(
+      offline ? messages.offlineVersions : messages.removedVersions,
+    );
   }
 
   // which bound failed, when service-api names it; otherwise the range exactly as it was sent
@@ -334,10 +344,13 @@ export const PluginMarketplaceBlocks = ({
           {removed && (
             <div className={cx('alert')} data-automation-id="pluginRemovedAlert" data-tone="error">
               <SystemMessage mode="error" header={formatMessage(messages.removedHeader)}>
-                {formatMessage(messages.removedBody, {
-                  date: date(removed.removed),
-                  reason: removed.removalReason || '',
-                })}
+                {formatMessage(
+                  removalReason ? messages.removedBody : messages.removedBodyNoReason,
+                  {
+                    date: date(removed.removed),
+                    reason: removalReason,
+                  },
+                )}
               </SystemMessage>
             </div>
           )}

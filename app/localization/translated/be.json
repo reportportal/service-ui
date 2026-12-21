@@ -2314,6 +2314,7 @@
   "PluginMarketplaceBlocks.installedIncompatibleLower": "Версіі {version} патрэбна навейшая версія ReportPortal ({requires}); на гэтым экзэмпляры ўсталявана {productVersion}.",
   "PluginMarketplaceBlocks.installedIncompatibleUpper": "Версія {version} пакуль не падтрымлівае ReportPortal {productVersion} ({requires}).",
   "PluginMarketplaceBlocks.offlineVersions": "Маркетплэйс недаступны, таму спіс версій недаступны. Плагін працягвае працаваць на версіі ніжэй.",
+  "PluginMarketplaceBlocks.removedBodyNoReason": "Выдалены з маркетплэйса {date}. Плагін працягвае працаваць, але ніводную версію нельга ўсталяваць, абнавіць ці адкаціць. Надалей пераўсталяваць яго можна толькі з .jar, які ўжо ёсць у вас.",
   "PluginMarketplaceBlocks.removedVersions": "Маркетплэйс больш не вяртае версіі гэтага плагіна. Вядомая толькі версія, якая працуе на гэтым экзэмпляры.",
   "Plugins.disabled.bts": "не будзе паказаны ў наладах праекта. Карыстальнікі не змогуць стварыць дэфект або прымацаваць праблему да існуючага дэфекту ў СОД",
   "Plugins.disabled.import": "Зараз у асобнік не ўключаны/запампаваны плагін {name}. <a>Дакументацыя</a>",

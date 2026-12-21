@@ -307,9 +307,47 @@ describe('PluginMarketplaceBlocks', () => {
       expect(text).toContain('From here on, only a .jar you already have can reinstall it.');
     });
 
+    // State. Plugin Removed (27032:9224): "following {reason}" only when there is a reason
+    test.each([[''], [null], ['   ']])(
+      'a removed plugin with no reason (%p) is not told "following ."',
+      (removalReason) => {
+        const text = find(
+          render({
+            detail: { ...removedDetail, removed: { ...removedDetail.removed, removalReason } },
+          }),
+          'pluginRemovedAlert',
+        ).text();
+
+        expect(text).not.toContain('following');
+        expect(text).toContain(
+          'Removed from the marketplace on Jan 5, 2026. The plugin keeps running,',
+        );
+      },
+    );
+
+    test('a reason that ends its own sentence does not get a second full stop', () => {
+      const text = find(
+        render({
+          detail: {
+            ...removedDetail,
+            removed: { ...removedDetail.removed, removalReason: 'a trademark claim.' },
+          },
+        }),
+        'pluginRemovedAlert',
+      ).text();
+
+      expect(text).toContain(
+        'on Jan 5, 2026 following a trademark claim. The plugin keeps running',
+      );
+    });
+
     // State. Plugin Removed (27032:9224): the one version known here, with no action
     test('a removed plugin still lists the version running here', () => {
-      const wrapper = render({ detail: removedDetail, installedVersion: '1.5.2', onUseVersion: () => {} });
+      const wrapper = render({
+        detail: removedDetail,
+        installedVersion: '1.5.2',
+        onUseVersion: () => {},
+      });
       const versions = find(wrapper, 'pluginVersions').hostNodes();
 
       expect(find(wrapper, 'pluginVersionRow').hostNodes()).toHaveLength(1);
@@ -325,11 +363,11 @@ describe('PluginMarketplaceBlocks', () => {
       const wrapper = render({ detail: offlineDetail, offline: true, installedVersion: '5.7.0' });
 
       expect(find(wrapper, 'registryOfflineAlert').hostNodes().text()).toBe(
-        "Can't connect to the plugin marketplace"
-          + 'The plugin keeps running on 5.7.0. Until the connection returns, nothing can be upgraded,'
-          + ' downgraded or reinstalled from the marketplace — a .jar you already have can still be'
-          + ' uploaded manually. No marketplace warnings can be checked either, so none showing is not'
-          + ' an all-clear.',
+        "Can't connect to the plugin marketplace" +
+          'The plugin keeps running on 5.7.0. Until the connection returns, nothing can be upgraded,' +
+          ' downgraded or reinstalled from the marketplace — a .jar you already have can still be' +
+          ' uploaded manually. No marketplace warnings can be checked either, so none showing is not' +
+          ' an all-clear.',
       );
       expect(find(wrapper, 'pluginVersionRow').hostNodes()).toHaveLength(1);
       expect(find(wrapper, 'pluginVersions').hostNodes().text()).toContain(
@@ -340,7 +378,9 @@ describe('PluginMarketplaceBlocks', () => {
     test('offline, a page with nothing installed keeps the catalogue wording and no table', () => {
       const wrapper = render({ detail: offlineDetail, offline: true });
 
-      expect(find(wrapper, 'registryOfflineAlert').hostNodes().text()).toMatch(/could not be reached/);
+      expect(find(wrapper, 'registryOfflineAlert').hostNodes().text()).toMatch(
+        /could not be reached/,
+      );
       expect(find(wrapper, 'pluginVersionRow')).toHaveLength(0);
     });
 

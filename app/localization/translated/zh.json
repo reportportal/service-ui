@@ -2289,6 +2289,7 @@
   "PluginMarketplaceBlocks.installedIncompatibleLower": "版本 {version} 需要更新版本的 ReportPortal（{requires}）；此实例运行的是 {productVersion}。",
   "PluginMarketplaceBlocks.installedIncompatibleUpper": "版本 {version} 暂不支持 ReportPortal {productVersion}（{requires}）。",
   "PluginMarketplaceBlocks.offlineVersions": "无法访问市场，因此版本列表不可用。插件仍在下面的版本上运行。",
+  "PluginMarketplaceBlocks.removedBodyNoReason": "已于 {date} 从市场移除。插件会继续运行，但无法安装、升级或降级任何版本。今后只能使用您已有的 .jar 重新安装。",
   "PluginMarketplaceBlocks.removedVersions": "市场不再返回此插件的版本。仅知道此实例上运行的版本。",
   "Plugins.disabled.bts": "{name}将在项目设置中隐藏。用户将无法在BTS中发布或关联问题",
   "Plugins.disabled.import": "当前实例上没有已启用或上传的 {name} 插件。<a>文档</a>",
