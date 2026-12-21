@@ -23,6 +23,8 @@ import pluginDetail from 'controllers/plugins/__fixtures__/plugin-detail.json';
 import offlineDetail from 'controllers/plugins/__fixtures__/plugin-detail-offline.json';
 import { PLUGIN_TIERS, PLUGIN_TRUST_TIERS } from 'common/constants/pluginTiers';
 import { SHOW_MODAL } from 'controllers/modal/constants';
+import { SERVER_SETTINGS_TAB_PAGE } from 'controllers/pages';
+import { FEATURES } from 'common/constants/settingsTabs';
 import { toAvailableRow } from '../pluginsCatalog/utils';
 import { AvailablePluginDetail } from './availablePluginDetail';
 
@@ -119,12 +121,40 @@ describe('AvailablePluginDetail', () => {
       expect(wrapper.text()).not.toMatch(/\bFree\b|current plan/);
     });
 
-    test('a premium plugin with no licence here shows the pill and asks for an upgrade', () => {
+    test('a premium plugin with no licence here shows the pill and says a licence is needed', () => {
       const wrapper = render({ plugin: azure });
 
       expect(azure.locked).toBe(true);
       expect(wrapper.find('span.premium')).not.toHaveLength(0);
-      expect(description(wrapper).text()).toBe('Upgrade your subscription to access this plugin');
+      // Available. Premium Locked (26918:4366), as drawn
+      expect(description(wrapper).text()).toBe('This plugin requires a license for installation.');
+    });
+
+    // the same place Manage License goes on an installed premium plugin
+    test('Add License Key takes the admin to where licences are kept', () => {
+      const wrapper = render({ plugin: azure });
+
+      find(wrapper, 'addLicenceKeyAction').first().prop('onClick')();
+
+      expect(dispatched.pop()).toEqual({
+        type: SERVER_SETTINGS_TAB_PAGE,
+        payload: { settingsTab: FEATURES },
+      });
+    });
+
+    test('a plugin that is not locked has no Add License Key', () => {
+      expect(find(render({ plugin: { ...azure, locked: false } }), 'addLicenceKeyAction')).toHaveLength(
+        0,
+      );
+    });
+
+    // every version is drawn with Install, and none can be taken while locked
+    test('every version row shows Install, disabled', () => {
+      const wrapper = render({ plugin: azure, detail: pluginDetail });
+      const actions = find(wrapper, 'useVersionAction').hostNodes();
+
+      expect(actions.length).toBeGreaterThan(0);
+      expect(actions.everyWhere((node) => node.prop('disabled') === true)).toBe(true);
     });
 
     test('a premium plugin with a licence configured shows the pill and claims nothing', () => {

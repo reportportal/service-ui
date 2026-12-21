@@ -204,3 +204,11 @@
     font-size: 18px;
   }
 }
+
+// Add License Key beside Discover Premium, as drawn for a locked premium plugin
+.header-actions {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 16px;
+}

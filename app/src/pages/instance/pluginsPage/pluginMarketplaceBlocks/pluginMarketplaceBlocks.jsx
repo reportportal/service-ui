@@ -196,6 +196,7 @@ export const PluginMarketplaceBlocks = ({
   installing = false,
   productVersion = null,
   installedCompatibility = null,
+  versionsLocked = false,
 }) => {
   const { formatMessage, formatDate } = useIntl();
   const trusted = isMarketplaceTrusted({ offline, failed, unmatched });
@@ -403,6 +404,7 @@ export const PluginMarketplaceBlocks = ({
             onUseVersion={onUseVersion}
             installing={installing}
             removed={Boolean(removed)}
+            locked={versionsLocked}
           />
         </div>
       )}
@@ -446,4 +448,6 @@ PluginMarketplaceBlocks.propTypes = {
   onUseVersion: PropTypes.func,
   /** False on a page whose own header already carries the tier, so it is not said twice. */
   showTier: PropTypes.bool,
+  /** Every version action shown and disabled — see VersionsTable. */
+  versionsLocked: PropTypes.bool,
 };
