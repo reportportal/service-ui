@@ -18,16 +18,6 @@ import { fetch } from 'common/utils/fetch';
 import { URLS } from 'common/urls';
 import { email as isValidEmail } from 'common/utils/validation/validate';
 
-export const projectNameUnique = (projectName) =>
-  fetch(URLS.searchProjectNames(), { params: { term: projectName } }).then((names) => {
-    if (names.indexOf(projectName.toLowerCase()) > -1) {
-      // eslint-disable-next-line no-throw-literal
-      throw {
-        projectName: 'projectDuplicateHint',
-      };
-    }
-  });
-
 export const filterNameUnique = (projectKey, filterId, filterName) =>
   fetch(URLS.searchFilterNames(projectKey), {
     params: { 'filter.ne.id': filterId, 'filter.eq.name': filterName },

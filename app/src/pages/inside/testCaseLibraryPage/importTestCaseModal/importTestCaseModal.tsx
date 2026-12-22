@@ -5,7 +5,7 @@ import { useIntl } from 'react-intl';
 import { useTracking } from 'react-tracking';
 import { format } from 'date-fns';
 import { isEmpty } from 'es-toolkit/compat';
-import { BubblesLoader, Modal, FileDropArea, AddCsvIcon, ExternalLinkIcon } from '@reportportal/ui-kit';
+import { Modal, FileDropArea, AddCsvIcon, ExternalLinkIcon } from '@reportportal/ui-kit';
 import { MimeType, FileWithValidation } from '@reportportal/ui-kit/fileDropArea';
 import { AttachmentFile } from '@reportportal/ui-kit/fileDropArea/attachedFilesList';
 
@@ -24,6 +24,7 @@ import { foldersSelector, FolderWithFullPath } from 'controllers/testCase';
 import { urlFolderIdSelector } from 'controllers/pages';
 import { withModal } from 'controllers/modal';
 import { FieldErrorHint, FieldProvider } from 'components/fields';
+import { LoadingSubmitButton } from 'components/loadingSubmitButton';
 import { useModalButtons } from 'hooks/useModalButtons';
 import { commonMessages } from 'pages/inside/testCaseLibraryPage/commonMessages';
 import { FolderNameField } from 'pages/inside/testCaseLibraryPage/testCaseFolders/modals/folderFormFields';
@@ -280,10 +281,10 @@ export const ImportTestCaseModal = ({
       okButton={{
         ...okButton,
         'aria-label': isImportingTestCases ? formatMessage(COMMON_LOCALE_KEYS.IMPORT) : undefined,
-        children: isImportingTestCases ? (
-          <BubblesLoader />
-        ) : (
-          okButton.children
+        children: (
+          <LoadingSubmitButton isLoading={isImportingTestCases}>
+            {okButton.children}
+          </LoadingSubmitButton>
         ),
       }}
       className={cx('import-test-case-modal')}

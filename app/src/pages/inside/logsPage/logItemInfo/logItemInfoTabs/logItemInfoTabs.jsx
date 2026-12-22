@@ -26,16 +26,24 @@ import {
   activeRetrySelector,
   activeLogIdSelector,
   activeRetryIdSelector,
+  logViewModeSelector,
+  DETAILED_LOG_VIEW,
   activeLogSelector,
   activeTabIdSelector,
   setActiveTabIdAction,
+  defaultTabItemIdSelector,
+  setDefaultTabItemIdAction,
   LOG_MESSAGE_FILTER_KEY,
   MOBITRU_JUMP_LOG_INFO_KEY,
   NAMESPACE,
 } from 'controllers/log';
 import { querySelector } from 'controllers/log/selectors';
 import { showNotification, NOTIFICATION_TYPES } from 'controllers/notification';
-import { noLogsCollapsingSelector } from 'controllers/user';
+import {
+  noLogsCollapsingSelector,
+  failedItemTabSelector,
+  setFailedItemTabAction,
+} from 'controllers/user';
 import { projectKeySelector } from 'controllers/project';
 import { fetchFirstAttachmentsAction, attachmentItemsSelector } from 'controllers/log/attachments';
 import { fetch } from 'common/utils/fetch';
@@ -65,6 +73,7 @@ import {
   isMobitruVideoSubtreeTab,
 } from './utils/checkMobitruLogTabVisibility';
 import { resolveMobitruLogForJump } from './utils/resolveMobitruLogForJump';
+import { getDefaultTabId, isFailedItem, isRememberedTab } from './utils/defaultTab';
 
 const cx = classNames.bind(styles);
 
@@ -108,11 +117,14 @@ const LOG_TAB_ELEMENT_EVENTS = {
     activeRetry: activeRetrySelector(state),
     logId: activeLogIdSelector(state),
     retryId: activeRetryIdSelector(state),
+    isDetailedLogView: logViewModeSelector(state) === DETAILED_LOG_VIEW,
     logItem: activeLogSelector(state),
     sauceLabsIntegrations: availableIntegrationsByPluginNameSelector(state, SAUCE_LABS),
     attachments: attachmentItemsSelector(state),
     activeTabId: activeTabIdSelector(state),
+    defaultTabItemId: defaultTabItemIdSelector(state),
     noLogsCollapsing: noLogsCollapsingSelector(state),
+    failedItemTab: failedItemTabSelector(state),
     logTabExtensions: uiExtensionLogTabSelector(state),
     projectKey: projectKeySelector(state),
     logQuery: querySelector(state, NAMESPACE),
@@ -120,6 +132,8 @@ const LOG_TAB_ELEMENT_EVENTS = {
   {
     fetchFirstAttachments: fetchFirstAttachmentsAction,
     setActiveTabId: setActiveTabIdAction,
+    setDefaultTabItemId: setDefaultTabItemIdAction,
+    setFailedItemTab: setFailedItemTabAction,
     showNotification,
   },
 )
@@ -131,6 +145,7 @@ export class LogItemInfoTabs extends Component {
     loading: PropTypes.bool.isRequired,
     activeRetry: PropTypes.object.isRequired,
     retryId: PropTypes.number.isRequired,
+    isDetailedLogView: PropTypes.bool.isRequired,
     logId: PropTypes.number.isRequired,
     logItem: PropTypes.object.isRequired,
     onToggleSauceLabsIntegrationView: PropTypes.func.isRequired,
@@ -138,6 +153,10 @@ export class LogItemInfoTabs extends Component {
     sauceLabsIntegrations: PropTypes.array.isRequired,
     fetchFirstAttachments: PropTypes.func,
     setActiveTabId: PropTypes.func,
+    defaultTabItemId: PropTypes.number,
+    setDefaultTabItemId: PropTypes.func,
+    failedItemTab: PropTypes.string,
+    setFailedItemTab: PropTypes.func,
     attachments: PropTypes.array,
     tracking: PropTypes.shape({
       trackEvent: PropTypes.func,
@@ -157,6 +176,10 @@ export class LogItemInfoTabs extends Component {
     attachments: [],
     activeTabId: LOGS_TAB,
     setActiveTabId: () => {},
+    defaultTabItemId: null,
+    setDefaultTabItemId: () => {},
+    failedItemTab: undefined,
+    setFailedItemTab: () => {},
     noLogsCollapsing: false,
     logTabExtensions: [],
     projectKey: '',
@@ -171,6 +194,8 @@ export class LogItemInfoTabs extends Component {
 
   logTabVisibilityRequestId = 0;
 
+  defaultTabItemId = null;
+
   static getDerivedStateFromProps(props) {
     return props.loading
       ? {
@@ -180,7 +205,8 @@ export class LogItemInfoTabs extends Component {
   }
 
   componentDidMount() {
-    const { activeTabId, fetchFirstAttachments } = this.props;
+    const { fetchFirstAttachments } = this.props;
+    const activeTabId = this.applyDefaultTab() ?? this.props.activeTabId;
     if (activeTabId === ATTACHMENTS_TAB_ID) {
       fetchFirstAttachments();
     }
@@ -195,6 +221,7 @@ export class LogItemInfoTabs extends Component {
       loading,
       logId,
       retryId,
+      isDetailedLogView,
       activeRetry,
       projectKey,
       logTabExtensions,
@@ -202,19 +229,54 @@ export class LogItemInfoTabs extends Component {
     if (loading && isSauceLabsIntegrationView) {
       this.props.onToggleSauceLabsIntegrationView();
     }
-    if (prevProps.logId !== logId && activeTabId === ATTACHMENTS_TAB_ID) {
+    this.applyDefaultTab();
+    const itemChanged = prevProps.logId !== logId || prevProps.retryId !== retryId;
+    const retryPathChanged = prevProps.activeRetry?.path !== activeRetry?.path;
+    const attachmentTargetChanged = isDetailedLogView
+      ? activeRetry?.path && (itemChanged || retryPathChanged)
+      : itemChanged;
+    if (activeTabId === ATTACHMENTS_TAB_ID && attachmentTargetChanged) {
       fetchFirstAttachments();
     }
     if (
-      prevProps.retryId !== retryId ||
-      prevProps.logId !== logId ||
-      prevProps.activeRetry?.path !== activeRetry?.path ||
+      itemChanged ||
+      retryPathChanged ||
       prevProps.projectKey !== projectKey ||
       prevProps.logTabExtensions !== logTabExtensions
     ) {
       this.fetchLogTabVisibility();
     }
   }
+
+  applyDefaultTab = () => {
+    const {
+      loading,
+      logId,
+      retryId,
+      activeRetry,
+      failedItemTab,
+      activeTabId,
+      setActiveTabId,
+      defaultTabItemId,
+      setDefaultTabItemId,
+    } = this.props;
+    // item id is kept in store too: status change remounts this component for the same item
+    if (
+      loading ||
+      activeRetry?.id !== retryId ||
+      this.defaultTabItemId === logId ||
+      defaultTabItemId === logId
+    ) {
+      return null;
+    }
+    this.defaultTabItemId = logId;
+    setDefaultTabItemId(logId);
+    const defaultTabId = getDefaultTabId(activeRetry, failedItemTab);
+    if (defaultTabId !== activeTabId) {
+      setActiveTabId(defaultTabId);
+    }
+    return defaultTabId;
+  };
 
   getLogTabId = (extension) => `log-tab:${extension.pluginName}:${extension.name}`;
 
@@ -320,7 +382,13 @@ export class LogItemInfoTabs extends Component {
       fetchFirstAttachments,
       attachments,
       setActiveTabId,
+      activeRetry,
+      failedItemTab,
+      setFailedItemTab,
     } = this.props;
+    if (isFailedItem(activeRetry) && isRememberedTab(tabId) && tabId !== failedItemTab) {
+      setFailedItemTab(tabId);
+    }
     if (isSauceLabsIntegrationView && tabId) {
       onToggleSauceLabsIntegrationView();
     }

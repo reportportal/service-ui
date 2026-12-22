@@ -54,6 +54,8 @@ export class IntegrationInfoContainer extends Component {
     headerAction: PropTypes.node,
     /** A mark beside the plugin's name in the header. */
     afterTitle: PropTypes.node,
+    /** The line under the name, in place of the bare version. */
+    meta: PropTypes.node,
     /** Closing sentence of the uninstall dialog — see the plugins page. */
     uninstallNote: PropTypes.string,
     /** Overrides the heading, for a caller that knows a better name than the local one. */
@@ -105,6 +107,7 @@ export class IntegrationInfoContainer extends Component {
           pluginDetails={details}
           headerAction={this.props.headerAction}
           afterTitle={this.props.afterTitle}
+          meta={this.props.meta}
         />
         {afterInfoSection}
         <InstancesSection
