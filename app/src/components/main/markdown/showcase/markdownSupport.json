@@ -14,7 +14,7 @@
     {
       "id": "logs",
       "name": "Log messages",
-      "markdown": "when the markdown mode (the M button in the log view) is on: then every log message is rendered as markdown; when it is off, messages are plain text. The !!!MARKDOWN_MODE!!! prefix that reporter helpers add is removed from the shown text in both modes"
+      "markdown": "when the markdown mode (the M button in the log view) is on: then every log message is rendered as markdown; when it is off, messages are plain text. Nothing has to be added to a message: the legacy !!!MARKDOWN_MODE!!! prefix is not needed, and where an older reporter still sends it, it is removed from the shown text"
     }
   ],
   "results": {
@@ -225,6 +225,15 @@
           "id": "code-language-json",
           "title": "Fenced block with a language: JSON",
           "example": "```json\n{\"status\": \"FAILED\", \"retries\": [true, null]}\n```",
+          "result": "highlighted",
+          "expect": {
+            "highlighted": true
+          }
+        },
+        {
+          "id": "code-language-alias",
+          "title": "Fenced block with a language alias",
+          "example": "```js\nconst retries = [1, 2, 3].map((n) => n * 2);\n```",
           "result": "highlighted",
           "expect": {
             "highlighted": true

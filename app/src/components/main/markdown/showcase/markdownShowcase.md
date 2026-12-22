@@ -10,7 +10,7 @@ What ReportPortal renders in markdown content. Single source for the showcase pa
 |---|---|
 | Launch, suite and test item descriptions | always |
 | Defect comments | always |
-| Log messages | when the markdown mode (the M button in the log view) is on: then every log message is rendered as markdown; when it is off, messages are plain text. The !!!MARKDOWN_MODE!!! prefix that reporter helpers add is removed from the shown text in both modes |
+| Log messages | when the markdown mode (the M button in the log view) is on: then every log message is rendered as markdown; when it is off, messages are plain text. Nothing has to be added to a message: the legacy !!!MARKDOWN_MODE!!! prefix is not needed, and where an older reporter still sends it, it is removed from the shown text |
 
 ## Results
 
@@ -44,6 +44,7 @@ What ReportPortal renders in markdown content. Single source for the showcase pa
 | Table with column alignment | `table` | `rendered` |
 | Fenced block with a language | `code-language` | `highlighted` |
 | Fenced block with a language: JSON | `code-language-json` | `highlighted` |
+| Fenced block with a language alias | `code-language-alias` | `highlighted` |
 | Fenced block without a language | `code-no-language` | `plain` |
 | Error block | `code-error` | `plain` |
 | Fenced block with an unknown language | `code-unknown-language` | `plain` |
@@ -252,6 +253,16 @@ Id: `code-language-json`. Result: `highlighted`.
 ````markdown
 ```json
 {"status": "FAILED", "retries": [true, null]}
+```
+````
+
+### Fenced block with a language alias
+
+Id: `code-language-alias`. Result: `highlighted`.
+
+````markdown
+```js
+const retries = [1, 2, 3].map((n) => n * 2);
 ```
 ````
 
