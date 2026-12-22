@@ -49,7 +49,7 @@ export const pluginDescriptionToText = (description?: string | null): string => 
 interface InstalledPlugin {
   name?: string;
   details?: { description?: string | null } | null;
-  marketplace?: { description?: string | null } | null;
+  marketplace?: { pluginId?: string | null; description?: string | null } | null;
 }
 
 /**
@@ -60,12 +60,16 @@ interface InstalledPlugin {
  * the registry's: an admin can upload a plugin by hand, and then the jar is what actually runs,
  * while the registry describes whatever version it offers now. `marketplace` is expected to be
  * null whenever the registry's half cannot be trusted.
+ *
+ * <p>ReportPortal's text is keyed by registry id. An installed row carries the jar's own name, which
+ * can differ (`jira` against `plugin-bts-jira`), so the registry id is tried first.
  */
 export const getInstalledPluginDescription = ({
   name,
   details,
   marketplace,
 }: InstalledPlugin): ReactNode =>
+  (marketplace?.pluginId && PLUGIN_DESCRIPTIONS_MAP[marketplace.pluginId]) ||
   (name && PLUGIN_DESCRIPTIONS_MAP[name]) ||
   pluginDescriptionToText(details?.description) ||
   marketplace?.description ||

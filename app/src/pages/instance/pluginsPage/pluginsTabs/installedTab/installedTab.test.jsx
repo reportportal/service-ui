@@ -1307,11 +1307,20 @@ describe('InstalledTab', () => {
   // the plugin page reads the description in the same order as its catalogue row
   describe('the description on an installed plugin page', () => {
     const pluginText = 'Posts and links issues, as the plugin itself puts it.';
-    const jiraWith = (response, description = pluginText) =>
-      mergeInstalledRows(
-        [{ ...localJira, details: { ...localJira.details, description } }],
-        response.installed,
-      )[0];
+    const rowWith =
+      (local) =>
+      (response, description = pluginText) =>
+        mergeInstalledRows(
+          [{ ...local, details: { ...local.details, description } }],
+          response.installed,
+        )[0];
+    const jiraWith = rowWith(localJira);
+    // ReportPortal has no text of its own for Zephyr, so the plugin's and the registry's decide
+    const zephyrWith = rowWith({
+      ...localJira,
+      name: 'zephyr',
+      details: { name: 'Zephyr', version: '3.1.0' },
+    });
     const openDescription = (row) => {
       const { wrapper, call } = render();
 
@@ -1322,16 +1331,23 @@ describe('InstalledTab', () => {
 
     // EPMRPP-124323
     test("is the plugin's own even when the registry describes the plugin", () => {
-      const row = jiraWith(catalogue);
+      const row = zephyrWith(catalogue);
 
       expect(row.marketplace.description).toBeTruthy();
       expect(openDescription(row).text()).toBe(pluginText);
     });
 
     test("is the registry's when the plugin has none of its own", () => {
-      const row = jiraWith(catalogue, null);
+      const row = zephyrWith(catalogue, null);
 
       expect(openDescription(row).text()).toBe(row.marketplace.description);
+    });
+
+    // GET /plugin calls it `jira`; ReportPortal's translated text is keyed by the registry id
+    test("is ReportPortal's own for Jira, ahead of the plugin's and the registry's", () => {
+      const row = jiraWith(catalogue);
+
+      expect(openDescription(row).text()).toMatch(/^The integration provides an exchange/);
     });
 
     test("is the plugin's own when the registry has nothing to say about it", () => {

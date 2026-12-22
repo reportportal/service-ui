@@ -27,8 +27,19 @@ describe('getInstalledPluginDescription', () => {
     expect(PLUGIN_DESCRIPTIONS_MAP[JIRA]).toBeTruthy();
     expect(
       getInstalledPluginDescription({
+        name: 'jira',
+        marketplace: { pluginId: JIRA, description: REGISTRY_TEXT },
+        details: { description: PLUGIN_TEXT },
+      }),
+    ).toBe(PLUGIN_DESCRIPTIONS_MAP[JIRA]);
+  });
+
+  // a plugin uploaded by hand has no registry half, so its own name is the only key
+  test("ReportPortal's text is found by the plugin's name when there is no registry id", () => {
+    expect(
+      getInstalledPluginDescription({
         name: JIRA,
-        marketplace: { description: REGISTRY_TEXT },
+        marketplace: null,
         details: { description: PLUGIN_TEXT },
       }),
     ).toBe(PLUGIN_DESCRIPTIONS_MAP[JIRA]);
