@@ -180,6 +180,9 @@ export class InstancesSection extends Component {
     onItemClick: PropTypes.func.isRequired,
     removePluginSuccessCallback: PropTypes.func.isRequired,
     showModalAction: PropTypes.func.isRequired,
+    /** Called with the uninstall to run once confirmed, in place of the shared dialog: a caller
+     * that draws its own question. Omitted, the shared dialog asks as before. */
+    confirmUninstall: PropTypes.func,
     removeProjectIntegrationsByTypeAction: PropTypes.func.isRequired,
     addIntegrationAction: PropTypes.func.isRequired,
     removePluginAction: PropTypes.func.isRequired,
@@ -214,6 +217,7 @@ export class InstancesSection extends Component {
     pluginId: null,
     events: {},
     userRoles: {},
+    confirmUninstall: null,
   };
 
   constructor(props) {
@@ -280,7 +284,17 @@ export class InstancesSection extends Component {
       intl: { formatMessage },
       instanceType,
       pluginDetails,
+      confirmUninstall,
+      tracking,
     } = this.props;
+    if (confirmUninstall) {
+      confirmUninstall(() => {
+        tracking.trackEvent(PLUGINS_PAGE_EVENTS.clickConfirmUninstallPlugin(instanceType));
+        this.removePlugin();
+      });
+
+      return;
+    }
     this.props.showModalAction({
       id: 'confirmationModal',
       data: {

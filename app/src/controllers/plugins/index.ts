@@ -103,7 +103,6 @@ export {
   marketplaceLicenceLoadingSelector,
   marketplaceLicenceErrorSelector,
   marketplaceLicenceFetchingSelector,
-  marketplaceLicenceRejectionSelector,
 } from './selectors';
 export { pluginSagas } from './sagas';
 export {

@@ -31,6 +31,12 @@
   box-sizing: border-box;
 }
 
+// Under the band the content column already starts 32px below it, so whichever block comes first
+// (a notice, the alerts or the integrations) brings no top margin of its own.
+.band-body > :first-child {
+  margin-top: 0;
+}
+
 .plugins-wrapper {
   display: flex;
   justify-content: center;
@@ -73,14 +79,6 @@
     display: block;
     margin-bottom: 15px;
   }
-}
-
-/* Both header actions sit left of the enable toggle, so they need a gap of their own rather than
-   relying on a slot that was built for one element. */
-.header-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
 }
 
 /* First thing in the body, so it needs room under the header rather than beside the block after

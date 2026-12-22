@@ -36,12 +36,13 @@ import catalogue from 'controllers/plugins/__fixtures__/catalogue.json';
 import catalogueOffline from 'controllers/plugins/__fixtures__/catalogue-offline.json';
 import pluginDetail from 'controllers/plugins/__fixtures__/plugin-detail.json';
 import { PluginsCatalog, ROW_ACTIONS } from '../../pluginsCatalog';
-import { mergeInstalledRows, toAvailableRow } from '../../pluginsCatalog/utils';
+import { getDisplayName, mergeInstalledRows, toAvailableRow } from '../../pluginsCatalog/utils';
 import { IntegrationInfoContainer } from 'components/integrations/containers';
 import { PluginsFilter } from '../../pluginsFilter';
 import { PluginsPageHeader } from '../../pluginsPageHeader';
 import { ActionPanel } from '../../actionPanel';
 import { PluginMarketplaceBlocks } from '../../pluginMarketplaceBlocks';
+import { PluginConfirmModal } from '../../modals/pluginConfirmModal';
 import { InstalledTab } from './installedTab';
 
 const marketplaceState = (overrides = {}) => ({
@@ -198,14 +199,69 @@ describe('InstalledTab', () => {
       expect(wrapper.find(ActionPanel)).toHaveLength(0);
     });
 
-    test("a plugin's own page keeps the title but has no list to search", () => {
+    // Plugin Detail. Installed (27032:9186): the plugin's own header band takes the page header's
+    // place, so there is neither a "Plugins" title nor a list to search
+    test("an installed plugin's own page has its header band instead of the page header", () => {
       const { wrapper, call } = render();
 
       call(PluginsCatalog, 'onInstalledItemClick', installedRowFrom(catalogue));
 
-      const header = wrapper.find(PluginsPageHeader).first();
-      expect(header.prop('showSearch')).toBe(false);
-      expect(header.find(ActionPanel)).toHaveLength(0);
+      expect(wrapper.find(PluginsPageHeader)).toHaveLength(0);
+      expect(wrapper.find(ActionPanel)).toHaveLength(0);
+      expect(wrapper.find('[data-automation-id="pluginDetailHeader"]').hostNodes()).toHaveLength(1);
+    });
+  });
+
+  // Plugin Detail. Installed (27032:9186): a full-width white band holds the breadcrumb, the
+  // plugin's header and its actions; everything else sits under it, in the content column
+  describe('the header band of an installed plugin', () => {
+    const open = () => {
+      const rendered = render();
+      rendered.call(PluginsCatalog, 'onInstalledItemClick', installedRowFrom(catalogue));
+      const band = rendered.wrapper.find('[data-automation-id="pluginDetailHeader"]').hostNodes();
+      const body = rendered.wrapper.find('[data-automation-id="pluginDetailBody"]').hostNodes();
+
+      return { band, body };
+    };
+
+    test('holds the breadcrumb, the name and the actions', () => {
+      const { band } = open();
+
+      expect(band.find('.simple-breadcrumbs')).not.toHaveLength(0);
+      expect(band.find('h2').first().text()).toBe('Jira');
+      expect(band.find('[data-automation-id="infoSectionActions"]').hostNodes()).toHaveLength(1);
+      expect(band.find('[data-automation-id="pluginEnabledToggle"]').hostNodes()).toHaveLength(1);
+    });
+
+    // the column's own 32px is the whole gap under the band; the first block's margin is taken
+    // off by the body's class, whatever that block is
+    test('the body is the band-body column', () => {
+      const { body } = open();
+
+      const column = body.find('.band-body').hostNodes();
+      expect(column).toHaveLength(1);
+      // the blocks are its direct children, so `> :first-child` reaches the first of them
+      expect(
+        column.getDOMNode().firstElementChild.closest('[data-automation-id="pluginDetailBody"]'),
+      ).toBe(body.getDOMNode());
+    });
+
+    test('is not inside the content column, and the body is not inside it', () => {
+      const { band, body } = open();
+
+      expect(band.closest('.plugins-wrapper')).toHaveLength(0);
+      expect(body.find('[data-automation-id="pluginDetailHeader"]')).toHaveLength(0);
+      expect(band.find('[data-automation-id="pluginDetailBody"]')).toHaveLength(0);
+    });
+
+    test('leaves the integrations, the uninstall block and the docs links to the body', () => {
+      const { band, body } = open();
+
+      expect(body.text()).toContain('Uninstall plugin');
+      expect(body.find('[data-automation-id="managingPluginsDocsLink"]').hostNodes()).toHaveLength(
+        1,
+      );
+      expect(band.text()).not.toContain('Uninstall plugin');
     });
   });
 
@@ -1088,6 +1144,163 @@ describe('InstalledTab', () => {
     });
 
     /**
+     * Plugin Detail. State. Advisory (27032:9186) and Version Blocked (27032:9205). The detail
+     * answer carries the latest version's advisory and block, but the page warns about the version
+     * that runs here: 5.7.0 affected and 5.8.0 the fix has to raise the alert while 5.7.0 runs.
+     */
+    describe('alerts follow the running version, not the latest', () => {
+      const runningAdvisory = {
+        severity: 'high',
+        text: 'Running one leaks',
+        attachedAt: '2026-03-12T10:15:30Z',
+      };
+      const runningBlock = {
+        version: '1.5.2',
+        blockedAt: '2026-03-12T10:15:30Z',
+        reason: 'Revoked key',
+      };
+      const blocksFor = (rowMarketplace, detail) => {
+        const rendered = render(marketplaceState(), detail);
+        rendered.call(PluginsCatalog, 'onInstalledItemClick', {
+          ...jiraRow,
+          marketplace: { ...jiraRow.marketplace, ...rowMarketplace },
+        });
+
+        return rendered.wrapper.find(PluginMarketplaceBlocks).first().prop('detail');
+      };
+
+      test('an advisory on the running version shows when the latest has none', () => {
+        const detail = blocksFor(
+          { advisory: runningAdvisory, blocked: runningBlock },
+          { ...jiraDetailWith(upgradable), advisory: null, blocked: null },
+        );
+
+        expect(detail.advisory).toEqual(runningAdvisory);
+        expect(detail.blocked).toEqual(runningBlock);
+      });
+
+      test("the latest version's advisory is not shown for a version that does not have it", () => {
+        const detail = blocksFor(
+          { advisory: null, blocked: null },
+          { ...jiraDetailWith(upgradable), advisory: runningAdvisory, blocked: runningBlock },
+        );
+
+        expect(detail.advisory).toBeNull();
+        expect(detail.blocked).toBeNull();
+      });
+
+      // the API can leave the row's fields empty when it could not read them; the running
+      // version's own entry in the version list still knows, and the alert must not go missing
+      describe("the running version's entry stands in when the row has nothing", () => {
+        const withMarkedRunningVersion = [
+          { version: '1.7.0', compatible: false },
+          { version: '1.6.0', compatible: true },
+          {
+            version: '1.5.2',
+            compatible: true,
+            blocked: true,
+            blockedAt: runningBlock.blockedAt,
+            blockReason: runningBlock.reason,
+            advisory: runningAdvisory,
+          },
+        ];
+        const openWith = (rowMarketplace, versions) => {
+          const rendered = render(marketplaceState(), {
+            ...jiraDetailWith(versions),
+            advisory: null,
+            blocked: null,
+          });
+          rendered.call(PluginsCatalog, 'onInstalledItemClick', {
+            ...jiraRow,
+            marketplace: { ...jiraRow.marketplace, ...rowMarketplace },
+          });
+          rendered.wrapper.update();
+
+          return rendered.wrapper;
+        };
+
+        test('the advisory and the block of the running version are shown', () => {
+          const wrapper = openWith({ advisory: null, blocked: null }, withMarkedRunningVersion);
+          const detail = wrapper.find(PluginMarketplaceBlocks).first().prop('detail');
+
+          expect(detail.advisory).toEqual(runningAdvisory);
+          expect(detail.blocked).toEqual(runningBlock);
+          expect(wrapper.find('[data-automation-id="pluginAdvisoryAlert"]').exists()).toBe(true);
+          expect(wrapper.find('[data-automation-id="pluginBlockedAlert"]').exists()).toBe(true);
+        });
+
+        test('the row still wins when it has its own answer', () => {
+          const rowAdvisory = { ...runningAdvisory, severity: 'low', text: 'From the row' };
+          const wrapper = openWith(
+            { advisory: rowAdvisory, blocked: null },
+            withMarkedRunningVersion,
+          );
+          const detail = wrapper.find(PluginMarketplaceBlocks).first().prop('detail');
+
+          expect(detail.advisory).toEqual(rowAdvisory);
+          expect(detail.blocked).toEqual(runningBlock);
+        });
+
+        test('a mark on another version is not taken for the running one', () => {
+          const otherMarked = [
+            { ...withMarkedRunningVersion[2], version: '1.6.0' },
+            { version: '1.5.2', compatible: true },
+          ];
+          const wrapper = openWith({ advisory: null, blocked: null }, otherMarked);
+          const detail = wrapper.find(PluginMarketplaceBlocks).first().prop('detail');
+
+          expect(detail.advisory).toBeNull();
+          expect(detail.blocked).toBeNull();
+        });
+
+        // the row comes out of the catalogue's own merge of GET /v1/plugin and the catalogue
+        // answer, and the page is opened by clicking it, not by a row built in the test
+        test('a row merged by the catalogue with empty fields still raises both alerts', () => {
+          const [catalogueJira] = catalogue.installed.filter(({ name }) => name === 'jira');
+          const emptyRow = {
+            ...catalogueJira,
+            marketplace: {
+              ...catalogueJira.marketplace,
+              advisory: null,
+              blocked: null,
+              installedCompatibility: null,
+            },
+          };
+          const store = createStore(() => ({
+            ...restOfState,
+            plugins: {
+              marketplace: marketplaceState({ installed: [emptyRow] }),
+              marketplacePluginDetail: {
+                ...jiraDetailWith(withMarkedRunningVersion),
+                advisory: null,
+                blocked: null,
+              },
+              integrations: { globalIntegrations: [], projectIntegrations: [] },
+            },
+          }));
+          const wrapper = mount(
+            <Provider store={store}>
+              <IntlProvider locale="en" onError={() => {}}>
+                <InstalledTab
+                  filterItems={[BTS_GROUP_TYPE]}
+                  plugins={[{ ...localJira, type: 7 }]}
+                />
+              </IntlProvider>
+            </Provider>,
+          );
+
+          act(() => {
+            wrapper.find('[data-automation-id="pluginRow"]').hostNodes().first().simulate('click');
+          });
+          wrapper.update();
+
+          expect(wrapper.find('[data-automation-id="pluginAdvisoryAlert"]').exists()).toBe(true);
+          expect(wrapper.find('[data-automation-id="pluginBlockedAlert"]').exists()).toBe(true);
+        });
+      });
+    });
+
+    /**
      * Plugin Detail. Installed. Premium (27706:18118). Manage License sits left of the toggle and
      * it is a *route*, not a state: always offered, claiming nothing about the licence. Under
      * ADR-011 the key is checked at artifact download and nowhere else, so the instance never
@@ -1108,6 +1321,23 @@ describe('InstalledTab', () => {
         rendered.wrapper.update();
       };
       const openPremium = (rendered) => openWithAccess(rendered, 'premium');
+
+      // Installed. Premium (27706:18118): Manage License sits left of the switch
+      test('the action sits left of the switch', () => {
+        const rendered = render();
+        openPremium(rendered);
+        const container = rendered.wrapper.find(IntegrationInfoContainer).first();
+
+        expect(container.prop('asideActions')).toBe(true);
+        expect(
+          rendered.wrapper
+            .find('[data-automation-id="infoSectionActions"]')
+            .hostNodes()
+            .childAt(0)
+            .find('[data-automation-id="manageLicenceAction"]')
+            .hostNodes(),
+        ).toHaveLength(1);
+      });
 
       // Installed. Premium (27706:18118): the seal and the pill by the name, not in a body row
       test('the trust mark and the Premium pill sit by the name', () => {
@@ -1402,9 +1632,107 @@ describe('InstalledTab', () => {
       expect(message).toBe('Jira stops posting.');
     });
 
+    // Confirm. Disable. Default (27749:13341)
     test('falls back to the universal message', () => {
-      expect(askToDisable({ uiExtensions: { extensionManifests: [] } })).toMatch(
-        /^Are you sure you want to disable a plugin/,
+      expect(askToDisable({ uiExtensions: { extensionManifests: [] } })).toBe(
+        '<b>jira</b> will stop working on this instance. Anything it provides — integrations,'
+          + ' notifications, sign-in — stops until it is switched back on. Nothing is deleted.',
+      );
+    });
+  });
+
+  /**
+   * Confirm. Uninstall. Default (27640:17515), Uninstall. Uploaded Manually (27675:18075),
+   * Disable. Default (27749:13341) and Enable. Default (27749:13360): the kit's dialog, so the
+   * title keeps the case it is drawn in, with red only for the actions that take something away.
+   */
+  describe('the confirm dialogs, as drawn', () => {
+    const openJira = (row = installedRowFrom(catalogue)) => {
+      const rendered = render();
+      rendered.call(PluginsCatalog, 'onInstalledItemClick', row);
+
+      return rendered;
+    };
+    const container = (rendered) => rendered.wrapper.find(IntegrationInfoContainer).first();
+    const asked = (rendered) => {
+      const modal = shownModal(rendered.of);
+
+      expect(modal.type).toBe(PluginConfirmModal);
+      return modal.props.data;
+    };
+    const askToggle = (enabled) => {
+      const rendered = openJira();
+      act(() => {
+        container(rendered).prop('showToggleConfirmationModal')(enabled, 'Slack', () => {});
+      });
+
+      return asked(rendered);
+    };
+    const askUninstall = (row) => {
+      const rendered = openJira(row);
+      const onConfirm = jest.fn();
+      act(() => {
+        container(rendered).prop('confirmUninstall')(onConfirm);
+      });
+
+      return { data: asked(rendered), onConfirm };
+    };
+
+    test('Disable Plugin, in red', () => {
+      const data = askToggle(true);
+
+      expect(data.title).toBe('Disable Plugin');
+      expect(data.danger).toBe(true);
+      expect(data.confirmText).toBe('Disable');
+      expect(data.cancelText).toBe('Cancel');
+    });
+
+    test('Enable Plugin, in the ordinary primary', () => {
+      const data = askToggle(false);
+
+      expect(data.title).toBe('Enable Plugin');
+      expect(data.danger).toBeFalsy();
+      expect(data.confirmText).toBe('Enable');
+      expect(data.message).toBe(
+        '<b>Slack</b> will start working on this instance. Anything already configured for it'
+          + ' takes effect immediately.',
+      );
+    });
+
+    test('confirming the toggle runs it', () => {
+      const rendered = openJira();
+      const toggle = jest.fn();
+      act(() => {
+        container(rendered).prop('showToggleConfirmationModal')(false, 'Slack', toggle);
+      });
+
+      asked(rendered).onConfirm();
+
+      expect(toggle).toHaveBeenCalledTimes(1);
+    });
+
+    test('Uninstall Plugin, in red, ending with the way back', () => {
+      const row = installedRowFrom(catalogue);
+      const { data, onConfirm } = askUninstall(row);
+
+      expect(data.title).toBe('Uninstall Plugin');
+      expect(data.danger).toBe(true);
+      expect(data.confirmText).toBe('Uninstall');
+      expect(data.message).toBe(
+        `<b>${getDisplayName(row)}</b> will be removed from this instance. Access and`
+          + ' authorizations granted through it are revoked. You can install it again from the'
+          + ' marketplace at any time.',
+      );
+
+      data.onConfirm();
+      expect(onConfirm).toHaveBeenCalledTimes(1);
+    });
+
+    test('a plugin uploaded by hand is told the .jar is the way back', () => {
+      const { data } = askUninstall(installedRowFrom(catalogueOffline));
+
+      expect(data.message).toMatch(
+        / are revoked\. It isn't in the marketplace — reinstalling it means uploading the \.jar again\.$/,
       );
     });
   });

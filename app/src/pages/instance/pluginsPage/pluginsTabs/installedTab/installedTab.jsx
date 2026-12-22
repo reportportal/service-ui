@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import React, { Component, Fragment } from 'react';
+import React, { Component } from 'react';
 import PropTypes from 'prop-types';
 import { connect } from 'react-redux';
 import track from 'react-tracking';
@@ -94,6 +94,7 @@ import { PluginDocsFooter } from '../../pluginDocsFooter';
 import { premiumPromoModal } from '../../premiumPromo';
 import { installPluginModal } from '../../modals/installPluginModal';
 import { versionChangeModal } from '../../modals/versionChangeModal';
+import { pluginConfirmModal } from '../../modals/pluginConfirmModal';
 import { VersionChangeAlert } from '../../versionChangeAlert';
 
 const cx = classNames.bind(styles);
@@ -107,22 +108,38 @@ const messages = defineMessages({
     id: 'PluginItem.enabledPluginMessage',
     defaultMessage: 'Plugin has been enabled',
   },
+  // Confirm. Disable. Default (27749:13341) and Confirm. Enable. Default (27749:13360), as drawn.
+  // Ids of their own: the legacy tab still asks with the older wording under the old ones.
   disablePluginTitle: {
-    id: 'PluginItem.disablePluginTitle',
-    defaultMessage: 'Disable plugin',
+    id: 'PluginItem.disablePluginDialogTitle',
+    defaultMessage: 'Disable Plugin',
   },
   disablePluginMessage: {
-    id: 'PluginItem.disablePluginMessage',
+    id: 'PluginItem.disablePluginDialogMessage',
     defaultMessage:
-      'Are you sure you want to disable a plugin {pluginName}? If you disable plugin, information about it will be hidden on the {pluginLocation} and users can not interact with it',
+      '<b>{pluginName}</b> will stop working on this instance. Anything it provides — integrations,'
+      + ' notifications, sign-in — stops until it is switched back on. Nothing is deleted.',
   },
   enablePluginTitle: {
-    id: 'PluginItem.enablePluginTitle',
-    defaultMessage: 'Enable plugin',
+    id: 'PluginItem.enablePluginDialogTitle',
+    defaultMessage: 'Enable Plugin',
   },
   enablePluginMessage: {
-    id: 'PluginItem.enablePluginMessage',
-    defaultMessage: 'Are you sure you want to enable a plugin {pluginName}?',
+    id: 'PluginItem.enablePluginDialogMessage',
+    defaultMessage:
+      '<b>{pluginName}</b> will start working on this instance. Anything already configured for it'
+      + ' takes effect immediately.',
+  },
+  // Confirm. Uninstall. Default (27640:17515). The closing sentence is uninstallNote's.
+  uninstallPluginTitle: {
+    id: 'PluginItem.uninstallPluginDialogTitle',
+    defaultMessage: 'Uninstall Plugin',
+  },
+  uninstallPluginMessage: {
+    id: 'PluginItem.uninstallPluginDialogMessage',
+    defaultMessage:
+      '<b>{pluginName}</b> will be removed from this instance. Access and authorizations granted'
+      + ' through it are revoked.',
   },
   installPluginTitle: {
     id: 'PluginItem.installPluginTitle',
@@ -207,9 +224,7 @@ const messages = defineMessages({
   // listing to reinstall from. The way back is the .jar, which the admin has or does not.
   reinstallFromJar: {
     id: 'PluginItem.reinstallFromJar',
-    defaultMessage:
-      'This plugin is not in the marketplace, so installing it again means uploading the .jar'
-      + ' once more.',
+    defaultMessage: "It isn't in the marketplace — reinstalling it means uploading the .jar again.",
   },
 });
 
@@ -242,6 +257,42 @@ const isUpgradeFrom = (installedVersion, version) =>
 const isLeavingBlockedVersion = (row) =>
   Boolean(row.marketplace?.blocked) &&
   row.marketplace.blocked.version === (row.details?.version || null);
+
+/**
+ * The detail answer describes the plugin's latest version, so its advisory and block are the
+ * latest version's. An installed page warns about the version that is running: an advisory on
+ * 5.7.0 that 5.8.0 fixes has to show while 5.7.0 runs, and must not show once 5.8.0 does. The
+ * catalogue row already carries both for the installed version, so they are taken from there.
+ * When the row has nothing (the API could not read them for the row), the running version's own
+ * entry in the detail's version list is used, so the alert matches the mark in that list.
+ */
+const runningVersionEntry = (detail, row) => {
+  const running = row.details?.version || null;
+
+  return (running && (detail.versions || []).find((entry) => entry.version === running)) || null;
+};
+
+const blockOf = (entry) =>
+  entry?.blocked
+    ? {
+        version: entry.version,
+        blockedAt: entry.blockedAt || null,
+        reason: entry.blockReason || null,
+      }
+    : null;
+
+const withRunningVersionState = (detail, row) => {
+  if (!detail) {
+    return detail;
+  }
+  const entry = runningVersionEntry(detail, row);
+
+  return {
+    ...detail,
+    advisory: row.marketplace?.advisory || entry?.advisory || null,
+    blocked: row.marketplace?.blocked || blockOf(entry),
+  };
+};
 
 @injectIntl
 @track()
@@ -441,21 +492,24 @@ export class InstalledTab extends Component {
       intl: { formatMessage },
     } = this.props;
 
-    this.props.showModalAction({
-      id: 'confirmationModal',
-      data: {
-        message: formatMessage(messages.enablePluginMessage, { pluginName }),
-        onConfirm: callback,
+    this.props.showModalAction(
+      pluginConfirmModal({
+        message: formatMessage(messages.enablePluginMessage, { pluginName, b: bold }),
+        onConfirm: this.trackedConfirm(PLUGINS_PAGE_EVENTS.clickEnablePlugin(pluginName), callback),
         title: formatMessage(messages.enablePluginTitle),
         confirmText: formatMessage(COMMON_LOCALE_KEYS.ENABLE),
         cancelText: formatMessage(COMMON_LOCALE_KEYS.CANCEL),
-        eventsInfo: {
-          confirmBtn: PLUGINS_PAGE_EVENTS.clickEnablePlugin(pluginName),
-        },
-      },
-    });
+      }),
+    );
   };
 
+  // the shared dialog sent its confirm event itself; the kit's dialog knows nothing of analytics
+  trackedConfirm = (event, callback) => () => {
+    this.props.tracking.trackEvent(event);
+    callback();
+  };
+
+  // The location argument is the older dialog's: the drawn one does not name where the plugin shows.
   showDisablePluginModal = (pluginName, pluginLocation, callback, pluginId = null) => {
     const {
       intl: { formatMessage, locale },
@@ -475,22 +529,42 @@ export class InstalledTab extends Component {
 
     const message =
       customMessage ||
-      formatMessage(messages.disablePluginMessage, { pluginName: displayName, pluginLocation });
+      formatMessage(messages.disablePluginMessage, { pluginName: displayName, b: bold });
 
-    this.props.showModalAction({
-      id: 'confirmationModal',
-      data: {
+    this.props.showModalAction(
+      pluginConfirmModal({
         message,
-        onConfirm: callback,
-        dangerConfirm: true,
+        onConfirm: this.trackedConfirm(PLUGINS_PAGE_EVENTS.clickDisablePlugin(pluginName), callback),
+        danger: true,
         title: formatMessage(messages.disablePluginTitle),
         confirmText: formatMessage(COMMON_LOCALE_KEYS.DISABLE),
         cancelText: formatMessage(COMMON_LOCALE_KEYS.CANCEL),
-        eventsInfo: {
-          confirmBtn: PLUGINS_PAGE_EVENTS.clickDisablePlugin(pluginName),
-        },
-      },
-    });
+      }),
+    );
+  };
+
+  /**
+   * Confirm. Uninstall. Default (27640:17515) and Uploaded Manually (27675:18075): the same
+   * dialog, with the closing sentence about the way back that only this page can choose.
+   */
+  showUninstallModal = (data, onConfirm) => {
+    const { formatMessage } = this.props.intl;
+    const note = this.uninstallNote(data);
+
+    this.props.showModalAction(
+      pluginConfirmModal({
+        message:
+          formatMessage(messages.uninstallPluginMessage, {
+            pluginName: getDisplayName(data),
+            b: bold,
+          }) + (note ? ` ${note}` : ''),
+        onConfirm,
+        danger: true,
+        title: formatMessage(messages.uninstallPluginTitle),
+        confirmText: formatMessage(COMMON_LOCALE_KEYS.UNINSTALL),
+        cancelText: formatMessage(COMMON_LOCALE_KEYS.CANCEL),
+      }),
+    );
   };
 
   /**
@@ -628,6 +702,7 @@ export class InstalledTab extends Component {
               onToggleActive={this.onToggleActive}
               onItemClick={this.installedPluginsSettingsSubPageHandler}
               showToggleConfirmationModal={this.showToggleConfirmationModal}
+              confirmUninstall={(onConfirm) => this.showUninstallModal(data, onConfirm)}
               removePluginSuccessCallback={this.goToMainPageHandler}
               events={PLUGINS_PAGE_EVENTS}
               afterInfoSection={
@@ -640,7 +715,9 @@ export class InstalledTab extends Component {
                 </>
               }
               title={getDisplayName(data)}
-              headerAction={this.renderHeaderActions(data)}
+              leadingAction={this.renderManageLicence(data)}
+              headerAction={this.renderUpgradeAction(data)}
+              asideActions
               afterTitle={this.renderTitleMarks(data)}
               meta={
                 <PluginMetaRow groupType={data.groupType} version={data.details?.version} installed />
@@ -649,11 +726,19 @@ export class InstalledTab extends Component {
               checkConnections
               coreUninstallAsText
               keepConfigurationWhenDisabled
-            />
-            <PluginDocsFooter
-              name={data.name}
-              registryId={data.registryId}
-              homepage={this.loadedDetailFor(data)?.plugin?.homepage}
+              renderLayout={({ header, body }) =>
+                this.renderDetailLayout(
+                  header,
+                  <>
+                    {body}
+                    <PluginDocsFooter
+                      name={data.name}
+                      registryId={data.registryId}
+                      homepage={this.loadedDetailFor(data)?.plugin?.homepage}
+                    />
+                  </>,
+                )
+              }
             />
           </>
         );
@@ -1037,26 +1122,6 @@ export class InstalledTab extends Component {
     );
   };
 
-  // Both live left of the toggle, and a premium plugin with an update available shows both.
-  renderHeaderActions = (data) => {
-    const actions = [this.renderManageLicence(data), this.renderUpgradeAction(data)].filter(
-      Boolean,
-    );
-
-    if (actions.length === 0) {
-      return null;
-    }
-
-    return (
-      <div className={cx('header-actions')}>
-        {actions.map((action, index) => (
-          // eslint-disable-next-line react/no-array-index-key
-          <Fragment key={index}>{action}</Fragment>
-        ))}
-      </div>
-    );
-  };
-
   /**
    * Plugin Detail. Installed. Disabled (27360:14619).
    *
@@ -1107,7 +1172,7 @@ export class InstalledTab extends Component {
 
     return (
       <PluginMarketplaceBlocks
-        detail={this.props.pluginDetail}
+        detail={withRunningVersionState(this.props.pluginDetail, data)}
         loading={!unmatched && this.props.detailLoading}
         offline={unmatched ? this.props.registryOffline : this.props.detailOffline}
         failed={unmatched ? this.props.catalogueFailed : this.props.detailFailed}
@@ -1212,7 +1277,8 @@ export class InstalledTab extends Component {
    * rest of the page under it in the grey content column. The band takes the place of the
    * "Plugins" page header, which no detail frame draws.
    */
-  hasHeaderBand = (type) => type === AVAILABLE_PLUGIN_DETAIL_SUBPAGE;
+  hasHeaderBand = (type) =>
+    type === INSTALLED_PLUGINS_SUBPAGE || type === AVAILABLE_PLUGIN_DETAIL_SUBPAGE;
 
   renderBreadcrumbs = () => (
     <SimpleBreadcrumbs descriptors={this.getBreadcrumbs()} onClickItem={this.changeSubPage} />
@@ -1225,7 +1291,7 @@ export class InstalledTab extends Component {
         {header}
       </div>
       <div className={cx('plugins-wrapper')} data-automation-id="pluginDetailBody">
-        <div className={cx('plugins-sub-content-wrapper')}>{body}</div>
+        <div className={cx('plugins-sub-content-wrapper', 'band-body')}>{body}</div>
       </div>
     </>
   );

@@ -21,6 +21,8 @@ import { createStore } from 'redux';
 import { IntlProvider } from 'react-intl';
 import { getTestIntegrationConnection } from 'controllers/plugins/utils';
 import { BigButton } from 'components/buttons/bigButton';
+import { SHOW_MODAL } from 'controllers/modal/constants';
+import { REMOVE_PLUGIN } from 'controllers/plugins/constants';
 import { InstancesSection } from './instancesSection';
 
 jest.mock('controllers/plugins/utils', () => ({
@@ -327,6 +329,66 @@ describe('InstancesSection', () => {
       const wrapper = await render({ coreUninstallAsText: true });
 
       expect(wrapper.find(BigButton)).toHaveLength(1);
+    });
+  });
+
+  // Confirm. Uninstall. Default (27640:17515): the plugin page asks with a dialog of its own
+  describe('asking before an uninstall', () => {
+    const clickUninstall = async (props) => {
+      const dispatched = [];
+      const store = createStore((current = state, action) => {
+        dispatched.push(action);
+        return current;
+      });
+      let wrapper;
+      await act(async () => {
+        wrapper = mount(
+          <Provider store={store}>
+            <IntlProvider locale="en" onError={() => {}}>
+              <InstancesSection
+                instanceType="jira"
+                pluginType="BTS"
+                userRole="ADMINISTRATOR"
+                onItemClick={() => {}}
+                removePluginSuccessCallback={() => {}}
+                isGlobal
+                {...props}
+              />
+            </IntlProvider>
+          </Provider>,
+        );
+      });
+      wrapper.update();
+      act(() => {
+        wrapper.find(BigButton).prop('onClick')();
+      });
+
+      return (type) => dispatched.filter((action) => action.type === type);
+    };
+
+    test('a caller that draws its own question is handed the uninstall to run', async () => {
+      const confirmUninstall = jest.fn();
+      const of = await clickUninstall({ pluginId: 3, confirmUninstall });
+
+      // asked, not done: no shared dialog, and nothing removed yet
+      expect(of(SHOW_MODAL)).toHaveLength(0);
+      expect(of(REMOVE_PLUGIN)).toHaveLength(0);
+      expect(confirmUninstall).toHaveBeenCalledTimes(1);
+
+      act(() => {
+        confirmUninstall.mock.calls[0][0]();
+      });
+      expect(of(REMOVE_PLUGIN)).toHaveLength(1);
+      expect(of(REMOVE_PLUGIN)[0].payload.id).toBe(3);
+    });
+
+    test('elsewhere the shared dialog asks, as before', async () => {
+      const of = await clickUninstall({ pluginId: 3 });
+
+      expect(of(SHOW_MODAL)).toHaveLength(1);
+      expect(of(SHOW_MODAL)[0].payload.activeModal.id).toBe('confirmationModal');
+      expect(of(SHOW_MODAL)[0].payload.activeModal.data.title).toBe('Uninstall plugin');
+      expect(of(REMOVE_PLUGIN)).toHaveLength(0);
     });
   });
 });
