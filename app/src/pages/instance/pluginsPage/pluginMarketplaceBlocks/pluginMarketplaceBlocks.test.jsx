@@ -221,6 +221,7 @@ describe('PluginMarketplaceBlocks', () => {
       const wrapper = render({ loading: true });
 
       expect(find(wrapper, 'pluginDetailLoader').first().text()).toContain('Loading plugin');
+      expect(find(wrapper, 'pluginDetailLoader').first().prop('role')).toBe('status');
     });
   });
 

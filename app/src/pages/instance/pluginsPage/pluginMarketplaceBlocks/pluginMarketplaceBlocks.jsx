@@ -290,7 +290,7 @@ export const PluginMarketplaceBlocks = ({
           added here. The caption is what tells a reader the empty column is a fetch rather than a
           plugin with nothing on it. */}
       {loading && (
-        <div className={cx('loader')} data-automation-id="pluginDetailLoader">
+        <div className={cx('loader')} role="status" data-automation-id="pluginDetailLoader">
           <BubblesLoader />
           <p className={cx('loader-caption')}>{formatMessage(messages.loadingPlugin)}</p>
         </div>
