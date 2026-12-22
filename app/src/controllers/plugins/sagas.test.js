@@ -27,6 +27,7 @@ import catalogueOffline from './__fixtures__/catalogue-offline.json';
 import pluginDetail from './__fixtures__/plugin-detail.json';
 import installRequest from './__fixtures__/install-request.json';
 import licenceRequest from './__fixtures__/licence-request.json';
+import { normalizeErrorBody } from 'common/utils/fetch';
 import requestConstraints from './__fixtures__/request-constraints.json';
 import {
   fetchMarketplaceCatalogueAction,
@@ -71,6 +72,13 @@ jest.mock('common/utils', () => ({
   ...jest.requireActual('common/utils'),
   fetch: jest.fn(),
 }));
+
+// what fetch rejects with when a proxy answers with an HTML page instead of the API (502/504)
+const proxyErrorBody = (status) =>
+  normalizeErrorBody({
+    message: `Request failed with status code ${status}`,
+    response: { status, data: '<html><body><h1>Bad Gateway</h1></body></html>' },
+  });
 
 // the bodies the routes really answer with; the saga is transport and passes them through whole
 const onlinePayload = catalogue;
@@ -848,6 +856,24 @@ describe('controllers/plugins/sagas marketplace', () => {
         expect(dispatched).not.toContainEqual({ type: 'hideModal' });
       });
 
+      test.each([502, 504])(
+        'a %i page of a proxy is told in our words, not in the transport ones',
+        async (status) => {
+          fetch.mockRejectedValue(proxyErrorBody(status));
+
+          const dispatched = await save();
+
+          expect(toasts(dispatched)).toEqual([
+            {
+              messageId: 'updateMarketplaceLicenceFailed',
+              message: '',
+              type: NOTIFICATION_TYPES.ERROR,
+            },
+          ]);
+          expect(dispatched).not.toContainEqual({ type: 'hideModal' });
+        },
+      );
+
       test('a request cancelled on purpose is not reported', async () => {
         fetch.mockRejectedValue(new Error('REQUEST_CANCELED'));
 
@@ -906,6 +932,23 @@ describe('controllers/plugins/sagas marketplace', () => {
           'License could not be removed. Please try again.',
         );
       });
+
+      test.each([502, 504])(
+        'a %i page of a proxy is told in our words, not in the transport ones',
+        async (status) => {
+          fetch.mockRejectedValue(proxyErrorBody(status));
+
+          const dispatched = await run(deleteMarketplaceLicence, deleteMarketplaceLicenceAction());
+
+          expect(toasts(dispatched)).toEqual([
+            {
+              messageId: 'removeMarketplaceLicenceFailed',
+              message: '',
+              type: NOTIFICATION_TYPES.ERROR,
+            },
+          ]);
+        },
+      );
 
       test('a request cancelled on purpose is not reported', async () => {
         fetch.mockRejectedValue(new Error('REQUEST_CANCELED'));

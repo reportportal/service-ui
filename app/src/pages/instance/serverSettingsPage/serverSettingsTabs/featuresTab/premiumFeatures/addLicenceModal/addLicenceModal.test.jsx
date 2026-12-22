@@ -225,7 +225,7 @@ describe('AddLicenceModal', () => {
     });
   });
 
-  // M1: a refusal must land under the key field of the open dialog, so nothing closes it mid-save
+  // a refused save is told in a toast and keeps the dialog open, so nothing may close it mid-save
   describe('while the save is in flight the dialog cannot be closed', () => {
     const headerButton = () => document.querySelector('[tabindex] > :first-child button');
     const renderSaving = () => render({ licence: { loading: true }, attach: true });

@@ -27,7 +27,7 @@ import {
 import { fetchDataAction, createFetchPredicate } from 'controllers/fetch';
 import { hideModalAction, activeModalSelector } from 'controllers/modal';
 import { showScreenLockAction, hideScreenLockAction } from 'controllers/screenLock';
-import { fetch, omit, ERROR_CANCELED, ERROR_UNAUTHORIZED } from 'common/utils';
+import { fetch, omit, ERROR_CANCELED, ERROR_UNAUTHORIZED, isTransportMessage } from 'common/utils';
 import { userIdSelector } from 'controllers/user';
 import { projectKeySelector } from 'controllers/project/selectors';
 import { activeOrganizationIdSelector } from 'controllers/organization';
@@ -429,11 +429,16 @@ const isSilentError = (error) => [ERROR_CANCELED, ERROR_UNAUTHORIZED].includes(e
 
 /**
  * The text the server wrote, when it wrote one. `common/utils/fetch` rejects with the parsed error
- * body when there is one and with the transport's own Error when there is not, and the latter's
- * message ("Request failed with status code 503") is not something the server said.
+ * body when there is one and with the transport's own Error when there is not. A body a proxy
+ * answered with (HTML of a 502/504) carries the transport's message too ("Request failed with
+ * status code 502"), and fetch marks it as such: neither is something the server said.
  */
 const serverMessage = (error) =>
-  error && !(error instanceof Error) && typeof error.message === 'string' && error.message.trim()
+  error &&
+  !(error instanceof Error) &&
+  !isTransportMessage(error) &&
+  typeof error.message === 'string' &&
+  error.message.trim()
     ? error.message
     : null;
 

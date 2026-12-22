@@ -1894,6 +1894,7 @@
   "MarkdownEditor.strikethrough": "Перекреслити",
   "MarkdownEditor.unorderedList": "Маркірований список",
   "MarketplaceLicence.removeFailed": "Не вдалося видалити ліцензію. Спробуйте ще раз.",
+  "MarketplaceLicence.updateFailed": "Не вдалося зберегти ліцензію. Спробуйте ще раз.",
   "MembersGrid.deleteCol": "Видалити",
   "MembersGrid.displayCol": "Відобразити на запусках",
   "MembersGrid.nameCol": "Ім’я / Логін",

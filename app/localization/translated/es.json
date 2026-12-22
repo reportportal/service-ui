@@ -1871,6 +1871,7 @@
   "MarkdownEditor.strikethrough": "Tachado",
   "MarkdownEditor.unorderedList": "Lista desordenada",
   "MarketplaceLicence.removeFailed": "No se pudo eliminar la licencia. Inténtelo de nuevo.",
+  "MarketplaceLicence.updateFailed": "No se pudo guardar la licencia. Inténtelo de nuevo.",
   "MembersGrid.deleteCol": "Eliminar",
   "MembersGrid.displayCol": "Mostrar en ejecuciones",
   "MembersGrid.nameCol": "Nombre / Usuario",
