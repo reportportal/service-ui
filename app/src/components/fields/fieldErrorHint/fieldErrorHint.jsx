@@ -205,10 +205,6 @@ const messages = {
       id: 'ProjectsPage.projectNameLengthHint',
       defaultMessage: "Project name should have size from '3' to '60' characters",
     },
-    projectDuplicateHint: {
-      id: 'ProjectsPage.projectDuplicateHint',
-      defaultMessage: 'Project with the same name already exists in this organization',
-    },
     organizationNameLengthHint: {
       id: 'OrganizationsPage.organizationNameLengthHint',
       defaultMessage: "Organization name should have size from '3' to '60' characters",

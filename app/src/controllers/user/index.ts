@@ -28,6 +28,7 @@ export {
   LOGS_SIZE_KEY,
   LOGS_FULL_WIDTH_MODE_KEY,
   LOGS_COLORIZED_BACKGROUND_KEY,
+  FAILED_ITEM_TAB_KEY,
   LAUNCH_EXPORT_INCLUDE_ATTACHMENTS_KEY,
   LAUNCH_EXPORT_FLAT_ATTACHMENTS_KEY,
   LOG_TIME_FORMAT_STORAGE_KEY,
@@ -57,6 +58,7 @@ export {
   setLogsSizeAction,
   setLogsFullWidthModeAction,
   setLogsColorizedBackgroundAction,
+  setFailedItemTabAction,
   setLaunchExportIncludeAttachmentsAction,
   setLaunchExportFlatAttachmentsAction,
 } from './actionCreators';
@@ -83,6 +85,7 @@ export {
   logsSizeSelector,
   logsFullWidthModeSelector,
   logsColorizedBackgroundSelector,
+  failedItemTabSelector,
   launchExportIncludeAttachmentsSelector,
   launchExportFlatAttachmentsSelector,
 } from './selectors';

@@ -29,11 +29,10 @@
     display: flex;
   }
 
-  // the menu width as in the old dropdown (the ui-kit popover is as narrow as its content)
+  // the menu is as wide as its longest option
   &__popover {
     // doubled class to win over the ui-kit popover styles
     &.dashboard-actions__popover {
-      width: 290px;
       max-width: none;
     }
   }

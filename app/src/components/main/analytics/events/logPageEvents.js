@@ -273,6 +273,12 @@ export const LOG_PAGE_EVENTS = {
     place: 'settings',
     condition: logsSize,
   }),
+  getFailedItemTabChangeEvent: (failedItemTab) => ({
+    ...basicLogPageClickEventParameters,
+    element_name: 'failed_item_tab',
+    place: 'settings',
+    condition: failedItemTab,
+  }),
   getClickLogPaginationEvent: (place = 'footer_toolbar') => ({
     ...basicLogPageClickEventParameters,
     place,

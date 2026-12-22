@@ -14,8 +14,9 @@
  * limitations under the License.
  */
 
-import { LDAP, SAML, GITHUB, JIRA } from 'common/constants/pluginNames';
-import { isConnectionTestSupported } from './utils';
+import { LDAP, SAML, GITHUB, JIRA, RALLY, SAUCE_LABS, EMAIL } from 'common/constants/pluginNames';
+import { AUTHORIZATION_GROUP_TYPE, BTS_GROUP_TYPE } from 'common/constants/pluginsGroupTypes';
+import { isConnectionTestSupported, isEditableWhilePluginOff } from './utils';
 
 describe('isConnectionTestSupported', () => {
   test.each([LDAP, SAML, GITHUB])('%s never runs the test, as on its settings page', (name) => {
@@ -24,5 +25,23 @@ describe('isConnectionTestSupported', () => {
 
   test('every other plugin is tested, as on its settings page', () => {
     expect(isConnectionTestSupported(JIRA)).toBe(true);
+  });
+});
+
+// what service-api can save while the plugin is not loaded
+describe('isEditableWhilePluginOff', () => {
+  test.each([LDAP, SAML, GITHUB])(
+    '%s goes through the auth handler, so it stays editable',
+    (name) => {
+      expect(isEditableWhilePluginOff(name, AUTHORIZATION_GROUP_TYPE)).toBe(true);
+    },
+  );
+
+  test.each([EMAIL, 'qa-space'])('%s has its own service, so it stays editable', (name) => {
+    expect(isEditableWhilePluginOff(name, null)).toBe(true);
+  });
+
+  test.each([JIRA, RALLY, SAUCE_LABS])('%s asks the plugin, so it is read only', (name) => {
+    expect(isEditableWhilePluginOff(name, BTS_GROUP_TYPE)).toBe(false);
   });
 });

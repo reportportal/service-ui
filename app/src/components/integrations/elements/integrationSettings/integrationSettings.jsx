@@ -35,8 +35,10 @@ import {
   removeIntegrationAction,
   namedGlobalIntegrationsSelector,
   namedProjectIntegrationsSelector,
+  pluginByNameSelector,
 } from 'controllers/plugins';
 import { getTestIntegrationConnection } from 'controllers/plugins/utils';
+import { isEditableWhilePluginOff } from 'components/integrations/utils';
 import { INTEGRATIONS } from 'common/constants/settingsTabs';
 import { redirect } from 'redux-first-router';
 import { INTEGRATION_FORM } from './integrationForm/constants';
@@ -57,6 +59,10 @@ const messages = defineMessages({
   nothingToConfigure: {
     id: 'IntegrationSettings.nothingToConfigure',
     defaultMessage: 'This plugin has no settings to configure.',
+  },
+  enablePluginToEdit: {
+    id: 'IntegrationSettings.enablePluginToEdit',
+    defaultMessage: 'The plugin is switched off. Switch it on to change these settings.',
   },
 });
 
@@ -82,7 +88,16 @@ export const IntegrationSettings = (props) => {
   // rather than shown stale." A switched-off plugin is not running, so there is nothing to reach
   // the external system with — testing would be answering a question nobody asked, and printing
   // last time's answer is worse than printing none.
-  const pluginOff = data.integrationType?.enabled === false;
+  // The plugins list is the source: the copy nested in the integration is taken when the
+  // integration is loaded and is not refreshed when the plugin is switched on or off. The nested
+  // copy is used only when the list does not know the plugin.
+  const plugin = useSelector((state) => pluginByNameSelector(state, pluginName));
+  const pluginOff = plugin ? !plugin.enabled : data.integrationType?.enabled === false;
+  // While it is off, only the types the server saves without the plugin stay editable; the rest
+  // can be read and deleted (see isEditableWhilePluginOff).
+  const readOnlyWhileOff =
+    pluginOff &&
+    !isEditableWhilePluginOff(pluginName, plugin?.groupType || data.integrationType?.groupType);
 
   const [connected, setConnected] = useState(true);
   const [loading, setLoading] = useState(!data.isNew && !preventTestConnection && !pluginOff);
@@ -175,6 +190,11 @@ export const IntegrationSettings = (props) => {
         <BubblesLoader className={cx('center')} />
       ) : (
         <>
+          {readOnlyWhileOff && (
+            <p className={cx('switched-off-hint')} data-automation-id="enablePluginToEditHint">
+              {formatMessage(messages.enablePluginToEdit)}
+            </p>
+          )}
           <ConnectionSection
             blocked={data.blocked}
             connected={connected}
@@ -197,7 +217,7 @@ export const IntegrationSettings = (props) => {
               onSubmit={onUpdate}
               formFieldsComponent={formFieldsComponent}
               isEmptyConfiguration={isEmptyConfiguration}
-              isEditable={canUpdateSettings}
+              isEditable={canUpdateSettings && !readOnlyWhileOff}
             />
           )}
           {/* The third configuration model: a plugin that exposes no settings at all — Telegram

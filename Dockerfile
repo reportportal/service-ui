@@ -20,7 +20,7 @@ COPY ./app/ /usr/src/app/
 ENV NODE_OPTIONS="--max-old-space-size=4096"
 RUN npm ci --legacy-peer-deps && npm run build
 
-FROM nginx/nginx-unprivileged:1.30.7-alpine3.24
+FROM nginx/nginx-unprivileged:1.30.9-alpine3.24
 
 USER root
 
