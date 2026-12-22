@@ -2428,7 +2428,6 @@
   "ProjectsPage.deleteError": "Пры выдаленні праекта ўзнікла памылка",
   "ProjectsPage.deleteProjectSuccess": "Праект ''{name}'' быў паспяхова выдалены",
   "ProjectsPage.noResultsDescription": "Вашым крытэрам пошуку або фільтра не знойдзена ніводнага выніку. Калі ласка, паспрабуйце іншыя ключавыя словы або змяніце налады фільтра.",
-  "ProjectsPage.projectDuplicateHint": "Праект з дадзеным найменнем ўжо існуе ў сістэме",
   "ProjectsPage.projectExists": "Праект з назвай ''{name}'' ужо існуе ў гэтай арганізацыі",
   "ProjectsPage.projectNameLabel": "Імя",
   "ProjectsPage.projectNameLengthHint": "Назва праекта павінна мець памер ад 3 да 60 сімвалаў",
