@@ -971,8 +971,13 @@ export class InstalledTab extends Component {
         data-version={version}
         disabled={this.props.installingIds.includes(data.registryId)}
         onClick={() =>
-          this.showVersionChangeModal(data.registryId, getDisplayName(data), version, true, () =>
-            this.props.installMarketplacePluginAction(data.registryId, version),
+          this.showVersionChangeModal(
+            data.registryId,
+            getDisplayName(data),
+            version,
+            true,
+            () => this.props.installMarketplacePluginAction(data.registryId, version),
+            isLeavingBlockedVersion(data),
           )
         }
       >

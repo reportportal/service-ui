@@ -871,6 +871,19 @@ describe('InstalledTab', () => {
         });
       });
 
+      // the header and the row are the same action, so leaving a blocked version is one-way from
+      // either of them (ADR-008); jira's installed 1.5.2 is the version the fixture records as blocked
+      test('leaving a blocked version from the header says the upgrade is one-way', () => {
+        const rendered = render(marketplaceState(), jiraDetailWith(upgradable));
+        openVersions(rendered);
+
+        act(() => {
+          upgradeAction(rendered).prop('onClick')();
+        });
+
+        expect(confirmation(rendered.of).data.message).toMatch(/one-way/i);
+      });
+
       /**
        * service-api withholds `updateAvailable` when the newest build does not run on this release,
        * so the button is absent in exactly the cases where pressing it would fail. The page does
