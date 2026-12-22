@@ -45,11 +45,11 @@ const state = {
 
 const integration = { id: 7, name: 'Jira main', creator: 'admin', creationDate: 1752364800000 };
 
-const render = async (props = {}) => {
+const render = async (props = {}, storeState = state) => {
   let wrapper;
   await act(async () => {
     wrapper = mount(
-      <Provider store={createStore(() => state)}>
+      <Provider store={createStore(() => storeState)}>
         <IntlProvider locale="en" onError={() => {}}>
           <InstancesSection
             instanceType="jira"
@@ -113,6 +113,199 @@ describe('InstancesSection', () => {
 
       expect(getTestIntegrationConnection).not.toHaveBeenCalled();
       expect(find(wrapper, 'integrationStatusBadge')).toHaveLength(0);
+    });
+  });
+
+  // Installed. Disabled (27360:14619): switching off is not uninstalling
+  describe('a plugin that is switched off', () => {
+    const switchedOff = {
+      ...state,
+      plugins: { plugins: [{ name: 'jira', enabled: false }] },
+    };
+    const integrations = (wrapper) => wrapper.find('InstancesList');
+
+    test('on the plugin page its configuration stays, without a connection check', async () => {
+      const test = jest.fn(() => Promise.resolve());
+      getTestIntegrationConnection.mockReturnValue(test);
+
+      const wrapper = await render(
+        { checkConnections: true, keepConfigurationWhenDisabled: true },
+        switchedOff,
+      );
+
+      expect(integrations(wrapper)).not.toHaveLength(0);
+      expect(test).not.toHaveBeenCalled();
+      // the card's one badge says the plugin is off, not whether it connects
+      expect(find(wrapper, 'integrationStatusBadge').text()).toBe('Disabled');
+    });
+
+    const addButton = (wrapper) =>
+      wrapper.find('GhostButton').filterWhere((node) => node.text().includes('Create Integration'));
+
+    test('a plugin with a built-in form can still be configured', async () => {
+      const emailOff = { ...state, plugins: { plugins: [{ name: 'email', enabled: false }] } };
+      const props = { instanceType: 'email', keepConfigurationWhenDisabled: true };
+      const onItemClick = jest.fn();
+      const wrapper = await render({ ...props, onItemClick }, emailOff);
+
+      wrapper.find('li').first().simulate('click');
+
+      expect(onItemClick).toHaveBeenCalled();
+
+      const empty = await render({ ...props, globalIntegrations: [] }, emailOff);
+      expect(addButton(empty)).toHaveLength(1);
+    });
+
+    // A UI extension's form is loaded only while its plugin is on, so creating or opening one would
+    // land on "Configuration form is not available" or an empty page.
+    describe('a plugin whose form comes from a UI extension', () => {
+      const extensionOff = {
+        ...state,
+        plugins: { plugins: [{ name: 'acme-tms', enabled: false }] },
+      };
+      const props = { instanceType: 'acme-tms', keepConfigurationWhenDisabled: true };
+
+      test('its integrations are listed but not opened', async () => {
+        const onItemClick = jest.fn();
+        const wrapper = await render({ ...props, onItemClick }, extensionOff);
+
+        expect(wrapper.find('li')).toHaveLength(1);
+        wrapper.find('li').first().simulate('click');
+
+        expect(onItemClick).not.toHaveBeenCalled();
+        expect(find(wrapper, 'integrationStatusBadge').text()).toBe('Disabled');
+      });
+
+      test('no integration can be created', async () => {
+        const wrapper = await render({ ...props, globalIntegrations: [] }, extensionOff);
+
+        expect(addButton(wrapper)).toHaveLength(0);
+      });
+
+      test('switched on, both work as before', async () => {
+        const onItemClick = jest.fn();
+        const on = { ...state, plugins: { plugins: [{ name: 'acme-tms', enabled: true }] } };
+        const wrapper = await render({ ...props, onItemClick }, on);
+
+        wrapper.find('li').first().simulate('click');
+
+        expect(onItemClick).toHaveBeenCalled();
+        expect(find(wrapper, 'integrationStatusBadge')).toHaveLength(0);
+      });
+    });
+
+    // Jira, Rally and Sauce Labs have built-in forms, but service-api asks the loaded plugin to
+    // save them and answers 400 while it is off
+    describe('a plugin the server cannot save while it is off', () => {
+      const jiraOff = {
+        ...state,
+        plugins: { plugins: [{ name: 'plugin-bts-jira', enabled: false, groupType: 'BTS' }] },
+      };
+      const props = { instanceType: 'plugin-bts-jira', keepConfigurationWhenDisabled: true };
+
+      test('its integrations open read only, nothing new is offered, and it says why', async () => {
+        const onItemClick = jest.fn();
+        const wrapper = await render({ ...props, onItemClick }, jiraOff);
+
+        wrapper.find('li').first().simulate('click');
+        expect(onItemClick).toHaveBeenCalled();
+        expect(find(wrapper, 'enablePluginToEditHint').text()).toBe(
+          'Switch the plugin on to add or change integrations.',
+        );
+
+        const empty = await render({ ...props, globalIntegrations: [] }, jiraOff);
+        expect(addButton(empty)).toHaveLength(0);
+      });
+
+      test('an authorization plugin is saved without it, so it stays editable', async () => {
+        const samlOff = {
+          ...state,
+          plugins: { plugins: [{ name: 'plugin-auth-saml', enabled: false, groupType: 'AUTH' }] },
+        };
+        const wrapper = await render(
+          {
+            instanceType: 'plugin-auth-saml',
+            keepConfigurationWhenDisabled: true,
+            globalIntegrations: [],
+          },
+          samlOff,
+        );
+
+        expect(addButton(wrapper)).toHaveLength(1);
+        expect(find(wrapper, 'enablePluginToEditHint')).toHaveLength(0);
+      });
+
+      test('switched on, nothing is read only and there is no hint', async () => {
+        const jiraOn = {
+          ...state,
+          plugins: { plugins: [{ name: 'plugin-bts-jira', enabled: true, groupType: 'BTS' }] },
+        };
+        const wrapper = await render({ ...props, globalIntegrations: [] }, jiraOn);
+
+        expect(addButton(wrapper)).toHaveLength(1);
+        expect(find(wrapper, 'enablePluginToEditHint')).toHaveLength(0);
+      });
+    });
+
+    // the card stays mounted across the switch, so what it said before must not come back
+    test('switched off and on again, the old Connected badge is not shown', async () => {
+      const pluginsWith = (enabled) => ({
+        ...state,
+        plugins: { plugins: [{ name: 'jira', enabled }] },
+      });
+      let current = pluginsWith(true);
+      const store = createStore((prev = current, action) =>
+        action.type === 'SET' ? action.state : prev,
+      );
+      // the first check answers at once; the one after switching on again is still running
+      const check = jest
+        .fn()
+        .mockImplementationOnce(() => Promise.resolve())
+        .mockImplementation(() => new Promise(() => {}));
+      getTestIntegrationConnection.mockReturnValue(check);
+      let wrapper;
+      await act(async () => {
+        wrapper = mount(
+          <Provider store={store}>
+            <IntlProvider locale="en" onError={() => {}}>
+              <InstancesSection
+                instanceType="jira"
+                pluginType="BTS"
+                userRole="ADMINISTRATOR"
+                onItemClick={() => {}}
+                removePluginSuccessCallback={() => {}}
+                globalIntegrations={[integration]}
+                isGlobal
+                checkConnections
+                keepConfigurationWhenDisabled
+              />
+            </IntlProvider>
+          </Provider>,
+        );
+      });
+      wrapper.update();
+      expect(find(wrapper, 'integrationStatusBadge').text()).toBe('Connected');
+
+      const switchTo = async (enabled) => {
+        current = pluginsWith(enabled);
+        await act(async () => {
+          store.dispatch({ type: 'SET', state: current });
+        });
+        wrapper.update();
+      };
+      await switchTo(false);
+      expect(find(wrapper, 'integrationStatusBadge').text()).toBe('Disabled');
+
+      // the next check is still running: no badge yet, and above all not the old one
+      await switchTo(true);
+      expect(check).toHaveBeenCalledTimes(2);
+      expect(find(wrapper, 'integrationStatusBadge')).toHaveLength(0);
+    });
+
+    test('elsewhere the configuration is hidden as before', async () => {
+      const wrapper = await render({}, switchedOff);
+
+      expect(integrations(wrapper)).toHaveLength(0);
     });
   });
 

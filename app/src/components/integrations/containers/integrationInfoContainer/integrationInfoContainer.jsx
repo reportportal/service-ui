@@ -76,6 +76,7 @@ export class IntegrationInfoContainer extends Component {
     checkConnections: PropTypes.bool,
     /** A bundled plugin's uninstall block is its explanation alone, with no button. */
     coreUninstallAsText: PropTypes.bool,
+    keepConfigurationWhenDisabled: PropTypes.bool,
   };
 
   static defaultProps = {
@@ -89,6 +90,7 @@ export class IntegrationInfoContainer extends Component {
     title: null,
     checkConnections: false,
     coreUninstallAsText: false,
+    keepConfigurationWhenDisabled: false,
   };
 
   render() {
@@ -149,6 +151,7 @@ export class IntegrationInfoContainer extends Component {
           uninstallNote={this.props.uninstallNote}
           checkConnections={this.props.checkConnections}
           coreUninstallAsText={this.props.coreUninstallAsText}
+          keepConfigurationWhenDisabled={this.props.keepConfigurationWhenDisabled}
         />
       </Fragment>
     );

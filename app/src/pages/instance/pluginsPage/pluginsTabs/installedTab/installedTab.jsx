@@ -237,8 +237,9 @@ const messages = defineMessages({
     id: 'PluginItem.reinstallFromMarketplace',
     defaultMessage: 'You can install it again from the marketplace at any time.',
   },
-  // The default line is simply false for this plugin: an id the registry never published has no
-  // listing to reinstall from. The way back is the .jar, which the admin has or does not.
+  // The default line is simply false for this plugin: an id the registry never published, or one
+  // it removed, has no listing to reinstall from. The way back is the .jar, which the admin has or
+  // does not.
   reinstallFromJar: {
     id: 'PluginItem.reinstallFromJar',
     defaultMessage: "It isn't in the marketplace — reinstalling it means uploading the .jar again.",
@@ -749,6 +750,7 @@ export class InstalledTab extends Component {
               uninstallNote={this.uninstallNote(data)}
               checkConnections
               coreUninstallAsText
+              keepConfigurationWhenDisabled
               renderLayout={({ header, body }) =>
                 this.renderDetailLayout(
                   header,
@@ -786,7 +788,7 @@ export class InstalledTab extends Component {
             registryHost={this.props.detailRegistryHost}
             onInstall={this.handleInstallFromDetail}
             onRetry={this.refetchPluginDetail}
-            installing={this.props.installingIds.includes(data.id)}
+            installing={this.props.installingIds.includes(data.registryId)}
             productVersion={this.props.productVersion}
             installError={this.props.installError}
             renderLayout={({ header, body }) => this.renderDetailLayout(header, body)}
@@ -1021,9 +1023,11 @@ export class InstalledTab extends Component {
       return undefined;
     }
 
-    return formatMessage(
-      data.registryId ? messages.reinstallFromMarketplace : messages.reinstallFromJar,
-    );
+    // a plugin the registry removed has no listing to reinstall from either (every version is 410).
+    // The block's presence is the signal: its `removed` field is the removal timestamp, not a flag.
+    const listed = Boolean(data.registryId) && !data.marketplace?.removed;
+
+    return formatMessage(listed ? messages.reinstallFromMarketplace : messages.reinstallFromJar);
   };
 
   renderProvenance = (data) => {

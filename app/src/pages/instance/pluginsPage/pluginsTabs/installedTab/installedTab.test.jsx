@@ -509,6 +509,15 @@ describe('InstalledTab', () => {
       expect(of(FETCH_MARKETPLACE_PLUGIN_DETAIL).pop().payload).toBe('plugin-notify-slack');
     });
 
+    // the store keeps installs by registry id, and a catalogue row has no other id
+    test('a plugin being installed reads as installing on its page', () => {
+      const { wrapper, call } = render(marketplaceState({ installing: ['plugin-notify-slack'] }));
+
+      call(PluginsCatalog, 'onAvailableItemClick', slackRow);
+
+      expect(wrapper.find('AvailablePluginDetail').prop('installing')).toBe(true);
+    });
+
     // the registry id of an installed plugin is carried inside its marketplace block; read from
     // anywhere else every installed plugin looks like one the registry has never heard of
     test('opening a matched installed plugin asks the registry about it', () => {
@@ -813,7 +822,8 @@ describe('InstalledTab', () => {
         );
         const text = alert(wrapper, 'registryOfflineAlert').first().text();
 
-        expect(text).toMatch(/could not be reached/i);
+        // State. Registry Offline (27358:14115): told about this plugin, not the catalogue
+        expect(text).toMatch(/^Can't connect to the plugin marketplace/);
         expect(text).not.toContain(catalogue.registry.host);
         expect(alert(wrapper, 'pluginUnmatchedAlert')).toHaveLength(0);
       });
@@ -1078,6 +1088,28 @@ describe('InstalledTab', () => {
         expect(
           rendered.wrapper.find(IntegrationInfoContainer).first().prop('uninstallNote'),
         ).toMatch(/from the marketplace at any time/i);
+      });
+
+      // Plugin Detail. State. Plugin Removed: every version answers 410, so there is no listing
+      // to come back to and the marketplace sentence would be false
+      test('a plugin the registry removed is told the way back is the .jar', () => {
+        const rendered = render();
+        rendered.call(PluginsCatalog, 'onInstalledItemClick', {
+          ...jiraRow,
+          marketplace: {
+            ...jiraRow.marketplace,
+            // as the contract sends it: `removed` is when, not whether
+            removed: {
+              removed: '2026-01-05T12:00:00Z',
+              removalReason: 'Abandoned',
+              removedBy: 'operator',
+            },
+          },
+        });
+
+        const note = rendered.wrapper.find(IntegrationInfoContainer).first().prop('uninstallNote');
+        expect(note).toMatch(/uploading the \.jar/i);
+        expect(note).not.toMatch(/from the marketplace at any time/i);
       });
 
       // BA D5: Upgrade only when a newer version that runs here, and is not blocked, exists

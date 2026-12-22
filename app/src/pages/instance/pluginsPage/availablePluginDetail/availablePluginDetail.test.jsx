@@ -149,14 +149,37 @@ describe('AvailablePluginDetail', () => {
     });
   });
 
-  // BA D7: while the page loads there is no header — only the loader and its caption
-  test('loading shows no header, only "Loading plugin…"', () => {
+  // State. Loading (27399:15147): the frame keeps the header, drawn from the catalogue row, and
+  // puts "Loading plugin details…" under the loader. Its SPEC (and BA D7) said to hide the header;
+  // the drawn frame wins.
+  test('loading keeps the header and names what it is waiting for', () => {
+    const wrapper = render({ plugin: slack, loading: true });
+
+    expect(find(wrapper, 'pluginDetailTitle').hostNodes().text()).toBe('Slack');
+    expect(find(wrapper, 'installAction').hostNodes().prop('disabled')).toBe(false);
+    expect(find(wrapper, 'pluginDetailLoader').hostNodes().text()).toBe('Loading plugin details…');
+    // the frame draws nothing under the loader
+    expect(find(wrapper, 'managingPluginsDocsLink')).toHaveLength(0);
+  });
+
+  // the catalogue row already knows this one does not run here, and the catalogue's Install is
+  // off for it; the page must not offer it while the detail is still on its way
+  test('while loading, a plugin the catalogue marks incompatible cannot be installed', () => {
+    const wrapper = render({ plugin: { ...slack, compatible: false }, loading: true });
+
+    expect(find(wrapper, 'installAction').hostNodes().prop('disabled')).toBe(true);
+  });
+
+  test('once loaded, the version list decides, not the catalogue row', () => {
+    const wrapper = render({ plugin: { ...slack, compatible: false } });
+
+    expect(find(wrapper, 'installAction').hostNodes().prop('disabled')).toBe(false);
+  });
+
+  test('a locked plugin keeps Discover Premium while loading', () => {
     const wrapper = render({ plugin: azure, loading: true });
 
-    expect(find(wrapper, 'pluginDetailTitle')).toHaveLength(0);
-    expect(find(wrapper, 'installAction')).toHaveLength(0);
-    expect(find(wrapper, 'discoverPremiumAction')).toHaveLength(0);
-    expect(find(wrapper, 'pluginDetailLoader').hostNodes().text()).toBe('Loading plugin…');
+    expect(find(wrapper, 'discoverPremiumAction')).not.toHaveLength(0);
   });
 
   // BA B5
@@ -310,7 +333,7 @@ describe('AvailablePluginDetail', () => {
       expect(installButton(wrapper).disabled).toBe(false);
     });
 
-    // while loading there is no header at all (D7), so only the two settled states are asked
+    // loading is covered above, so only the two settled states are asked here
     test('an answer that cannot be believed decides nothing', () => {
       [{ offline: true }, { failed: true }].forEach((state) => {
         const wrapper = render({ detail: outgrown, productVersion: '26.0', ...state });

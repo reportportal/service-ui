@@ -40,6 +40,10 @@ const messages = defineMessages({
     id: 'IntegrationsDescription.integrationStatusConnected',
     defaultMessage: 'Connected',
   },
+  integrationStatusDisabled: {
+    id: 'IntegrationsDescription.integrationStatusDisabled',
+    defaultMessage: 'Disabled',
+  },
   integrationStatusNotConfigured: {
     id: 'IntegrationsDescription.integrationStatusNotConfigured',
     defaultMessage: 'Not configured',
@@ -52,6 +56,7 @@ export const IntegrationStatus = {
   INACTIVE: 'inactive',
   CONNECTED: 'connected',
   NOT_CONFIGURED: 'not-configured',
+  DISABLED: 'disabled',
 } as const;
 
 type IntegrationStatusType = (typeof IntegrationStatus)[keyof typeof IntegrationStatus];
@@ -85,6 +90,9 @@ export const IntegrationStatusBadge = ({ variant, tooltip }: IntegrationStatusBa
     case IntegrationStatus.CONNECTED:
       label = formatMessage(messages.integrationStatusConnected);
       icon = <OkIcon />;
+      break;
+    case IntegrationStatus.DISABLED:
+      label = formatMessage(messages.integrationStatusDisabled);
       break;
     case IntegrationStatus.NOT_CONFIGURED:
       label = formatMessage(messages.integrationStatusNotConfigured);
