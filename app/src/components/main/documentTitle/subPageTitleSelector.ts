@@ -16,13 +16,28 @@
 
 import { MessageDescriptor } from 'react-intl';
 import {
+  ORGANIZATION_PLUGIN_PAGE,
   ORGANIZATION_SETTINGS_TAB_PAGE,
+  PLUGIN_UI_EXTENSION_ADMIN_PAGE,
   PROJECT_LAUNCHES_PAGE,
+  PROJECT_PLUGIN_PAGE,
   PROJECT_SETTINGS_TAB_PAGE,
   PROJECT_USERDEBUG_PAGE,
   SERVER_SETTINGS_TAB_PAGE,
 } from 'controllers/pages/constants';
-import { filterIdSelector, pageSelector, settingsTabSelector } from 'controllers/pages/selectors';
+import {
+  filterIdSelector,
+  pageSelector,
+  pluginPageSelector,
+  settingsTabSelector,
+} from 'controllers/pages/selectors';
+import {
+  uiExtensionAdminPagesSelector,
+  uiExtensionOrganizationPagesSelector,
+  uiExtensionOrganizationSettingsTabsSelector,
+  uiExtensionProjectPagesSelector,
+  uiExtensionSettingsTabsSelector,
+} from 'controllers/plugins/uiExtensions/selectors';
 import { activeFilterSelector } from 'controllers/filter/selectors';
 import {
   ACCESS_CONFIGURATION,
@@ -45,6 +60,8 @@ import { ALL, LATEST } from 'common/constants/reservedFilterIds';
 import { messages as projectSettingsMessages } from 'pages/inside/projectSettingsPageContainer/messages';
 import { messages as organizationSettingsMessages } from 'pages/organization/organizationSettingsPage/messages';
 import { messages as serverSettingsMessages } from 'pages/instance/serverSettingsPage/serverSettingsTabs/messages';
+import { ORGANIZATION_DASHBOARDS_PAGE_SLUG } from 'controllers/plugins/constants';
+import { messages as sidebarMessages } from 'layouts/messages';
 import { messages } from './messages';
 
 const PROJECT_SETTINGS_TABS: Record<string, MessageDescriptor> = {
@@ -78,9 +95,29 @@ const RESERVED_FILTERS: Record<string, MessageDescriptor> = {
   [LATEST]: messages.latestLaunches,
 };
 
+interface UiExtension {
+  name?: string;
+  payload?: { name?: string; slug?: string; title?: string };
+}
+
+// Same title as plugin page / tab has in the sidebar and in settings navigation.
+const getExtensionTitle = (extension?: UiExtension) =>
+  extension?.payload?.title || extension?.payload?.name || null;
+
+const findPluginPageTitle = (extensions: UiExtension[], pluginPage?: string) =>
+  getExtensionTitle(
+    extensions.find(({ payload }) => pluginPage === payload?.slug || pluginPage === payload?.name),
+  ) ||
+  pluginPage ||
+  null;
+
+const findSettingsTabTitle = (extensions: UiExtension[], tab?: string) =>
+  getExtensionTitle(extensions.find(({ name }) => name === tab));
+
 /*
- * Part of the page inside a section: launch filter, settings tab.
- * Filter is a user entity (its name), tabs are static and translated.
+ * Part of the page inside a section: launch filter, settings tab, plugin page.
+ * Filter is a user entity (its name), tabs are static and translated, plugin titles come from
+ * plugin manifests.
  */
 export const subPageTitleSelector = (state: unknown): MessageDescriptor | string | null => {
   const page = pageSelector(state) as string | undefined;
@@ -95,9 +132,42 @@ export const subPageTitleSelector = (state: unknown): MessageDescriptor | string
       return filter?.name || RESERVED_FILTERS[filterId] || null;
     }
     case PROJECT_SETTINGS_TAB_PAGE:
-      return PROJECT_SETTINGS_TABS[settingsTab] || null;
+      return (
+        PROJECT_SETTINGS_TABS[settingsTab] ||
+        findSettingsTabTitle(uiExtensionSettingsTabsSelector(state) as UiExtension[], settingsTab)
+      );
     case ORGANIZATION_SETTINGS_TAB_PAGE:
-      return ORGANIZATION_SETTINGS_TABS[settingsTab] || null;
+      return (
+        ORGANIZATION_SETTINGS_TABS[settingsTab] ||
+        findSettingsTabTitle(
+          uiExtensionOrganizationSettingsTabsSelector(state) as UiExtension[],
+          settingsTab,
+        )
+      );
+    case PROJECT_PLUGIN_PAGE:
+      return findPluginPageTitle(
+        uiExtensionProjectPagesSelector(state) as UiExtension[],
+        pluginPageSelector(state) as string,
+      );
+    case ORGANIZATION_PLUGIN_PAGE: {
+      const pluginPage = pluginPageSelector(state) as string;
+      const extensions = uiExtensionOrganizationPagesSelector(state) as UiExtension[];
+      const isDashboardsPromo =
+        pluginPage === ORGANIZATION_DASHBOARDS_PAGE_SLUG &&
+        !extensions.some(
+          ({ payload }) => pluginPage === payload?.slug || pluginPage === payload?.name,
+        );
+
+      // without the plugin this page is a promo of organization dashboards, named as in the sidebar
+      return isDashboardsPromo
+        ? sidebarMessages.organizationDashboards
+        : findPluginPageTitle(extensions, pluginPage);
+    }
+    case PLUGIN_UI_EXTENSION_ADMIN_PAGE:
+      return findPluginPageTitle(
+        uiExtensionAdminPagesSelector(state) as UiExtension[],
+        pluginPageSelector(state) as string,
+      );
     case SERVER_SETTINGS_TAB_PAGE:
       return SERVER_SETTINGS_TABS[settingsTab] || null;
     default:
