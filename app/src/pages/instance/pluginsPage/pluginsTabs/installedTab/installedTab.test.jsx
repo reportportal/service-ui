@@ -976,6 +976,28 @@ describe('InstalledTab', () => {
         ).toMatch(/from the marketplace at any time/i);
       });
 
+      // Plugin Detail. State. Plugin Removed: every version answers 410, so there is no listing
+      // to come back to and the marketplace sentence would be false
+      test('a plugin the registry removed is told the way back is the .jar', () => {
+        const rendered = render();
+        rendered.call(PluginsCatalog, 'onInstalledItemClick', {
+          ...jiraRow,
+          marketplace: {
+            ...jiraRow.marketplace,
+            // as the contract sends it: `removed` is when, not whether
+            removed: {
+              removed: '2026-01-05T12:00:00Z',
+              removalReason: 'Abandoned',
+              removedBy: 'operator',
+            },
+          },
+        });
+
+        const note = rendered.wrapper.find(IntegrationInfoContainer).first().prop('uninstallNote');
+        expect(note).toMatch(/uploading the \.jar/i);
+        expect(note).not.toMatch(/from the marketplace at any time/i);
+      });
+
       // BA D5: Upgrade only when a newer version that runs here, and is not blocked, exists
       test('the action names the newest compatible version above the installed one', () => {
         const rendered = render(marketplaceState(), jiraDetailWith(upgradable));
