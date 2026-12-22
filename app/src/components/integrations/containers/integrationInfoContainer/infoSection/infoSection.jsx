@@ -96,9 +96,9 @@ export class InfoSection extends Component {
     this.descriptionObserver?.disconnect();
   }
 
-  // Beside the actions the description is narrower, and Upgrade Version only turns up once the
-  // plugin's details load, so it can outgrow three lines after the first measure. Other pages keep
-  // the full width and the single measure.
+  // Beside the actions the description's width changes after the first measure: Upgrade Version
+  // only turns up once the plugin's details load, and the window can be resized. So Show more
+  // follows the width both ways here. Other pages keep the full width and the single measure.
   watchDescriptionWidth = () => {
     if (
       !(this.props.isGlobal && this.props.asideActions) ||
@@ -106,13 +106,21 @@ export class InfoSection extends Component {
     ) {
       return;
     }
-    this.descriptionObserver = new ResizeObserver(() => {
-      // once offered, Show more stays, and so does what the user chose with it
-      if (!this.state.withShowMore) {
-        this.checkIfTheExpandButtonNeeded();
-      }
-    });
+    this.descriptionObserver = new ResizeObserver(this.recheckShowMore);
     this.descriptionObserver.observe(this.descriptionRef.current);
+  };
+
+  recheckShowMore = () => {
+    // what the user opened stays open, with Show more kept for it
+    if (this.state.expanded || !this.descriptionRef.current) {
+      return;
+    }
+    // the whole text's height: a clipped description is only 60px on screen
+    const overflows = this.descriptionRef.current.scrollHeight > 60;
+
+    if (overflows !== this.state.withShowMore) {
+      this.setState({ withShowMore: overflows });
+    }
   };
 
   toggleActiveHandler = () => {

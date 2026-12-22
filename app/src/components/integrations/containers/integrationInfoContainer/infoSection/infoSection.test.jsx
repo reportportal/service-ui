@@ -139,13 +139,21 @@ describe('InfoSection', () => {
   // Upgrade Version arrives after the details load and narrows the description beside it
   describe('Show more on the plugins page', () => {
     let observers;
-    let height;
+    let textHeight;
     const originalObserver = global.ResizeObserver;
     const originalStyle = window.getComputedStyle;
+    const originalScrollHeight = Object.getOwnPropertyDescriptor(
+      HTMLElement.prototype,
+      'scrollHeight',
+    );
 
     beforeEach(() => {
       observers = [];
-      height = '40px';
+      textHeight = 40;
+      Object.defineProperty(HTMLElement.prototype, 'scrollHeight', {
+        configurable: true,
+        get: () => textHeight,
+      });
       global.ResizeObserver = class {
         constructor(callback) {
           this.callback = callback;
@@ -155,16 +163,22 @@ describe('InfoSection', () => {
 
         observe() {}
       };
-      window.getComputedStyle = () => ({ height });
+      // the first measure, at mount, reads the height on screen
+      window.getComputedStyle = () => ({ height: `${textHeight}px` });
     });
 
     afterEach(() => {
       global.ResizeObserver = originalObserver;
       window.getComputedStyle = originalStyle;
+      if (originalScrollHeight) {
+        Object.defineProperty(HTMLElement.prototype, 'scrollHeight', originalScrollHeight);
+      } else {
+        delete HTMLElement.prototype.scrollHeight;
+      }
     });
 
     const resize = (wrapper, to) => {
-      height = to;
+      textHeight = to;
       act(() => observers.forEach(({ callback }) => callback()));
       wrapper.update();
     };
@@ -174,18 +188,52 @@ describe('InfoSection', () => {
       const wrapper = render({ isGlobal: true, asideActions: true });
 
       expect(showMore(wrapper)).toHaveLength(0);
-      resize(wrapper, '80px');
+      resize(wrapper, 80);
       expect(showMore(wrapper)).toHaveLength(1);
     });
 
     test('keeps the description open once the user opened it', () => {
       const wrapper = render({ isGlobal: true, asideActions: true });
 
-      resize(wrapper, '80px');
+      resize(wrapper, 80);
       showMore(wrapper).simulate('click');
-      resize(wrapper, '100px');
+      resize(wrapper, 100);
 
       expect(showMore(wrapper)).toHaveLength(0);
+      expect(wrapper.find('p.description').hasClass('partially-shown')).toBe(false);
+    });
+
+    test('goes again once a wider column fits the description', () => {
+      const wrapper = render({ isGlobal: true, asideActions: true });
+
+      resize(wrapper, 80);
+      resize(wrapper, 50);
+
+      expect(showMore(wrapper)).toHaveLength(0);
+      expect(wrapper.find('p.description').hasClass('partially-shown')).toBe(false);
+    });
+
+    test('a description too long at mount loses Show more when it fits', () => {
+      textHeight = 80;
+      const wrapper = render({ isGlobal: true, asideActions: true });
+
+      expect(showMore(wrapper)).toHaveLength(1);
+      resize(wrapper, 50);
+      expect(showMore(wrapper)).toHaveLength(0);
+    });
+
+    test('stays for text the user opened, even if it would fit now', () => {
+      const wrapper = render({ isGlobal: true, asideActions: true });
+
+      resize(wrapper, 80);
+      showMore(wrapper).simulate('click');
+      resize(wrapper, 50);
+
+      // nothing on screen tells the two apart, so this reads the component's own state
+      expect(wrapper.find('InfoSection').instance().state).toMatchObject({
+        withShowMore: true,
+        expanded: true,
+      });
       expect(wrapper.find('p.description').hasClass('partially-shown')).toBe(false);
     });
 
