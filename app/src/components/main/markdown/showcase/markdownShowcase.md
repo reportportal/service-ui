@@ -368,7 +368,7 @@ Id: `html-style-block`. Result: `text`.
 
 ### `<img>` tag
 
-Id: `html-img`. Result: `text`. Use ![alt](url).
+Id: `html-img`. Result: `text`. Use `![alt](url)`.
 
 ```markdown
 <img src="https://reportportal.io/favicon.ico">
@@ -376,7 +376,7 @@ Id: `html-img`. Result: `text`. Use ![alt](url).
 
 ### `<a>` tag
 
-Id: `html-link`. Result: `text`. Use [text](url).
+Id: `html-link`. Result: `text`. Use `[text](url)`.
 
 ```markdown
 <a href="https://reportportal.io">link</a>

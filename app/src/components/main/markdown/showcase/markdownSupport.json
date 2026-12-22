@@ -361,7 +361,7 @@
           "title": "<img> tag",
           "example": "<img src=\"https://reportportal.io/favicon.ico\">",
           "result": "text",
-          "note": "Use ![alt](url).",
+          "note": "Use `![alt](url)`.",
           "expect": {
             "noSelector": "img",
             "text": "<img src="
@@ -372,7 +372,7 @@
           "title": "<a> tag",
           "example": "<a href=\"https://reportportal.io\">link</a>",
           "result": "text",
-          "note": "Use [text](url).",
+          "note": "Use `[text](url)`.",
           "expect": {
             "noSelector": "a",
             "text": "<a href="
