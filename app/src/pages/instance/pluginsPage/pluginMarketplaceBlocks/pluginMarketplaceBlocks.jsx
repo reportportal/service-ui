@@ -38,6 +38,9 @@ const withClosingPunctuation = (text) => {
   return !trimmed || /[.!?…]$/.test(trimmed) ? trimmed : `${trimmed}.`;
 };
 
+// the message puts its own period after the reason, so one sent by the registry is dropped
+const withoutClosingPeriod = (text) => (text || '').trim().replace(/\.+$/, '');
+
 const messages = defineMessages({
   versions: {
     id: 'PluginMarketplaceBlocks.versions',
@@ -312,7 +315,7 @@ export const PluginMarketplaceBlocks = ({
               <SystemMessage mode="error" header={formatMessage(messages.blockedHeader)}>
                 {formatMessage(messages.blockedBody, {
                   date: date(blocked.blockedAt),
-                  reason: blocked.reason || '',
+                  reason: withoutClosingPeriod(blocked.reason),
                 })}
               </SystemMessage>
             </div>

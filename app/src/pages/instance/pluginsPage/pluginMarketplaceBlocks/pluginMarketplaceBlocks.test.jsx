@@ -328,6 +328,17 @@ describe('PluginMarketplaceBlocks', () => {
       );
     });
 
+    test.each([['Signed with a revoked key'], ['Signed with a revoked key.']])(
+      'the blocked reason "%s" ends with one period',
+      (reason) => {
+        const wrapper = render({ detail: { ...detail, blocked: { ...detail.blocked, reason } } });
+        const text = find(wrapper, 'pluginBlockedAlert').hostNodes().text();
+
+        expect(text).toContain('Signed with a revoked key. The plugin keeps running');
+        expect(text).not.toContain('..');
+      },
+    );
+
     test('a removed plugin keeps running and leaves manual upload as the only path', () => {
       const text = find(render({ detail: removedDetail }), 'pluginRemovedAlert').text();
 
