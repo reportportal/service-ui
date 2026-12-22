@@ -23,6 +23,8 @@ import pluginDetail from 'controllers/plugins/__fixtures__/plugin-detail.json';
 import offlineDetail from 'controllers/plugins/__fixtures__/plugin-detail-offline.json';
 import { PLUGIN_TIERS, PLUGIN_TRUST_TIERS } from 'common/constants/pluginTiers';
 import { SHOW_MODAL } from 'controllers/modal/constants';
+import { SERVER_SETTINGS_TAB_PAGE } from 'controllers/pages';
+import { FEATURES } from 'common/constants/settingsTabs';
 import { toAvailableRow } from '../pluginsCatalog/utils';
 import { AvailablePluginDetail } from './availablePluginDetail';
 
@@ -64,8 +66,21 @@ describe('AvailablePluginDetail', () => {
     dispatched.length = 0;
   });
 
-  test('the header carries the version the registry publishes', () => {
-    expect(find(render(), 'pluginDetailVersion').first().text()).toBe('version 2.0.0');
+  // Available. Public (26918:4365): "Category: {group} │ Latest version: X" under the name
+  test('the header carries the category and the version the registry publishes', () => {
+    const wrapper = render();
+
+    expect(find(wrapper, 'pluginMetaCategory').hostNodes().text()).toBe('Category: Notifications');
+    expect(find(wrapper, 'pluginMetaVersion').hostNodes().text()).toBe('Latest version: 2.0.0');
+  });
+
+  // Available. Premium Locked (26918:4366): the trust mark and the pill both sit by the name
+  test('the trust mark and the Premium pill sit in the title row', () => {
+    const wrapper = render({ plugin: { ...azure, trust: PLUGIN_TRUST_TIERS.OFFICIAL } });
+    const titleRow = wrapper.find('div.title-row');
+
+    expect(titleRow.find('[data-automation-id="pluginTrustMark"]').hostNodes()).toHaveLength(1);
+    expect(titleRow.find('[data-automation-id="pluginBadge"]').hostNodes().text()).toBe('Premium');
   });
 
   test('installing asks for the plugin the page is showing', () => {
@@ -119,31 +134,116 @@ describe('AvailablePluginDetail', () => {
       expect(wrapper.text()).not.toMatch(/\bFree\b|current plan/);
     });
 
-    test('a premium plugin with no licence here shows the pill and asks for an upgrade', () => {
+    test('a premium plugin with no licence here shows the pill and says a licence is needed', () => {
       const wrapper = render({ plugin: azure });
 
       expect(azure.locked).toBe(true);
-      expect(wrapper.find('span.premium')).not.toHaveLength(0);
-      expect(description(wrapper).text()).toBe('Upgrade your subscription to access this plugin');
+      expect(wrapper.find('span.premium-label')).not.toHaveLength(0);
+      // Available. Premium Locked (26918:4366), as drawn
+      expect(description(wrapper).text()).toBe('This plugin requires a license for installation.');
+    });
+
+    // US-PLG-MPK-009: the licence sentence is followed by Learn More, opened in a new tab
+    test('a locked plugin links Learn More to the premium features docs', () => {
+      const link = find(render({ plugin: azure }), 'pluginDetailLearnMore').hostNodes();
+
+      expect(link.text()).toBe('Learn More');
+      expect(link.prop('href')).toMatch(/^https:\/\/reportportal\.io\/docs\/premium-features\//);
+      expect(link.prop('target')).toBe('_blank');
+      expect(link.prop('rel')).toBe('noopener noreferrer');
+    });
+
+    test('a premium plugin with a licence here has no Learn More', () => {
+      const wrapper = render({ plugin: { ...azure, locked: false } });
+
+      expect(find(wrapper, 'pluginDetailLearnMore')).toHaveLength(0);
+    });
+
+    // the same place Manage License goes on an installed premium plugin
+    test('Add License Key takes the admin to where licences are kept', () => {
+      const wrapper = render({ plugin: azure });
+
+      find(wrapper, 'addLicenceKeyAction').first().prop('onClick')();
+
+      expect(dispatched.pop()).toEqual({
+        type: SERVER_SETTINGS_TAB_PAGE,
+        payload: { settingsTab: FEATURES },
+      });
+    });
+
+    // a text button beside Discover Premium, as drawn, not an outlined one
+    test('Add License Key is a text button', () => {
+      const action = find(render({ plugin: azure }), 'addLicenceKeyAction').first();
+
+      expect(action.prop('variant')).toBe('text');
+    });
+
+    test('a plugin that is not locked has no Add License Key', () => {
+      expect(
+        find(render({ plugin: { ...azure, locked: false } }), 'addLicenceKeyAction'),
+      ).toHaveLength(0);
+    });
+
+    // every version is drawn with Install, and none can be taken while locked
+    test('every version row shows Install, disabled', () => {
+      const wrapper = render({ plugin: azure, detail: pluginDetail });
+      const actions = find(wrapper, 'useVersionAction').hostNodes();
+
+      expect(actions.length).toBeGreaterThan(0);
+      expect(actions.everyWhere((node) => node.prop('disabled') === true)).toBe(true);
+    });
+
+    // The 32px between the header and Versions is the page's own gap: the stylesheet takes the
+    // blocks' top margin off by position (`.head + *`), so the blocks have to come right after
+    // the header.
+    test('the blocks with the versions come right after the header', () => {
+      const wrapper = render({ plugin: azure, detail: pluginDetail });
+      const head = wrapper.find('div.head').first().getDOMNode();
+      const versions = find(wrapper, 'pluginVersions').hostNodes().getDOMNode();
+
+      expect(head.nextElementSibling.contains(versions)).toBe(true);
     });
 
     test('a premium plugin with a licence configured shows the pill and claims nothing', () => {
       const wrapper = render({ plugin: { ...azure, locked: false } });
 
-      expect(wrapper.find('span.premium')).not.toHaveLength(0);
+      expect(wrapper.find('span.premium-label')).not.toHaveLength(0);
       expect(description(wrapper)).toHaveLength(0);
       expect(wrapper.text()).not.toMatch(/licen[cs]e (covers|is checked)|covers this plugin/i);
     });
   });
 
-  // BA D7: while the page loads there is no header — only the loader and its caption
-  test('loading shows no header, only "Loading plugin…"', () => {
+  // State. Loading (27399:15147): the frame keeps the header, drawn from the catalogue row, and
+  // puts "Loading plugin details…" under the loader. Its SPEC (and BA D7) said to hide the header;
+  // the drawn frame wins.
+  test('loading keeps the header and names what it is waiting for', () => {
+    const wrapper = render({ plugin: slack, loading: true });
+
+    expect(find(wrapper, 'pluginDetailTitle').hostNodes().text()).toBe('Slack');
+    expect(find(wrapper, 'installAction').hostNodes().prop('disabled')).toBe(false);
+    expect(find(wrapper, 'pluginDetailLoader').hostNodes().text()).toBe('Loading plugin details…');
+    // the frame draws nothing under the loader
+    expect(find(wrapper, 'managingPluginsDocsLink')).toHaveLength(0);
+  });
+
+  // the catalogue row already knows this one does not run here, and the catalogue's Install is
+  // off for it; the page must not offer it while the detail is still on its way
+  test('while loading, a plugin the catalogue marks incompatible cannot be installed', () => {
+    const wrapper = render({ plugin: { ...slack, compatible: false }, loading: true });
+
+    expect(find(wrapper, 'installAction').hostNodes().prop('disabled')).toBe(true);
+  });
+
+  test('once loaded, the version list decides, not the catalogue row', () => {
+    const wrapper = render({ plugin: { ...slack, compatible: false } });
+
+    expect(find(wrapper, 'installAction').hostNodes().prop('disabled')).toBe(false);
+  });
+
+  test('a locked plugin keeps Discover Premium while loading', () => {
     const wrapper = render({ plugin: azure, loading: true });
 
-    expect(find(wrapper, 'pluginDetailTitle')).toHaveLength(0);
-    expect(find(wrapper, 'installAction')).toHaveLength(0);
-    expect(find(wrapper, 'discoverPremiumAction')).toHaveLength(0);
-    expect(find(wrapper, 'pluginDetailLoader').hostNodes().text()).toBe('Loading plugin…');
+    expect(find(wrapper, 'discoverPremiumAction')).not.toHaveLength(0);
   });
 
   // BA B5
@@ -201,7 +301,7 @@ describe('AvailablePluginDetail', () => {
       expect(find(wrapper, 'pluginTrustMark').first().prop('data-trust')).toBe(
         PLUGIN_TRUST_TIERS.PARTNER,
       );
-      expect(wrapper.find('span.premium')).not.toHaveLength(0);
+      expect(wrapper.find('span.premium-label')).not.toHaveLength(0);
     });
 
     test('a plugin the registry vouches for in no way this build knows carries no mark', () => {
@@ -297,7 +397,7 @@ describe('AvailablePluginDetail', () => {
       expect(installButton(wrapper).disabled).toBe(false);
     });
 
-    // while loading there is no header at all (D7), so only the two settled states are asked
+    // loading is covered above, so only the two settled states are asked here
     test('an answer that cannot be believed decides nothing', () => {
       [{ offline: true }, { failed: true }].forEach((state) => {
         const wrapper = render({ detail: outgrown, productVersion: '26.0', ...state });

@@ -14,27 +14,40 @@
  * limitations under the License.
  */
 
-export const getSiblingFoldersInParent = <T extends { id: number; parentFolderId: number | null }>(
+import { joinNameWithSuffix } from 'common/utils/getNextDuplicateName';
+
+import { FOLDER_NAME_MAX_LENGTH } from '../testCaseFolders/modals/constants';
+
+const DUPLICATE_NUMBER_PATTERN = / \(\d+\)$/;
+
+export const getSiblingFoldersInParent = <T extends { id: number; parentFolderId?: number | null }>(
   allFolders: T[],
-  targetParentFolderId: number | null,
+  targetParentFolderId: number | null | undefined,
   excludeFolderId?: number,
 ): T[] => {
   return allFolders.filter(
-    (folder) => folder.parentFolderId === targetParentFolderId && (excludeFolderId == null || folder.id !== excludeFolderId),
+    (folder) =>
+      (folder.parentFolderId ?? null) === (targetParentFolderId ?? null) &&
+      (excludeFolderId == null || folder.id !== excludeFolderId),
   );
 };
 
+// Suggests "Name (1)", "Name (2)", ... skipping the names already taken by the siblings.
+// The base name is cut so the whole name fits maxLength, and the uniqueness is checked
+// on the cut name, otherwise the server appends its own suffix and the limit is broken.
 export const generateUniqueFolderName = (
   baseName: string,
   existingFolders: Array<{ name: string }>,
+  maxLength: number = FOLDER_NAME_MAX_LENGTH,
 ): string => {
-  const baseNamePattern = baseName.replace(/ \(\d+\)$/, '');
+  const nameWithoutNumber = baseName.replace(DUPLICATE_NUMBER_PATTERN, '');
+  const existingNames = new Set(existingFolders.map(({ name }) => name));
   let counter = 1;
-  let newName = `${baseNamePattern} (${counter})`;
+  let newName = joinNameWithSuffix(nameWithoutNumber, ` (${counter})`, maxLength);
 
-  while (existingFolders.some((folder) => folder.name === newName)) {
+  while (existingNames.has(newName)) {
     counter += 1;
-    newName = `${baseNamePattern} (${counter})`;
+    newName = joinNameWithSuffix(nameWithoutNumber, ` (${counter})`, maxLength);
   }
 
   return newName;

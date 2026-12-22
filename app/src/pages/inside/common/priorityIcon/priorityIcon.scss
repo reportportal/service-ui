@@ -19,4 +19,9 @@
   height: 20px;
   width: 16px;
   align-items: center;
+
+  // the tooltip wrapper is a pointer by default, but the icon is not clickable on its own
+  &--with-tooltip {
+    cursor: inherit;
+  }
 }

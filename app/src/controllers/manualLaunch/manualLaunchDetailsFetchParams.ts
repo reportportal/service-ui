@@ -15,6 +15,7 @@
  */
 
 import { getRouterParams } from 'common/utils';
+import { getAllowedPageSize } from 'pages/inside/common/paginationUtils';
 import {
   MANUAL_LAUNCHES_FILTER_URL_KEYS,
   resolveFilterCompositeAttributeForApi,
@@ -32,6 +33,7 @@ import {
   MANUAL_LAUNCH_STATUS_FILTER_KEY,
   MANUAL_LAUNCH_TEST_CASE_EXECUTIONS_NAMESPACE,
   defaultManualLaunchesQueryParams,
+  defaultManualLaunchExecutionsQueryParams,
 } from './constants';
 import { normalizeExecutionStatusFilter } from './executionStatusFilter';
 import type {
@@ -87,7 +89,7 @@ export const getManualLaunchDetailsFetchParams = (state: AppState) => {
 
   const { offset, limit } = getRouterParams({
     namespace: MANUAL_LAUNCH_TEST_CASE_EXECUTIONS_NAMESPACE,
-    defaultParams: defaultManualLaunchesQueryParams,
+    defaultParams: defaultManualLaunchExecutionsQueryParams,
     state,
   });
 
@@ -97,7 +99,7 @@ export const getManualLaunchDetailsFetchParams = (state: AppState) => {
     launchId,
     folderId,
     offset,
-    limit,
+    limit: getAllowedPageSize(limit, defaultManualLaunchExecutionsQueryParams.limit),
     searchQuery: query.searchQuery,
     filterPriorities: query.filterPriorities,
     filterTags: query.filterTags,

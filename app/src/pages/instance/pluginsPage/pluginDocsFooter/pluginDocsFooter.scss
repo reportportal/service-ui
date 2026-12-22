@@ -14,18 +14,16 @@
  * limitations under the License.
  */
 
-// One column of the plugin page, aligned with the blocks and the integrations above it.
+// The full width of the plugin page's body column, like the blocks and the integrations above it.
 .plugin-docs-footer {
   display: flex;
   gap: 16px;
-  max-width: 600px;
-  margin: 32px 0 32px 145px;
+  margin: 32px 0;
   padding-top: 24px;
   border-top: 1px solid var(--rp-ui-color-line-primary);
 
   @media (max-width: $SCREEN_XS_MAX) {
     flex-direction: column;
-    margin-left: 0;
   }
 }
 

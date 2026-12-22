@@ -18,10 +18,17 @@ import React, { Component } from 'react';
 import Parser from 'html-react-parser';
 import PropTypes from 'prop-types';
 import classNames from 'classnames/bind';
+import SyntaxHighlighter from 'react-syntax-highlighter/dist/cjs/light';
+import atomOneLight from 'react-syntax-highlighter/dist/cjs/styles/hljs/atom-one-light';
 import { sanitizeUserHtml } from 'common/utils/sanitizeUserHtml';
 import { marked } from 'marked';
 import { MODE_DEFAULT } from '../constants';
 import styles from './markdownViewer.scss';
+import {
+  highlightAstGenerator,
+  MAX_HIGHLIGHTED_LENGTH,
+  resolveHighlightLanguage,
+} from './codeHighlight';
 
 const cx = classNames.bind(styles);
 
@@ -78,6 +85,66 @@ const MARKED_OPTIONS = { breaks: true, renderer: userContentRenderer };
 const parseUserMarkdown = (value) => {
   openRawHtmlTags = [];
   return marked.parse(value || '', MARKED_OPTIONS);
+};
+
+const LANGUAGE_CLASS_PREFIX = 'language-';
+// "error" is not a language: the log page styles these blocks itself
+const NOT_HIGHLIGHTED_LANGUAGES = ['error'];
+// the block keeps the look of other code blocks, only the tokens get colors
+const CODE_BLOCK_STYLE = { padding: 0, margin: 0, background: 'none' };
+const CODE_STYLE = { color: atomOneLight.hljs.color };
+
+const isWhitespaceText = (node) => node.type === 'text' && !node.data.trim();
+
+const getCodeLanguage = (codeNode) => {
+  const languageClass = (codeNode.attribs?.class || '')
+    .split(' ')
+    .find((className) => className.startsWith(LANGUAGE_CLASS_PREFIX));
+  const language = languageClass?.slice(LANGUAGE_CLASS_PREFIX.length).toLowerCase();
+
+  return language && !NOT_HIGHLIGHTED_LANGUAGES.includes(language)
+    ? resolveHighlightLanguage(language)
+    : null;
+};
+
+// A fenced block with a language (```java) comes out as <pre><code class="language-java">.
+// Only plain text code is highlighted, a block with markup inside stays as it is.
+const highlightCodeBlock = (domNode) => {
+  if (domNode.type !== 'tag' || domNode.name !== 'pre') {
+    return undefined;
+  }
+  const children = domNode.children.filter((node) => !isWhitespaceText(node));
+  const [codeNode] = children;
+  if (children.length !== 1 || codeNode.type !== 'tag' || codeNode.name !== 'code') {
+    return undefined;
+  }
+  if (!codeNode.children.every((node) => node.type === 'text')) {
+    return undefined;
+  }
+  const language = getCodeLanguage(codeNode);
+  if (!language) {
+    return undefined;
+  }
+  const code = codeNode.children
+    .map((node) => node.data)
+    .join('')
+    .replace(/\n$/, '');
+  if (code.length > MAX_HIGHLIGHTED_LENGTH) {
+    return undefined;
+  }
+
+  return (
+    <SyntaxHighlighter
+      language={language}
+      astGenerator={highlightAstGenerator}
+      style={atomOneLight}
+      customStyle={CODE_BLOCK_STYLE}
+      wrapLongLines
+      codeTagProps={{ className: `${LANGUAGE_CLASS_PREFIX}${language}`, style: CODE_STYLE }}
+    >
+      {code}
+    </SyntaxHighlighter>
+  );
 };
 
 export class MarkdownViewer extends Component {
@@ -137,7 +204,9 @@ export class MarkdownViewer extends Component {
           ref={this.container}
           className={cx('markdown-viewer', { [`mode-${mode}`]: mode }, this.props.className)}
         >
-          {Parser(sanitizeUserHtml(parseUserMarkdown(value)).trim())}
+          {Parser(sanitizeUserHtml(parseUserMarkdown(value)).trim(), {
+            replace: highlightCodeBlock,
+          })}
         </div>
       </div>
     );

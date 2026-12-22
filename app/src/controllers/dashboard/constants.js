@@ -54,6 +54,7 @@ export const TOGGLE_FULL_SCREEN_MODE = 'toggleFullScreenMode';
 export const INCREASE_TOTAL_DASHBOARDS_LOCALLY = 'increaseTotalDashboardsLocally';
 export const DECREASE_TOTAL_DASHBOARDS_LOCALLY = 'decreaseTotalDashboardsLocally';
 export const UPDATE_DASHBOARD_LOCKED = 'updateDashboardLocked';
+export const UPDATE_DASHBOARD_LOCKED_SUCCESS = 'updateDashboardLockedSuccess';
 export const DEFAULT_SORT_COLUMN = 'creationDate';
 export const DEFAULT_SORTING = formatSortingString([DEFAULT_SORT_COLUMN], SORTING_DESC);
 export const ERROR_CODES = {

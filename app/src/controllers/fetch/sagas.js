@@ -60,7 +60,7 @@ function* commonFetchData({ payload, meta }, successCallback) {
   }
 }
 
-function* concatFetchData({ payload, meta }) {
+export function* concatFetchData({ payload, meta }) {
   const successCallback = (namespace, response) =>
     concatFetchSuccessAction(namespace, response, payload.concat);
   yield* commonFetchData({ payload, meta }, successCallback);
