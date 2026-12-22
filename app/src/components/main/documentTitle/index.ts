@@ -16,3 +16,4 @@
 
 export { DocumentTitle } from './documentTitle';
 export { formatDocumentTitle } from './formatDocumentTitle';
+export { analyticsPageTitleSelector, getAnalyticsPageTitle } from './analyticsPageTitle';
