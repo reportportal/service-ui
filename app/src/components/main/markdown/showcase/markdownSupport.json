@@ -215,7 +215,7 @@
           "title": "Fenced block with a language",
           "example": "```java\npublic class Foo {\n    // comment\n    String s = \"text\";\n    int x = 42;\n}\n```",
           "result": "highlighted",
-          "note": "Any highlight.js language name or alias works: java, kotlin, python, js, ts, json, xml, html, yaml, sql, bash, csharp, go, gherkin, diff and others. The name is not case sensitive.",
+          "note": "Supported languages: bash, cpp, csharp, css, diff, dockerfile, gherkin, go, groovy, ini, java, javascript, json, kotlin, markdown, php, python, ruby, scss, sql, typescript, xml, yaml. These aliases work too: js, jsx, mjs, cjs, ts, tsx, yml, sh, shell, zsh, py, html, htm, xhtml, svg, c++, cs, c#, golang, kt, kts, rb, md, feature, docker, patch, toml, properties. The name is not case sensitive. A block longer than 20000 characters is shown without colours.",
           "expect": {
             "highlighted": true,
             "text": "public class Foo"
@@ -255,10 +255,11 @@
           "id": "code-unknown-language",
           "title": "Fenced block with an unknown language",
           "example": "```mylang\nfunction x() { return 1; }\n```",
-          "result": "highlighted",
-          "note": "The language is detected automatically.",
+          "result": "plain",
+          "note": "A language that is not in the supported list (txt, log, console and others) is shown as plain code, it is not detected automatically.",
           "expect": {
-            "highlighted": true
+            "highlighted": false,
+            "selector": "pre code"
           }
         },
         {

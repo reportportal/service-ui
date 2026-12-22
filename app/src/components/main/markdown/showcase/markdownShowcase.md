@@ -46,7 +46,7 @@ What ReportPortal renders in markdown content. Single source for the showcase pa
 | Fenced block with a language: JSON | `code-language-json` | `highlighted` |
 | Fenced block without a language | `code-no-language` | `plain` |
 | Error block | `code-error` | `plain` |
-| Fenced block with an unknown language | `code-unknown-language` | `highlighted` |
+| Fenced block with an unknown language | `code-unknown-language` | `plain` |
 | Indented code block | `code-indented` | `plain` |
 | HTML inside a code block | `code-html-inside` | `highlighted` |
 | `<br>` | `html-br` | `rendered` |
@@ -233,7 +233,7 @@ Id: `table`. Result: `rendered`.
 
 ### Fenced block with a language
 
-Id: `code-language`. Result: `highlighted`. Any highlight.js language name or alias works: java, kotlin, python, js, ts, json, xml, html, yaml, sql, bash, csharp, go, gherkin, diff and others. The name is not case sensitive.
+Id: `code-language`. Result: `highlighted`. Supported languages: bash, cpp, csharp, css, diff, dockerfile, gherkin, go, groovy, ini, java, javascript, json, kotlin, markdown, php, python, ruby, scss, sql, typescript, xml, yaml. These aliases work too: js, jsx, mjs, cjs, ts, tsx, yml, sh, shell, zsh, py, html, htm, xhtml, svg, c++, cs, c#, golang, kt, kts, rb, md, feature, docker, patch, toml, properties. The name is not case sensitive. A block longer than 20000 characters is shown without colours.
 
 ````markdown
 ```java
@@ -278,7 +278,7 @@ java.lang.IllegalStateException: boom
 
 ### Fenced block with an unknown language
 
-Id: `code-unknown-language`. Result: `highlighted`. The language is detected automatically.
+Id: `code-unknown-language`. Result: `plain`. A language that is not in the supported list (txt, log, console and others) is shown as plain code, it is not detected automatically.
 
 ````markdown
 ```mylang
