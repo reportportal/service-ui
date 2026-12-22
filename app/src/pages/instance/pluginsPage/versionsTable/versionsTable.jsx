@@ -32,6 +32,14 @@ import styles from './versionsTable.scss';
 
 const cx = classNames.bind(styles);
 
+// An operator's reason is free text and may or may not end its sentence; the tooltip sentences
+// carry on after it, so it gets a full stop when it has none. Blank counts as no reason.
+const asSentence = (text) => {
+  const trimmed = (text || '').trim();
+
+  return !trimmed || /[.!?…]$/.test(trimmed) ? trimmed : `${trimmed}.`;
+};
+
 const messages = defineMessages({
   header: {
     id: 'PluginMarketplaceBlocks.versions',
@@ -257,18 +265,23 @@ export const VersionsTable = ({
 
   // the operator's cap is why `requires` is narrower than the author declared, so it goes with
   // the verdict wherever one is shown, and stands alone on a version it does not affect here
-  const cappedNote = (entry) =>
-    entry.ceiling
-      ? formatMessage(
-          entry.ceilingReason ? messages.cappedByMarketplace : messages.cappedByMarketplaceNoReason,
-          { ceiling: entry.ceiling, reason: entry.ceilingReason },
-        )
-      : null;
+  const cappedNote = (entry) => {
+    if (!entry.ceiling) {
+      return null;
+    }
+    const reason = asSentence(entry.ceilingReason);
+
+    return formatMessage(
+      reason ? messages.cappedByMarketplace : messages.cappedByMarketplaceNoReason,
+      { ceiling: entry.ceiling, reason },
+    );
+  };
 
   // Why a version does not run here, in the bound service-api says failed. Without one, the range
   // as the server sent it; without even that, only that it does not run.
   const incompatibleReason = (entry) => {
-    const { requires, ceiling, ceilingReason } = entry;
+    const { requires, ceiling } = entry;
+    const ceilingReason = asSentence(entry.ceilingReason);
     let reason = null;
 
     switch (entry.failedBound) {
@@ -307,8 +320,10 @@ export const VersionsTable = ({
     }
     const blockedAt = day(entry.blockedAt);
 
-    return entry.blockReason
-      ? formatMessage(messages.blockedWithReason, { blockedAt, reason: entry.blockReason })
+    const reason = asSentence(entry.blockReason);
+
+    return reason
+      ? formatMessage(messages.blockedWithReason, { blockedAt, reason })
       : formatMessage(messages.blockedOn, { blockedAt });
   };
 

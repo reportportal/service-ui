@@ -359,7 +359,7 @@ describe('VersionsTable', () => {
       [
         'ceiling',
         { requires: '>=25.1, <26.0', ceiling: '<26.0', ceilingReason: 'Breaks the launch view' },
-        'Capped by the marketplace operator: Breaks the launch view This instance runs 26.1.',
+        'Capped by the marketplace operator: Breaks the launch view. This instance runs 26.1.',
       ],
       [
         'ceiling',
@@ -401,7 +401,7 @@ describe('VersionsTable', () => {
       expect(tooltipOf(wrapper, '5.8.0', 'incompatibleVersionMark')).toBe(
         'Needs a newer ReportPortal release (>=25.1, <26.0). This instance runs 25.0.' +
           ' The marketplace limits the ReportPortal releases this version supports (<26.0).' +
-          ' Their reason: Breaks the launch view',
+          ' Their reason: Breaks the launch view.',
       );
     });
 
@@ -422,7 +422,7 @@ describe('VersionsTable', () => {
       expect(find(rowFor(wrapper, '5.7.0'), 'incompatibleVersionMark')).toHaveLength(0);
       expect(tooltipOf(wrapper, '5.7.0', 'cappedVersionMark')).toBe(
         'The marketplace limits the ReportPortal releases this version supports (<26.0). Their' +
-          ' reason: X',
+          ' reason: X.',
       );
     });
 
@@ -633,6 +633,34 @@ describe('VersionsTable', () => {
       expect(tooltip).toContain('Feb 15, 2026');
       expect(tooltip).toContain('Signed with a revoked key.');
       expect(tooltip).toContain("can't be reinstalled or downgraded to");
+    });
+
+    // the reason is free text; the sentence after it needs it ended (as the advisory alert does)
+    test.each([
+      ['Signed with a revoked key', 'Signed with a revoked key. It keeps running'],
+      ['Signed with a revoked key.', 'Signed with a revoked key. It keeps running'],
+      ['Signed with a revoked key!', 'Signed with a revoked key! It keeps running'],
+      ['  Signed with a revoked key  ', ': Signed with a revoked key. It keeps running'],
+    ])('a block reason %p reads %p', (blockReason, expected) => {
+      const wrapper = render({
+        versions: [
+          { version: '5.8.0', blocked: true, blockedAt: '2026-02-15T12:00:00Z', blockReason },
+        ],
+      });
+
+      expect(tooltipOf(wrapper, '5.8.0', 'blockedVersionMark')).toContain(expected);
+    });
+
+    test('a blank block reason counts as none', () => {
+      const wrapper = render({
+        versions: [
+          { version: '5.8.0', blocked: true, blockedAt: '2026-02-15T12:00:00Z', blockReason: ' ' },
+        ],
+      });
+
+      expect(tooltipOf(wrapper, '5.8.0', 'blockedVersionMark')).toBe(
+        "Blocked on Feb 15, 2026. It keeps running, but can't be reinstalled or downgraded to.",
+      );
     });
 
     test('a block with no reason recorded still says when', () => {
