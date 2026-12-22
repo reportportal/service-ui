@@ -72,6 +72,7 @@ export {
   enabledImportPluginsSelector,
   isImportPluginsAvailableSelector,
   globalIntegrationsSelector,
+  areGlobalIntegrationsLoadedSelector,
   pluginsLoadingSelector,
   organizationPluginSelector,
   marketplaceCatalogueStateSelector,

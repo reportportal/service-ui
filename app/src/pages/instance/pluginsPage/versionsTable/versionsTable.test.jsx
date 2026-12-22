@@ -62,6 +62,16 @@ const expand = (wrapper, version) => {
 };
 
 describe('VersionsTable', () => {
+  // Available. Premium Locked (26918:4366): the actions are drawn, and none can be taken
+  test('a locked table shows every action, disabled', () => {
+    const onUseVersion = jest.fn();
+    const wrapper = render({ locked: true, onUseVersion });
+    const actions = find(wrapper, 'useVersionAction').hostNodes();
+
+    expect(actions).toHaveLength(VERSIONS.length);
+    expect(actions.everyWhere((node) => node.prop('disabled') === true)).toBe(true);
+  });
+
   describe('Versions. Table. Default', () => {
     // by version, not by publish date: a patch for an older branch can be published after a newer
     // release, and ordering by date would put it above the newest build
