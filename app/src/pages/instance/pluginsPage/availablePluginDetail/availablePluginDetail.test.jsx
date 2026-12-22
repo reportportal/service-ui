@@ -164,6 +164,17 @@ describe('AvailablePluginDetail', () => {
       expect(actions.everyWhere((node) => node.prop('disabled') === true)).toBe(true);
     });
 
+    // The 32px between the header and Versions is the page's own gap: the stylesheet takes the
+    // blocks' top margin off by position (`.head + *`), so the blocks have to come right after
+    // the header.
+    test('the blocks with the versions come right after the header', () => {
+      const wrapper = render({ plugin: azure, detail: pluginDetail });
+      const head = wrapper.find('div.head').first().getDOMNode();
+      const versions = find(wrapper, 'pluginVersions').hostNodes().getDOMNode();
+
+      expect(head.nextElementSibling.contains(versions)).toBe(true);
+    });
+
     test('a premium plugin with a licence configured shows the pill and claims nothing', () => {
       const wrapper = render({ plugin: { ...azure, locked: false } });
 

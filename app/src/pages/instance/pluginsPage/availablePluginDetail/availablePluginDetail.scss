@@ -214,9 +214,15 @@
   gap: 16px;
 }
 
-// The page's own gap already separates the header from the blocks, and the versions table brings
-// its own top margin; the blocks' margin under an installed plugin's header stacked a third gap
-// on top, which left ~90px of nothing above Versions.
-.available-plugin-detail > [data-automation-id='pluginMarketplaceBlocks'] {
+// The page's own 32px gap is the whole space between the header and the blocks, as drawn, and
+// inside the blocks their own gap separates an alert from Versions. The blocks' top margin (set
+// for an installed plugin's header) and the versions table's own top margin each stacked another
+// gap on that here: ~90px, then 64px, above Versions. Both are matched by what this page and the
+// table own, not by the blocks' markup.
+.available-plugin-detail > .head + * {
+  margin-top: 0;
+}
+
+.available-plugin-detail [data-automation-id='pluginVersions'] {
   margin-top: 0;
 }
