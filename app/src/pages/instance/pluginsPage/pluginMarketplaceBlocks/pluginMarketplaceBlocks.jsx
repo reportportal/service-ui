@@ -247,6 +247,7 @@ export const PluginMarketplaceBlocks = ({
   installing = false,
   productVersion = null,
   installedCompatibility = null,
+  versionsLocked = false,
   section = BLOCK_SECTIONS.ALL,
   showScreenshots = true,
 }) => {
@@ -485,6 +486,7 @@ export const PluginMarketplaceBlocks = ({
               installing={installing}
               removed={Boolean(removed)}
               description={localOnlyDescription}
+              locked={versionsLocked}
             />
           )}
           {/* Versions first, then screenshots (Available. Public, 26918:4365). */}
@@ -556,6 +558,8 @@ PluginMarketplaceBlocks.propTypes = {
   onUseVersion: PropTypes.func,
   /** False on a page whose own header already carries the tier, so it is not said twice. */
   showTier: PropTypes.bool,
+  /** Every version action shown and disabled — see VersionsTable. */
+  versionsLocked: PropTypes.bool,
   /** Which part to render — see BLOCK_SECTIONS. */
   section: PropTypes.oneOf(Object.values(BLOCK_SECTIONS)),
   /** False on the installed page, which no frame draws with a Screenshots block. */
