@@ -640,6 +640,7 @@ export class InstalledTab extends Component {
               removePluginSuccessCallback={this.goToMainPageHandler}
               events={PLUGINS_PAGE_EVENTS}
               describeGlobalIntegrations
+              fullWidth
               afterInfoSection={
                 <>
                   {/* first in the body, above everything it is describing */}

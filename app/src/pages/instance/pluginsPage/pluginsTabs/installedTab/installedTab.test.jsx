@@ -487,6 +487,13 @@ describe('InstalledTab', () => {
           wrapper.find(IntegrationInfoContainer).first().prop('describeGlobalIntegrations'),
         ).toBe(true);
       });
+
+      test('the integrations take the whole body column', () => {
+        const { wrapper, call } = render();
+        call(PluginsCatalog, 'onInstalledItemClick', installedRowFrom(catalogue));
+
+        expect(wrapper.find(IntegrationInfoContainer).first().prop('fullWidth')).toBe(true);
+      });
     });
 
     // One button, one behaviour. The row used to jump straight to the contact link while the

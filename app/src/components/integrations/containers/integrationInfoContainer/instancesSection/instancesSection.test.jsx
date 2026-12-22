@@ -185,4 +185,21 @@ describe('InstancesSection', () => {
       expect(find(none, 'noConfiguration')).toHaveLength(0);
     });
   });
+
+  // the plugins page's body column has no logo gutter; the settings pages keep theirs
+  describe('the column', () => {
+    const section = (wrapper) => wrapper.find('div.instances-section');
+
+    test('is indented by default', async () => {
+      const wrapper = await render();
+
+      expect(section(wrapper).hasClass('full-width')).toBe(false);
+    });
+
+    test('takes the whole body column where the page asks for it', async () => {
+      const wrapper = await render({ fullWidth: true });
+
+      expect(section(wrapper).hasClass('full-width')).toBe(true);
+    });
+  });
 });

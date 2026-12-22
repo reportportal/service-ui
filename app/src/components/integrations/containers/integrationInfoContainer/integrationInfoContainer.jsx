@@ -50,6 +50,8 @@ export class IntegrationInfoContainer extends Component {
     afterInfoSection: PropTypes.node,
     /** The plugins page's copy for the global integrations block — see InstancesSection. */
     describeGlobalIntegrations: PropTypes.bool,
+    /** The integrations take the page's whole body column — see InstancesSection. */
+    fullWidth: PropTypes.bool,
     /** An action in the header itself, beside the on/off switch. */
     headerAction: PropTypes.node,
     /** A mark beside the plugin's name in the header. */
@@ -113,6 +115,7 @@ export class IntegrationInfoContainer extends Component {
           onItemClick={onItemClick}
           removePluginSuccessCallback={removePluginSuccessCallback}
           describeGlobalIntegrations={this.props.describeGlobalIntegrations}
+          fullWidth={this.props.fullWidth}
           pluginId={type}
           instanceType={name}
           pluginType={pluginType}

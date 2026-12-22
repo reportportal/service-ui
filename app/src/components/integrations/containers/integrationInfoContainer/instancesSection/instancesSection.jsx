@@ -193,6 +193,9 @@ export class InstancesSection extends Component {
     /** The plugins page's copy for the global block: always "Global integrations", with a line
      * under it saying where they apply, and a "Configuration" note for a plugin that takes none. */
     describeGlobalIntegrations: PropTypes.bool,
+    /** The plugins page's body column (26918:4364): from its left edge and its whole 820px,
+     * without the gutter that clears the header's logo. Other pages keep the indented column. */
+    fullWidth: PropTypes.bool,
     removeProjectIntegrationsByTypeAction: PropTypes.func.isRequired,
     addIntegrationAction: PropTypes.func.isRequired,
     removePluginAction: PropTypes.func.isRequired,
@@ -224,6 +227,7 @@ export class InstancesSection extends Component {
     events: {},
     userRoles: {},
     describeGlobalIntegrations: false,
+    fullWidth: false,
   };
 
   constructor(props) {
@@ -384,7 +388,7 @@ export class InstancesSection extends Component {
     const isIntegrationsAllowed = arePluginIntegrationsAllowed(pluginType, metadata);
 
     return (
-      <div className={cx('instances-section')}>
+      <div className={cx('instances-section', { 'full-width': this.props.fullWidth })}>
         {isIntegrationsAllowed && isEnabled && (
           <Fragment>
             {isProjectIntegrationsExists && !isGlobal && (
