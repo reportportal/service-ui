@@ -30,4 +30,8 @@ export const messages = defineMessages({
     id: 'MoveFolderModal.folderAlreadyAtRoot',
     defaultMessage: 'The selected folder is already in the root',
   },
+  newFolderName: {
+    id: 'MoveFolderModal.newFolderName',
+    defaultMessage: 'New folder name',
+  },
 });

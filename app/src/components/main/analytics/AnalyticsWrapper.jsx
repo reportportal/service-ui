@@ -20,6 +20,7 @@ import { connect } from 'react-redux';
 import track from 'react-tracking';
 import GA4 from 'react-ga4';
 import { gaMeasurementIdSelector } from 'controllers/appInfo/selectors';
+import { analyticsPageTitleSelector } from 'components/main/documentTitle';
 import ReactObserver from 'react-event-observer';
 import { sendAnalyticsEventAction } from 'controllers/analytics';
 
@@ -28,13 +29,14 @@ export const analyticsEventObserver = ReactObserver();
 @connect(
   (state) => ({
     gaMeasurementId: gaMeasurementIdSelector(state),
+    pageTitle: analyticsPageTitleSelector(state),
   }),
   {
     sendAnalyticsEvent: sendAnalyticsEventAction,
   },
 )
 @track(({ children, dispatch, ...additionalData }) => additionalData, {
-  dispatch: ({ gaMeasurementId, isEnabled, sendAnalyticsEvent, ...data }) => {
+  dispatch: ({ gaMeasurementId, pageTitle, isEnabled, sendAnalyticsEvent, ...data }) => {
     if (!isEnabled) {
       return;
     }
@@ -46,6 +48,7 @@ export const analyticsEventObserver = ReactObserver();
 export class AnalyticsWrapper extends Component {
   static propTypes = {
     gaMeasurementId: PropTypes.string,
+    pageTitle: PropTypes.string,
     children: PropTypes.node,
     isEnabled: PropTypes.bool,
   };
@@ -53,6 +56,7 @@ export class AnalyticsWrapper extends Component {
   static defaultProps = {
     children: null,
     gaMeasurementId: '',
+    pageTitle: '',
     isEnabled: false,
   };
 
@@ -64,6 +68,12 @@ export class AnalyticsWrapper extends Component {
         anonymizeIp: true,
       },
     });
+    this.setPageTitle();
+  }
+
+  // Overrides page_title of every GA event, otherwise GA takes document.title with user data.
+  setPageTitle() {
+    GA4.set({ page_title: this.props.pageTitle });
   }
 
   componentDidMount() {
@@ -76,6 +86,8 @@ export class AnalyticsWrapper extends Component {
     if (!prevProps.isEnabled && this.props.isEnabled) {
       this.initialize();
       analyticsEventObserver.emit('analyticsWasEnabled', 'active');
+    } else if (this.props.isEnabled && prevProps.pageTitle !== this.props.pageTitle) {
+      this.setPageTitle();
     }
   }
 

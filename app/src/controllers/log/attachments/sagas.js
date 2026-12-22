@@ -14,12 +14,12 @@
  * limitations under the License.
  */
 
-import { takeLatest, takeEvery, call, put, all, select, take } from 'redux-saga/effects';
+import { takeLatest, takeEvery, call, put, all, select, take, race } from 'redux-saga/effects';
 import { URLS, resolveApiPath } from 'common/urls';
 import { fetch } from 'common/utils/fetch';
 import { showModalAction, HIDE_MODAL } from 'controllers/modal';
 import { showDefaultErrorNotification } from 'controllers/notification';
-import { concatFetchDataAction, createFetchPredicate } from 'controllers/fetch';
+import { concatFetchData, concatFetchDataAction } from 'controllers/fetch';
 import {
   activeRetryIdSelector,
   isLaunchLogSelector,
@@ -38,6 +38,8 @@ import {
   ATTACHMENT_IMAGE_MODAL_ID,
   ATTACHMENT_VIDEO_MODAL_ID,
   FETCH_ATTACHMENTS_CONCAT_ACTION,
+  CLEAR_ATTACHMENTS_ACTION,
+  ATTACHMENT_FETCH_CANCELLED,
   ATTACHMENTS_NAMESPACE,
   DEFAULT_PAGE_SIZE,
   DEFAULT_LOADED_PAGES,
@@ -75,20 +77,38 @@ function* getAttachmentURL() {
   return URLS.logItems(projectKey, activeRetryId);
 }
 
-function* fetchAttachmentsConcat({ payload: { params, concat } }) {
-  const url = yield call(getAttachmentURL);
-  yield put(concatFetchDataAction(ATTACHMENTS_NAMESPACE, concat)(url, { params }));
-  yield take(createFetchPredicate(ATTACHMENTS_NAMESPACE));
+function* waitForRetryChange(retryId) {
+  // A refresh may clear the list after starting a request for the same retry.
+  while (true) {
+    yield take(CLEAR_ATTACHMENTS_ACTION);
+    if ((yield select(activeRetryIdSelector)) !== retryId) {
+      yield put({ type: ATTACHMENT_FETCH_CANCELLED });
+      return;
+    }
+  }
 }
 
-function* fetchFirstAttachments({ payload }) {
-  const params = {
-    'filter.ex.binaryContent': true,
-    [SIZE_KEY]: DEFAULT_PAGE_SIZE * DEFAULT_LOADED_PAGES,
-    [PAGE_KEY]: 1,
-    ...payload.params,
-  };
-  yield call(fetchAttachmentsConcat, { payload: { params } });
+function* fetchAttachments({ type, payload }) {
+  const retryId = yield select(activeRetryIdSelector);
+  const firstPage = type === FETCH_FIRST_ATTACHMENTS_ACTION;
+  const params = firstPage
+    ? {
+        'filter.ex.binaryContent': true,
+        [SIZE_KEY]: DEFAULT_PAGE_SIZE * DEFAULT_LOADED_PAGES,
+        [PAGE_KEY]: 1,
+        ...payload.params,
+      }
+    : payload.params;
+  const url = yield call(getAttachmentURL);
+  const request = concatFetchDataAction(ATTACHMENTS_NAMESPACE, firstPage ? false : payload.concat)(
+    url,
+    { params },
+  );
+  // Keep the request in this task so changing retries also cancels a pending page.
+  yield race({
+    response: call(concatFetchData, request),
+    retryChanged: call(waitForRetryChange, retryId),
+  });
 }
 
 export function fetchFileData({ projectKey, id }, params) {
@@ -218,11 +238,10 @@ export function* openAttachmentInBrowser({ payload: id }) {
 }
 
 function* watchFetchAttachments() {
-  yield takeLatest(FETCH_ATTACHMENTS_CONCAT_ACTION, fetchAttachmentsConcat);
-}
-
-function* watchFetchFirstAttachments() {
-  yield takeLatest(FETCH_FIRST_ATTACHMENTS_ACTION, fetchFirstAttachments);
+  yield takeLatest(
+    [FETCH_FIRST_ATTACHMENTS_ACTION, FETCH_ATTACHMENTS_CONCAT_ACTION],
+    fetchAttachments,
+  );
 }
 
 function* watchOpenAttachmentInModal() {
@@ -243,6 +262,5 @@ export function* attachmentSagas() {
     watchOpenAttachmentInBrowser(),
     watchDownloadAttachment(),
     watchFetchAttachments(),
-    watchFetchFirstAttachments(),
   ]);
 }

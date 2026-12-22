@@ -285,7 +285,11 @@ export const TestCaseSidePanel = memo(
         <div className={cx('header')}>
           <div className={cx('header-top')}>
             <div className={cx('test-case-name')}>
-              <PriorityIcon priority={testCase.priority} className={cx('priority-icon')} />
+              <PriorityIcon
+                priority={testCase.priority}
+                className={cx('priority-icon')}
+                withTooltip
+              />
               <div className={cx('test-name')}>
                 {canManageTestCases ? (
                   <>

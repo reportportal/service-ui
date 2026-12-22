@@ -42,6 +42,7 @@ import {
   SET_LOGS_SIZE,
   SET_LOGS_FULL_WIDTH_MODE,
   SET_LOGS_COLORIZED_BACKGROUND,
+  SET_FAILED_ITEM_TAB,
   SET_LAUNCH_EXPORT_INCLUDE_ATTACHMENTS,
   SET_LAUNCH_EXPORT_FLAT_ATTACHMENTS,
 } from './constants';
@@ -174,6 +175,11 @@ export const setLogsFullWidthModeAction = (value) => ({
 
 export const setLogsColorizedBackgroundAction = (value) => ({
   type: SET_LOGS_COLORIZED_BACKGROUND,
+  payload: { value },
+});
+
+export const setFailedItemTabAction = (value) => ({
+  type: SET_FAILED_ITEM_TAB,
   payload: { value },
 });
 

@@ -65,6 +65,8 @@ export class InfoSection extends Component {
      * labelled Enabled or Disabled — as the plugins page draws it. Off, the older bordered row
      * under the version. */
     asideActions: PropTypes.bool,
+    /** Replaces the version line under the name — the plugins page puts its meta row there. */
+    meta: PropTypes.node,
     isGlobal: PropTypes.bool,
     pluginDetails: PropTypes.object,
   };
@@ -77,6 +79,7 @@ export class InfoSection extends Component {
     afterTitle: null,
     leadingAction: null,
     asideActions: false,
+    meta: null,
     isGlobal: false,
     pluginDetails: {},
   };
@@ -220,6 +223,7 @@ export class InfoSection extends Component {
       data: { groupType },
       title,
       afterTitle,
+      meta,
       description,
       isGlobal,
       pluginDetails: { disabledPluginTooltip, version },
@@ -258,9 +262,12 @@ export class InfoSection extends Component {
           ) : (
             heading
           )}
-          {version && (
-            <span className={cx('version')}>{`${formatMessage(messages.version)} ${version}`}</span>
-          )}
+          {meta ||
+            (version && (
+              <span className={cx('version')}>
+                {`${formatMessage(messages.version)} ${version}`}
+              </span>
+            ))}
           {isGlobal && !this.props.asideActions && (
             <div className={cx('switcher-block')}>
               <span className={cx('switcher-status')}>

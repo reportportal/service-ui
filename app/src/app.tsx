@@ -16,6 +16,7 @@
 
 import { LocalizationContainer } from 'components/containers/localizationContainer';
 import { InitialDataContainer } from 'components/containers/initialDataContainer';
+import { DocumentTitle } from 'components/main/documentTitle';
 import PageSwitcher from 'routes/pageSwitcher';
 import { FC } from 'react';
 
@@ -25,9 +26,12 @@ interface AppProps {
 
 const App: FC<AppProps> = ({ initialDispatch }) => (
   <LocalizationContainer>
-    <InitialDataContainer initialDispatch={initialDispatch}>
-      <PageSwitcher />
-    </InitialDataContainer>
+    <>
+      <DocumentTitle />
+      <InitialDataContainer initialDispatch={initialDispatch}>
+        <PageSwitcher />
+      </InitialDataContainer>
+    </>
   </LocalizationContainer>
 );
 

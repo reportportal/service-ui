@@ -31,6 +31,7 @@ import {
   setLogsSizeInStorage,
   setLogsFullWidthModeInStorage,
   setLogsColorizedBackgroundInStorage,
+  setFailedItemTabInStorage,
   setLaunchExportIncludeAttachmentsInStorage,
   setLaunchExportFlatAttachmentsInStorage,
   getLogTimeFormatFromStorage,
@@ -62,6 +63,7 @@ import {
   SET_LOGS_SIZE,
   SET_LOGS_FULL_WIDTH_MODE,
   SET_LOGS_COLORIZED_BACKGROUND,
+  SET_FAILED_ITEM_TAB,
   SET_LAUNCH_EXPORT_INCLUDE_ATTACHMENTS,
   SET_LAUNCH_EXPORT_FLAT_ATTACHMENTS,
   LOGS_SIZE_KEY,
@@ -69,6 +71,7 @@ import {
   LOGS_PAGINATION_ENABLED_KEY,
   LOGS_FULL_WIDTH_MODE_KEY,
   LOGS_COLORIZED_BACKGROUND_KEY,
+  FAILED_ITEM_TAB_KEY,
   LAUNCH_EXPORT_INCLUDE_ATTACHMENTS_KEY,
   LAUNCH_EXPORT_FLAT_ATTACHMENTS_KEY,
 } from './constants';
@@ -190,6 +193,14 @@ function* setLogsColorizedBackground({ payload }) {
     payload,
     setInStorage: setLogsColorizedBackgroundInStorage,
     settingKey: LOGS_COLORIZED_BACKGROUND_KEY,
+  });
+}
+
+function* setFailedItemTab({ payload }) {
+  yield call(updateUserProjectSettings, {
+    payload,
+    setInStorage: setFailedItemTabInStorage,
+    settingKey: FAILED_ITEM_TAB_KEY,
   });
 }
 
@@ -377,6 +388,7 @@ function* watchSetLogsFullWidthMode() {
 
 function* watchSetLogsColorizedBackground() {
   yield takeEvery(SET_LOGS_COLORIZED_BACKGROUND, setLogsColorizedBackground);
+  yield takeEvery(SET_FAILED_ITEM_TAB, setFailedItemTab);
 }
 
 function* watchSetLaunchExportIncludeAttachments() {
