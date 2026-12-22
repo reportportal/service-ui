@@ -28,9 +28,17 @@ import {
 import { UseModalData } from 'common/hooks';
 import { createClassnames } from 'common/utils';
 import { withModal } from 'controllers/modal';
-import { TransformedFolder, transformedFoldersWithFullPathSelector } from 'controllers/testCase';
+import {
+  foldersSelector,
+  TransformedFolder,
+  transformedFoldersWithFullPathSelector,
+} from 'controllers/testCase';
 import { commonValidators } from 'common/utils/validation';
 import { coerceToNumericId } from 'pages/inside/testCaseLibraryPage/utils';
+import {
+  generateUniqueFolderName,
+  getSiblingFoldersInParent,
+} from 'pages/inside/testCaseLibraryPage/utils/generateUniqueFolderName';
 import { commonMessages } from 'pages/inside/testCaseLibraryPage/commonMessages';
 
 import { commonFolderMessages } from '../commonFolderMessages';
@@ -40,7 +48,6 @@ import { DuplicateFolderFormValues } from '../types';
 import { FolderModal } from '../folderModal';
 import { useBooleanFormFieldValue } from '../../../hooks/useFormFieldValue';
 import { useDuplicateFolder } from './useDuplicateFolder';
-import { getDuplicateFolderName } from './getDuplicateFolderName';
 
 import styles from '../folderModal/folderModal.scss';
 
@@ -76,6 +83,7 @@ const DuplicateFolderModal = reduxForm<DuplicateFolderFormValues, DuplicateFolde
   const { formatMessage } = useIntl();
   const { trackEvent } = useTracking();
   const folders = useSelector(transformedFoldersWithFullPathSelector);
+  const allFolders = useSelector(foldersSelector);
   const { duplicateFolder, isLoading: isDuplicating } = useDuplicateFolder();
   const shouldMoveToRoot = useBooleanFormFieldValue<DuplicateFolderFormValues>({
     formName: DUPLICATE_FORM_NAME,
@@ -90,13 +98,16 @@ const DuplicateFolderModal = reduxForm<DuplicateFolderFormValues, DuplicateFolde
         : null;
 
       initialize({
-        folderName: getDuplicateFolderName(folderName),
+        folderName: generateUniqueFolderName(
+          folderName,
+          getSiblingFoldersInParent(allFolders, parentFolderId),
+        ),
         destinationFolder: parentFolder || null,
         moveToRoot: false,
         initialParentFolderId: parentFolderId,
       });
     }
-  }, [folderId, folderName, parentFolderId, initialize, folders]);
+  }, [folderId, folderName, parentFolderId, initialize, folders, allFolders]);
 
   const onSubmit = (values: DuplicateFolderFormValues) => {
     const parentFolderId = values.moveToRoot
