@@ -22,19 +22,22 @@ import { PAGE_TITLES } from './pageTitles';
 import { formatDocumentTitle } from './formatDocumentTitle';
 import { contextNameSelector } from './contextNameSelector';
 import { entityNamesSelector } from './entityNamesSelector';
+import { subPageTitleSelector } from './subPageTitleSelector';
 
 export const DocumentTitle = () => {
   const { formatMessage } = useIntl();
   const page = useSelector(pageSelector) as string | undefined;
   const contextName = useSelector(contextNameSelector);
   const entityNames: string[] = useSelector(entityNamesSelector, shallowEqual);
+  const subPage = useSelector(subPageTitleSelector);
 
   const sectionParts = (PAGE_TITLES[page] ?? []).map((part) => formatMessage(part));
+  const subPageTitle = typeof subPage === 'string' ? subPage : subPage && formatMessage(subPage);
   // An opened entity replaces the generic section name: "Login suite · Log · nightly #71".
   const title = formatDocumentTitle(
     entityNames.length
       ? [entityNames[0], ...sectionParts.slice(0, -1), ...entityNames.slice(1), contextName]
-      : [...sectionParts, contextName],
+      : [subPageTitle, ...sectionParts, contextName],
   );
 
   useEffect(() => {

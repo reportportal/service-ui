@@ -19,6 +19,8 @@ import {
   MANUAL_LAUNCH_DETAILS_PAGE,
   MANUAL_LAUNCH_EXECUTION_PAGE,
   PROJECT_DASHBOARD_ITEM_PAGE,
+  PRODUCT_VERSION_PAGE,
+  PRODUCT_VERSION_TAB_PAGE,
   PROJECT_DASHBOARD_PRINT_PAGE,
   PROJECT_LOG_PAGE,
   PROJECT_TEST_PLAN_DETAILS_PAGE,
@@ -70,7 +72,8 @@ const getItemTitle = ({ name, number }: NamedItem) =>
 /*
  * Names of the opened entities for the tab title, the most specific first:
  * [test item, launch] on launch / suite / test / log pages, [dashboard] on dashboard page,
- * [test case, manual launch] on manual launch pages, [test case] and [test plan] in TMS.
+ * [test case, manual launch] on manual launch pages, [test case] and [test plan] in TMS,
+ * [product version].
  * Parent items and active dashboard are not cleared on navigation, so a name is taken only when
  * the item id is the same as in URL. While the new item is loading the list is empty.
  */
@@ -121,6 +124,11 @@ export const entityNamesSelector = (state: unknown): string[] => {
     const testCase = testCaseDetailsSelector(rootState) as NamedItem | undefined;
 
     return isSameId(testCase, urlTestCaseSlugSelector(rootState)) ? [testCase.name] : [];
+  }
+
+  // product version page shows the version id from URL as its name
+  if (page === PRODUCT_VERSION_PAGE || page === PRODUCT_VERSION_TAB_PAGE) {
+    return payload.productVersionId ? [payload.productVersionId] : [];
   }
 
   if (page === PROJECT_TEST_PLAN_DETAILS_PAGE) {
