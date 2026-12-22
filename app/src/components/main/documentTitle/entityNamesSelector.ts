@@ -103,7 +103,10 @@ export const entityNamesSelector = (state: unknown): string[] => {
 
   // selectors of different controllers are typed with different root state types
   const rootState = state as never;
-  const payload = payloadSelector(rootState) as unknown as Record<string, string | undefined>;
+  const payload = payloadSelector(rootState) as unknown as Record<
+    string,
+    string | number | undefined
+  >;
 
   if (page === MANUAL_LAUNCH_DETAILS_PAGE || page === MANUAL_LAUNCH_EXECUTION_PAGE) {
     const launch = activeManualLaunchSelector(rootState) as NamedItem | null;
@@ -128,7 +131,9 @@ export const entityNamesSelector = (state: unknown): string[] => {
 
   // product version page shows the version id from URL as its name
   if (page === PRODUCT_VERSION_PAGE || page === PRODUCT_VERSION_TAB_PAGE) {
-    return payload.productVersionId ? [payload.productVersionId] : [];
+    return payload.productVersionId || payload.productVersionId === 0
+      ? [String(payload.productVersionId)]
+      : [];
   }
 
   if (page === PROJECT_TEST_PLAN_DETAILS_PAGE) {
