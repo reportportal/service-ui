@@ -31,6 +31,8 @@ import {
   activeLogSelector,
   activeTabIdSelector,
   setActiveTabIdAction,
+  defaultTabItemIdSelector,
+  setDefaultTabItemIdAction,
   LOG_MESSAGE_FILTER_KEY,
   MOBITRU_JUMP_LOG_INFO_KEY,
   NAMESPACE,
@@ -120,6 +122,7 @@ const LOG_TAB_ELEMENT_EVENTS = {
     sauceLabsIntegrations: availableIntegrationsByPluginNameSelector(state, SAUCE_LABS),
     attachments: attachmentItemsSelector(state),
     activeTabId: activeTabIdSelector(state),
+    defaultTabItemId: defaultTabItemIdSelector(state),
     noLogsCollapsing: noLogsCollapsingSelector(state),
     failedItemTab: failedItemTabSelector(state),
     logTabExtensions: uiExtensionLogTabSelector(state),
@@ -129,6 +132,7 @@ const LOG_TAB_ELEMENT_EVENTS = {
   {
     fetchFirstAttachments: fetchFirstAttachmentsAction,
     setActiveTabId: setActiveTabIdAction,
+    setDefaultTabItemId: setDefaultTabItemIdAction,
     setFailedItemTab: setFailedItemTabAction,
     showNotification,
   },
@@ -149,6 +153,8 @@ export class LogItemInfoTabs extends Component {
     sauceLabsIntegrations: PropTypes.array.isRequired,
     fetchFirstAttachments: PropTypes.func,
     setActiveTabId: PropTypes.func,
+    defaultTabItemId: PropTypes.number,
+    setDefaultTabItemId: PropTypes.func,
     failedItemTab: PropTypes.string,
     setFailedItemTab: PropTypes.func,
     attachments: PropTypes.array,
@@ -170,6 +176,8 @@ export class LogItemInfoTabs extends Component {
     attachments: [],
     activeTabId: LOGS_TAB,
     setActiveTabId: () => {},
+    defaultTabItemId: null,
+    setDefaultTabItemId: () => {},
     failedItemTab: undefined,
     setFailedItemTab: () => {},
     noLogsCollapsing: false,
@@ -241,12 +249,28 @@ export class LogItemInfoTabs extends Component {
   }
 
   applyDefaultTab = () => {
-    const { loading, logId, retryId, activeRetry, failedItemTab, activeTabId, setActiveTabId } =
-      this.props;
-    if (loading || activeRetry?.id !== retryId || this.defaultTabItemId === logId) {
+    const {
+      loading,
+      logId,
+      retryId,
+      activeRetry,
+      failedItemTab,
+      activeTabId,
+      setActiveTabId,
+      defaultTabItemId,
+      setDefaultTabItemId,
+    } = this.props;
+    // item id is kept in store too: status change remounts this component for the same item
+    if (
+      loading ||
+      activeRetry?.id !== retryId ||
+      this.defaultTabItemId === logId ||
+      defaultTabItemId === logId
+    ) {
       return null;
     }
     this.defaultTabItemId = logId;
+    setDefaultTabItemId(logId);
     const defaultTabId = getDefaultTabId(activeRetry, failedItemTab);
     if (defaultTabId !== activeTabId) {
       setActiveTabId(defaultTabId);

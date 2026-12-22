@@ -107,6 +107,53 @@ test('waits until a retry path is available before fetching attachments', () => 
   expect(fetchFirstAttachments).toHaveBeenCalledTimes(2);
 });
 
+function mountFailedItem(props) {
+  const setActiveTabId = jest.fn();
+  const setDefaultTabItemId = jest.fn();
+  const fetchFirstAttachments = jest.fn();
+  shallow(
+    <Tabs
+      intl={{ formatMessage: ({ defaultMessage }) => defaultMessage }}
+      loading={false}
+      isDetailedLogView
+      activeRetry={{ id: 1, path: '10.1', status: 'FAILED' }}
+      retryId={1}
+      logId={1}
+      logItem={{}}
+      isSauceLabsIntegrationView={false}
+      onToggleSauceLabsIntegrationView={jest.fn()}
+      sauceLabsIntegrations={[]}
+      tracking={{ trackEvent: jest.fn(), getTrackingData: jest.fn() }}
+      activeTabId="attachments"
+      failedItemTab="stack"
+      setActiveTabId={setActiveTabId}
+      setDefaultTabItemId={setDefaultTabItemId}
+      fetchFirstAttachments={fetchFirstAttachments}
+      {...props}
+    />,
+  );
+
+  return { setActiveTabId, setDefaultTabItemId, fetchFirstAttachments };
+}
+
+test('opens a new failed item on the failed item tab', () => {
+  const { setActiveTabId, setDefaultTabItemId, fetchFirstAttachments } = mountFailedItem({
+    defaultTabItemId: 2,
+  });
+  expect(setActiveTabId).toHaveBeenCalledWith('stack');
+  expect(setDefaultTabItemId).toHaveBeenCalledWith(1);
+  expect(fetchFirstAttachments).not.toHaveBeenCalled();
+});
+
+test('keeps the open tab when the same item is mounted again', () => {
+  const { setActiveTabId, setDefaultTabItemId, fetchFirstAttachments } = mountFailedItem({
+    defaultTabItemId: 1,
+  });
+  expect(setActiveTabId).not.toHaveBeenCalled();
+  expect(setDefaultTabItemId).not.toHaveBeenCalled();
+  expect(fetchFirstAttachments).toHaveBeenCalledTimes(1);
+});
+
 test.each([
   ['first page', fetchFirstAttachmentsAction(), true],
   ['page while the tab is closed', fetchFirstAttachmentsAction(), false],
