@@ -123,6 +123,8 @@ const MoveFolderModal = reduxForm<FolderModalFormValues, MoveFolderModalProps>({
           existingFolderButtonLabel={formatMessage(commonFolderMessages.moveToExistingFolder)}
           newFolderButtonLabel={formatMessage(commonFolderMessages.createNewFolder)}
           rootFolderToggleLabel={formatMessage(commonFolderMessages.createAsRootFolder)}
+          newFolderNameLabel={formatMessage(messages.newFolderName)}
+          newFolderParentLabel={formatMessage(commonFolderMessages.folderDestination)}
           currentMode={currentMode}
           excludeFolderIds={folder ? [folder.id] : []}
           hasMoveToRootToggle
