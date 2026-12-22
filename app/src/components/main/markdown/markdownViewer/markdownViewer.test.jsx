@@ -189,7 +189,40 @@ describe('MarkdownViewer', () => {
     test('a formatting tag with attributes is shown as text', () => {
       const viewer = render('<kbd style="color:red">Ctrl</kbd>');
       expect(viewer.find('kbd')).toHaveLength(0);
-      expect(viewer.text()).toContain('<kbd style="color:red">Ctrl');
+      expect(viewer.text()).toContain('<kbd style="color:red">Ctrl</kbd>');
+    });
+
+    test('closing tag of a tag shown as text is shown as text too', () => {
+      const viewer = render('press <kbd style="color:red">Ctrl</kbd> and <kbd>Esc</kbd>');
+      expect(viewer.text()).toContain('press <kbd style="color:red">Ctrl</kbd> and Esc');
+      expect(viewer.find('kbd')).toHaveLength(1);
+      expect(viewer.find('kbd').text()).toEqual('Esc');
+    });
+
+    test('allowed tag names inside attributes and comments are shown as text', () => {
+      const viewer = render(
+        '<div title="<details>">failure details</div>\n\n' +
+          'inline <span title="<kbd>">x</span> and <!-- <br> --> end',
+      );
+      expect(viewer.find('details')).toHaveLength(0);
+      expect(viewer.find('kbd')).toHaveLength(0);
+      expect(viewer.find('br')).toHaveLength(0);
+      expect(viewer.text()).toContain('<div title="<details>">failure details</div>');
+      expect(viewer.text()).toContain('inline <span title="<kbd>">x</span> and <!-- <br> --> end');
+    });
+
+    test('entities in raw HTML are shown as written', () => {
+      const viewer = render(
+        '<div title="&lt;button&gt;">&amp;</div>\n\ninline <b title="&quot;">a &amp; b</b>',
+      );
+      expect(viewer.text()).toContain('<div title="&lt;button&gt;">&amp;</div>');
+      expect(viewer.text()).toContain('<b title="&quot;">');
+    });
+
+    test('open tags of one document do not affect the next one', () => {
+      expect(render('<details>open').find('details')).toHaveLength(1);
+      const viewer = render('text </details>');
+      expect(viewer.text()).toContain('text </details>');
     });
 
     test('markdown tables, links and images still work', () => {
