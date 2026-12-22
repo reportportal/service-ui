@@ -1110,6 +1110,51 @@ describe('InstalledTab', () => {
           expect(detail.advisory).toBeNull();
           expect(detail.blocked).toBeNull();
         });
+
+        // the row comes out of the catalogue's own merge of GET /v1/plugin and the catalogue
+        // answer, and the page is opened by clicking it, not by a row built in the test
+        test('a row merged by the catalogue with empty fields still raises both alerts', () => {
+          const [catalogueJira] = catalogue.installed.filter(({ name }) => name === 'jira');
+          const emptyRow = {
+            ...catalogueJira,
+            marketplace: {
+              ...catalogueJira.marketplace,
+              advisory: null,
+              blocked: null,
+              installedCompatibility: null,
+            },
+          };
+          const store = createStore(() => ({
+            ...restOfState,
+            plugins: {
+              marketplace: marketplaceState({ installed: [emptyRow] }),
+              marketplacePluginDetail: {
+                ...jiraDetailWith(withMarkedRunningVersion),
+                advisory: null,
+                blocked: null,
+              },
+              integrations: { globalIntegrations: [], projectIntegrations: [] },
+            },
+          }));
+          const wrapper = mount(
+            <Provider store={store}>
+              <IntlProvider locale="en" onError={() => {}}>
+                <InstalledTab
+                  filterItems={[BTS_GROUP_TYPE]}
+                  plugins={[{ ...localJira, type: 7 }]}
+                />
+              </IntlProvider>
+            </Provider>,
+          );
+
+          act(() => {
+            wrapper.find('[data-automation-id="pluginRow"]').hostNodes().first().simulate('click');
+          });
+          wrapper.update();
+
+          expect(wrapper.find('[data-automation-id="pluginAdvisoryAlert"]').exists()).toBe(true);
+          expect(wrapper.find('[data-automation-id="pluginBlockedAlert"]').exists()).toBe(true);
+        });
       });
     });
 
