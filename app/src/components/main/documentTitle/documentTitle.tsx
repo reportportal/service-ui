@@ -20,12 +20,17 @@ import { useIntl } from 'react-intl';
 import { pageSelector } from 'controllers/pages';
 import { PAGE_TITLES } from './pageTitles';
 import { formatDocumentTitle } from './formatDocumentTitle';
+import { contextNameSelector } from './contextNameSelector';
 
 export const DocumentTitle = () => {
   const { formatMessage } = useIntl();
   const page = useSelector(pageSelector) as string | undefined;
+  const contextName = useSelector(contextNameSelector);
 
-  const title = formatDocumentTitle((PAGE_TITLES[page] ?? []).map((part) => formatMessage(part)));
+  const title = formatDocumentTitle([
+    ...(PAGE_TITLES[page] ?? []).map((part) => formatMessage(part)),
+    contextName,
+  ]);
 
   useEffect(() => {
     document.title = title;
