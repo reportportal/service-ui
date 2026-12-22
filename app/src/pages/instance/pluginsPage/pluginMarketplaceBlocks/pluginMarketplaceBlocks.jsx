@@ -148,6 +148,17 @@ const messages = defineMessages({
     defaultMessage:
       'Removed from the marketplace on {date}. The plugin keeps running, but no version can be installed, upgraded or downgraded. From here on, only a .jar you already have can reinstall it.',
   },
+  // and without its date: an unparseable or missing date would otherwise read "on ."
+  removedBodyNoDate: {
+    id: 'PluginMarketplaceBlocks.removedBodyNoDate',
+    defaultMessage:
+      'Removed from the marketplace following {reason}. The plugin keeps running, but no version can be installed, upgraded or downgraded. From here on, only a .jar you already have can reinstall it.',
+  },
+  removedBodyNoDateNoReason: {
+    id: 'PluginMarketplaceBlocks.removedBodyNoDateNoReason',
+    defaultMessage:
+      'Removed from the marketplace. The plugin keeps running, but no version can be installed, upgraded or downgraded. From here on, only a .jar you already have can reinstall it.',
+  },
   // State. Plugin Removed (27032:9224) and Registry Offline (27358:14115): one row, the version
   // running here, because that is all that is known
   removedVersions: {
@@ -238,6 +249,11 @@ export const PluginMarketplaceBlocks = ({
   const advisoryMode = isLowSeverityAdvisory(advisory) ? 'warning' : 'error';
   // the sentence supplies its own full stop
   const removalReason = (removed?.removalReason || '').trim().replace(/[.!?]+$/, '');
+  const removalDate = removed ? date(removed.removed) : '';
+  let removedBody = removalReason ? messages.removedBody : messages.removedBodyNoReason;
+  if (!removalDate) {
+    removedBody = removalReason ? messages.removedBodyNoDate : messages.removedBodyNoDateNoReason;
+  }
   // with no version list to show, an installed plugin still shows the one version it runs
   const listUnavailable = installedVersion && (offline || removed) && !versions?.length;
   let localOnlyDescription = null;
@@ -344,13 +360,7 @@ export const PluginMarketplaceBlocks = ({
           {removed && (
             <div className={cx('alert')} data-automation-id="pluginRemovedAlert" data-tone="error">
               <SystemMessage mode="error" header={formatMessage(messages.removedHeader)}>
-                {formatMessage(
-                  removalReason ? messages.removedBody : messages.removedBodyNoReason,
-                  {
-                    date: date(removed.removed),
-                    reason: removalReason,
-                  },
-                )}
+                {formatMessage(removedBody, { date: removalDate, reason: removalReason })}
               </SystemMessage>
             </div>
           )}

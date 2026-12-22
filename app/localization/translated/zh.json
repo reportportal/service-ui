@@ -2290,6 +2290,8 @@
   "PluginMarketplaceBlocks.installedIncompatibleUpper": "版本 {version} 暂不支持 ReportPortal {productVersion}（{requires}）。",
   "PluginMarketplaceBlocks.offlineVersions": "无法访问市场，因此版本列表不可用。插件仍在下面的版本上运行。",
   "PluginMarketplaceBlocks.removedBody": "已于 {date} 从市场移除，原因：{reason}。插件会继续运行，但无法安装、升级或降级任何版本。今后只能使用您已有的 .jar 重新安装。",
+  "PluginMarketplaceBlocks.removedBodyNoDate": "已从市场移除，原因：{reason}。插件会继续运行，但无法安装、升级或降级任何版本。今后只能使用您已有的 .jar 重新安装。",
+  "PluginMarketplaceBlocks.removedBodyNoDateNoReason": "已从市场移除。插件会继续运行，但无法安装、升级或降级任何版本。今后只能使用您已有的 .jar 重新安装。",
   "PluginMarketplaceBlocks.removedBodyNoReason": "已于 {date} 从市场移除。插件会继续运行，但无法安装、升级或降级任何版本。今后只能使用您已有的 .jar 重新安装。",
   "PluginMarketplaceBlocks.removedHeader": "插件已从市场移除",
   "PluginMarketplaceBlocks.removedVersions": "市场不再返回此插件的版本。仅知道此实例上运行的版本。",

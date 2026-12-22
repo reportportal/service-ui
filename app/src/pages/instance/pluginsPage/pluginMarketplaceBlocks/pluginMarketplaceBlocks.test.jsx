@@ -325,6 +325,35 @@ describe('PluginMarketplaceBlocks', () => {
       },
     );
 
+    // a missing or unparseable date drops the "on {date}" clause instead of reading "on ."
+    test.each([[undefined], [null], ['not a date']])(
+      'a removed plugin with no date (%p) is not told "on ."',
+      (removedAt) => {
+        const withReason = find(
+          render({
+            detail: { ...removedDetail, removed: { ...removedDetail.removed, removed: removedAt } },
+          }),
+          'pluginRemovedAlert',
+        ).text();
+        const noReason = find(
+          render({
+            detail: {
+              ...removedDetail,
+              removed: { ...removedDetail.removed, removed: removedAt, removalReason: '' },
+            },
+          }),
+          'pluginRemovedAlert',
+        ).text();
+
+        expect(withReason).not.toContain(' on ');
+        expect(withReason).toContain(
+          'Removed from the marketplace following Vendor withdrew it. The plugin keeps running,',
+        );
+        expect(noReason).not.toContain(' on ');
+        expect(noReason).toContain('Removed from the marketplace. The plugin keeps running,');
+      },
+    );
+
     test('a reason that ends its own sentence does not get a second full stop', () => {
       const text = find(
         render({
