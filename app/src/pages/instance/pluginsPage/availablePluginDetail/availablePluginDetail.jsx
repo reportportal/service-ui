@@ -20,12 +20,15 @@ import classNames from 'classnames/bind';
 import { defineMessages, useIntl } from 'react-intl';
 import { useDispatch } from 'react-redux';
 import { useTracking } from 'react-tracking';
-import { Button } from '@reportportal/ui-kit';
+import { Button, ExternalLinkIcon } from '@reportportal/ui-kit';
+import { referenceDictionary } from 'common/utils';
 import { PluginMetaRow, PluginTierMarks } from '../pluginHeaderMeta';
 import { PluginIcon } from 'components/integrations/elements/pluginIcon';
 import { PLUGINS_PAGE_EVENTS } from 'components/main/analytics/events';
 import { showModalAction } from 'controllers/modal';
 import { PLUGIN_TIERS } from 'common/constants/pluginTiers';
+import { FEATURES } from 'common/constants/settingsTabs';
+import { SERVER_SETTINGS_TAB_PAGE } from 'controllers/pages';
 import { PluginMarketplaceBlocks } from '../pluginMarketplaceBlocks';
 import { InstallFailureAlert } from '../installFailureAlert';
 import { premiumPromoModal } from '../premiumPromo';
@@ -35,9 +38,18 @@ import styles from './availablePluginDetail.scss';
 const cx = classNames.bind(styles);
 
 const messages = defineMessages({
-  premiumDescription: {
-    id: 'PluginItem.premiumDescription',
-    defaultMessage: 'Upgrade your subscription to access this plugin',
+  // Available. Premium Locked (26918:4366), as drawn
+  licenceRequired: {
+    id: 'AvailablePluginDetail.licenceRequired',
+    defaultMessage: 'This plugin requires a license for installation.',
+  },
+  learnMore: {
+    id: 'AvailablePluginDetail.learnMore',
+    defaultMessage: 'Learn More',
+  },
+  addLicenceKey: {
+    id: 'AvailablePluginDetail.addLicenceKey',
+    defaultMessage: 'Add License Key',
   },
   discoverPremium: {
     id: 'AvailablePluginDetail.discoverPremium',
@@ -140,6 +152,11 @@ export const AvailablePluginDetail = ({
       showModalAction(premiumPromoModal({ trackEvent, title, contactUrl: plugin.contactUrl })),
     );
 
+  // The same place Manage License goes on an installed premium plugin: the one screen that
+  // administers licences (Server Settings → Features).
+  const handleAddLicenceKey = () =>
+    dispatch({ type: SERVER_SETTINGS_TAB_PAGE, payload: { settingsTab: FEATURES } });
+
   const actionButton = (
     <Button
       variant="primary"
@@ -157,6 +174,24 @@ export const AvailablePluginDetail = ({
     >
       {formatMessage(actionLabel())}
     </Button>
+  );
+
+  // Available. Premium Locked (26918:4366): Add License Key left of Discover Premium
+  const headerActions = isLocked ? (
+    <div className={cx('header-actions')}>
+      {/* a text button, as drawn: the licence route is secondary to Discover Premium */}
+      <Button
+        variant="text"
+        adjustWidthOn="content"
+        data-automation-id="addLicenceKeyAction"
+        onClick={handleAddLicenceKey}
+      >
+        {formatMessage(messages.addLicenceKey)}
+      </Button>
+      {actionButton}
+    </div>
+  ) : (
+    actionButton
   );
 
   const header = (
@@ -193,8 +228,21 @@ export const AvailablePluginDetail = ({
                     className={cx('tier-description')}
                     data-automation-id="pluginDetailTierDescription"
                   >
-                    {formatMessage(messages.premiumDescription)}
+                    {formatMessage(messages.licenceRequired)}
                   </span>
+                  {/* Available. Premium Locked (26918:4366): "Learn More ↗" after the sentence.
+                    The frame names no target; the premium features docs are where the other
+                    premium promos send the admin. */}
+                  <a
+                    className={cx('learn-more')}
+                    href={referenceDictionary.rpExplorePremiumFeaturesPlugins}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-automation-id="pluginDetailLearnMore"
+                  >
+                    {formatMessage(messages.learnMore)}
+                    <ExternalLinkIcon />
+                  </a>
                 </div>
               )}
             </div>
@@ -211,7 +259,7 @@ export const AvailablePluginDetail = ({
                 </p>
               </div>
             ) : (
-              actionButton
+              headerActions
             )}
           </div>
           <p className={cx('description')}>{plugin.description}</p>
@@ -232,7 +280,9 @@ export const AvailablePluginDetail = ({
         showTier={false}
         installing={installing}
         productVersion={productVersion}
-        onUseVersion={isLocked ? null : (chosen) => onInstall(plugin, chosen)}
+        // locked: every row still offers Install, disabled, as drawn
+        onUseVersion={(chosen) => onInstall(plugin, chosen)}
+        versionsLocked={isLocked}
       />
       {/* All four Install. Failed. frames are drawn over this page rather than an installed one:
           the install did not happen, so the plugin is still available and the admin is still here.

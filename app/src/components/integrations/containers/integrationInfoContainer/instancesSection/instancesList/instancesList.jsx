@@ -16,11 +16,17 @@
 
 import PropTypes from 'prop-types';
 import classNames from 'classnames/bind';
-import moment from 'moment';
+import { useIntl } from 'react-intl';
 import { InstancesListItem } from './instancesListItem';
 import styles from './instancesList.scss';
 
 const cx = classNames.bind(styles);
+
+// in the app language, as the rest of the page; a missing or unreadable date says nothing
+export const formatCreationDate = (formatDate, value) =>
+  value == null || Number.isNaN(new Date(value).getTime())
+    ? ''
+    : formatDate(value, { day: 'numeric', month: 'short', year: 'numeric' });
 
 export const InstancesList = ({
   items,
@@ -33,6 +39,7 @@ export const InstancesList = ({
   testConnection,
   switchedOff,
 }) => {
+  const { formatDate } = useIntl();
   const onClick = (item) => {
     onItemClick({ ...item, blocked }, item.name ?? '');
   };
@@ -58,7 +65,7 @@ export const InstancesList = ({
             data={item}
             title={item.name}
             creator={item.creator}
-            creationInfo={moment(item.creationDate).format('ll')}
+            creationInfo={formatCreationDate(formatDate, item.creationDate)}
             onClick={onItemClick ? () => onClick(item) : null}
             testConnection={testConnection}
             switchedOff={switchedOff}
