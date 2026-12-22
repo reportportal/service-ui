@@ -18,6 +18,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { IntlProvider } from 'react-intl';
 
+import { OVERLAY_PANEL_Z_INDEX } from 'common/constants/zIndex';
 import type { TestCasePriority } from 'types/testCase';
 
 import { PriorityIcon } from './priorityIcon';
@@ -83,6 +84,16 @@ describe('PriorityIcon', () => {
     hoverIcon();
 
     expect(tooltipRoot.querySelector('[role="tooltip"]')?.textContent).toBe('Unspecified');
+  });
+
+  test('draws the tooltip above the side panels', () => {
+    renderIcon('high', true);
+
+    hoverIcon();
+
+    const tooltip = tooltipRoot.querySelector<HTMLElement>('[role="tooltip"]');
+
+    expect(Number(tooltip?.style.zIndex)).toBeGreaterThan(OVERLAY_PANEL_Z_INDEX);
   });
 
   test('keeps the icon out of the tab order', () => {

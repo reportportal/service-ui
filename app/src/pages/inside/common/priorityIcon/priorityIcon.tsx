@@ -25,6 +25,7 @@ import {
 } from '@reportportal/ui-kit';
 import { useIntl } from 'react-intl';
 
+import { OVERLAY_PANEL_Z_INDEX } from 'common/constants/zIndex';
 import { createClassnames } from 'common/utils';
 
 import { messages as priorityMessages } from 'pages/inside/testCaseLibraryPage/createTestCaseModal/basicInformation/messages';
@@ -33,6 +34,9 @@ import type { TestCasePriority } from 'types/testCase';
 import styles from './priorityIcon.scss';
 
 const cx = createClassnames(styles);
+
+// the icon is also shown in side panels, the tooltip has to be drawn above them
+const TOOLTIP_Z_INDEX = OVERLAY_PANEL_Z_INDEX + 1;
 
 interface PriorityIconProps {
   priority: TestCasePriority;
@@ -72,11 +76,13 @@ const PriorityIconWithTooltip = ({
   className?: string;
 }) => {
   const { formatMessage } = useIntl();
+  const priorityName = formatMessage(priorityLabels[priority]);
 
   return (
     <Tooltip
-      content={formatMessage(priorityLabels[priority])}
+      content={priorityName}
       placement="top"
+      zIndex={TOOLTIP_Z_INDEX}
       wrapperClassName={cx('priority-icon', 'priority-icon--with-tooltip', className)}
       // the icon is not a tab stop: it may sit inside a button or a link
       wrapperTabIndex={-1}
