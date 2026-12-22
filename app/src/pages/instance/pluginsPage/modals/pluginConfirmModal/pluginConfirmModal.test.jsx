@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import { act } from 'react';
 import { mount } from 'enzyme';
 import { Provider } from 'react-redux';
 import { createStore } from 'redux';
@@ -45,6 +46,11 @@ const render = (data = {}) => {
 
   return { wrapper, onConfirm, dispatched };
 };
+
+const press = (init) =>
+  act(() => {
+    document.dispatchEvent(new KeyboardEvent('keydown', init));
+  });
 
 const okButton = (wrapper) => wrapper.find(Modal).prop('okButton');
 
@@ -84,6 +90,33 @@ describe('PluginConfirmModal', () => {
 
     expect(dispatched.some(({ type }) => type === HIDE_MODAL)).toBe(true);
     expect(onConfirm).toHaveBeenCalledTimes(1);
+  });
+
+  test.each([['ctrlKey'], ['metaKey']])('%s+Enter confirms like the button', (modifier) => {
+    const { onConfirm, dispatched } = render();
+
+    press({ keyCode: 13, [modifier]: true });
+
+    expect(dispatched.some(({ type }) => type === HIDE_MODAL)).toBe(true);
+    expect(onConfirm).toHaveBeenCalledTimes(1);
+  });
+
+  test('Enter alone and Escape do not confirm', () => {
+    const { onConfirm } = render();
+
+    press({ keyCode: 13 });
+    press({ keyCode: 27 });
+
+    expect(onConfirm).not.toHaveBeenCalled();
+  });
+
+  test('stops listening once the dialog is gone', () => {
+    const { wrapper, onConfirm } = render();
+
+    wrapper.unmount();
+    press({ keyCode: 13, ctrlKey: true });
+
+    expect(onConfirm).not.toHaveBeenCalled();
   });
 
   test('is raised as an element carrying its data', () => {

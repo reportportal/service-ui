@@ -14,12 +14,14 @@
  * limitations under the License.
  */
 
+import { useCallback, useEffect } from 'react';
 import PropTypes from 'prop-types';
 import { useDispatch } from 'react-redux';
 import classNames from 'classnames/bind';
 import Parser from 'html-react-parser';
 import { Modal } from '@reportportal/ui-kit';
 import { hideModalAction } from 'controllers/modal';
+import { ENTER_KEY_CODE } from 'common/constants/keyCodes';
 import styles from './pluginConfirmModal.scss';
 
 const cx = classNames.bind(styles);
@@ -37,6 +39,22 @@ export const PluginConfirmModal = ({ data }) => {
   const dispatch = useDispatch();
   const { title, message, confirmText, cancelText, danger, onConfirm } = data;
   const close = () => dispatch(hideModalAction());
+  const confirm = useCallback(() => {
+    dispatch(hideModalAction());
+    onConfirm();
+  }, [dispatch, onConfirm]);
+
+  // the kit's dialog only closes on Escape; Ctrl/Cmd+Enter confirms, as in the shared dialog
+  useEffect(() => {
+    const onKeydown = (event) => {
+      if ((event.ctrlKey || event.metaKey) && event.keyCode === ENTER_KEY_CODE) {
+        confirm();
+      }
+    };
+    document.addEventListener('keydown', onKeydown, false);
+
+    return () => document.removeEventListener('keydown', onKeydown, false);
+  }, [confirm]);
 
   return (
     <Modal
@@ -44,10 +62,7 @@ export const PluginConfirmModal = ({ data }) => {
       okButton={{
         children: confirmText,
         variant: danger ? 'danger' : 'primary',
-        onClick: () => {
-          close();
-          onConfirm();
-        },
+        onClick: confirm,
         'data-automation-id': 'submitButton',
       }}
       cancelButton={{ children: cancelText, 'data-automation-id': 'cancelButton' }}
