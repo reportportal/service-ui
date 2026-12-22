@@ -173,6 +173,31 @@
   b {
     font-family: $FONT-SEMIBOLD;
   }
+  kbd {
+    display: inline-block;
+    padding: 0 4px;
+    font-family: $FONT-MONOSPACE;
+    font-size: 90%;
+    line-height: 16px;
+    color: $COLOR--charcoal-grey;
+    background-color: $COLOR--white-two;
+    border: 1px solid $COLOR--gray-80;
+    border-bottom-width: 2px;
+    border-radius: 3px;
+  }
+  sub,
+  sup {
+    position: relative;
+    font-size: 75%;
+    line-height: 0;
+    vertical-align: baseline;
+  }
+  sup {
+    top: -0.5em;
+  }
+  sub {
+    bottom: -0.25em;
+  }
 
   &.mode-dark {
     color: $COLOR--dark-gray;
