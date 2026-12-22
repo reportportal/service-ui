@@ -15,22 +15,27 @@
  */
 
 import { useEffect } from 'react';
-import { useSelector } from 'react-redux';
+import { shallowEqual, useSelector } from 'react-redux';
 import { useIntl } from 'react-intl';
 import { pageSelector } from 'controllers/pages';
 import { PAGE_TITLES } from './pageTitles';
 import { formatDocumentTitle } from './formatDocumentTitle';
 import { contextNameSelector } from './contextNameSelector';
+import { entityNamesSelector } from './entityNamesSelector';
 
 export const DocumentTitle = () => {
   const { formatMessage } = useIntl();
   const page = useSelector(pageSelector) as string | undefined;
   const contextName = useSelector(contextNameSelector);
+  const entityNames: string[] = useSelector(entityNamesSelector, shallowEqual);
 
-  const title = formatDocumentTitle([
-    ...(PAGE_TITLES[page] ?? []).map((part) => formatMessage(part)),
-    contextName,
-  ]);
+  const sectionParts = (PAGE_TITLES[page] ?? []).map((part) => formatMessage(part));
+  // An opened entity replaces the generic section name: "Login suite · Log · nightly #71".
+  const title = formatDocumentTitle(
+    entityNames.length
+      ? [entityNames[0], ...sectionParts.slice(0, -1), ...entityNames.slice(1), contextName]
+      : [...sectionParts, contextName],
+  );
 
   useEffect(() => {
     document.title = title;
