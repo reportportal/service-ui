@@ -69,5 +69,7 @@
     line-height: inherit;
     margin-block-start: 0;
     margin-block-end: 0;
+    // leading spaces of stack frames and aligned lines are kept, line breaks come as <br>
+    white-space: pre-wrap;
   }
 }
