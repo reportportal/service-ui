@@ -104,12 +104,18 @@ interface UiExtension {
 const getExtensionTitle = (extension?: UiExtension) =>
   extension?.payload?.title || extension?.payload?.name || null;
 
-const findPluginPageTitle = (extensions: UiExtension[], pluginPage?: string) =>
-  getExtensionTitle(
-    extensions.find(({ payload }) => pluginPage === payload?.slug || pluginPage === payload?.name),
-  ) ||
-  pluginPage ||
-  null;
+// redux-first-router gives a number for a numeric URL segment, the slug is compared as text
+const findPluginPageTitle = (extensions: UiExtension[], pluginPage?: string | number) => {
+  const slug = pluginPage === undefined || pluginPage === null ? '' : String(pluginPage);
+
+  return (
+    getExtensionTitle(
+      extensions.find(({ payload }) => slug === payload?.slug || slug === payload?.name),
+    ) ||
+    slug ||
+    null
+  );
+};
 
 const findSettingsTabTitle = (extensions: UiExtension[], tab?: string) =>
   getExtensionTitle(extensions.find(({ name }) => name === tab));

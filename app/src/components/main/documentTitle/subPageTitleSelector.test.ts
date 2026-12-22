@@ -129,6 +129,22 @@ describe('subPageTitleSelector', () => {
     ).toBe('unknown-page');
   });
 
+  test('takes numeric plugin page from URL as text', () => {
+    mockExtensions.projectPages.push({
+      name: 'n',
+      payload: { slug: '2024', title: 'Report 2024' },
+    });
+
+    expect(subPageTitleSelector(createState(PROJECT_PLUGIN_PAGE, { pluginPage: 2024 }))).toBe(
+      'Report 2024',
+    );
+    expect(subPageTitleSelector(createState(PROJECT_PLUGIN_PAGE, { pluginPage: 5.14 }))).toBe(
+      '5.14',
+    );
+
+    mockExtensions.projectPages.pop();
+  });
+
   test('returns null for unknown tab and pages without sub-page', () => {
     expect(
       subPageTitleSelector(createState(PROJECT_SETTINGS_TAB_PAGE, { settingsTab: 'unknown' })),
