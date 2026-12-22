@@ -26,10 +26,12 @@ interface AppProps {
 
 const App: FC<AppProps> = ({ initialDispatch }) => (
   <LocalizationContainer>
-    <DocumentTitle />
-    <InitialDataContainer initialDispatch={initialDispatch}>
-      <PageSwitcher />
-    </InitialDataContainer>
+    <>
+      <DocumentTitle />
+      <InitialDataContainer initialDispatch={initialDispatch}>
+        <PageSwitcher />
+      </InitialDataContainer>
+    </>
   </LocalizationContainer>
 );
 
