@@ -1,0 +1,468 @@
+{
+  "about": "What ReportPortal renders in markdown content. Single source for the showcase page (markdownShowcase.md), the tests (markdownSupport.test.jsx) and the documentation. Each example is rendered by MarkdownViewer in the tests and must give the stated result.",
+  "surfaces": [
+    {
+      "id": "descriptions",
+      "name": "Launch, suite and test item descriptions",
+      "markdown": "always"
+    },
+    {
+      "id": "defect-comments",
+      "name": "Defect comments",
+      "markdown": "always"
+    },
+    {
+      "id": "logs",
+      "name": "Log messages",
+      "markdown": "when the markdown mode (the M button in the log view) is on: then every log message is rendered as markdown; when it is off, messages are plain text. The !!!MARKDOWN_MODE!!! prefix that reporter helpers add is removed from the shown text in both modes"
+    }
+  ],
+  "results": {
+    "rendered": "applied as formatting",
+    "highlighted": "code block shown with syntax colours",
+    "plain": "code block shown without colours",
+    "text": "shown as text, not applied"
+  },
+  "groups": [
+    {
+      "id": "text",
+      "title": "Text formatting",
+      "features": [
+        {
+          "id": "bold",
+          "title": "Bold",
+          "example": "**bold text**",
+          "result": "rendered",
+          "expect": {
+            "selector": "strong"
+          }
+        },
+        {
+          "id": "italic",
+          "title": "Italic",
+          "example": "*italic text*",
+          "result": "rendered",
+          "expect": {
+            "selector": "em"
+          }
+        },
+        {
+          "id": "bold-italic",
+          "title": "Bold and italic",
+          "example": "***bold and italic***",
+          "result": "rendered",
+          "expect": {
+            "selector": "em strong, strong em"
+          }
+        },
+        {
+          "id": "strikethrough",
+          "title": "Strikethrough",
+          "example": "~~deleted text~~",
+          "result": "rendered",
+          "expect": {
+            "selector": "del"
+          }
+        },
+        {
+          "id": "inline-code",
+          "title": "Inline code",
+          "example": "Call `client.finishLaunch()` at the end",
+          "result": "rendered",
+          "note": "Inline code is never highlighted.",
+          "expect": {
+            "selector": "code",
+            "text": "client.finishLaunch()"
+          }
+        },
+        {
+          "id": "line-break",
+          "title": "Line break inside a paragraph",
+          "example": "first line\nsecond line",
+          "result": "rendered",
+          "note": "A single new line is a line break.",
+          "expect": {
+            "selector": "br"
+          }
+        },
+        {
+          "id": "escaping",
+          "title": "Escaped markdown characters",
+          "example": "\\*not italic\\* and \\`not code\\`",
+          "result": "rendered",
+          "expect": {
+            "noSelector": "em, code",
+            "text": "*not italic* and `not code`"
+          }
+        }
+      ]
+    },
+    {
+      "id": "structure",
+      "title": "Headings, lists, quotes and rules",
+      "features": [
+        {
+          "id": "headings",
+          "title": "Headings",
+          "example": "# Heading 1\n## Heading 2\n### Heading 3\n#### Heading 4\n##### Heading 5\n###### Heading 6",
+          "result": "rendered",
+          "expect": {
+            "selector": "h1, h2, h3, h4, h5, h6",
+            "count": 6
+          }
+        },
+        {
+          "id": "unordered-list",
+          "title": "Bulleted list, nested",
+          "example": "- item\n- item\n  - nested item",
+          "result": "rendered",
+          "expect": {
+            "selector": "ul ul li"
+          }
+        },
+        {
+          "id": "ordered-list",
+          "title": "Numbered list",
+          "example": "1. first\n2. second\n3. third",
+          "result": "rendered",
+          "expect": {
+            "selector": "ol li",
+            "count": 3
+          }
+        },
+        {
+          "id": "task-list",
+          "title": "Task list",
+          "example": "- [ ] open task\n- [x] done task",
+          "result": "rendered",
+          "expect": {
+            "selector": "li",
+            "count": 2
+          }
+        },
+        {
+          "id": "blockquote",
+          "title": "Quote, nested",
+          "example": "> quote\n> > nested quote",
+          "result": "rendered",
+          "expect": {
+            "selector": "blockquote blockquote"
+          }
+        },
+        {
+          "id": "horizontal-rule",
+          "title": "Horizontal rule",
+          "example": "above\n\n---\n\nbelow",
+          "result": "rendered",
+          "expect": {
+            "selector": "hr"
+          }
+        }
+      ]
+    },
+    {
+      "id": "links-images-tables",
+      "title": "Links, images and tables",
+      "features": [
+        {
+          "id": "link",
+          "title": "Link",
+          "example": "[ReportPortal](https://reportportal.io)",
+          "result": "rendered",
+          "expect": {
+            "selector": "a[href=\"https://reportportal.io\"]"
+          }
+        },
+        {
+          "id": "autolink",
+          "title": "Bare URL",
+          "example": "See https://github.com/reportportal/service-ui",
+          "result": "rendered",
+          "expect": {
+            "selector": "a[href=\"https://github.com/reportportal/service-ui\"]"
+          }
+        },
+        {
+          "id": "image",
+          "title": "Image",
+          "example": "![logo](https://reportportal.io/favicon.ico)",
+          "result": "rendered",
+          "note": "Use the markdown syntax; an <img> tag is shown as text.",
+          "expect": {
+            "selector": "img[src=\"https://reportportal.io/favicon.ico\"]"
+          }
+        },
+        {
+          "id": "table",
+          "title": "Table with column alignment",
+          "example": "| Left | Center | Right |\n|:-----|:------:|------:|\n| a | b | c |",
+          "result": "rendered",
+          "expect": {
+            "selector": "table th",
+            "count": 3
+          }
+        }
+      ]
+    },
+    {
+      "id": "code",
+      "title": "Code blocks",
+      "features": [
+        {
+          "id": "code-language",
+          "title": "Fenced block with a language",
+          "example": "```java\npublic class Foo {\n    // comment\n    String s = \"text\";\n    int x = 42;\n}\n```",
+          "result": "highlighted",
+          "note": "Any highlight.js language name or alias works: java, kotlin, python, js, ts, json, xml, html, yaml, sql, bash, csharp, go, gherkin, diff and others. The name is not case sensitive.",
+          "expect": {
+            "highlighted": true,
+            "text": "public class Foo"
+          }
+        },
+        {
+          "id": "code-language-json",
+          "title": "Fenced block with a language: JSON",
+          "example": "```json\n{\"status\": \"FAILED\", \"retries\": [true, null]}\n```",
+          "result": "highlighted",
+          "expect": {
+            "highlighted": true
+          }
+        },
+        {
+          "id": "code-no-language",
+          "title": "Fenced block without a language",
+          "example": "```\nplain block, no colours\n```",
+          "result": "plain",
+          "expect": {
+            "highlighted": false,
+            "selector": "pre code"
+          }
+        },
+        {
+          "id": "code-error",
+          "title": "Error block",
+          "example": "```error\njava.lang.IllegalStateException: boom\n    at com.example.Foo.bar(Foo.java:10)\n```",
+          "result": "plain",
+          "note": "The log view styles error blocks itself.",
+          "expect": {
+            "highlighted": false,
+            "selector": "code.language-error"
+          }
+        },
+        {
+          "id": "code-unknown-language",
+          "title": "Fenced block with an unknown language",
+          "example": "```mylang\nfunction x() { return 1; }\n```",
+          "result": "highlighted",
+          "note": "The language is detected automatically.",
+          "expect": {
+            "highlighted": true
+          }
+        },
+        {
+          "id": "code-indented",
+          "title": "Indented code block",
+          "example": "    indented by four spaces",
+          "result": "plain",
+          "expect": {
+            "highlighted": false,
+            "selector": "pre code"
+          }
+        },
+        {
+          "id": "code-html-inside",
+          "title": "HTML inside a code block",
+          "example": "```html\n<img src=\"x\" onerror=\"alert(1)\">\n```",
+          "result": "highlighted",
+          "note": "Code is always shown as text.",
+          "expect": {
+            "highlighted": true,
+            "noSelector": "img",
+            "text": "<img src=\"x\" onerror=\"alert(1)\">"
+          }
+        }
+      ]
+    },
+    {
+      "id": "html-allowed",
+      "title": "HTML tags that are applied",
+      "about": "Only these tags, and only without attributes.",
+      "features": [
+        {
+          "id": "html-br",
+          "title": "<br>",
+          "example": "line one<br>line two",
+          "result": "rendered",
+          "expect": {
+            "selector": "br"
+          }
+        },
+        {
+          "id": "html-details",
+          "title": "<details> and <summary>",
+          "example": "<details><summary>Show more</summary>\n\nHidden **markdown** text\n\n</details>",
+          "result": "rendered",
+          "expect": {
+            "selector": "details summary"
+          }
+        },
+        {
+          "id": "html-kbd",
+          "title": "<kbd>",
+          "example": "Press <kbd>Ctrl</kbd>+<kbd>C</kbd>",
+          "result": "rendered",
+          "expect": {
+            "selector": "kbd",
+            "count": 2
+          }
+        },
+        {
+          "id": "html-sub-sup",
+          "title": "<sub> and <sup>",
+          "example": "H<sub>2</sub>O and x<sup>2</sup>",
+          "result": "rendered",
+          "expect": {
+            "selector": "sub, sup",
+            "count": 2
+          }
+        }
+      ]
+    },
+    {
+      "id": "html-text",
+      "title": "HTML that is shown as text",
+      "about": "Any other raw HTML, and the allowed tags with attributes. Use markdown instead.",
+      "features": [
+        {
+          "id": "html-span-style",
+          "title": "Inline style",
+          "example": "<span style=\"color:red\">red text</span>",
+          "result": "text",
+          "note": "Colour log messages with Project Settings > Log types instead.",
+          "expect": {
+            "noSelector": "span[style]",
+            "text": "<span style=\"color:red\">red text</span>"
+          }
+        },
+        {
+          "id": "html-style-block",
+          "title": "<style> block",
+          "example": "<style>body { filter: invert(1); }</style>",
+          "result": "text",
+          "expect": {
+            "noSelector": "style",
+            "text": "<style>"
+          }
+        },
+        {
+          "id": "html-img",
+          "title": "<img> tag",
+          "example": "<img src=\"https://reportportal.io/favicon.ico\">",
+          "result": "text",
+          "note": "Use ![alt](url).",
+          "expect": {
+            "noSelector": "img",
+            "text": "<img src="
+          }
+        },
+        {
+          "id": "html-link",
+          "title": "<a> tag",
+          "example": "<a href=\"https://reportportal.io\">link</a>",
+          "result": "text",
+          "note": "Use [text](url).",
+          "expect": {
+            "noSelector": "a",
+            "text": "<a href="
+          }
+        },
+        {
+          "id": "html-formatting-tags",
+          "title": "<b>, <i>, <u>, <font>",
+          "example": "<b>bold</b> <i>italic</i> <u>underline</u> <font color=\"red\">font</font>",
+          "result": "text",
+          "expect": {
+            "noSelector": "b, i, u, font",
+            "text": "<b>bold</b>"
+          }
+        },
+        {
+          "id": "html-table",
+          "title": "HTML table",
+          "example": "<table><tr><td>cell</td></tr></table>",
+          "result": "text",
+          "note": "Use a markdown table.",
+          "expect": {
+            "noSelector": "table",
+            "text": "<table>"
+          }
+        },
+        {
+          "id": "html-script",
+          "title": "<script>",
+          "example": "<script>alert(1)</script>",
+          "result": "text",
+          "expect": {
+            "noSelector": "script",
+            "text": "<script>"
+          }
+        },
+        {
+          "id": "html-allowed-tag-with-attribute",
+          "title": "Allowed tag with an attribute",
+          "example": "<details open><summary>title</summary>text</details>",
+          "result": "text",
+          "expect": {
+            "noSelector": "details",
+            "text": "<details open>"
+          }
+        }
+      ]
+    },
+    {
+      "id": "test-output",
+      "title": "Test output with angle brackets",
+      "about": "Tags in test output stay visible.",
+      "features": [
+        {
+          "id": "output-selenium",
+          "title": "Selenium message",
+          "example": "Element <button class=\"btn\">Save</button> is not clickable at point (10, 20)",
+          "result": "text",
+          "expect": {
+            "noSelector": "button",
+            "text": "Element <button class=\"btn\">Save</button> is not clickable"
+          }
+        },
+        {
+          "id": "output-junit",
+          "title": "JUnit assertion",
+          "example": "expected: <true> but was: <false>",
+          "result": "text",
+          "expect": {
+            "text": "expected: <true> but was: <false>"
+          }
+        },
+        {
+          "id": "output-java-frame",
+          "title": "Java constructor frame",
+          "example": "at com.example.Repo.<init>(Repo.java:31)",
+          "result": "text",
+          "expect": {
+            "text": "com.example.Repo.<init>(Repo.java:31)"
+          }
+        },
+        {
+          "id": "output-xml",
+          "title": "XML in an assertion",
+          "example": "Expected <user id=\"1\"><name>John</name></user> but got <user id=\"2\"/>",
+          "result": "text",
+          "expect": {
+            "noSelector": "user, name",
+            "text": "<user id=\"1\"><name>John</name></user>"
+          }
+        }
+      ]
+    }
+  ]
+}
