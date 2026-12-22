@@ -20,7 +20,8 @@ import classNames from 'classnames/bind';
 import { defineMessages, useIntl } from 'react-intl';
 import { useDispatch } from 'react-redux';
 import { useTracking } from 'react-tracking';
-import { Button } from '@reportportal/ui-kit';
+import { Button, ExternalLinkIcon } from '@reportportal/ui-kit';
+import { referenceDictionary } from 'common/utils';
 import { PluginBadge, BADGE_TONES } from '../pluginBadge';
 import { PluginTrustMark } from '../pluginTrustMark';
 import { PluginIcon } from 'components/integrations/elements/pluginIcon';
@@ -46,6 +47,10 @@ const messages = defineMessages({
   licenceRequired: {
     id: 'AvailablePluginDetail.licenceRequired',
     defaultMessage: 'This plugin requires a license for installation.',
+  },
+  learnMore: {
+    id: 'AvailablePluginDetail.learnMore',
+    defaultMessage: 'Learn More',
   },
   addLicenceKey: {
     id: 'AvailablePluginDetail.addLicenceKey',
@@ -239,6 +244,21 @@ export const AvailablePluginDetail = ({
                       >
                         {formatMessage(messages.licenceRequired)}
                       </span>
+                    )}
+                    {/* Available. Premium Locked (26918:4366): "Learn More ↗" after the sentence.
+                      The frame names no target; the premium features docs are where the other
+                      premium promos send the admin. */}
+                    {isLocked && (
+                      <a
+                        className={cx('learn-more')}
+                        href={referenceDictionary.rpExplorePremiumFeaturesPlugins}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        data-automation-id="pluginDetailLearnMore"
+                      >
+                        {formatMessage(messages.learnMore)}
+                        <ExternalLinkIcon />
+                      </a>
                     )}
                   </div>
                 )}

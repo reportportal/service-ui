@@ -255,6 +255,7 @@
   "AutoAnalysis.sameNameLaunchesCaption": "Todas las ejecuciones anteriores con el mismo nombre",
   "AutoAnalysis.tabDescription": "El análisis automático permite reducir el tiempo dedicado a investigar la ejecución de las pruebas mediante el análisis automático de los fallos de las pruebas. El proceso de análisis automático se basa en resultados previos obtenidos por el usuario mediante aprendizaje automático. Las configuraciones se aplican cuando se inicia automáticamente el análisis al completar una ejecución y también al completar un elemento de prueba. Puedes obtener más información sobre el análisis automático en la <a>documentación</a>.",
   "AvailablePluginDetail.addLicenceKey": "Añadir clave de licencia",
+  "AvailablePluginDetail.learnMore": "Más información",
   "AvailablePluginDetail.licenceRequired": "Este plugin requiere una licencia para instalarse.",
   "BetaBadge.beta": "Beta",
   "BetaBadge.tooltip": "Esta función se encuentra actualmente en desarrollo y pruebas. Algunas funcionalidades pueden ser inestables o limitadas.",

@@ -130,6 +130,22 @@ describe('AvailablePluginDetail', () => {
       expect(description(wrapper).text()).toBe('This plugin requires a license for installation.');
     });
 
+    // US-PLG-MPK-009: the licence sentence is followed by Learn More, opened in a new tab
+    test('a locked plugin links Learn More to the premium features docs', () => {
+      const link = find(render({ plugin: azure }), 'pluginDetailLearnMore').hostNodes();
+
+      expect(link.text()).toBe('Learn More');
+      expect(link.prop('href')).toMatch(/^https:\/\/reportportal\.io\/docs\/premium-features\//);
+      expect(link.prop('target')).toBe('_blank');
+      expect(link.prop('rel')).toBe('noopener noreferrer');
+    });
+
+    test('a premium plugin with a licence here has no Learn More', () => {
+      const wrapper = render({ plugin: { ...azure, locked: false } });
+
+      expect(find(wrapper, 'pluginDetailLearnMore')).toHaveLength(0);
+    });
+
     // the same place Manage License goes on an installed premium plugin
     test('Add License Key takes the admin to where licences are kept', () => {
       const wrapper = render({ plugin: azure });
