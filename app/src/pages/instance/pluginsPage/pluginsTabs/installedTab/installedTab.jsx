@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import React, { Component, Fragment } from 'react';
+import React, { Component } from 'react';
 import PropTypes from 'prop-types';
 import { connect } from 'react-redux';
 import track from 'react-tracking';
@@ -640,7 +640,9 @@ export class InstalledTab extends Component {
                 </>
               }
               title={getDisplayName(data)}
-              headerAction={this.renderHeaderActions(data)}
+              leadingAction={this.renderManageLicence(data)}
+              headerAction={this.renderUpgradeAction(data)}
+              asideActions
               afterTitle={this.renderTitleMarks(data)}
               meta={
                 <PluginMetaRow groupType={data.groupType} version={data.details?.version} installed />
@@ -648,11 +650,19 @@ export class InstalledTab extends Component {
               uninstallNote={this.uninstallNote(data)}
               checkConnections
               coreUninstallAsText
-            />
-            <PluginDocsFooter
-              name={data.name}
-              registryId={data.registryId}
-              homepage={this.loadedDetailFor(data)?.plugin?.homepage}
+              renderLayout={({ header, body }) =>
+                this.renderDetailLayout(
+                  header,
+                  <>
+                    {body}
+                    <PluginDocsFooter
+                      name={data.name}
+                      registryId={data.registryId}
+                      homepage={this.loadedDetailFor(data)?.plugin?.homepage}
+                    />
+                  </>,
+                )
+              }
             />
           </>
         );
@@ -1036,26 +1046,6 @@ export class InstalledTab extends Component {
     );
   };
 
-  // Both live left of the toggle, and a premium plugin with an update available shows both.
-  renderHeaderActions = (data) => {
-    const actions = [this.renderManageLicence(data), this.renderUpgradeAction(data)].filter(
-      Boolean,
-    );
-
-    if (actions.length === 0) {
-      return null;
-    }
-
-    return (
-      <div className={cx('header-actions')}>
-        {actions.map((action, index) => (
-          // eslint-disable-next-line react/no-array-index-key
-          <Fragment key={index}>{action}</Fragment>
-        ))}
-      </div>
-    );
-  };
-
   /**
    * Plugin Detail. Installed. Disabled (27360:14619).
    *
@@ -1211,7 +1201,8 @@ export class InstalledTab extends Component {
    * rest of the page under it in the grey content column. The band takes the place of the
    * "Plugins" page header, which no detail frame draws.
    */
-  hasHeaderBand = (type) => type === AVAILABLE_PLUGIN_DETAIL_SUBPAGE;
+  hasHeaderBand = (type) =>
+    type === INSTALLED_PLUGINS_SUBPAGE || type === AVAILABLE_PLUGIN_DETAIL_SUBPAGE;
 
   renderBreadcrumbs = () => (
     <SimpleBreadcrumbs descriptors={this.getBreadcrumbs()} onClickItem={this.changeSubPage} />
@@ -1224,7 +1215,7 @@ export class InstalledTab extends Component {
         {header}
       </div>
       <div className={cx('plugins-wrapper')} data-automation-id="pluginDetailBody">
-        <div className={cx('plugins-sub-content-wrapper')}>{body}</div>
+        <div className={cx('plugins-sub-content-wrapper', 'band-body')}>{body}</div>
       </div>
     </>
   );

@@ -1361,6 +1361,8 @@
   "InfoLine.total": "Total:",
   "InfoLineListView.filter": "Filtro:",
   "InfoLineListView.filteredBy": "Filtrado por:",
+  "InfoSection.disabled": "Deshabilitado",
+  "InfoSection.enabled": "Habilitado",
   "InfoSection.showMore": "Mostrar más",
   "InfoSection.version": "versión",
   "InputConditionalTags.tagsHint": "Por favor, ingrese 1 o más caracteres",

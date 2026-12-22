@@ -18,6 +18,7 @@ import React, { Component } from 'react';
 import PropTypes from 'prop-types';
 import classNames from 'classnames/bind';
 import { defineMessages, injectIntl, FormattedMessage } from 'react-intl';
+import { Toggle } from '@reportportal/ui-kit';
 import { InputSwitcher } from 'components/inputs/inputSwitcher';
 import { PLUGIN_DISABLED_MESSAGES_BY_GROUP_TYPE } from 'components/integrations/messages';
 import { PluginIcon } from 'components/integrations/elements/pluginIcon';
@@ -34,6 +35,14 @@ const messages = defineMessages({
     id: 'InfoSection.version',
     defaultMessage: 'version',
   },
+  enabled: {
+    id: 'InfoSection.enabled',
+    defaultMessage: 'Enabled',
+  },
+  disabled: {
+    id: 'InfoSection.disabled',
+    defaultMessage: 'Disabled',
+  },
 });
 
 @injectIntl
@@ -49,6 +58,13 @@ export class InfoSection extends Component {
     headerAction: PropTypes.node,
     /** A mark beside the plugin's name — the plugins page puts provenance there. */
     afterTitle: PropTypes.node,
+    /** An action left of the switch, with `asideActions` — the plugins page puts Manage License
+     * there. */
+    leadingAction: PropTypes.node,
+    /** The switch and the actions on the right of the header, on one line, with the switch
+     * labelled Enabled or Disabled — as the plugins page draws it. Off, the older bordered row
+     * under the version. */
+    asideActions: PropTypes.bool,
     /** Replaces the version line under the name — the plugins page puts its meta row there. */
     meta: PropTypes.node,
     isGlobal: PropTypes.bool,
@@ -61,6 +77,8 @@ export class InfoSection extends Component {
     showToggleConfirmationModal: () => {},
     headerAction: null,
     afterTitle: null,
+    leadingAction: null,
+    asideActions: false,
     meta: null,
     isGlobal: false,
     pluginDetails: {},
@@ -74,7 +92,39 @@ export class InfoSection extends Component {
 
   componentDidMount() {
     this.checkIfTheExpandButtonNeeded();
+    this.watchDescriptionWidth();
   }
+
+  componentWillUnmount() {
+    this.descriptionObserver?.disconnect();
+  }
+
+  // Beside the actions the description's width changes after the first measure: Upgrade Version
+  // only turns up once the plugin's details load, and the window can be resized. So Show more
+  // follows the width both ways here. Other pages keep the full width and the single measure.
+  watchDescriptionWidth = () => {
+    if (
+      !(this.props.isGlobal && this.props.asideActions) ||
+      typeof ResizeObserver === 'undefined'
+    ) {
+      return;
+    }
+    this.descriptionObserver = new ResizeObserver(this.recheckShowMore);
+    this.descriptionObserver.observe(this.descriptionRef.current);
+  };
+
+  recheckShowMore = () => {
+    // what the user opened stays open, with Show more kept for it
+    if (this.state.expanded || !this.descriptionRef.current) {
+      return;
+    }
+    // the whole text's height: a clipped description is only 60px on screen
+    const overflows = this.descriptionRef.current.scrollHeight > 60;
+
+    if (overflows !== this.state.withShowMore) {
+      this.setState({ withShowMore: overflows });
+    }
+  };
 
   toggleActiveHandler = () => {
     this.setState({
@@ -127,6 +177,46 @@ export class InfoSection extends Component {
     );
   };
 
+  switcherTitle = () => {
+    const {
+      intl: { formatMessage },
+      data: { groupType },
+      title,
+      pluginDetails: { disabledPluginTooltip },
+    } = this.props;
+
+    return this.state.isEnabled
+      ? ''
+      : disabledPluginTooltip ||
+          formatMessage(PLUGIN_DISABLED_MESSAGES_BY_GROUP_TYPE[groupType], {
+            name: title,
+          });
+  };
+
+  // Installed. Default and Update Available: [Manage License] [switch Enabled] [Upgrade Version],
+  // right-aligned beside the plugin's text, with no row of their own.
+  renderAsideActions = () => {
+    const { formatMessage } = this.props.intl;
+    const { isEnabled } = this.state;
+
+    return (
+      <div className={cx('aside-actions')} data-automation-id="infoSectionActions">
+        {this.props.leadingAction}
+        <div className={cx('aside-switcher')} title={this.switcherTitle()}>
+          <Toggle
+            className={cx('aside-toggle')}
+            value={isEnabled}
+            onChange={this.onChangeHandler}
+            data-automation-id="pluginEnabledToggle"
+          >
+            {formatMessage(isEnabled ? messages.enabled : messages.disabled)}
+          </Toggle>
+        </div>
+        {this.props.headerAction}
+      </div>
+    );
+  };
+
   render() {
     const {
       intl: { formatMessage },
@@ -141,9 +231,25 @@ export class InfoSection extends Component {
     const { expanded, withShowMore, isEnabled } = this.state;
     const isPartiallyShown = withShowMore && !expanded;
     const heading = <h2 className={cx('title')}>{title}</h2>;
+    const withAside = isGlobal && this.props.asideActions;
+    const descriptionText = (
+      <>
+        <p
+          ref={this.descriptionRef}
+          className={cx('description', { 'partially-shown': isPartiallyShown })}
+        >
+          {description}
+        </p>
+        {isPartiallyShown && (
+          <button className={cx('expand-button')} onClick={this.expandDescription}>
+            {formatMessage(messages.showMore)}
+          </button>
+        )}
+      </>
+    );
 
     return (
-      <div className={cx('info-section')}>
+      <div className={cx('info-section', { 'with-aside-actions': withAside })}>
         <PluginIcon className={cx('logo')} pluginData={this.props.data} alt={title} />
         <div className={cx('description-block')}>
           {/* the mark sits beside the heading, not in it: the heading stays the plugin's name
@@ -162,7 +268,7 @@ export class InfoSection extends Component {
                 {`${formatMessage(messages.version)} ${version}`}
               </span>
             ))}
-          {isGlobal && (
+          {isGlobal && !this.props.asideActions && (
             <div className={cx('switcher-block')}>
               <span className={cx('switcher-status')}>
                 {isEnabled ? (
@@ -187,16 +293,15 @@ export class InfoSection extends Component {
               {this.props.headerAction}
             </div>
           )}
-          <p
-            ref={this.descriptionRef}
-            className={cx('description', { 'partially-shown': isPartiallyShown })}
-          >
-            {description}
-          </p>
-          {isPartiallyShown && (
-            <button className={cx('expand-button')} onClick={this.expandDescription}>
-              {formatMessage(messages.showMore)}
-            </button>
+          {withAside ? (
+            // the name and the meta row keep the whole column; only the description gives up room
+            // to the actions, which sit level with it on the right (27032:9186)
+            <div className={cx('description-row')}>
+              <div className={cx('description-column')}>{descriptionText}</div>
+              {this.renderAsideActions()}
+            </div>
+          ) : (
+            descriptionText
           )}
         </div>
       </div>

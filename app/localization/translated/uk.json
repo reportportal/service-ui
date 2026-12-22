@@ -1363,6 +1363,8 @@
   "InfoLine.total": "Всего:",
   "InfoLineListView.filter": "Фільтр:",
   "InfoLineListView.filteredBy": "Відфільтрований:",
+  "InfoSection.disabled": "Вимкнено",
+  "InfoSection.enabled": "Увімкнено",
   "InfoSection.showMore": "Показати більше",
   "InfoSection.version": "версія",
   "InputConditionalTags.tagsHint": "Будь ласка, введіть 1 або більше символів",

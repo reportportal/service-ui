@@ -1360,6 +1360,8 @@
   "InfoLine.total": "全部：",
   "InfoLineListView.filter": "过滤器：",
   "InfoLineListView.filteredBy": "筛选条件：",
+  "InfoSection.disabled": "已禁用",
+  "InfoSection.enabled": "已启用",
   "InfoSection.showMore": "显示更多",
   "InfoSection.version": "版本",
   "InputConditionalTags.tagsHint": "请输入1个或多个字符",

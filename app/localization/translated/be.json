@@ -1362,6 +1362,8 @@
   "InfoLine.total": "Усяго:",
   "InfoLineListView.filter": "Фільтр:",
   "InfoLineListView.filteredBy": "Адфільтраваны па:",
+  "InfoSection.disabled": "Адключаны",
+  "InfoSection.enabled": "Уключаны",
   "InfoSection.showMore": "Паказаць больш",
   "InfoSection.version": "версія",
   "InputConditionalTags.tagsHint": "Калі ласка, увядзіце 1 ці болей знакаў",
