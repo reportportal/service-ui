@@ -345,6 +345,3 @@ export const marketplaceLicenceFetchingSelector = (state) => {
 
   return Boolean(fetching) || !loaded;
 };
-
-export const marketplaceLicenceRejectionSelector = (state) =>
-  marketplaceLicenceSelector(state).rejection || null;

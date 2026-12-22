@@ -348,7 +348,6 @@ describe('controllers/plugins/marketplaceLicenceReducer', () => {
       loaded: true,
       loading: false,
       error: null,
-      rejection: null,
     });
   });
 
@@ -366,21 +365,6 @@ describe('controllers/plugins/marketplaceLicenceReducer', () => {
 
     expect(failed.fetching).toBe(false);
     expect(failed.loaded).toBe(true);
-  });
-
-  // M1: a refused key is kept apart from the shared error, so only the dialog shows it
-  test('a refused key is stored as a rejection and cleared by the next attempt', () => {
-    const started = marketplaceLicenceReducer(undefined, { type: 'marketplaceLicenceStart' });
-    const rejected = marketplaceLicenceReducer(started, {
-      type: 'marketplaceLicenceRejected',
-      payload: 'not base64',
-    });
-
-    expect(rejected).toMatchObject({ loading: false, rejection: 'not base64', error: null });
-
-    const retried = marketplaceLicenceReducer(rejected, { type: 'marketplaceLicenceStart' });
-
-    expect(retried.rejection).toBeNull();
   });
 
   // there is no endpoint that returns a key and there must be no state that could hold one
