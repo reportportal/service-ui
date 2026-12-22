@@ -17,6 +17,7 @@
 import { useEffect, useState } from 'react';
 import Parser from 'html-react-parser';
 import PropTypes from 'prop-types';
+import { useIntl } from 'react-intl';
 import classNames from 'classnames/bind';
 import { BubblesLoader } from '@reportportal/ui-kit';
 import ArrowIcon from 'common/img/arrow-right-inline.svg';
@@ -24,6 +25,7 @@ import {
   IntegrationStatusBadge,
   IntegrationStatus,
 } from 'pages/inside/common/integrations/integrationStatusBadge';
+import { messages } from 'pages/inside/common/integrations/messages';
 import styles from './instancesListItem.scss';
 
 const cx = classNames.bind(styles);
@@ -92,6 +94,7 @@ export const InstancesListItem = ({
   testConnection,
   switchedOff,
 }) => {
+  const { formatMessage } = useIntl();
   const status = useConnectionStatus(id, testConnection);
 
   return (
@@ -115,7 +118,9 @@ export const InstancesListItem = ({
         </div>
         {/* the creator only: nothing on the wire says who changed it last, or when */}
         <span className={cx('creation-info')}>
-          {creator ? `${creator} on ${creationInfo}` : creationInfo}
+          {creator && creationInfo
+            ? formatMessage(messages.integrationCreatedByOn, { creator, creationInfo })
+            : creator || creationInfo}
         </span>
       </div>
       {onClick && <div className={cx('arrow-control')}>{Parser(ArrowIcon)}</div>}

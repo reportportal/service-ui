@@ -38,3 +38,10 @@ export const formatPublishDate = (formatDate, value) =>
   Number.isNaN(Date.parse(value))
     ? ''
     : formatDate(value, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+
+/**
+ * Some locales end a short date with a period of their own (ru "20 дек. 2026 г."), so a sentence
+ * that puts its full stop right after the date would end in two. One is kept; an ellipsis is left
+ * alone.
+ */
+export const withSingleFullStops = (text) => text.replace(/(?<!\.)\.\.(?=\s|$)/g, '.');

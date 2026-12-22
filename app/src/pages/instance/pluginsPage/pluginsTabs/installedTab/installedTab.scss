@@ -19,6 +19,14 @@
 .plugins-page {
   min-height: 100%;
   background-color: $COLOR--bg-100;
+
+  // The kit capitalises every word of a system message's header; the plugin page's alert headings
+  // are sentence case, as written and as drawn ("This version is blocked", "Security risk").
+  // Matched by the start of the kit's hashed class names, and one class deeper than the kit's own
+  // three-class rule so it wins whatever order the sheets load in.
+  [class*='_system-message_'] [class*='_text-container_'] [class*='_message-header-'] {
+    text-transform: none;
+  }
 }
 
 // The plugin's own header on its page: white, the full width of the page, a divider underneath,
