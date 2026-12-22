@@ -48,15 +48,9 @@ export class LaunchExecutionChart extends Component {
   getChartClickLink = (nameConfig, { isListType, ...params }) => {
     const { getStatisticsLink } = this.props;
 
-    if (isListType) {
-      return getStatisticsLink({
-        statuses: this.getLinkParametersStatuses(nameConfig),
-        ...params,
-      });
-    }
-
     return getStatisticsLink({
-      statuses: [nameConfig.defectType.toUpperCase()],
+      statuses: this.getLinkParametersStatuses(nameConfig),
+      ...(isListType && params),
     });
   };
 

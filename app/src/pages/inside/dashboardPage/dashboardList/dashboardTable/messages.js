@@ -19,7 +19,7 @@ import { defineMessages } from 'react-intl';
 export const messages = defineMessages({
   dashboardName: {
     id: 'DashboardTable.dashboardName',
-    defaultMessage: 'Dashboard Name',
+    defaultMessage: 'Name',
   },
   description: {
     id: 'DashboardTable.description',
@@ -31,18 +31,10 @@ export const messages = defineMessages({
   },
   duplicate: {
     id: 'DashboardTable.duplicate',
-    defaultMessage: 'Duplicate',
-  },
-  edit: {
-    id: 'DashboardTable.edit',
-    defaultMessage: 'Edit',
-  },
-  deleteDashboard: {
-    id: 'DashboardTable.deleteDashboard',
-    defaultMessage: 'Delete',
+    defaultMessage: 'Duplicate dashboard',
   },
   copyConfig: {
     id: 'DashboardTable.copyConfig',
-    defaultMessage: 'Copy dashboard configuration to clipboard',
+    defaultMessage: 'Copy configuration string',
   },
 });

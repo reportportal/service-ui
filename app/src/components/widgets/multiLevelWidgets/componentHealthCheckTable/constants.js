@@ -29,7 +29,6 @@ export const CUSTOM_COLUMN_KEY = 'customColumn';
 export const PASS_RATE_KEY = 'passingRate';
 
 export const SIZE_MIDDLE = 'middle';
-export const BACKGROUND_COLOR_WHITE = 'white';
 export const BORDER = 'bottom';
 
 export const TARGET = '_blank';

@@ -33,6 +33,7 @@ import {
   SET_INCLUDE_ALL_LAUNCHES,
   SET_SHOULD_SHOW_LOAD_MORE,
   SET_ACTIVE_TAB_ID,
+  SET_DEFAULT_TAB_ITEM_ID,
   ERROR_LOGS_NAMESPACE,
 } from './constants';
 import { attachmentsReducer } from './attachments';
@@ -111,8 +112,19 @@ const activeTabIdReducer = (state = 'logs', { type = '', payload = {} }) => {
   }
 };
 
+// item the default tab was applied to, so remount of the same item keeps the open tab
+const defaultTabItemIdReducer = (state = null, { type = '', payload = null }) => {
+  switch (type) {
+    case SET_DEFAULT_TAB_ITEM_ID:
+      return payload;
+    default:
+      return state;
+  }
+};
+
 const reducer = combineReducers({
   activeTabId: activeTabIdReducer,
+  defaultTabItemId: defaultTabItemIdReducer,
   shouldShowLoadMore: shouldShowLoadMoreReducer,
   includeAllLaunches: includeAllLaunchesReducer,
   logItems: fetchReducer(LOG_ITEMS_NAMESPACE, { contentPath: 'content' }),

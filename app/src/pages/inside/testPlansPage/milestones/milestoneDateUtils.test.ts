@@ -22,6 +22,7 @@ import {
   dateOnlyStringToUtcIso,
   daysUntilIsoDate,
   formatIsoDateShortDashed,
+  getMilestoneYearsOptions,
   isIsoOnCalendarDay,
   isoToDateOnlyFormValue,
 } from './milestoneDateUtils';
@@ -103,5 +104,18 @@ describe('getMilestoneDeadline (west of UTC)', () => {
     const endDate = endDay && `${endDay}T00:00:00.000Z`;
 
     expect(getMilestoneDeadline({ status, endDate })).toEqual({ days, state });
+  });
+});
+
+describe('getMilestoneYearsOptions', () => {
+  test('lists 10 future years and 20 past years including the current one, newest first', () => {
+    const years = getMilestoneYearsOptions(2026);
+
+    expect(years).toHaveLength(30);
+    expect(years[0]).toBe(2036);
+    expect(years.at(-1)).toBe(2007);
+    expect(years).toContain(2026);
+    expect(years).toEqual([...years].sort((a, b) => b - a));
+    expect(new Set(years).size).toBe(years.length);
   });
 });

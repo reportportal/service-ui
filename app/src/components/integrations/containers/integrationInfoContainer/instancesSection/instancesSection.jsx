@@ -199,6 +199,9 @@ export class InstancesSection extends Component {
     /** The plugins page's body column (26918:4364): from its left edge and its whole 820px,
      * without the gutter that clears the header's logo. Other pages keep the indented column. */
     fullWidth: PropTypes.bool,
+    /** Called with the uninstall to run once confirmed, in place of the shared dialog: a caller
+     * that draws its own question. Omitted, the shared dialog asks as before. */
+    confirmUninstall: PropTypes.func,
     removeProjectIntegrationsByTypeAction: PropTypes.func.isRequired,
     addIntegrationAction: PropTypes.func.isRequired,
     removePluginAction: PropTypes.func.isRequired,
@@ -232,6 +235,7 @@ export class InstancesSection extends Component {
     describeGlobalIntegrations: false,
     fullWidth: false,
     groupType: null,
+    confirmUninstall: null,
   };
 
   constructor(props) {
@@ -316,7 +320,17 @@ export class InstancesSection extends Component {
       intl: { formatMessage },
       instanceType,
       pluginDetails,
+      confirmUninstall,
+      tracking,
     } = this.props;
+    if (confirmUninstall) {
+      confirmUninstall(() => {
+        tracking.trackEvent(PLUGINS_PAGE_EVENTS.clickConfirmUninstallPlugin(instanceType));
+        this.removePlugin();
+      });
+
+      return;
+    }
     this.props.showModalAction({
       id: 'confirmationModal',
       data: {
