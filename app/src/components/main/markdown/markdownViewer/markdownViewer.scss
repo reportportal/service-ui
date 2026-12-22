@@ -82,7 +82,13 @@
       display: block;
     }
   }
-  img,
+  // an image keeps its own size up to 300 x 300 and its aspect ratio; a small one is not stretched
+  img {
+    width: auto;
+    height: auto;
+    max-width: min(100%, 300px);
+    max-height: 300px;
+  }
   iframe {
     width: 100%;
     max-width: 300px;
