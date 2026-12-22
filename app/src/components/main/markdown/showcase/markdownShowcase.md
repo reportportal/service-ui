@@ -6,65 +6,65 @@ What ReportPortal renders in markdown content. Single source for the showcase pa
 
 ## Where markdown is rendered
 
-| Where                                    | Markdown                                                                                                                                                                                                                                                    |
-| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Launch, suite and test item descriptions | always                                                                                                                                                                                                                                                      |
-| Defect comments                          | always                                                                                                                                                                                                                                                      |
-| Log messages                             | when the markdown mode (the M button in the log view) is on: then every log message is rendered as markdown; when it is off, messages are plain text. The !!!MARKDOWN_MODE!!! prefix that reporter helpers add is removed from the shown text in both modes |
+| Where | Markdown |
+|---|---|
+| Launch, suite and test item descriptions | always |
+| Defect comments | always |
+| Log messages | when the markdown mode (the M button in the log view) is on: then every log message is rendered as markdown; when it is off, messages are plain text. The !!!MARKDOWN_MODE!!! prefix that reporter helpers add is removed from the shown text in both modes |
 
 ## Results
 
-| Result        | Meaning                              |
-| ------------- | ------------------------------------ |
-| `rendered`    | applied as formatting                |
+| Result | Meaning |
+|---|---|
+| `rendered` | applied as formatting |
 | `highlighted` | code block shown with syntax colours |
-| `plain`       | code block shown without colours     |
-| `text`        | shown as text, not applied           |
+| `plain` | code block shown without colours |
+| `text` | shown as text, not applied |
 
 ## Summary
 
-| Feature                               | Id                                | Result        |
-| ------------------------------------- | --------------------------------- | ------------- |
-| Bold                                  | `bold`                            | `rendered`    |
-| Italic                                | `italic`                          | `rendered`    |
-| Bold and italic                       | `bold-italic`                     | `rendered`    |
-| Strikethrough                         | `strikethrough`                   | `rendered`    |
-| Inline code                           | `inline-code`                     | `rendered`    |
-| Line break inside a paragraph         | `line-break`                      | `rendered`    |
-| Escaped markdown characters           | `escaping`                        | `rendered`    |
-| Headings                              | `headings`                        | `rendered`    |
-| Bulleted list, nested                 | `unordered-list`                  | `rendered`    |
-| Numbered list                         | `ordered-list`                    | `rendered`    |
-| Task list                             | `task-list`                       | `rendered`    |
-| Quote, nested                         | `blockquote`                      | `rendered`    |
-| Horizontal rule                       | `horizontal-rule`                 | `rendered`    |
-| Link                                  | `link`                            | `rendered`    |
-| Bare URL                              | `autolink`                        | `rendered`    |
-| Image                                 | `image`                           | `rendered`    |
-| Table with column alignment           | `table`                           | `rendered`    |
-| Fenced block with a language          | `code-language`                   | `highlighted` |
-| Fenced block with a language: JSON    | `code-language-json`              | `highlighted` |
-| Fenced block without a language       | `code-no-language`                | `plain`       |
-| Error block                           | `code-error`                      | `plain`       |
-| Fenced block with an unknown language | `code-unknown-language`           | `highlighted` |
-| Indented code block                   | `code-indented`                   | `plain`       |
-| HTML inside a code block              | `code-html-inside`                | `highlighted` |
-| `<br>`                                | `html-br`                         | `rendered`    |
-| `<details>` and `<summary>`           | `html-details`                    | `rendered`    |
-| `<kbd>`                               | `html-kbd`                        | `rendered`    |
-| `<sub>` and `<sup>`                   | `html-sub-sup`                    | `rendered`    |
-| Inline style                          | `html-span-style`                 | `text`        |
-| `<style>` block                       | `html-style-block`                | `text`        |
-| `<img>` tag                           | `html-img`                        | `text`        |
-| `<a>` tag                             | `html-link`                       | `text`        |
-| `<b>`, `<i>`, `<u>`, `<font>`         | `html-formatting-tags`            | `text`        |
-| HTML table                            | `html-table`                      | `text`        |
-| `<script>`                            | `html-script`                     | `text`        |
-| Allowed tag with an attribute         | `html-allowed-tag-with-attribute` | `text`        |
-| Selenium message                      | `output-selenium`                 | `text`        |
-| JUnit assertion                       | `output-junit`                    | `text`        |
-| Java constructor frame                | `output-java-frame`               | `text`        |
-| XML in an assertion                   | `output-xml`                      | `text`        |
+| Feature | Id | Result |
+|---|---|---|
+| Bold | `bold` | `rendered` |
+| Italic | `italic` | `rendered` |
+| Bold and italic | `bold-italic` | `rendered` |
+| Strikethrough | `strikethrough` | `rendered` |
+| Inline code | `inline-code` | `rendered` |
+| Line break inside a paragraph | `line-break` | `rendered` |
+| Escaped markdown characters | `escaping` | `rendered` |
+| Headings | `headings` | `rendered` |
+| Bulleted list, nested | `unordered-list` | `rendered` |
+| Numbered list | `ordered-list` | `rendered` |
+| Task list | `task-list` | `rendered` |
+| Quote, nested | `blockquote` | `rendered` |
+| Horizontal rule | `horizontal-rule` | `rendered` |
+| Link | `link` | `rendered` |
+| Bare URL | `autolink` | `rendered` |
+| Image | `image` | `rendered` |
+| Table with column alignment | `table` | `rendered` |
+| Fenced block with a language | `code-language` | `highlighted` |
+| Fenced block with a language: JSON | `code-language-json` | `highlighted` |
+| Fenced block without a language | `code-no-language` | `plain` |
+| Error block | `code-error` | `plain` |
+| Fenced block with an unknown language | `code-unknown-language` | `highlighted` |
+| Indented code block | `code-indented` | `plain` |
+| HTML inside a code block | `code-html-inside` | `highlighted` |
+| `<br>` | `html-br` | `rendered` |
+| `<details>` and `<summary>` | `html-details` | `rendered` |
+| `<kbd>` | `html-kbd` | `rendered` |
+| `<sub>` and `<sup>` | `html-sub-sup` | `rendered` |
+| Inline style | `html-span-style` | `text` |
+| `<style>` block | `html-style-block` | `text` |
+| `<img>` tag | `html-img` | `text` |
+| `<a>` tag | `html-link` | `text` |
+| `<b>`, `<i>`, `<u>`, `<font>` | `html-formatting-tags` | `text` |
+| HTML table | `html-table` | `text` |
+| `<script>` | `html-script` | `text` |
+| Allowed tag with an attribute | `html-allowed-tag-with-attribute` | `text` |
+| Selenium message | `output-selenium` | `text` |
+| JUnit assertion | `output-junit` | `text` |
+| Java constructor frame | `output-java-frame` | `text` |
+| XML in an assertion | `output-xml` | `text` |
 
 ## Text formatting
 
@@ -81,7 +81,7 @@ Id: `bold`. Result: `rendered`.
 Id: `italic`. Result: `rendered`.
 
 ```markdown
-_italic text_
+*italic text*
 ```
 
 ### Bold and italic
@@ -89,7 +89,7 @@ _italic text_
 Id: `bold-italic`. Result: `rendered`.
 
 ```markdown
-**_bold and italic_**
+***bold and italic***
 ```
 
 ### Strikethrough
@@ -125,6 +125,7 @@ Id: `escaping`. Result: `rendered`.
 \*not italic\* and \`not code\`
 ```
 
+
 ## Headings, lists, quotes and rules
 
 ### Headings
@@ -133,15 +134,10 @@ Id: `headings`. Result: `rendered`.
 
 ```markdown
 # Heading 1
-
 ## Heading 2
-
 ### Heading 3
-
 #### Heading 4
-
 ##### Heading 5
-
 ###### Heading 6
 ```
 
@@ -180,7 +176,6 @@ Id: `blockquote`. Result: `rendered`.
 
 ```markdown
 > quote
->
 > > nested quote
 ```
 
@@ -195,6 +190,7 @@ above
 
 below
 ```
+
 
 ## Links, images and tables
 
@@ -228,9 +224,10 @@ Id: `table`. Result: `rendered`.
 
 ```markdown
 | Left | Center | Right |
-| :--- | :----: | ----: |
-| a    |   b    |     c |
+|:-----|:------:|------:|
+| a | b | c |
 ```
+
 
 ## Code blocks
 
@@ -254,7 +251,7 @@ Id: `code-language-json`. Result: `highlighted`.
 
 ````markdown
 ```json
-{ "status": "FAILED", "retries": [true, null] }
+{"status": "FAILED", "retries": [true, null]}
 ```
 ````
 
@@ -303,9 +300,10 @@ Id: `code-html-inside`. Result: `highlighted`. Code is always shown as text.
 
 ````markdown
 ```html
-<img src="x" onerror="alert(1)" />
+<img src="x" onerror="alert(1)">
 ```
 ````
+
 
 ## HTML tags that are applied
 
@@ -346,6 +344,7 @@ Id: `html-sub-sup`. Result: `rendered`.
 ```markdown
 H<sub>2</sub>O and x<sup>2</sup>
 ```
+
 
 ## HTML that is shown as text
 
@@ -414,6 +413,7 @@ Id: `html-allowed-tag-with-attribute`. Result: `text`.
 ```markdown
 <details open><summary>title</summary>text</details>
 ```
+
 
 ## Test output with angle brackets
 
