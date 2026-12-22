@@ -209,6 +209,53 @@ describe('InstalledTab', () => {
     });
   });
 
+  // Plugin Detail. Available (26918:4365, 26918:4366): a full-width white band holds the
+  // breadcrumb, the plugin's header and its install action; the rest sits under it, in the
+  // content column, and the "Plugins" page header is not drawn
+  describe('the header band of an available plugin', () => {
+    const open = () => {
+      const rendered = render();
+      rendered.call(
+        PluginsCatalog,
+        'onAvailableItemClick',
+        availableRowFrom('plugin-notify-slack'),
+      );
+      const band = rendered.wrapper.find('[data-automation-id="pluginDetailHeader"]').hostNodes();
+      const body = rendered.wrapper.find('[data-automation-id="pluginDetailBody"]').hostNodes();
+
+      return { wrapper: rendered.wrapper, band, body };
+    };
+
+    test('takes the place of the page header', () => {
+      const { wrapper, band } = open();
+
+      expect(band).toHaveLength(1);
+      expect(wrapper.find(PluginsPageHeader)).toHaveLength(0);
+    });
+
+    test('holds the breadcrumb, the name and the install action', () => {
+      const { band } = open();
+
+      expect(band.find('.simple-breadcrumbs')).not.toHaveLength(0);
+      expect(band.find('[data-automation-id="pluginDetailTitle"]').hostNodes().text()).toBe(
+        'Slack',
+      );
+      expect(band.find('[data-automation-id="installAction"]').hostNodes()).toHaveLength(1);
+    });
+
+    test('is not inside the content column, and the body is not inside it', () => {
+      const { band, body } = open();
+
+      expect(band.closest('.plugins-wrapper')).toHaveLength(0);
+      expect(band.find('[data-automation-id="pluginDetailBody"]')).toHaveLength(0);
+      expect(body.find('[data-automation-id="pluginDetailHeader"]')).toHaveLength(0);
+      expect(body.find('[data-automation-id="managingPluginsDocsLink"]').hostNodes()).toHaveLength(
+        1,
+      );
+      expect(band.find('[data-automation-id="managingPluginsDocsLink"]')).toHaveLength(0);
+    });
+  });
+
   test('asks the server for the catalogue on mount', () => {
     const { requestCount } = render();
 

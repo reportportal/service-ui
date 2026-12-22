@@ -680,6 +680,7 @@ export class InstalledTab extends Component {
             installing={this.props.installingIds.includes(data.id)}
             productVersion={this.props.productVersion}
             installError={this.props.installError}
+            renderLayout={({ header, body }) => this.renderDetailLayout(header, body)}
           />
         );
       default: {
@@ -1199,9 +1200,37 @@ export class InstalledTab extends Component {
     </div>
   );
 
+  /**
+   * Plugin Detail. Installed (27032:9186 and the other installed frames): a white band the width of
+   * the page with the breadcrumb, the plugin's header and its actions on the right edge, and the
+   * rest of the page under it in the grey content column. The band takes the place of the
+   * "Plugins" page header, which no detail frame draws.
+   */
+  hasHeaderBand = (type) => type === AVAILABLE_PLUGIN_DETAIL_SUBPAGE;
+
+  renderBreadcrumbs = () => (
+    <SimpleBreadcrumbs descriptors={this.getBreadcrumbs()} onClickItem={this.changeSubPage} />
+  );
+
+  renderDetailLayout = (header, body) => (
+    <>
+      <div className={cx('detail-header')} data-automation-id="pluginDetailHeader">
+        {this.renderBreadcrumbs()}
+        {header}
+      </div>
+      <div className={cx('plugins-wrapper')} data-automation-id="pluginDetailBody">
+        <div className={cx('plugins-sub-content-wrapper')}>{body}</div>
+      </div>
+    </>
+  );
+
   render() {
     const { subPage } = this.state;
     const isList = !subPage.type;
+
+    if (this.hasHeaderBand(subPage.type)) {
+      return <div className={cx('plugins-page')}>{this.getPageContent()}</div>;
+    }
 
     return (
       <div className={cx('plugins-page')}>
@@ -1219,12 +1248,7 @@ export class InstalledTab extends Component {
         />
         <div className={cx('plugins-wrapper')}>
           <div className={cx('plugins-sub-content-wrapper')}>
-            {subPage.type && (
-              <SimpleBreadcrumbs
-                descriptors={this.getBreadcrumbs()}
-                onClickItem={this.changeSubPage}
-              />
-            )}
+            {subPage.type && this.renderBreadcrumbs()}
             {this.getPageContent()}
           </div>
         </div>

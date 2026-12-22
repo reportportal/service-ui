@@ -196,3 +196,9 @@
     font-size: 18px;
   }
 }
+
+// Under the plugins page's header band the content column already starts 32px below it, so the
+// first block brings no top margin of its own.
+.band-body > :first-child {
+  margin-top: 0;
+}

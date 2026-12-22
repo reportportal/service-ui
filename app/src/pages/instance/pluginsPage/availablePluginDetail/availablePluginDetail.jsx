@@ -87,6 +87,7 @@ export const AvailablePluginDetail = ({
   installing = false,
   productVersion = null,
   installError = null,
+  renderLayout = null,
 }) => {
   const { formatMessage } = useIntl();
   const { trackEvent } = useTracking();
@@ -153,8 +154,8 @@ export const AvailablePluginDetail = ({
     </Button>
   );
 
-  return (
-    <div className={cx('available-plugin-detail')}>
+  const header = (
+    <>
       {/* Plugin Detail. State. Loading: no header while the page is loading, only the caption
           the blocks below put under the loader. The header would otherwise be drawn from the
           catalogue row and then re-read against an answer that has not landed. */}
@@ -213,6 +214,10 @@ export const AvailablePluginDetail = ({
           </div>
         </div>
       )}
+    </>
+  );
+  const body = (
+    <>
       {/* this page states both axes in its own header, so the blocks are told not to */}
       <PluginMarketplaceBlocks
         detail={detail}
@@ -245,11 +250,29 @@ export const AvailablePluginDetail = ({
           homepage={offline || failed ? null : detail?.plugin?.homepage}
         />
       )}
+    </>
+  );
+
+  // the header and the rest apart, for a page that draws the header in a band of its own
+  if (renderLayout) {
+    return renderLayout({
+      header: <div className={cx('available-plugin-detail')}>{header}</div>,
+      body: <div className={cx('available-plugin-detail', 'band-body')}>{body}</div>,
+    });
+  }
+
+  return (
+    <div className={cx('available-plugin-detail')}>
+      {header}
+      {body}
     </div>
   );
 };
 
 AvailablePluginDetail.propTypes = {
+  /** Arranges the header and the rest of the page, given as `{ header, body }` — see the plugins
+   * page. Omitted, the two follow each other in one column. */
+  renderLayout: PropTypes.func,
   installing: PropTypes.bool,
   productVersion: PropTypes.string,
   /** The last install failure the store holds, drawn only when it is this plugin's. */
