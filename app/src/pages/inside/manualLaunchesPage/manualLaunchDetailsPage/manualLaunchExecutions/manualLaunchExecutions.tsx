@@ -303,6 +303,7 @@ export const ManualLaunchExecutions = ({
                 <PriorityIcon
                   priority={execution.testCasePriority as TestCasePriority}
                   className={cx('priority-icon')}
+                  withTooltip
                 />
               )}
               <button
