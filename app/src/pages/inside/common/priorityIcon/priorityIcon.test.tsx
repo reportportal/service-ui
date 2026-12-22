@@ -96,6 +96,15 @@ describe('PriorityIcon', () => {
     expect(Number(tooltip?.style.zIndex)).toBeGreaterThan(OVERLAY_PANEL_Z_INDEX);
   });
 
+  test('gives the icon the priority name for screen readers', () => {
+    renderIcon('critical', true);
+
+    const icon = container.firstElementChild;
+
+    expect(icon?.getAttribute('role')).toBe('img');
+    expect(icon?.getAttribute('aria-label')).toBe('Critical');
+  });
+
   test('keeps the icon out of the tab order', () => {
     renderIcon('low', true);
 

@@ -86,6 +86,9 @@ const PriorityIconWithTooltip = ({
       wrapperClassName={cx('priority-icon', 'priority-icon--with-tooltip', className)}
       // the icon is not a tab stop: it may sit inside a button or a link
       wrapperTabIndex={-1}
+      // a screen reader reads the priority name instead of the tooltip
+      wrapperRole="img"
+      wrapperAriaLabel={priorityName}
       // the table cells and side panels clip anything drawn outside them
       portalRoot={document.getElementById('tooltip-root') ?? undefined}
     >
