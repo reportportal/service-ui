@@ -197,14 +197,56 @@ describe('InstalledTab', () => {
       expect(wrapper.find(ActionPanel)).toHaveLength(0);
     });
 
-    test("a plugin's own page keeps the title but has no list to search", () => {
+    // Plugin Detail. Installed (27032:9186): the plugin's own header band takes the page header's
+    // place, so there is neither a "Plugins" title nor a list to search
+    test("an installed plugin's own page has its header band instead of the page header", () => {
       const { wrapper, call } = render();
 
       call(PluginsCatalog, 'onInstalledItemClick', installedRowFrom(catalogue));
 
-      const header = wrapper.find(PluginsPageHeader).first();
-      expect(header.prop('showSearch')).toBe(false);
-      expect(header.find(ActionPanel)).toHaveLength(0);
+      expect(wrapper.find(PluginsPageHeader)).toHaveLength(0);
+      expect(wrapper.find(ActionPanel)).toHaveLength(0);
+      expect(wrapper.find('[data-automation-id="pluginDetailHeader"]').hostNodes()).toHaveLength(1);
+    });
+  });
+
+  // Plugin Detail. Installed (27032:9186): a full-width white band holds the breadcrumb, the
+  // plugin's header and its actions; everything else sits under it, in the content column
+  describe('the header band of an installed plugin', () => {
+    const open = () => {
+      const rendered = render();
+      rendered.call(PluginsCatalog, 'onInstalledItemClick', installedRowFrom(catalogue));
+      const band = rendered.wrapper.find('[data-automation-id="pluginDetailHeader"]').hostNodes();
+      const body = rendered.wrapper.find('[data-automation-id="pluginDetailBody"]').hostNodes();
+
+      return { band, body };
+    };
+
+    test('holds the breadcrumb, the name and the actions', () => {
+      const { band } = open();
+
+      expect(band.find('.simple-breadcrumbs')).not.toHaveLength(0);
+      expect(band.find('h2').first().text()).toBe('Jira');
+      expect(band.find('[data-automation-id="infoSectionActions"]').hostNodes()).toHaveLength(1);
+      expect(band.find('[data-automation-id="pluginEnabledToggle"]').hostNodes()).toHaveLength(1);
+    });
+
+    test('is not inside the content column, and the body is not inside it', () => {
+      const { band, body } = open();
+
+      expect(band.closest('.plugins-wrapper')).toHaveLength(0);
+      expect(body.find('[data-automation-id="pluginDetailHeader"]')).toHaveLength(0);
+      expect(band.find('[data-automation-id="pluginDetailBody"]')).toHaveLength(0);
+    });
+
+    test('leaves the integrations, the uninstall block and the docs links to the body', () => {
+      const { band, body } = open();
+
+      expect(body.text()).toContain('Uninstall plugin');
+      expect(body.find('[data-automation-id="managingPluginsDocsLink"]').hostNodes()).toHaveLength(
+        1,
+      );
+      expect(band.text()).not.toContain('Uninstall plugin');
     });
   });
 

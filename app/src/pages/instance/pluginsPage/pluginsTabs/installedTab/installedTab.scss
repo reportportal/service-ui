@@ -21,6 +21,16 @@
   background-color: $COLOR--bg-100;
 }
 
+// The plugin's own header on its page: white, the full width of the page, a divider underneath,
+// with the actions against its right edge (27032:9186). The breadcrumb's own bottom margin is the
+// room above the plugin's name.
+.detail-header {
+  padding: 16px 32px;
+  border-bottom: 1px solid $COLOR--e-100;
+  background-color: $COLOR--bg-000;
+  box-sizing: border-box;
+}
+
 .plugins-wrapper {
   display: flex;
   justify-content: center;

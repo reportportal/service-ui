@@ -48,6 +48,10 @@ export class IntegrationInfoContainer extends Component {
     events: PropTypes.object,
     /** Rendered between the plugin header and its integrations — see the plugins page. */
     afterInfoSection: PropTypes.node,
+    /** Arranges the plugin's header and the rest of its page, given as `{ header, body }`, for a
+     * caller that draws the header apart from the body — see the plugins page. Omitted, the two
+     * follow each other as before. */
+    renderLayout: PropTypes.func,
     /** An action in the header itself, beside the on/off switch. */
     headerAction: PropTypes.node,
     /** An action left of the on/off switch, in the right-aligned header group. */
@@ -72,6 +76,7 @@ export class IntegrationInfoContainer extends Component {
     isGlobal: false,
     events: {},
     afterInfoSection: null,
+    renderLayout: null,
     title: null,
     checkConnections: false,
     coreUninstallAsText: false,
@@ -91,10 +96,11 @@ export class IntegrationInfoContainer extends Component {
       events,
       afterInfoSection,
       title,
+      renderLayout,
     } = this.props;
     const pluginTitle = title || details.name || name;
 
-    return (
+    const header = (
       <Fragment>
         <InfoSection
           description={getInstalledPluginDescription(integrationType)}
@@ -109,6 +115,10 @@ export class IntegrationInfoContainer extends Component {
           asideActions={this.props.asideActions}
           afterTitle={this.props.afterTitle}
         />
+      </Fragment>
+    );
+    const body = (
+      <Fragment>
         {afterInfoSection}
         <InstancesSection
           pluginDetails={details}
@@ -126,6 +136,17 @@ export class IntegrationInfoContainer extends Component {
           checkConnections={this.props.checkConnections}
           coreUninstallAsText={this.props.coreUninstallAsText}
         />
+      </Fragment>
+    );
+
+    if (renderLayout) {
+      return renderLayout({ header, body });
+    }
+
+    return (
+      <Fragment>
+        {header}
+        {body}
       </Fragment>
     );
   }
