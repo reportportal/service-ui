@@ -299,9 +299,118 @@ describe('PluginMarketplaceBlocks', () => {
 
       expect(text).toContain('Vendor withdrew it');
       expect(text).toContain('Jan 5, 2026');
-      expect(text).toContain('keeps running');
-      expect(text).toContain('no version can be installed, updated or rolled back to');
-      expect(text).toContain('Manual .jar upload is the only remaining path');
+      // State. Plugin Removed (27032:9224), as drawn
+      expect(text).toContain('Removed from the marketplace on Jan 5, 2026 following');
+      expect(text).toContain(
+        'The plugin keeps running, but no version can be installed, upgraded or downgraded.',
+      );
+      expect(text).toContain('From here on, only a .jar you already have can reinstall it.');
+    });
+
+    // State. Plugin Removed (27032:9224): "following {reason}" only when there is a reason
+    test.each([[''], [null], ['   ']])(
+      'a removed plugin with no reason (%p) is not told "following ."',
+      (removalReason) => {
+        const text = find(
+          render({
+            detail: { ...removedDetail, removed: { ...removedDetail.removed, removalReason } },
+          }),
+          'pluginRemovedAlert',
+        ).text();
+
+        expect(text).not.toContain('following');
+        expect(text).toContain(
+          'Removed from the marketplace on Jan 5, 2026. The plugin keeps running,',
+        );
+      },
+    );
+
+    // a missing or unparseable date drops the "on {date}" clause instead of reading "on ."
+    test.each([[undefined], [null], ['not a date']])(
+      'a removed plugin with no date (%p) is not told "on ."',
+      (removedAt) => {
+        const withReason = find(
+          render({
+            detail: { ...removedDetail, removed: { ...removedDetail.removed, removed: removedAt } },
+          }),
+          'pluginRemovedAlert',
+        ).text();
+        const noReason = find(
+          render({
+            detail: {
+              ...removedDetail,
+              removed: { ...removedDetail.removed, removed: removedAt, removalReason: '' },
+            },
+          }),
+          'pluginRemovedAlert',
+        ).text();
+
+        expect(withReason).not.toContain(' on ');
+        expect(withReason).toContain(
+          'Removed from the marketplace following Vendor withdrew it. The plugin keeps running,',
+        );
+        expect(noReason).not.toContain(' on ');
+        expect(noReason).toContain('Removed from the marketplace. The plugin keeps running,');
+      },
+    );
+
+    test('a reason that ends its own sentence does not get a second full stop', () => {
+      const text = find(
+        render({
+          detail: {
+            ...removedDetail,
+            removed: { ...removedDetail.removed, removalReason: 'a trademark claim.' },
+          },
+        }),
+        'pluginRemovedAlert',
+      ).text();
+
+      expect(text).toContain(
+        'on Jan 5, 2026 following a trademark claim. The plugin keeps running',
+      );
+    });
+
+    // State. Plugin Removed (27032:9224): the one version known here, with no action
+    test('a removed plugin still lists the version running here', () => {
+      const wrapper = render({
+        detail: removedDetail,
+        installedVersion: '1.5.2',
+        onUseVersion: () => {},
+      });
+      const versions = find(wrapper, 'pluginVersions').hostNodes();
+
+      expect(find(wrapper, 'pluginVersionRow').hostNodes()).toHaveLength(1);
+      expect(versions.text()).toContain(
+        'The marketplace no longer returns versions for this plugin. Only the version running on this instance is known.',
+      );
+      expect(find(wrapper, 'installedVersionMarker').hostNodes()).toHaveLength(1);
+      expect(find(wrapper, 'useVersionAction')).toHaveLength(0);
+    });
+
+    // State. Registry Offline (27358:14115)
+    test('offline, an installed plugin is told about itself and still lists its version', () => {
+      const wrapper = render({ detail: offlineDetail, offline: true, installedVersion: '5.7.0' });
+
+      expect(find(wrapper, 'registryOfflineAlert').hostNodes().text()).toBe(
+        "Can't connect to the plugin marketplace" +
+          'The plugin keeps running on 5.7.0. Until the connection returns, nothing can be upgraded,' +
+          ' downgraded or reinstalled from the marketplace — a .jar you already have can still be' +
+          ' uploaded manually. No marketplace warnings can be checked either, so none showing is not' +
+          ' an all-clear.',
+      );
+      expect(find(wrapper, 'pluginVersionRow').hostNodes()).toHaveLength(1);
+      expect(find(wrapper, 'pluginVersions').hostNodes().text()).toContain(
+        "Can't reach the marketplace, so the version list is unavailable. The plugin keeps running on the version below.",
+      );
+    });
+
+    test('offline, a page with nothing installed keeps the catalogue wording and no table', () => {
+      const wrapper = render({ detail: offlineDetail, offline: true });
+
+      expect(find(wrapper, 'registryOfflineAlert').hostNodes().text()).toMatch(
+        /could not be reached/,
+      );
+      expect(find(wrapper, 'pluginVersionRow')).toHaveLength(0);
     });
 
     test('no alert is rendered when the registry reports nothing against the plugin', () => {

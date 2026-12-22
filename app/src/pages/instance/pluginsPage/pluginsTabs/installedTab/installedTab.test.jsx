@@ -709,7 +709,8 @@ describe('InstalledTab', () => {
         );
         const text = alert(wrapper, 'registryOfflineAlert').first().text();
 
-        expect(text).toMatch(/could not be reached/i);
+        // State. Registry Offline (27358:14115): told about this plugin, not the catalogue
+        expect(text).toMatch(/^Can't connect to the plugin marketplace/);
         expect(text).not.toContain(catalogue.registry.host);
         expect(alert(wrapper, 'pluginUnmatchedAlert')).toHaveLength(0);
       });
