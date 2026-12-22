@@ -58,6 +58,8 @@ type PaginationType = {
   totalItems?: number;
   itemsPerPage?: number;
   shouldSaveUserPreferences?: boolean;
+  // When given, a saved page size outside these options is ignored.
+  pageSizeOptions?: number[];
 };
 
 export const usePagination = ({
@@ -65,6 +67,7 @@ export const usePagination = ({
   totalItems = 0,
   itemsPerPage = DEFAULT_ITEMS_PER_PAGE,
   shouldSaveUserPreferences = false,
+  pageSizeOptions,
 }: PaginationType) => {
   const { formatMessage } = useIntl();
   const [activePage, setActivePage] = useState<number>(DEFAULT_CURRENT_PAGE);
@@ -75,7 +78,7 @@ export const usePagination = ({
       const key = `${namespace}PageSize`;
       const value = settings?.[key];
 
-      if (isNumber(value)) {
+      if (isNumber(value) && (!pageSizeOptions || pageSizeOptions.includes(value))) {
         return value;
       }
     }

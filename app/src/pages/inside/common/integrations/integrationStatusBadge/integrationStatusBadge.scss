@@ -59,7 +59,8 @@
 }
 
 .inactive,
-.not-configured {
+.not-configured,
+.disabled {
   border-color: var(--rp-ui-base-grey-700);
   color: var(--rp-ui-base-grey-800);
 

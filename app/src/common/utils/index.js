@@ -18,7 +18,7 @@ export { referenceDictionary, docsReferences } from './referenceDictionary';
 export { isString, capitalize, compareStringsLocale } from './stringUtils';
 export { getNextDuplicateName, joinNameWithSuffix } from './getNextDuplicateName';
 export { trimStringValues } from './objectUtils';
-export { fetch, ERROR_CANCELED, ERROR_UNAUTHORIZED } from './fetch';
+export { fetch, ERROR_CANCELED, ERROR_UNAUTHORIZED, isTransportMessage } from './fetch';
 export {
   getStorageItem,
   setStorageItem,

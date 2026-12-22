@@ -1053,6 +1053,7 @@ function* updateManualLaunchExecutionComment(
     newFiles,
     removedAttachmentIds,
     btsTickets,
+    skipSuccessNotification,
     onSuccess,
     onFinally,
   } = action.payload;
@@ -1112,14 +1113,16 @@ function* updateManualLaunchExecutionComment(
       requestData,
     );
 
-    yield put(
-      showNotification({
-        messageId: 'executionCommentSaved',
-        type: NOTIFICATION_TYPES.SUCCESS,
-        typographyColor: NOTIFICATION_TYPOGRAPHY_COLOR_TYPES.WHITE,
-        duration: WARNING_NOTIFICATION_DURATION,
-      }),
-    );
+    if (!skipSuccessNotification) {
+      yield put(
+        showNotification({
+          messageId: 'executionCommentSaved',
+          type: NOTIFICATION_TYPES.SUCCESS,
+          typographyColor: NOTIFICATION_TYPOGRAPHY_COLOR_TYPES.WHITE,
+          duration: WARNING_NOTIFICATION_DURATION,
+        }),
+      );
+    }
 
     if (onSuccess) {
       onSuccess();

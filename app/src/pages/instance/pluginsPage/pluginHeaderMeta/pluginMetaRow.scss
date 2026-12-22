@@ -1,0 +1,52 @@
+/*
+ * Copyright 2026 EPAM Systems
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+.meta-row {
+  overflow: hidden;
+  margin-top: 4px;
+  font-family: var(--rp-ui-base-font-family-heading);
+  font-size: 13px;
+  line-height: 20px;
+}
+
+// Pulled left by one separator (8px of room + 1px of border), so the separator of whichever
+// segment starts a line falls outside the clipping box above and no wrapped line opens with one.
+.segments {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  row-gap: 4px;
+  margin-left: -9px;
+}
+
+.segment {
+  display: inline-flex;
+  align-items: center;
+  column-gap: 4px;
+  // the gap sits after a segment, never before it, so one that wraps starts flush at the pull
+  margin-right: 8px;
+  padding-left: 8px;
+  border-left: 1px solid $COLOR--gray-91;
+  white-space: nowrap;
+}
+
+.label {
+  color: var(--rp-ui-color-text-secondary);
+}
+
+.value {
+  color: $COLOR--black-2;
+}

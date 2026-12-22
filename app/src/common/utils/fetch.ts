@@ -33,6 +33,19 @@ const isPlainObject = (value: unknown): value is ErrorBody =>
 const withStatus = (body: ErrorBody, status: number | undefined): ErrorBody =>
   status === undefined || body.status !== undefined ? body : { ...body, status };
 
+// Set on error bodies whose message is the transport's own (e.g. "Request failed with status code
+// 502" when a proxy answers with HTML), so callers can tell it from a message the server sent.
+export const TRANSPORT_MESSAGE_FLAG = 'transportMessage';
+
+const transportBody = (message: string, status: number | undefined): ErrorBody => ({
+  message,
+  status,
+  [TRANSPORT_MESSAGE_FLAG]: true,
+});
+
+export const isTransportMessage = (error: unknown): boolean =>
+  isPlainObject(error) && error[TRANSPORT_MESSAGE_FLAG] === true;
+
 const parseErrorText = (text: string, status: number | undefined, fallbackMessage: string) => {
   try {
     const parsed: unknown = JSON.parse(text);
@@ -44,7 +57,9 @@ const parseErrorText = (text: string, status: number | undefined, fallbackMessag
   }
   const trimmed = text.trim();
   const isMarkup = trimmed.startsWith('<');
-  return { message: trimmed && !isMarkup ? trimmed : fallbackMessage, status };
+  return trimmed && !isMarkup
+    ? { message: trimmed, status }
+    : transportBody(fallbackMessage, status);
 };
 
 const readBlobText = (blob: Blob): Promise<string> =>
@@ -67,12 +82,12 @@ export const normalizeErrorBody = (error: AxiosError): ErrorBody | Promise<Error
   if (typeof Blob !== 'undefined' && data instanceof Blob) {
     return readBlobText(data)
       .then((text) => parseErrorText(text, status, error.message))
-      .catch(() => ({ message: error.message, status }));
+      .catch(() => transportBody(error.message, status));
   }
   if (typeof data === 'string') {
     return parseErrorText(data, status, error.message);
   }
-  return { message: error.message, status };
+  return transportBody(error.message, status);
 };
 
 const handleError = (error: unknown): Promise<never> => {
