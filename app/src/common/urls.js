@@ -15,8 +15,6 @@
  */
 
 import { stringify } from 'qs';
-import { CSV } from 'common/constants/fileTypes';
-import { createFilterQuery } from 'components/filterEntities/containers/utils';
 
 export const API_PATH = '/api';
 
@@ -60,9 +58,6 @@ export const URLS = {
 
   addDashboardWidget: (projectKey, dashboardId) =>
     `${urlBase}${projectKey}/dashboard/${dashboardId}/add`,
-
-  projectWidget: (projectKey, widgetId = '', interval = '') =>
-    `${urlBase}project/${projectKey}/widget/${widgetId}${getQueryParams({ interval })}`,
 
   filter: (projectKey, id = '') => removeTrailingSlash(`${urlBase}${projectKey}/filter/${id}`),
   filters: (projectKey) => `${urlBase}${projectKey}/filter`,
@@ -173,12 +168,9 @@ export const URLS = {
 
   projectByName: (projectKey) => `${urlBase}project/${projectKey}`,
   project: (ids = []) => `${urlBase}project?ids=${ids.join(',')}`,
-  projectNames: () => `${urlBase}project/names`,
-  searchProjectNames: () => `${urlBase}project/names/search`,
   projectDefectType: (projectKey) => `${urlBase}${projectKey}/settings/sub-type`,
   projectDeleteDefectType: (projectKey, id) =>
     removeTrailingSlash(`${urlBase}${projectKey}/settings/sub-type/${id}`),
-  projects: () => `${urlBase}project/list`,
   projectPreferences: (projectKey, filterId = '') =>
     removeTrailingSlash(`${urlBase}project/${projectKey}/preference/${filterId}`),
   projectUsers: (projectKey) => `${urlBase}project/${projectKey}/users`,
@@ -199,19 +191,6 @@ export const URLS = {
   projectLogTypeById: (projectKey, logTypeId) =>
     `${urlCommonBase}projects/${projectKey}/log-types/${logTypeId}`,
 
-  projectStatus: (projectKey, interval) =>
-    `${urlBase}project/list/${projectKey}${getQueryParams({
-      interval,
-    })}`,
-  projectSearch: () => `${urlBase}project/list?filter.cnt.name=`,
-  projectNameSearch: (searchTerm) => `${urlBase}project/names/search?term=${searchTerm}`,
-
-  exportProjects: (filterEntities, sortingEntities = {}) =>
-    `${urlBase}project/export${getQueryParams({
-      view: CSV,
-      ...createFilterQuery(filterEntities),
-      ...sortingEntities,
-    })}`,
   suite: (projectKey, suiteId) => removeTrailingSlash(`${urlBase}${projectKey}/item/${suiteId}`),
 
   notification: (projectKey) => `${urlBase}${projectKey}/settings/notification`,
@@ -340,12 +319,6 @@ export const URLS = {
     (searchTerm = '') =>
       `${urlBase}activities/${projectName}/subjectName?filter.cnt.subjectName=${searchTerm}`,
 
-  exportUsers: (filterEntities) =>
-    `${urlBase}users/export${getQueryParams({
-      view: 'csv',
-      ...createFilterQuery(filterEntities),
-    })}`,
-
   appInfoApi: () => `${urlCommonBase}info`,
   appInfoUi: () => `${uiInfoBase}info`,
 
@@ -364,9 +337,6 @@ export const URLS = {
   pluginPublic: () => `${urlBase}plugin/public`,
   pluginPublicFile: (pluginName, fileKey) =>
     `${urlBase}plugin/public/${pluginName}/file/${fileKey}`,
-  pluginCommandCommon: (projectKey, pluginName, command) =>
-    `${urlBase}plugin/${projectKey}/${pluginName}/common/${command}`,
-  pluginCommandPublic: (pluginName, command) => `${urlBase}plugin/public/${pluginName}/${command}`,
   pluginsCommandsCommon: (pluginName, command) =>
     `${urlCommonBase}plugins/${pluginName}/commands/${command}`,
   globalIntegrationsByPluginName: (pluginName = '') =>
