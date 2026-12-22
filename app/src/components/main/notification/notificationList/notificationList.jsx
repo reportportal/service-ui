@@ -183,6 +183,10 @@ export const notificationMessages = defineMessages({
     defaultMessage: 'License has been successfully removed.',
   },
   // only when the server's answer carried no message of its own
+  updateMarketplaceLicenceFailed: {
+    id: 'MarketplaceLicence.updateFailed',
+    defaultMessage: 'License could not be saved. Please try again.',
+  },
   removeMarketplaceLicenceFailed: {
     id: 'MarketplaceLicence.removeFailed',
     defaultMessage: 'License could not be removed. Please try again.',

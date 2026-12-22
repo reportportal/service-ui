@@ -57,7 +57,6 @@ import {
   FETCH_MARKETPLACE_LICENCE_SUCCESS,
   MARKETPLACE_LICENCE_START,
   MARKETPLACE_LICENCE_ERROR,
-  MARKETPLACE_LICENCE_REJECTED,
   REGISTRY_STATUS,
 } from './constants';
 
@@ -323,8 +322,6 @@ const INITIAL_LICENCE_STATE = {
   loaded: false,
   loading: false,
   error: null,
-  // The server's refusal of the last save, shown under the key field of the Add License dialog.
-  rejection: null,
 };
 
 /**
@@ -339,7 +336,7 @@ export const marketplaceLicenceReducer = (
     case FETCH_MARKETPLACE_LICENCE:
       return { ...state, fetching: true };
     case MARKETPLACE_LICENCE_START:
-      return { ...state, loading: true, error: null, rejection: null };
+      return { ...state, loading: true, error: null };
     case FETCH_MARKETPLACE_LICENCE_SUCCESS:
       return {
         configured: payload.configured,
@@ -348,12 +345,9 @@ export const marketplaceLicenceReducer = (
         loaded: true,
         loading: false,
         error: null,
-        rejection: null,
       };
     case MARKETPLACE_LICENCE_ERROR:
       return { ...state, fetching: false, loaded: true, loading: false, error: payload };
-    case MARKETPLACE_LICENCE_REJECTED:
-      return { ...state, loading: false, rejection: payload };
     default:
       return state;
   }

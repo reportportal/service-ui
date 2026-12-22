@@ -30,7 +30,8 @@ import { getPluginsFilter, PLUGIN_FILTER_GROUP_VALUES } from 'common/constants/p
 import catalogue from 'controllers/plugins/__fixtures__/catalogue.json';
 import catalogueOffline from 'controllers/plugins/__fixtures__/catalogue-offline.json';
 import { PLUGIN_TIERS, PLUGIN_TRUST_TIERS } from 'common/constants/pluginTiers';
-import { EMAIL } from 'common/constants/pluginNames';
+import { EMAIL, JIRA } from 'common/constants/pluginNames';
+import { PLUGIN_DESCRIPTIONS_MAP } from 'components/integrations/messages';
 import { PLUGIN_TYPE_BUILTIN } from 'controllers/plugins/uiExtensions/constants';
 import { EmptyPageState } from 'pages/common/emptyPageState';
 import { PluginsCatalog } from './pluginsCatalog';
@@ -42,6 +43,7 @@ import { ROW_ACTIONS } from './utils';
 const DISPLAY_NAMES = {
   jira: 'Jira',
   rally: 'Rally',
+  zephyr: 'Zephyr',
   gitlab: 'GitLab',
   'sauce-labs': 'Sauce Labs',
   'custom-scanner': 'Custom Scanner',
@@ -199,7 +201,8 @@ describe('PluginsCatalog', () => {
     test('a row shows the description, and shows none when there is none to show', () => {
       // Kills dropping the description element, and kills rendering an empty one for a plugin
       // the registry never described.
-      const described = installedRow('jira');
+      // zephyr: ReportPortal has no text of its own for it, so the registry's is what shows
+      const described = installedRow('zephyr');
       const bare = installedRow('gitlab');
       const wrapper = render({
         installedPlugins: [described, bare].map(localPlugin),
@@ -211,7 +214,7 @@ describe('PluginsCatalog', () => {
         rows.filterWhere((node) => node.find('.plugins-name').text() === name);
       const descriptionOf = (row) => row.find('[data-automation-id="pluginDescription"]');
 
-      expect(descriptionOf(rowNamed(DISPLAY_NAMES.jira)).text()).toBe(
+      expect(descriptionOf(rowNamed(DISPLAY_NAMES.zephyr)).text()).toBe(
         described.marketplace.description,
       );
       // gitlab is known only by its tombstone: a removed plugin has no catalogue entry left to
@@ -258,26 +261,42 @@ describe('PluginsCatalog', () => {
 
       // EPMRPP-124323: the text of GET /plugin, not the registry's, describes an installed plugin
       test("the plugin's own description comes ahead of the registry's", () => {
+        const zephyr = installedRow('zephyr');
+        const wrapper = render({
+          installedPlugins: [withOwnDescription(zephyr)],
+          marketplaceInstalled: [zephyr],
+          availablePlugins: [],
+        });
+
+        expect(zephyr.marketplace.description).toBeTruthy();
+        expect(onlyRowDescription(wrapper).text()).toBe(pluginText);
+      });
+
+      test("the registry's description is left for a plugin that has none of its own", () => {
+        const zephyr = installedRow('zephyr');
+        const wrapper = render({
+          installedPlugins: [localPlugin(zephyr)],
+          marketplaceInstalled: [zephyr],
+          availablePlugins: [],
+        });
+
+        expect(onlyRowDescription(wrapper).text()).toBe(zephyr.marketplace.description);
+      });
+
+      // the jar calls itself `jira`; ReportPortal's translated text is keyed by the registry id
+      test("ReportPortal's own text comes first, found by the registry id", () => {
         const jira = installedRow('jira');
         const wrapper = render({
           installedPlugins: [withOwnDescription(jira)],
           marketplaceInstalled: [jira],
           availablePlugins: [],
         });
+        const translated = mount(
+          <IntlProvider locale="en">{PLUGIN_DESCRIPTIONS_MAP[JIRA]}</IntlProvider>,
+        ).text();
 
-        expect(jira.marketplace.description).toBeTruthy();
-        expect(onlyRowDescription(wrapper).text()).toBe(pluginText);
-      });
-
-      test("the registry's description is left for a plugin that has none of its own", () => {
-        const jira = installedRow('jira');
-        const wrapper = render({
-          installedPlugins: [localPlugin(jira)],
-          marketplaceInstalled: [jira],
-          availablePlugins: [],
-        });
-
-        expect(onlyRowDescription(wrapper).text()).toBe(jira.marketplace.description);
+        expect(jira.marketplace.pluginId).toBe(JIRA);
+        expect(onlyRowDescription(wrapper).text()).toBe(translated);
       });
 
       test("the plugin's description is shown as text, never as markup", () => {

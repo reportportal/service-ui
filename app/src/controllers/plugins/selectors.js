@@ -55,6 +55,10 @@ export const notificationPluginsSelector = createSelector(pluginsSelector, (plug
 
 export const globalIntegrationsSelector = (state) =>
   domainSelector(state).integrations?.globalIntegrations || [];
+// Until the first fetch succeeds there is no list at all, and an empty one would read as
+// "nothing is configured". A failed fetch leaves it missing too.
+export const areGlobalIntegrationsLoadedSelector = (state) =>
+  Array.isArray(domainSelector(state).integrations?.globalIntegrations);
 const projectIntegrationsSelector = (state) =>
   domainSelector(state).integrations.projectIntegrations || [];
 const organizationIntegrationsSelector = (state) =>
@@ -345,6 +349,3 @@ export const marketplaceLicenceFetchingSelector = (state) => {
 
   return Boolean(fetching) || !loaded;
 };
-
-export const marketplaceLicenceRejectionSelector = (state) =>
-  marketplaceLicenceSelector(state).rejection || null;
