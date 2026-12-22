@@ -32,6 +32,14 @@ import styles from './versionsTable.scss';
 
 const cx = classNames.bind(styles);
 
+// An operator's reason is free text and may or may not end its sentence; the tooltip sentences
+// carry on after it, so it gets a full stop when it has none. Blank counts as no reason.
+const asSentence = (text) => {
+  const trimmed = (text || '').trim();
+
+  return !trimmed || /[.!?…]$/.test(trimmed) ? trimmed : `${trimmed}.`;
+};
+
 const messages = defineMessages({
   header: {
     id: 'PluginMarketplaceBlocks.versions',
@@ -257,18 +265,23 @@ export const VersionsTable = ({
 
   // the operator's cap is why `requires` is narrower than the author declared, so it goes with
   // the verdict wherever one is shown, and stands alone on a version it does not affect here
-  const cappedNote = (entry) =>
-    entry.ceiling
-      ? formatMessage(
-          entry.ceilingReason ? messages.cappedByMarketplace : messages.cappedByMarketplaceNoReason,
-          { ceiling: entry.ceiling, reason: entry.ceilingReason },
-        )
-      : null;
+  const cappedNote = (entry) => {
+    if (!entry.ceiling) {
+      return null;
+    }
+    const reason = asSentence(entry.ceilingReason);
+
+    return formatMessage(
+      reason ? messages.cappedByMarketplace : messages.cappedByMarketplaceNoReason,
+      { ceiling: entry.ceiling, reason },
+    );
+  };
 
   // Why a version does not run here, in the bound service-api says failed. Without one, the range
   // as the server sent it; without even that, only that it does not run.
   const incompatibleReason = (entry) => {
-    const { requires, ceiling, ceilingReason } = entry;
+    const { requires, ceiling } = entry;
+    const ceilingReason = asSentence(entry.ceilingReason);
     let reason = null;
 
     switch (entry.failedBound) {
@@ -307,8 +320,10 @@ export const VersionsTable = ({
     }
     const blockedAt = day(entry.blockedAt);
 
-    return entry.blockReason
-      ? formatMessage(messages.blockedWithReason, { blockedAt, reason: entry.blockReason })
+    const reason = asSentence(entry.blockReason);
+
+    return reason
+      ? formatMessage(messages.blockedWithReason, { blockedAt, reason })
       : formatMessage(messages.blockedOn, { blockedAt });
   };
 
@@ -317,6 +332,63 @@ export const VersionsTable = ({
       severity: advisory.severity,
       attachedAt: day(advisory.attachedAt),
     });
+
+  /**
+   * Every reason a version carries a mark, the most severe first: a block, then a high or critical
+   * advisory, then the rest (it does not run here, a low or medium advisory, the operator's cap).
+   */
+  const markCauses = (entry) => {
+    const lowAdvisory = Boolean(entry.advisory) && isLowSeverityAdvisory(entry.advisory);
+
+    return [
+      entry.blocked && {
+        tone: VERSION_MARK_TONES.DANGER,
+        automationId: 'blockedVersionMark',
+        reason: blockedReason(entry),
+      },
+      entry.advisory &&
+        !lowAdvisory && {
+          tone: VERSION_MARK_TONES.DANGER,
+          automationId: 'advisoryVersionMark',
+          reason: advisoryReason(entry),
+        },
+      entry.compatible === false && {
+        tone: VERSION_MARK_TONES.INCOMPATIBLE,
+        automationId: 'incompatibleVersionMark',
+        reason: incompatibleReason(entry),
+      },
+      lowAdvisory && {
+        tone: VERSION_MARK_TONES.INCOMPATIBLE,
+        automationId: 'advisoryVersionMark',
+        reason: advisoryReason(entry),
+      },
+      entry.compatible !== false &&
+        entry.ceiling && {
+          tone: VERSION_MARK_TONES.NEUTRAL,
+          automationId: 'cappedVersionMark',
+          reason: cappedNote(entry),
+        },
+    ].filter(Boolean);
+  };
+
+  // One mark per row, in the colour of the most severe cause, as the design draws it: three
+  // identical triangles side by side said only that something was wrong, not what. The tooltip
+  // lists every cause, most severe first.
+  const renderMark = (entry) => {
+    const causes = markCauses(entry);
+    if (causes.length === 0) {
+      return null;
+    }
+    const [top] = causes;
+
+    return (
+      <VersionMark
+        tone={top.tone}
+        automationId={top.automationId}
+        tooltipContent={causes.map(({ reason }) => reason).join('<br />')}
+      />
+    );
+  };
 
   const renderInstalledState = () => (
     <span className={cx('state')} data-automation-id="installedVersionMarker">
@@ -377,7 +449,10 @@ export const VersionsTable = ({
         // The wire carries release notes for one version only, so only that row expands: a
         // chevron on every row would promise notes the registry never sent.
         const hasNotes = Boolean(changelog) && changelog.version === entry.version;
-        const isOpen = hasNotes && expanded === entry.version;
+        // State. No Changelog (27357:14155): with no changelog at all, the row on offer still
+        // opens, and says nothing was documented for it
+        const expandable = hasNotes || (!changelog && entry.version === newerThanInstalled);
+        const isOpen = expandable && expanded === entry.version;
         const notes = hasNotes ? changelog.lines || [] : [];
 
         return (
@@ -389,7 +464,7 @@ export const VersionsTable = ({
           >
             <div className={cx('row')}>
               <span className={cx('cell', 'version-cell')}>
-                {hasNotes ? (
+                {expandable ? (
                   <button
                     type="button"
                     className={cx('chevron', { open: isOpen })}
@@ -405,40 +480,7 @@ export const VersionsTable = ({
                   <span className={cx('chevron-placeholder')} />
                 )}
                 <span className={cx('number')}>{entry.version}</span>
-                {/* red, because a withdrawn version is about risk rather than about fit */}
-                {entry.blocked && (
-                  <VersionMark
-                    tone={VERSION_MARK_TONES.DANGER}
-                    automationId="blockedVersionMark"
-                    tooltipContent={blockedReason(entry)}
-                  />
-                )}
-                {entry.compatible === false && (
-                  <VersionMark
-                    tone={VERSION_MARK_TONES.INCOMPATIBLE}
-                    automationId="incompatibleVersionMark"
-                    tooltipContent={incompatibleReason(entry)}
-                  />
-                )}
-                {entry.compatible !== false && entry.ceiling && (
-                  <VersionMark
-                    tone={VERSION_MARK_TONES.NEUTRAL}
-                    automationId="cappedVersionMark"
-                    tooltipContent={cappedNote(entry)}
-                  />
-                )}
-                {/* red for a high or critical advisory, yellow for low and medium */}
-                {entry.advisory && (
-                  <VersionMark
-                    tone={
-                      isLowSeverityAdvisory(entry.advisory)
-                        ? VERSION_MARK_TONES.INCOMPATIBLE
-                        : VERSION_MARK_TONES.DANGER
-                    }
-                    automationId="advisoryVersionMark"
-                    tooltipContent={advisoryReason(entry)}
-                  />
-                )}
+                {renderMark(entry)}
               </span>
               <span className={cx('cell', 'date-cell')}>{day(entry.publishedAt)}</span>
               <span className={cx('cell', 'action-cell')}>{renderAction(entry)}</span>

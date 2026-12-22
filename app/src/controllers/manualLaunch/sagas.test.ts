@@ -32,6 +32,7 @@ import {
   getManualLaunchExecutionAction,
   getManualLaunchFoldersAction,
   getManualLaunchTestCaseExecutionsAction,
+  updateManualLaunchExecutionCommentAction,
   updateManualLaunchExecutionStatusAction,
 } from './actionCreators';
 import { manualLaunchesReducer } from './reducer';
@@ -523,6 +524,83 @@ describe('controllers/manualLaunch/sagas', () => {
     await flush();
 
     expect(getPatchBody()).toEqual({ status: 'IN_PROGRESS' });
+  });
+
+  describe('the toast of an execution comment save', () => {
+    const executionPageState = {
+      project: { info: { projectKey: 'demo' } },
+      location: {
+        type: 'MANUAL_LAUNCH_EXECUTION_PAGE',
+        payload: { launchId: '10', executionId: '1' },
+      },
+      manualLaunchTestCaseExecutions: twoExecutionsListState,
+    };
+    const saveComment = (
+      store: ReturnType<typeof setupStore>['store'],
+      skipSuccessNotification?: boolean,
+    ) =>
+      store.dispatch(
+        updateManualLaunchExecutionCommentAction({
+          projectKey: 'demo',
+          launchId: 10,
+          executionId: 1,
+          executionStatus: 'FAILED',
+          comment: 'saved comment',
+          existingAttachments: [],
+          newFiles: [],
+          removedAttachmentIds: ['7'],
+          skipSuccessNotification,
+        }),
+      );
+    const toastMessageIds = (toasts: AnyAction[]) =>
+      toasts.map((action) => (action.payload as { messageId?: string }).messageId);
+
+    test('a comment save shows "Execution comment saved"', async () => {
+      mockedFetch.mockResolvedValue({ id: 1, status: 'FAILED' });
+      const { store, toasts } = setupStoreWithNotifications(executionPageState);
+
+      saveComment(store);
+      await flush();
+
+      expect(toastMessageIds(toasts())).toEqual(['executionCommentSaved']);
+    });
+
+    test('an attachment change saved without the success toast shows no toast', async () => {
+      mockedFetch.mockResolvedValue({ id: 1, status: 'FAILED' });
+      const onSuccess = jest.fn();
+      const { store, toasts } = setupStoreWithNotifications(executionPageState);
+
+      store.dispatch(
+        updateManualLaunchExecutionCommentAction({
+          projectKey: 'demo',
+          launchId: 10,
+          executionId: 1,
+          executionStatus: 'FAILED',
+          comment: 'saved comment',
+          existingAttachments: [],
+          newFiles: [],
+          removedAttachmentIds: ['7'],
+          skipSuccessNotification: true,
+          onSuccess,
+        }),
+      );
+      await flush();
+
+      expect(getPatchBody()).toBeDefined();
+      expect(onSuccess).toHaveBeenCalled();
+      expect(toasts()).toHaveLength(0);
+    });
+
+    test('a failed attachment change still shows the error toast', async () => {
+      mockedFetch.mockRejectedValue({ errorCode: 5000, message: 'bad gateway' });
+      const { store, toasts } = setupStoreWithNotifications(executionPageState);
+
+      saveComment(store, true);
+      await flush();
+
+      expect(toastMessageIds(toasts())).toContain('errorOccurredTryAgain');
+      expect(toastMessageIds(toasts())).not.toContain('executionCommentSaved');
+    });
   });
 
   describe('launch load errors', () => {

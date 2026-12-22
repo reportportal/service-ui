@@ -76,3 +76,14 @@ export const isDeadlineBeforeStart = (startDate: string, endDate: string | undef
 
   return !!trimmedEndDate && trimmedEndDate < startDate;
 };
+
+const YEARS_BACK_INCLUDING_CURRENT = 20;
+const YEARS_FORWARD = 10;
+
+// Years of the Start date / Deadline pickers, newest first like the ui-kit default list:
+// 10 years ahead and 20 years back including the current one (2026 gives 2036...2007).
+export const getMilestoneYearsOptions = (currentYear: number): number[] =>
+  Array.from(
+    { length: YEARS_FORWARD + YEARS_BACK_INCLUDING_CURRENT },
+    (_, index) => currentYear + YEARS_FORWARD - index,
+  );

@@ -16,6 +16,7 @@
 
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
+import { IntlProvider } from 'react-intl';
 
 import type { ExtendedTestCase } from 'types/testCase';
 
@@ -80,16 +81,18 @@ let root: Root;
 const renderCell = (reorder?: TestCaseRowReorder) => {
   act(() => {
     root.render(
-      <div className="test-case-table-row-global">
-        <DraggableTestCaseNameCell
-          testCase={TEST_CASE}
-          priority="high"
-          name={TEST_CASE.name}
-          tags={['smoke', 'login']}
-          onOpen={onOpen}
-          reorder={reorder}
-        />
-      </div>,
+      <IntlProvider locale="en">
+        <div className="test-case-table-row-global">
+          <DraggableTestCaseNameCell
+            testCase={TEST_CASE}
+            priority="high"
+            name={TEST_CASE.name}
+            tags={['smoke', 'login']}
+            onOpen={onOpen}
+            reorder={reorder}
+          />
+        </div>
+      </IntlProvider>,
     );
   });
 };
@@ -123,8 +126,18 @@ describe('DraggableTestCaseNameCell', () => {
     const nameLine = buttons[0];
 
     expect(nameLine.textContent).toBe('TC-7Login with a valid password');
-    expect(nameLine.getAttribute('title')).toBe('TC-7 Login with a valid password');
+    // the full name is a hint on the ID and the name, not over the priority icon
+    expect(nameLine.hasAttribute('title')).toBe(false);
+    expect(nameLine.querySelector('.business-id')?.getAttribute('title')).toBe(
+      'TC-7 Login with a valid password',
+    );
+    expect(nameLine.querySelector('.test-name')?.getAttribute('title')).toBe(
+      'TC-7 Login with a valid password',
+    );
+    expect(nameLine.querySelector('.priority-icon')?.closest('[title]')).toBeNull();
     expect(nameLine.querySelector('.priority-icon')).not.toBeNull();
+    // the priority tooltip wrapper must not add a tab stop inside the button
+    expect(nameLine.querySelector('.priority-icon')?.getAttribute('tabindex')).toBe('-1');
     expect(nameLine.querySelector('button')).toBeNull();
   });
 

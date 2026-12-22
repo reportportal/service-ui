@@ -14,12 +14,13 @@
  * limitations under the License.
  */
 
+import { useMemo } from 'react';
 import { isString } from 'es-toolkit';
 import { DatePicker, FieldLabel } from '@reportportal/ui-kit';
 
 import { createClassnames } from 'common/utils';
 
-import { parseDateOnly, toDateOnlyString } from '../milestoneDateUtils';
+import { getMilestoneYearsOptions, parseDateOnly, toDateOnlyString } from '../milestoneDateUtils';
 
 import styles from './milestoneDateField.scss';
 
@@ -30,6 +31,7 @@ const cx = createClassnames(styles);
 export const MilestoneDateField = (props: MilestoneDateFieldProps) => {
   const { input, meta, label, disabled, placeholder, shortcutSlot, minDate, maxDate } = props;
   const value = parseDateOnly(isString(input.value) ? input.value : '');
+  const yearsOptions = useMemo(() => getMilestoneYearsOptions(new Date().getFullYear()), []);
 
   return (
     <div className={cx('milestone-date-field')}>
@@ -45,6 +47,7 @@ export const MilestoneDateField = (props: MilestoneDateFieldProps) => {
           placeholder={placeholder}
           minDate={minDate}
           maxDate={maxDate}
+          yearsOptions={yearsOptions}
         />
       </div>
       {shortcutSlot}

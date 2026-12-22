@@ -19,6 +19,11 @@
   align-items: flex-start;
   gap: 8px;
   width: 100%;
+
+  [class*='disabled'] [class*='value'] {
+    color: var(--rp-ui-color-disabled);
+    opacity: 1;
+  }
 }
 
 .column {

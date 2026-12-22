@@ -39,6 +39,7 @@ interface CreateFolderFormProps {
   parentFolderFieldName: string;
   parentFolderFieldLabel: string;
   folderNameFieldName?: string;
+  folderNameFieldLabel?: string;
   toggleDisabled?: boolean;
   isInvertedToggle?: boolean;
   className?: string;
@@ -53,6 +54,7 @@ export const CreateFolderForm = ({
   parentFolderFieldName,
   parentFolderFieldLabel,
   folderNameFieldName = 'folderName',
+  folderNameFieldLabel,
   toggleDisabled = false,
   isInvertedToggle = false,
   className,
@@ -82,7 +84,7 @@ export const CreateFolderForm = ({
 
   return (
     <div className={cx('create-folder-form', className)}>
-      <FolderNameField name={folderNameFieldName} />
+      <FolderNameField name={folderNameFieldName} label={folderNameFieldLabel} />
       {shouldRenderToggle && (
         <ParentFolderToggle
           isToggled={isToggled}
