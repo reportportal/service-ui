@@ -61,6 +61,10 @@
   // the log message block keeps line breaks of plain text; rendered markdown has its own (<br>, blocks)
   white-space: normal;
 
+  code {
+    white-space: pre-wrap;
+  }
+
   p {
     line-height: inherit;
     margin-block-start: 0;
