@@ -130,6 +130,19 @@
   margin-bottom: 5px;
 }
 
+// on a narrow screen the actions go under the description instead of squeezing it
+@media (max-width: $SCREEN_SM_MAX) {
+  .description-row {
+    flex-wrap: wrap;
+  }
+
+  .aside-actions {
+    flex-wrap: wrap;
+    margin-left: 0;
+    padding-left: 0;
+  }
+}
+
 .aside-switcher {
   display: flex;
   align-items: center;

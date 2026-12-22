@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import { act } from 'react';
 import { mount } from 'enzyme';
 import { IntlProvider } from 'react-intl';
 import { InfoSection } from './infoSection';
@@ -132,6 +133,74 @@ describe('InfoSection', () => {
       expect(group(wrapper)).toHaveLength(0);
       expect(wrapper.find('div.info-section').hasClass('with-aside-actions')).toBe(false);
       expect(wrapper.find('div.description-row')).toHaveLength(0);
+    });
+  });
+
+  // Upgrade Version arrives after the details load and narrows the description beside it
+  describe('Show more on the plugins page', () => {
+    let observers;
+    let height;
+    const originalObserver = global.ResizeObserver;
+    const originalStyle = window.getComputedStyle;
+
+    beforeEach(() => {
+      observers = [];
+      height = '40px';
+      global.ResizeObserver = class {
+        constructor(callback) {
+          this.callback = callback;
+          this.disconnect = jest.fn();
+          observers.push(this);
+        }
+
+        observe() {}
+      };
+      window.getComputedStyle = () => ({ height });
+    });
+
+    afterEach(() => {
+      global.ResizeObserver = originalObserver;
+      window.getComputedStyle = originalStyle;
+    });
+
+    const resize = (wrapper, to) => {
+      height = to;
+      act(() => observers.forEach(({ callback }) => callback()));
+      wrapper.update();
+    };
+    const showMore = (wrapper) => wrapper.find('button.expand-button');
+
+    test('is offered once the description outgrows three lines', () => {
+      const wrapper = render({ isGlobal: true, asideActions: true });
+
+      expect(showMore(wrapper)).toHaveLength(0);
+      resize(wrapper, '80px');
+      expect(showMore(wrapper)).toHaveLength(1);
+    });
+
+    test('keeps the description open once the user opened it', () => {
+      const wrapper = render({ isGlobal: true, asideActions: true });
+
+      resize(wrapper, '80px');
+      showMore(wrapper).simulate('click');
+      resize(wrapper, '100px');
+
+      expect(showMore(wrapper)).toHaveLength(0);
+      expect(wrapper.find('p.description').hasClass('partially-shown')).toBe(false);
+    });
+
+    test('other pages measure once, as before', () => {
+      render();
+
+      expect(observers).toHaveLength(0);
+    });
+
+    test('stops watching when the header goes', () => {
+      const wrapper = render({ isGlobal: true, asideActions: true });
+
+      wrapper.unmount();
+
+      expect(observers[0].disconnect).toHaveBeenCalled();
     });
   });
 });

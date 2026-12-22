@@ -89,7 +89,31 @@ export class InfoSection extends Component {
 
   componentDidMount() {
     this.checkIfTheExpandButtonNeeded();
+    this.watchDescriptionWidth();
   }
+
+  componentWillUnmount() {
+    this.descriptionObserver?.disconnect();
+  }
+
+  // Beside the actions the description is narrower, and Upgrade Version only turns up once the
+  // plugin's details load, so it can outgrow three lines after the first measure. Other pages keep
+  // the full width and the single measure.
+  watchDescriptionWidth = () => {
+    if (
+      !(this.props.isGlobal && this.props.asideActions) ||
+      typeof ResizeObserver === 'undefined'
+    ) {
+      return;
+    }
+    this.descriptionObserver = new ResizeObserver(() => {
+      // once offered, Show more stays, and so does what the user chose with it
+      if (!this.state.withShowMore) {
+        this.checkIfTheExpandButtonNeeded();
+      }
+    });
+    this.descriptionObserver.observe(this.descriptionRef.current);
+  };
 
   toggleActiveHandler = () => {
     this.setState({
