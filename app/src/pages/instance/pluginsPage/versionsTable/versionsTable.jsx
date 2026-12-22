@@ -225,6 +225,7 @@ export const VersionsTable = ({
   installing = false,
   removed = false,
   description = null,
+  locked = false,
 }) => {
   const { formatMessage, formatDate } = useIntl();
   const ordered = sortVersionsNewestFirst(versions);
@@ -428,7 +429,7 @@ export const VersionsTable = ({
         data-automation-id="useVersionAction"
         data-action={action}
         icon={<DownloadIcon />}
-        disabled={installing || entry.compatible === false}
+        disabled={locked || installing || entry.compatible === false}
         onClick={() => onUseVersion(entry.version)}
       >
         {formatMessage(ACTION_MESSAGE[action])}
@@ -558,4 +559,7 @@ VersionsTable.propTypes = {
   removed: PropTypes.bool,
   /** Overrides the standard line under the heading, for a table that is not the usual history. */
   description: PropTypes.string,
+  /** Premium with no licence here (Available. Premium Locked, 26918:4366): every action is drawn,
+   * and none can be taken. */
+  locked: PropTypes.bool,
 };

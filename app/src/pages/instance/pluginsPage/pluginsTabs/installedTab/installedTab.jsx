@@ -40,6 +40,7 @@ import {
   isPluginUploadAllowedSelector,
   marketplaceProductVersionSelector,
   globalIntegrationsSelector,
+  areGlobalIntegrationsLoadedSelector,
   isMarketplaceRegistryOfflineSelector,
   hasMarketplaceCatalogueFailedSelector,
   fetchMarketplacePluginDetailAction,
@@ -58,6 +59,7 @@ import {
   IntegrationSettingsContainer,
 } from 'components/integrations/containers';
 import { COMMON_LOCALE_KEYS } from 'common/constants/localization';
+import { arePluginIntegrationsAllowed } from 'components/integrations/utils';
 import { showModalAction } from 'controllers/modal';
 import { InputDropdown } from 'components/inputs/inputDropdown';
 import { PLUGIN_TIERS, toPluginTier } from 'common/constants/pluginTiers';
@@ -86,7 +88,7 @@ import {
   isSearchWithoutResults,
   mergeInstalledRows,
 } from '../../pluginsCatalog';
-import { PluginMarketplaceBlocks } from '../../pluginMarketplaceBlocks';
+import { PluginMarketplaceBlocks, BLOCK_SECTIONS } from '../../pluginMarketplaceBlocks';
 import { PluginBadge, BADGE_TONES } from '../../pluginBadge';
 import { PluginMetaRow, PluginTierMarks } from '../../pluginHeaderMeta';
 import { compareVersions, findOfferedVersion } from '../../versionsTable/utils';
@@ -212,6 +214,21 @@ const messages = defineMessages({
       'The configuration below is kept. The plugin does nothing on this instance until it is'
       + ' switched back on.',
   },
+  // a plugin that takes no settings has no configuration below to keep
+  pluginSwitchedOffNoSettingsBody: {
+    id: 'PluginItem.pluginSwitchedOffNoSettingsBody',
+    defaultMessage: 'The plugin does nothing on this instance until it is switched back on.',
+  },
+  // Installed. Integrations Empty (26918:4368)
+  pluginNotConfigured: {
+    id: 'PluginItem.pluginNotConfigured',
+    defaultMessage: 'Plugin is not configured',
+  },
+  pluginNotConfiguredBody: {
+    id: 'PluginItem.pluginNotConfiguredBody',
+    defaultMessage:
+      'The plugin is installed but does nothing on this instance until an integration is created.',
+  },
   uploadedManually: {
     id: 'PluginItem.uploadedManually',
     defaultMessage: 'Uploaded Manually',
@@ -315,9 +332,11 @@ const withRunningVersionState = (detail, row) => {
     productVersion: marketplaceProductVersionSelector(state),
     // A plugin with no integration set up cannot actually run, and the row is where an admin
     // finds that out. Read from the integrations the app already holds rather than fetched here.
-    configuredPlugins: globalIntegrationsSelector(state).map(
-      (integration) => integration.integrationType?.name,
-    ),
+    // While that list is not loaded (or failed to load) the answer is unknown, so null: no plugin
+    // is called unconfigured for want of a list.
+    configuredPlugins: areGlobalIntegrationsLoadedSelector(state)
+      ? globalIntegrationsSelector(state).map((integration) => integration.integrationType?.name)
+      : null,
     pluginDetail: marketplacePluginDetailDataSelector(state),
     detailLoading: marketplacePluginDetailLoadingSelector(state),
     detailOffline: isMarketplacePluginDetailOfflineSelector(state),
@@ -706,12 +725,21 @@ export class InstalledTab extends Component {
               confirmUninstall={(onConfirm) => this.showUninstallModal(data, onConfirm)}
               removePluginSuccessCallback={this.goToMainPageHandler}
               events={PLUGINS_PAGE_EVENTS}
+              // Installed. Integrations Empty (26918:4368): alerts, integrations, then versions,
+              // then the danger zone
+              beforeUninstall={this.renderMarketplaceBlocks(data, BLOCK_SECTIONS.VERSIONS)}
+              describeGlobalIntegrations
+              fullWidth
               afterInfoSection={
                 <>
                   {/* first in the body, above everything it is describing */}
                   {this.renderDisabledNotice(data)}
-                  {this.renderMarketplaceBlocks(data)}
-                  {/* at the foot of the content area, clear of the blocks it is reporting on */}
+                  {this.renderMarketplaceBlocks(data, BLOCK_SECTIONS.ALERTS)}
+                  {/* after what the registry says (blocked, removed, advisory), just above the
+                      integrations it is about */}
+                  {this.renderNotConfiguredNotice(data)}
+                  {/* last in the alerts above the integrations: the failure is about this plugin,
+                      so it stays with the plugin's other alerts rather than by the versions */}
                   {this.renderVersionChangeAlert(data)}
                 </>
               }
@@ -1156,13 +1184,45 @@ export class InstalledTab extends Component {
         data-tone="info"
       >
         <SystemMessage mode="info" header={formatMessage(messages.pluginSwitchedOff)}>
-          {formatMessage(messages.pluginSwitchedOffBody)}
+          {formatMessage(
+            arePluginIntegrationsAllowed(data.pluginType, data.details?.metadata)
+              ? messages.pluginSwitchedOffBody
+              : messages.pluginSwitchedOffNoSettingsBody,
+          )}
         </SystemMessage>
       </div>
     );
   };
 
-  renderMarketplaceBlocks = (data) => {
+  /**
+   * Installed. Integrations Empty (26918:4368): a plugin that takes integrations and has none does
+   * nothing yet. `configured` is the catalogue row's own verdict, left undefined for a plugin that
+   * takes no integrations, so only an explicit false raises this.
+   *
+   * <p>Not on a plugin that is switched off: the switched-off notice already says it does nothing,
+   * and two notices for one fact read as two problems.
+   */
+  renderNotConfiguredNotice = (data) => {
+    if (data.configured !== false || data.enabled === false) {
+      return null;
+    }
+
+    const { formatMessage } = this.props.intl;
+
+    return (
+      <div
+        className={cx('not-configured-notice')}
+        data-automation-id="pluginNotConfiguredNotice"
+        data-tone="warning"
+      >
+        <SystemMessage mode="warning" header={formatMessage(messages.pluginNotConfigured)}>
+          {formatMessage(messages.pluginNotConfiguredBody)}
+        </SystemMessage>
+      </div>
+    );
+  };
+
+  renderMarketplaceBlocks = (data, section) => {
     // Installed. Core (27032:9148): a bundled plugin has no registry versions, so upgrade and
     // downgrade do not apply to it and the block is left out by decision rather than for want of
     // data. Without this it fell through to the hand-installed case and was told it could be
@@ -1188,6 +1248,8 @@ export class InstalledTab extends Component {
         installing={this.props.installingIds.includes(data.registryId)}
         productVersion={this.props.productVersion}
         installedCompatibility={data.installedCompatibility || null}
+        section={section}
+        showScreenshots={false}
         onUseVersion={(version) =>
           this.showVersionChangeModal(
             data.registryId,

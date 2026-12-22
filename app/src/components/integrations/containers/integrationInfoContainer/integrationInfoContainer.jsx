@@ -50,6 +50,12 @@ export class IntegrationInfoContainer extends Component {
     events: PropTypes.object,
     /** Rendered between the plugin header and its integrations — see the plugins page. */
     afterInfoSection: PropTypes.node,
+    /** Rendered between the integrations and the danger zone — see the plugins page. */
+    beforeUninstall: PropTypes.node,
+    /** The plugins page's copy for the global integrations block — see InstancesSection. */
+    describeGlobalIntegrations: PropTypes.bool,
+    /** The integrations take the page's whole body column — see InstancesSection. */
+    fullWidth: PropTypes.bool,
     /** Arranges the plugin's header and the rest of its page, given as `{ header, body }`, for a
      * caller that draws the header apart from the body — see the plugins page. Omitted, the two
      * follow each other as before. */
@@ -135,9 +141,13 @@ export class IntegrationInfoContainer extends Component {
           onItemClick={onItemClick}
           confirmUninstall={this.props.confirmUninstall}
           removePluginSuccessCallback={removePluginSuccessCallback}
+          beforeUninstall={this.props.beforeUninstall}
+          describeGlobalIntegrations={this.props.describeGlobalIntegrations}
+          fullWidth={this.props.fullWidth}
           pluginId={type}
           instanceType={name}
           pluginType={pluginType}
+          groupType={integrationType.groupType}
           isGlobal={isGlobal}
           title={pluginTitle}
           events={events}

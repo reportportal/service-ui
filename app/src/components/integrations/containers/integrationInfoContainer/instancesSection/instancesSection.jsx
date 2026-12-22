@@ -45,6 +45,7 @@ import {
 } from 'components/integrations/utils';
 import { getTestIntegrationConnection } from 'controllers/plugins/utils';
 import { LDAP } from 'common/constants/pluginNames';
+import { AUTHORIZATION_GROUP_TYPE } from 'common/constants/pluginsGroupTypes';
 import { applyIntegrationFormPrepare } from 'components/integrations/integrationFormPrepareMap';
 import { INTEGRATIONS_FORM_FIELDS_COMPONENTS_MAP } from 'components/integrations/formFieldComponentsMap';
 import { INTEGRATIONS_SETTINGS_COMPONENTS_MAP } from 'components/integrations/settingsComponentsMap';
@@ -116,6 +117,29 @@ const messages = defineMessages({
     id: 'InstancesSection.uninstallPluginConfirmation',
     defaultMessage: 'Are you sure you want to uninstall <b>{pluginName}</b> plugin?',
   },
+  // Installed. Integrations Empty / List (26918:4368, 26918:4369) and Single Config (26918:4370)
+  globalIntegrationsMultipleDescription: {
+    id: 'InstancesSection.globalIntegrationsMultipleDescription',
+    defaultMessage:
+      'Created at the instance level and applied to all projects, unless organization or'
+      + ' project-specific configurations are set.',
+  },
+  globalIntegrationsSingleDescription: {
+    id: 'InstancesSection.globalIntegrationsSingleDescription',
+    defaultMessage:
+      'One configuration per instance, applied to every project unless a project defines its own.',
+  },
+  // Installed. No Configuration (27360:14585): a plugin with nothing to set up says so, rather than
+  // leaving an empty gap that reads as a page still loading
+  noConfigurationTitle: {
+    id: 'InstancesSection.noConfigurationTitle',
+    defaultMessage: 'Configuration',
+  },
+  noConfigurationMessage: {
+    id: 'InstancesSection.noConfigurationMessage',
+    defaultMessage:
+      'This plugin has no settings. It starts working as soon as it is installed and enabled.',
+  },
   uninstallPluginTitle: {
     id: 'InstancesSection.uninstallPluginTitle',
     defaultMessage: 'Uninstall plugin',
@@ -177,9 +201,20 @@ export class InstancesSection extends Component {
     intl: PropTypes.object.isRequired,
     instanceType: PropTypes.string.isRequired,
     pluginType: PropTypes.string.isRequired,
+    /** The plugin's group, e.g. AUTH: an authorization plugin has no project or organization scope. */
+    groupType: PropTypes.string,
     onItemClick: PropTypes.func.isRequired,
     removePluginSuccessCallback: PropTypes.func.isRequired,
     showModalAction: PropTypes.func.isRequired,
+    /** Rendered between the integrations and the danger zone — the plugins page puts its
+     * versions there. */
+    beforeUninstall: PropTypes.node,
+    /** The plugins page's copy for the global block: always "Global integrations", with a line
+     * under it saying where they apply, and a "Configuration" note for a plugin that takes none. */
+    describeGlobalIntegrations: PropTypes.bool,
+    /** The plugins page's body column (26918:4364): from its left edge and its whole 820px,
+     * without the gutter that clears the header's logo. Other pages keep the indented column. */
+    fullWidth: PropTypes.bool,
     /** Called with the uninstall to run once confirmed, in place of the shared dialog: a caller
      * that draws its own question. Omitted, the shared dialog asks as before. */
     confirmUninstall: PropTypes.func,
@@ -217,6 +252,10 @@ export class InstancesSection extends Component {
     pluginId: null,
     events: {},
     userRoles: {},
+    beforeUninstall: null,
+    describeGlobalIntegrations: false,
+    fullWidth: false,
+    groupType: null,
     confirmUninstall: null,
   };
 
@@ -242,6 +281,24 @@ export class InstancesSection extends Component {
     }
 
     return this.props.coreUninstallAsText ? messages.uninstallCoreNote : messages.uninstallBuiltinNote;
+  };
+
+  // the plugins page's own wording for the global block, opted into by its caller
+  describesGlobal = () => this.props.isGlobal && this.props.describeGlobalIntegrations;
+
+  // Both lines under "Global integrations" speak of project and organization settings that win
+  // over the global ones. Authorization plugins (LDAP, SAML, GitHub) have no such scope, so for
+  // them there is no line at all rather than a promise the product does not keep.
+  globalDescription = () => {
+    if (!this.describesGlobal() || this.props.groupType === AUTHORIZATION_GROUP_TYPE) {
+      return null;
+    }
+
+    return this.props.intl.formatMessage(
+      this.multiple
+        ? messages.globalIntegrationsMultipleDescription
+        : messages.globalIntegrationsSingleDescription,
+    );
   };
 
   removePlugin = () => {
@@ -402,7 +459,7 @@ export class InstancesSection extends Component {
     const canOpen = !switchedOff || Boolean(INTEGRATIONS_SETTINGS_COMPONENTS_MAP[instanceType]);
 
     return (
-      <div className={cx('instances-section')}>
+      <div className={cx('instances-section', { 'full-width': this.props.fullWidth })}>
         {showIntegrations && (
           <Fragment>
             {isProjectIntegrationsExists && !isGlobal && (
@@ -427,14 +484,19 @@ export class InstancesSection extends Component {
             )}
             <InstancesList
               blocked={!isGlobal}
-              title={formatMessage(
-                isGlobal && this.multiple
-                  ? messages.allGlobalIntegrations
-                  : globalIntegrationMessage,
-                {
-                  pluginName: this.props.title,
-                },
-              )}
+              title={
+                this.describesGlobal()
+                  ? formatMessage(messages.globalIntegrations)
+                  : formatMessage(
+                      isGlobal && this.multiple
+                        ? messages.allGlobalIntegrations
+                        : globalIntegrationMessage,
+                      {
+                        pluginName: this.props.title,
+                      },
+                    )
+              }
+              description={this.globalDescription()}
               items={globalIntegrations}
               onItemClick={canOpen ? onItemClick : null}
               testConnection={isEnabled ? this.testConnection : undefined}
@@ -468,6 +530,19 @@ export class InstancesSection extends Component {
               )}
           </Fragment>
         )}
+        {!isIntegrationsAllowed && this.describesGlobal() && (
+          <div className={cx('no-configuration')} data-automation-id="noConfiguration">
+            <h3 className={cx('no-configuration-title')}>
+              {formatMessage(messages.noConfigurationTitle)}
+            </h3>
+            <p className={cx('no-configuration-message')}>
+              {formatMessage(messages.noConfigurationMessage)}
+            </p>
+          </div>
+        )}
+        {/* no wrapper of its own: the block brings its own spacing, and draws nothing when it has
+            nothing to show */}
+        {this.props.beforeUninstall}
         {/* Installed. Core (27032:9148): a bundled plugin cannot be uninstalled, and the block
             stays so an admin looking for the control learns why. Where the caller asks for it, the
             reason is the text alone, as drawn — no button, disabled or otherwise, no tooltip.
