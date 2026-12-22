@@ -17,7 +17,7 @@
 import { useCallback } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 
-import { urlFolderIdSelector } from 'controllers/pages';
+import { locationQuerySelector, urlFolderIdSelector } from 'controllers/pages';
 import {
   testCasesPageSelector,
   getTestCaseByFolderIdAction,
@@ -29,11 +29,20 @@ import { useLastItemOnThePage } from './useLastItemOnThePage';
 export const useRefetchCurrentTestCases = (numberOfLastElements?: number) => {
   const dispatch = useDispatch();
   const urlFolderId = useSelector(urlFolderIdSelector);
+  const query = useSelector(locationQuerySelector);
   const testCasesPageData = useSelector(testCasesPageSelector);
   const { updateUrl, isSingleItemOnTheLastPage } = useLastItemOnThePage({ numberOfLastElements });
 
   return useCallback(() => {
-    const paginationParams = getTestCaseRequestParams(testCasesPageData);
+    // Keep the applied search and filters, otherwise the list shows all test cases
+    const requestParams = {
+      ...getTestCaseRequestParams(testCasesPageData),
+      testCasesSearchParams: query?.testCasesSearchParams,
+      filterPriorities: query?.filterPriorities,
+      filterTags: query?.filterTags,
+      filterRequirements: query?.filterRequirements,
+      filterSearch: query?.filterSearch,
+    };
 
     if (isSingleItemOnTheLastPage) {
       updateUrl();
@@ -45,11 +54,11 @@ export const useRefetchCurrentTestCases = (numberOfLastElements?: number) => {
       dispatch(
         getTestCaseByFolderIdAction({
           folderId: Number(urlFolderId),
-          ...paginationParams,
+          ...requestParams,
         }),
       );
     } else {
-      dispatch(getAllTestCasesAction(paginationParams));
+      dispatch(getAllTestCasesAction(requestParams));
     }
-  }, [dispatch, urlFolderId, testCasesPageData, isSingleItemOnTheLastPage, updateUrl]);
+  }, [dispatch, urlFolderId, query, testCasesPageData, isSingleItemOnTheLastPage, updateUrl]);
 };

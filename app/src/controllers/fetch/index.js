@@ -22,7 +22,7 @@ export {
   PREPEND_FETCH_SUCCESS,
 } from './constants';
 export { fetchReducer } from './reducer';
-export { fetchSagas, handleError, isSilentError } from './sagas';
+export { concatFetchData, fetchSagas, handleError, isSilentError } from './sagas';
 export {
   fetchDataAction,
   fetchStartAction,

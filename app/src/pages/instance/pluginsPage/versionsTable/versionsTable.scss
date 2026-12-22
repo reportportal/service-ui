@@ -45,9 +45,11 @@
   gap: 8px;
 }
 
+// The kit defines no --rp-ui-color-line-primary, so the dividers these rules drew never showed.
+// A ruled table, as drawn: under the column names and under every row, the last one included.
 .columns {
   padding: 0 8px 8px;
-  border-bottom: 1px solid var(--rp-ui-color-line-primary);
+  border-bottom: 1px solid var(--rp-ui-base-e-100);
 }
 
 .column {
@@ -57,8 +59,8 @@
   color: var(--rp-ui-color-text-secondary);
 }
 
-.version:not(:last-child) {
-  border-bottom: 1px solid var(--rp-ui-color-line-primary);
+.version {
+  border-bottom: 1px solid var(--rp-ui-base-e-100);
 }
 
 .row {

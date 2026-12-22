@@ -26,7 +26,7 @@ import { useOnClickOutside } from 'common/hooks';
 import { InputCheckbox } from 'components/inputs/inputCheckbox';
 import { InputRadioGroup } from 'components/inputs/inputRadioGroup';
 import { LOG_PAGE_EVENTS } from 'components/main/analytics/events';
-import { LOGS_SIZE } from 'common/constants/logsSettings';
+import { LOGS_SIZE, FAILED_ITEM_TAB } from 'common/constants/logsSettings';
 import {
   noLogsCollapsingSelector,
   setNoLogsCollapsingAction,
@@ -36,6 +36,8 @@ import {
   setLogsFullWidthModeAction,
   logsColorizedBackgroundSelector,
   setLogsColorizedBackgroundAction,
+  failedItemTabSelector,
+  setFailedItemTabAction,
 } from 'controllers/user';
 import SettingsIcon from 'common/img/settings-icon-inline.svg';
 import { PaginationControl } from './paginationControl';
@@ -59,6 +61,7 @@ export const LogsSettings = ({ isConsoleViewMode }) => {
   const logsSize = useSelector(logsSizeSelector);
   const logsFullWidthMode = useSelector(logsFullWidthModeSelector);
   const logsColorizedBackground = useSelector(logsColorizedBackgroundSelector);
+  const failedItemTab = useSelector(failedItemTabSelector);
   const [isOpened, setOpened] = useState(false);
   const containerRef = useRef(null);
 
@@ -69,6 +72,14 @@ export const LogsSettings = ({ isConsoleViewMode }) => {
     { ownValue: LOGS_SIZE.SMALL, label: formatMessage(messages.logsSizeSmall) },
     { ownValue: LOGS_SIZE.MEDIUM, label: formatMessage(messages.logsSizeMedium) },
     { ownValue: LOGS_SIZE.LARGE, label: formatMessage(messages.logsSizeLarge) },
+  ];
+
+  const failedItemTabOptions = [
+    { ownValue: FAILED_ITEM_TAB.LOGS, label: formatMessage(messages.failedItemTabLogs) },
+    {
+      ownValue: FAILED_ITEM_TAB.STACK_TRACE,
+      label: formatMessage(messages.failedItemTabStackTrace),
+    },
   ];
 
   const handleClickOutside = () => {
@@ -93,6 +104,11 @@ export const LogsSettings = ({ isConsoleViewMode }) => {
   const handleLogsSizeChange = (newValue) => {
     trackEvent(LOG_PAGE_EVENTS.getLogsSizeChangeEvent(newValue));
     dispatch(setLogsSizeAction(newValue));
+  };
+
+  const handleFailedItemTabChange = (newValue) => {
+    trackEvent(LOG_PAGE_EVENTS.getFailedItemTabChangeEvent(newValue));
+    dispatch(setFailedItemTabAction(newValue));
   };
 
   const toggleFullWidthMode = () => {
@@ -172,6 +188,16 @@ export const LogsSettings = ({ isConsoleViewMode }) => {
                     options={logsSizeOptions}
                     value={logsSize}
                     onChange={handleLogsSizeChange}
+                    inputGroupClassName={cx('items-group')}
+                    size="medium"
+                  />
+                </SettingsBlock>
+                <div className={cx('separator')} />
+                <SettingsBlock header={formatMessage(messages.failedItemTab)}>
+                  <InputRadioGroup
+                    options={failedItemTabOptions}
+                    value={failedItemTab}
+                    onChange={handleFailedItemTabChange}
                     inputGroupClassName={cx('items-group')}
                     size="medium"
                   />
