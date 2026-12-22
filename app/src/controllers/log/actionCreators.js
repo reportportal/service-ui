@@ -26,6 +26,7 @@ import {
   SET_SHOULD_SHOW_LOAD_MORE,
   UPDATE_HISTORY_ITEM_LAUNCH_ATTRIBUTES,
   SET_ACTIVE_TAB_ID,
+  SET_DEFAULT_TAB_ITEM_ID,
   FETCH_HISTORY_ITEMS_WITH_LOADING,
   FETCH_ERROR_LOGS,
   FETCH_LOG,
@@ -101,6 +102,11 @@ export const updateHistoryItemLaunchAttributesAction = (launch) => ({
 export const setActiveTabIdAction = (activeTabId) => ({
   type: SET_ACTIVE_TAB_ID,
   payload: activeTabId,
+});
+
+export const setDefaultTabItemIdAction = (itemId) => ({
+  type: SET_DEFAULT_TAB_ITEM_ID,
+  payload: itemId,
 });
 
 export const fetchHistoryItemsWithLoadingAction = () => ({

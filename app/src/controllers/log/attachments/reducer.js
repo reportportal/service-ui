@@ -22,6 +22,7 @@ import { loadingReducer } from 'controllers/loading';
 import {
   ATTACHMENTS_NAMESPACE,
   CLEAR_ATTACHMENTS_ACTION,
+  ATTACHMENT_FETCH_CANCELLED,
   SET_ACTIVE_ATTACHMENT_ACTION,
   SET_ATTACHMENT_MODAL_LOADING_ID_ACTION,
 } from './constants';
@@ -62,7 +63,9 @@ export const attachmentsReducer = combineReducers({
     logsWithAttachmentsReducer,
   ),
   pagination: queueReducers(paginationReducer(ATTACHMENTS_NAMESPACE), attachmentsPaginationReducer),
-  loading: loadingReducer(ATTACHMENTS_NAMESPACE),
+  loading: queueReducers(loadingReducer(ATTACHMENTS_NAMESPACE), (loading, { type }) =>
+    type === ATTACHMENT_FETCH_CANCELLED ? false : loading,
+  ),
   activeAttachmentId: activeAttachmentReducer,
   modalLoadingId: modalLoadingIdReducer,
 });

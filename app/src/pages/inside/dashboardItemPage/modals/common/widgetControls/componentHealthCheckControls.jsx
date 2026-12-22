@@ -62,7 +62,7 @@ const messages = defineMessages({
   attributesArrayValidationError: {
     id: 'ComponentHealthCheckControls.attributesArrayValidationError',
     defaultMessage:
-      'Enter an attribute key whose unique value will be used for combine tests into groups',
+      'Enter an attribute key whose unique values will be used to combine tests into groups',
   },
   excludeSkipped: {
     id: 'ComponentHealthCheckControls.excludeSkipped',

@@ -46,8 +46,12 @@ import styles from './launchStatisticsChart.scss';
 
 const cx = classNames.bind(styles);
 
-const getLinkParametersStatuses = ({ defectType }) =>
-  defectType === TOTAL_KEY ? [PASSED, FAILED, SKIPPED, INTERRUPTED] : [defectType.toUpperCase()];
+const getLinkParametersStatuses = ({ defectType }) => {
+  if (defectType === TOTAL_KEY) {
+    return [PASSED, FAILED, SKIPPED, INTERRUPTED];
+  }
+  return defectType.toUpperCase() === FAILED ? [FAILED, INTERRUPTED] : [defectType.toUpperCase()];
+};
 
 export const LaunchStatisticsChart = ({
   widget,

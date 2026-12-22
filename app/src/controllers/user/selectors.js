@@ -16,13 +16,18 @@
 
 import { ADMINISTRATOR } from 'common/constants/accountRoles';
 import { createSelector } from 'reselect';
-import { DEFAULT_LOGS_SIZE } from 'common/constants/logsSettings';
+import {
+  DEFAULT_LOGS_SIZE,
+  DEFAULT_FAILED_ITEM_TAB,
+  FAILED_ITEM_TAB,
+} from 'common/constants/logsSettings';
 import {
   LOGS_SIZE_KEY,
   NO_LOGS_COLLAPSING_KEY,
   LOGS_PAGINATION_ENABLED_KEY,
   LOGS_FULL_WIDTH_MODE_KEY,
   LOGS_COLORIZED_BACKGROUND_KEY,
+  FAILED_ITEM_TAB_KEY,
   LAUNCH_EXPORT_INCLUDE_ATTACHMENTS_KEY,
   LAUNCH_EXPORT_FLAT_ATTACHMENTS_KEY,
   START_TIME_FORMAT_ABSOLUTE,
@@ -113,6 +118,11 @@ export const logsFullWidthModeSelector = (state) =>
 
 export const logsColorizedBackgroundSelector = (state) =>
   activeProjectSettingsSelector(state)?.[LOGS_COLORIZED_BACKGROUND_KEY] || false;
+
+export const failedItemTabSelector = (state) => {
+  const value = activeProjectSettingsSelector(state)?.[FAILED_ITEM_TAB_KEY];
+  return Object.values(FAILED_ITEM_TAB).includes(value) ? value : DEFAULT_FAILED_ITEM_TAB;
+};
 
 export const launchExportIncludeAttachmentsSelector = (state) =>
   activeProjectSettingsSelector(state)?.[LAUNCH_EXPORT_INCLUDE_ATTACHMENTS_KEY] || false;
