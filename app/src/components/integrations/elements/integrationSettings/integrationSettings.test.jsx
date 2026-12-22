@@ -17,9 +17,11 @@
 import { act } from 'react';
 import { mount } from 'enzyme';
 import { Provider } from 'react-redux';
-import { createStore } from 'redux';
+import { createStore, combineReducers } from 'redux';
 import { IntlProvider } from 'react-intl';
 import { getTestIntegrationConnection } from 'controllers/plugins/utils';
+import { pluginsReducer } from 'controllers/plugins/reducer';
+import { updatePluginSuccessAction } from 'controllers/plugins/actionCreators';
 import { IntegrationSettings } from './integrationSettings';
 
 jest.mock('controllers/plugins/utils', () => ({
@@ -51,11 +53,11 @@ const stateWith = (plugins) => ({
 // the integration was loaded while the plugin was on, so its nested copy still says so
 const staleJira = { id: 7, name: 'Jira main', integrationType: { name: JIRA, enabled: true } };
 
-const render = async (state, data = staleJira) => {
+const render = async (state, data = staleJira, store = createStore(() => state)) => {
   let wrapper;
   await act(async () => {
     wrapper = mount(
-      <Provider store={createStore(() => state)}>
+      <Provider store={store}>
         <IntlProvider locale="en" onError={() => {}}>
           <IntegrationSettings
             data={data}
@@ -123,5 +125,29 @@ describe('IntegrationSettings of a switched-off plugin', () => {
     expect(check).toHaveBeenCalledWith(7);
     expect(formEditable(wrapper)).toBe(true);
     expect(hint(wrapper)).toHaveLength(0);
+  });
+
+  test('enabled, then switched off on the plugin page, then opened: no test, read only', async () => {
+    const check = jest.fn(() => Promise.resolve());
+    getTestIntegrationConnection.mockReturnValue(check);
+    const jira = { type: 'jira', name: JIRA, enabled: true, groupType: 'BTS' };
+    const { location, user, plugins } = stateWith([jira]);
+    plugins.integrations.globalIntegrations = [staleJira];
+    const store = createStore(
+      combineReducers({ location: () => location, user: () => user, plugins: pluginsReducer }),
+      { location, user, plugins },
+    );
+
+    store.dispatch(updatePluginSuccessAction({ ...jira, enabled: false }));
+    // the switch reaches the plugins list only, the integration keeps its old copy
+    const [integration] = store.getState().plugins.integrations.globalIntegrations;
+    expect(integration.integrationType.enabled).toBe(true);
+
+    const wrapper = await render(null, integration, store);
+
+    expect(check).not.toHaveBeenCalled();
+    expect(wrapper.find('ConnectionSection').prop('statusUnknown')).toBe(true);
+    expect(formEditable(wrapper)).toBe(false);
+    expect(hint(wrapper)).toHaveLength(1);
   });
 });
