@@ -149,6 +149,20 @@ describe('AvailablePluginDetail', () => {
     expect(find(wrapper, 'managingPluginsDocsLink')).toHaveLength(0);
   });
 
+  // the catalogue row already knows this one does not run here, and the catalogue's Install is
+  // off for it; the page must not offer it while the detail is still on its way
+  test('while loading, a plugin the catalogue marks incompatible cannot be installed', () => {
+    const wrapper = render({ plugin: { ...slack, compatible: false }, loading: true });
+
+    expect(find(wrapper, 'installAction').hostNodes().prop('disabled')).toBe(true);
+  });
+
+  test('once loaded, the version list decides, not the catalogue row', () => {
+    const wrapper = render({ plugin: { ...slack, compatible: false } });
+
+    expect(find(wrapper, 'installAction').hostNodes().prop('disabled')).toBe(false);
+  });
+
   test('a locked plugin keeps Discover Premium while loading', () => {
     const wrapper = render({ plugin: azure, loading: true });
 
@@ -306,7 +320,7 @@ describe('AvailablePluginDetail', () => {
       expect(installButton(wrapper).disabled).toBe(false);
     });
 
-    // while loading there is no header at all (D7), so only the two settled states are asked
+    // loading is covered above, so only the two settled states are asked here
     test('an answer that cannot be believed decides nothing', () => {
       [{ offline: true }, { failed: true }].forEach((state) => {
         const wrapper = render({ detail: outgrown, productVersion: '26.0', ...state });

@@ -114,6 +114,9 @@ export const AvailablePluginDetail = ({
     !loading && !offline && !failed && Array.isArray(detail?.versions) ? detail.versions : [];
   const noVersionInstallable =
     !isLocked && listedVersions.length > 0 && !listedVersions.some(isInstallable);
+  // While the detail loads, the catalogue row is all there is. When it already says the plugin
+  // does not run here, the catalogue's own Install is off, and this one must not offer more.
+  const incompatibleWhileLoading = !isLocked && loading && plugin.compatible === false;
   const unavailableReason = () => {
     // compatibility is the cause only when something unblocked was on offer
     const refusedForRelease = listedVersions.some((entry) => !entry.blocked);
@@ -156,7 +159,9 @@ export const AvailablePluginDetail = ({
       // of the same plugin; the row in the catalogue has always said so, and this button is the
       // same request made from a different place. With no version that fits, the version rows
       // below are dead, so this is too: the dialog it opens would have nothing to offer.
-      disabled={!isLocked && (!version || installing || noVersionInstallable)}
+      disabled={
+        !isLocked && (!version || installing || noVersionInstallable || incompatibleWhileLoading)
+      }
     >
       {formatMessage(actionLabel())}
     </Button>
@@ -287,6 +292,8 @@ AvailablePluginDetail.propTypes = {
     author: PropTypes.string,
     latestVersion: PropTypes.string,
     locked: PropTypes.bool,
+    /** The catalogue's verdict for this instance; `false` turns Install off while loading. */
+    compatible: PropTypes.bool,
     contactUrl: PropTypes.string,
     registryId: PropTypes.string,
     details: PropTypes.shape({
