@@ -21,6 +21,7 @@ import classNames from 'classnames/bind';
 import { Button, ChevronDownDropdownIcon, DownloadIcon } from '@reportportal/ui-kit';
 import { VersionMark, VERSION_MARK_TONES } from '../versionMark';
 import { RegistryMarkdown } from '../registryMarkdown';
+import { withSingleFullStops } from '../pluginMarketplaceBlocks/utils';
 import {
   sortVersionsNewestFirst,
   compareVersions,
@@ -322,16 +323,20 @@ export const VersionsTable = ({
 
     const reason = asSentence(entry.blockReason);
 
-    return reason
-      ? formatMessage(messages.blockedWithReason, { blockedAt, reason })
-      : formatMessage(messages.blockedOn, { blockedAt });
+    return withSingleFullStops(
+      reason
+        ? formatMessage(messages.blockedWithReason, { blockedAt, reason })
+        : formatMessage(messages.blockedOn, { blockedAt }),
+    );
   };
 
   const advisoryReason = ({ advisory }) =>
-    formatMessage(messages.advisoryNoUpgrade, {
-      severity: advisory.severity,
-      attachedAt: day(advisory.attachedAt),
-    });
+    withSingleFullStops(
+      formatMessage(messages.advisoryNoUpgrade, {
+        severity: advisory.severity,
+        attachedAt: day(advisory.attachedAt),
+      }),
+    );
 
   /**
    * Every reason a version carries a mark, the most severe first: a block, then a high or critical

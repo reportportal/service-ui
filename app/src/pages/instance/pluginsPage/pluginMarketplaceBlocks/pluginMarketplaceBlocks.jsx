@@ -26,7 +26,7 @@ import { CatalogueUnavailableAlert } from '../catalogueUnavailableAlert';
 import { isMarketplaceTrusted } from '../pluginsCatalog';
 import { VersionsTable } from '../versionsTable';
 import { FAILED_BOUNDS, isLowSeverityAdvisory } from '../versionsTable/utils';
-import { formatPublishDate } from './utils';
+import { formatPublishDate, withSingleFullStops } from './utils';
 import styles from './pluginMarketplaceBlocks.scss';
 
 const cx = classNames.bind(styles);
@@ -359,17 +359,21 @@ export const PluginMarketplaceBlocks = ({
           {blocked && (
             <div className={cx('alert')} data-automation-id="pluginBlockedAlert" data-tone="error">
               <SystemMessage mode="error" header={formatMessage(messages.blockedHeader)}>
-                {formatMessage(messages.blockedBody, {
-                  date: date(blocked.blockedAt),
-                  reason: withoutClosingPeriod(blocked.reason),
-                })}
+                {withSingleFullStops(
+                  formatMessage(messages.blockedBody, {
+                    date: date(blocked.blockedAt),
+                    reason: withoutClosingPeriod(blocked.reason),
+                  }),
+                )}
               </SystemMessage>
             </div>
           )}
           {removed && (
             <div className={cx('alert')} data-automation-id="pluginRemovedAlert" data-tone="error">
               <SystemMessage mode="error" header={formatMessage(messages.removedHeader)}>
-                {formatMessage(removedBody, { date: removalDate, reason: removalReason })}
+                {withSingleFullStops(
+                  formatMessage(removedBody, { date: removalDate, reason: removalReason }),
+                )}
               </SystemMessage>
             </div>
           )}
@@ -392,9 +396,11 @@ export const PluginMarketplaceBlocks = ({
                 {/* The frame ends with "Fixed in {version}", which the registry does not publish:
                     an advisory says what it is, never which version fixes it. */}
                 {advisory.attachedAt &&
-                  ` ${formatMessage(messages.advisoryReported, {
-                    date: date(advisory.attachedAt),
-                  })}`}
+                  ` ${withSingleFullStops(
+                    formatMessage(messages.advisoryReported, {
+                      date: date(advisory.attachedAt),
+                    }),
+                  )}`}
               </SystemMessage>
             </div>
           )}
