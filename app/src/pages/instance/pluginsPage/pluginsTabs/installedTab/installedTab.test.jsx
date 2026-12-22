@@ -1046,6 +1046,71 @@ describe('InstalledTab', () => {
         expect(detail.advisory).toBeNull();
         expect(detail.blocked).toBeNull();
       });
+
+      // the API can leave the row's fields empty when it could not read them; the running
+      // version's own entry in the version list still knows, and the alert must not go missing
+      describe("the running version's entry stands in when the row has nothing", () => {
+        const withMarkedRunningVersion = [
+          { version: '1.7.0', compatible: false },
+          { version: '1.6.0', compatible: true },
+          {
+            version: '1.5.2',
+            compatible: true,
+            blocked: true,
+            blockedAt: runningBlock.blockedAt,
+            blockReason: runningBlock.reason,
+            advisory: runningAdvisory,
+          },
+        ];
+        const openWith = (rowMarketplace, versions) => {
+          const rendered = render(marketplaceState(), {
+            ...jiraDetailWith(versions),
+            advisory: null,
+            blocked: null,
+          });
+          rendered.call(PluginsCatalog, 'onInstalledItemClick', {
+            ...jiraRow,
+            marketplace: { ...jiraRow.marketplace, ...rowMarketplace },
+          });
+          rendered.wrapper.update();
+
+          return rendered.wrapper;
+        };
+
+        test('the advisory and the block of the running version are shown', () => {
+          const wrapper = openWith({ advisory: null, blocked: null }, withMarkedRunningVersion);
+          const detail = wrapper.find(PluginMarketplaceBlocks).first().prop('detail');
+
+          expect(detail.advisory).toEqual(runningAdvisory);
+          expect(detail.blocked).toEqual(runningBlock);
+          expect(wrapper.find('[data-automation-id="pluginAdvisoryAlert"]').exists()).toBe(true);
+          expect(wrapper.find('[data-automation-id="pluginBlockedAlert"]').exists()).toBe(true);
+        });
+
+        test('the row still wins when it has its own answer', () => {
+          const rowAdvisory = { ...runningAdvisory, severity: 'low', text: 'From the row' };
+          const wrapper = openWith(
+            { advisory: rowAdvisory, blocked: null },
+            withMarkedRunningVersion,
+          );
+          const detail = wrapper.find(PluginMarketplaceBlocks).first().prop('detail');
+
+          expect(detail.advisory).toEqual(rowAdvisory);
+          expect(detail.blocked).toEqual(runningBlock);
+        });
+
+        test('a mark on another version is not taken for the running one', () => {
+          const otherMarked = [
+            { ...withMarkedRunningVersion[2], version: '1.6.0' },
+            { version: '1.5.2', compatible: true },
+          ];
+          const wrapper = openWith({ advisory: null, blocked: null }, otherMarked);
+          const detail = wrapper.find(PluginMarketplaceBlocks).first().prop('detail');
+
+          expect(detail.advisory).toBeNull();
+          expect(detail.blocked).toBeNull();
+        });
+      });
     });
 
     /**
