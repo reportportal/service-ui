@@ -21,6 +21,7 @@ import classNames from 'classnames/bind';
 import { Button, ChevronDownDropdownIcon, DownloadIcon } from '@reportportal/ui-kit';
 import { VersionMark, VERSION_MARK_TONES } from '../versionMark';
 import { RegistryMarkdown } from '../registryMarkdown';
+import { formatAdvisorySeverity } from '../advisorySeverity';
 import {
   sortVersionsNewestFirst,
   compareVersions,
@@ -330,7 +331,7 @@ export const VersionsTable = ({
 
   const advisoryReason = ({ advisory }) =>
     formatMessage(messages.advisoryNoUpgrade, {
-      severity: advisory.severity,
+      severity: formatAdvisorySeverity(formatMessage, advisory.severity),
       attachedAt: day(advisory.attachedAt),
     });
 
