@@ -173,14 +173,21 @@
     color: $COLOR--charcoal-grey;
     border-left: 3px solid $COLOR--booger;
   }
-  strong {
-    font-weight: bold;
-  }
+  // the monospace font has a separate bold file: synthesized bold is barely visible.
+  // The text colour is darkened, so a log type colour stays recognisable
+  strong,
   b {
-    font-family: $FONT-SEMIBOLD;
+    font-family: $FONT-MONOSPACE-BOLD;
+    font-weight: normal;
+    color: color-mix(in srgb, currentColor 56%, $COLOR--black);
   }
 
   &.mode-dark {
     color: $COLOR--dark-gray;
+
+    strong,
+    b {
+      color: inherit;
+    }
   }
 }

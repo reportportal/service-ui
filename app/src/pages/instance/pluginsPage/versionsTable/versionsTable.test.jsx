@@ -683,6 +683,22 @@ describe('VersionsTable', () => {
       );
     });
 
+    // a ru short date ends with its own period ("15 февр. 2026 г."), the sentence keeps one
+    test('a date that ends with a period does not double the full stop', () => {
+      const wrapper = mount(
+        <IntlProvider locale="ru" onError={() => {}}>
+          <VersionsTable
+            versions={[{ version: '5.8.0', blocked: true, blockedAt: '2026-02-15T12:00:00Z' }]}
+            onUseVersion={() => {}}
+          />
+        </IntlProvider>,
+      );
+      const tooltip = tooltipOf(wrapper, '5.8.0', 'blockedVersionMark');
+
+      expect(tooltip).toMatch(/2026 г\. It keeps running/);
+      expect(tooltip).not.toContain('..');
+    });
+
     // the blocked version is still the one running: the row keeps saying so, and simply offers
     // nothing, because what happened to it is the mark's to explain
     test('the installed version being blocked does not stop the row naming it', () => {
