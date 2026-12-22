@@ -36,7 +36,7 @@ import { AdaptiveTagList } from 'pages/inside/productVersionPage/linkedTestCases
 import type { TestCasePriority } from 'types/testCase';
 import {
   MANUAL_LAUNCH_TEST_CASE_EXECUTIONS_NAMESPACE,
-  defaultManualLaunchesQueryParams,
+  defaultManualLaunchExecutionsQueryParams,
   normalizeExecutionStatusFilter,
 } from 'controllers/manualLaunch';
 import type { TestCaseExecution } from 'controllers/manualLaunch';
@@ -82,10 +82,11 @@ export const ManualLaunchExecutions = ({
   const { activePage, pageSize, setPageNumber, setPageSize, totalPages, captions } =
     useURLBoundPagination({
       pageData: pageInfo,
-      defaultQueryParams: defaultManualLaunchesQueryParams,
+      defaultQueryParams: defaultManualLaunchExecutionsQueryParams,
       namespace: MANUAL_LAUNCH_TEST_CASE_EXECUTIONS_NAMESPACE,
       shouldSaveUserPreferences: true,
       baseUrl: `/organizations/${organizationSlug}/projects/${projectSlug}/manualLaunches/${launchId}`,
+      pageSizeOptions: ITEMS_PER_PAGE_OPTIONS,
     });
   const {
     selectedRows,
