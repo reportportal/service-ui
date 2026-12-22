@@ -725,6 +725,7 @@ export class InstalledTab extends Component {
               uninstallNote={this.uninstallNote(data)}
               checkConnections
               coreUninstallAsText
+              keepConfigurationWhenDisabled
               renderLayout={({ header, body }) =>
                 this.renderDetailLayout(
                   header,

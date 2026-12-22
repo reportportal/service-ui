@@ -15,7 +15,8 @@
  */
 
 import { PLUGIN_TYPE_REMOTE } from 'controllers/plugins/uiExtensions/constants';
-import { LDAP, SAML, GITHUB } from 'common/constants/pluginNames';
+import { LDAP, SAML, GITHUB, EMAIL } from 'common/constants/pluginNames';
+import { AUTHORIZATION_GROUP_TYPE } from 'common/constants/pluginsGroupTypes';
 import { PLUGINS_SUPPORTS_MULTIPLE_INSTANCES, BUILTIN_PLUGINS } from './constants';
 
 export const isIntegrationSupportsMultipleInstances = (instanceType) =>
@@ -43,3 +44,16 @@ const PLUGINS_WITHOUT_CONNECTION_TEST = [LDAP, SAML, GITHUB];
  */
 export const isConnectionTestSupported = (instanceType) =>
   !PLUGINS_WITHOUT_CONNECTION_TEST.includes(instanceType);
+
+// service-api saves these types with its own services and does not ask the plugin
+const SAVED_WITHOUT_PLUGIN = [EMAIL, 'qa-space'];
+
+/**
+ * Whether a switched-off plugin's integrations can still be created and changed. service-api
+ * saves Email and QA Space with its own services, and authorization plugins (LDAP, SAML, GitHub)
+ * through its auth handler. Every other type asks the loaded plugin for its parameters, and while
+ * the plugin is off the server answers 400 ("Plugin for ... isn't installed"). Those stay readable
+ * and can be deleted, which does not need the plugin.
+ */
+export const isEditableWhilePluginOff = (instanceType, groupType) =>
+  groupType === AUTHORIZATION_GROUP_TYPE || SAVED_WITHOUT_PLUGIN.includes(instanceType);

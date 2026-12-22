@@ -30,6 +30,7 @@ export const InstancesList = ({
   disabledHint,
   blocked,
   testConnection,
+  switchedOff,
 }) => {
   const onClick = (item) => {
     onItemClick({ ...item, blocked }, item.name ?? '');
@@ -49,8 +50,9 @@ export const InstancesList = ({
             title={item.name}
             creator={item.creator}
             creationInfo={moment(item.creationDate).format('ll')}
-            onClick={() => onClick(item)}
+            onClick={onItemClick ? () => onClick(item) : null}
             testConnection={testConnection}
+            switchedOff={switchedOff}
           />
         ))}
       </ul>
@@ -61,12 +63,15 @@ export const InstancesList = ({
 InstancesList.propTypes = {
   items: PropTypes.array.isRequired,
   title: PropTypes.string.isRequired,
-  onItemClick: PropTypes.func.isRequired,
+  /** Null leaves the cards to be read only, not opened. */
+  onItemClick: PropTypes.func,
   disabled: PropTypes.bool,
   disabledHint: PropTypes.string,
   blocked: PropTypes.bool,
   /** Passed to every card; see InstancesListItem. */
   testConnection: PropTypes.func,
+  /** The plugin is switched off; every card says so. */
+  switchedOff: PropTypes.bool,
 };
 
 InstancesList.defaultProps = {
@@ -74,4 +79,6 @@ InstancesList.defaultProps = {
   disabledHint: '',
   blocked: false,
   testConnection: null,
+  switchedOff: false,
+  onItemClick: null,
 };
