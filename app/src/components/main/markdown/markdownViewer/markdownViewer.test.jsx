@@ -145,6 +145,61 @@ describe('MarkdownViewer', () => {
 
     expect(wrapper.find('form')).toHaveLength(0);
     expect(wrapper.find('button')).toHaveLength(0);
-    expect(container.innerHTML).not.toMatch(/position:fixed/i);
+    // the markup is shown as text, so no style element and no element with the overlay id
+    expect(container.querySelector('style')).toBeNull();
+    expect(container.querySelector('#phish')).toBeNull();
+  });
+
+  describe('raw HTML', () => {
+    const render = (value) => mount(<MarkdownViewer value={value} />).find('.markdown-viewer');
+
+    test('tags from test output are shown as text', () => {
+      const viewer = render(
+        'expected: <true> but was: <false>\nat com.example.Repo.<init>(Repo.java:31)\n' +
+          'Element <button class="btn">Save</button> is not clickable',
+      );
+      expect(viewer.text()).toContain('expected: <true> but was: <false>');
+      expect(viewer.text()).toContain('com.example.Repo.<init>(Repo.java:31)');
+      expect(viewer.text()).toContain('<button class="btn">Save</button>');
+      expect(viewer.find('button')).toHaveLength(0);
+    });
+
+    test('style, image and HTML blocks are not applied', () => {
+      const viewer = render(
+        '<style>body{filter:invert(1)}</style>\n\n<div style="margin-top:-200px">notice</div>\n\n' +
+          'text <img src="https://example.com/a.gif"> end',
+      );
+      expect(viewer.find('style')).toHaveLength(0);
+      expect(viewer.html()).not.toMatch(/<div style/);
+      expect(viewer.find('img')).toHaveLength(0);
+      expect(viewer.text()).toContain('<style>body{filter:invert(1)}</style>');
+      expect(viewer.text()).toContain('<img src="https://example.com/a.gif">');
+    });
+
+    test('simple formatting tags without attributes are kept', () => {
+      const viewer = render(
+        '<details><summary>Response</summary>\n\nbody\n\n</details>\n\nline<br>next <kbd>Ctrl</kbd>',
+      );
+      expect(viewer.find('details')).toHaveLength(1);
+      expect(viewer.find('summary').text()).toEqual('Response');
+      expect(viewer.find('br')).toHaveLength(1);
+      expect(viewer.find('kbd').text()).toEqual('Ctrl');
+    });
+
+    test('a formatting tag with attributes is shown as text', () => {
+      const viewer = render('<kbd style="color:red">Ctrl</kbd>');
+      expect(viewer.find('kbd')).toHaveLength(0);
+      expect(viewer.text()).toContain('<kbd style="color:red">Ctrl');
+    });
+
+    test('markdown tables, links and images still work', () => {
+      const viewer = render(
+        '| Env | Build |\n|---|---|\n| staging | 1.8.3 |\n\n[CI](https://ci.example.com) ' +
+          '![shot](https://example.com/shot.png)',
+      );
+      expect(viewer.find('table')).toHaveLength(1);
+      expect(viewer.find('a').prop('href')).toEqual('https://ci.example.com');
+      expect(viewer.find('img').prop('src')).toEqual('https://example.com/shot.png');
+    });
   });
 });

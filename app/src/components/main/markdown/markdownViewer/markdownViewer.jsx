@@ -19,11 +19,29 @@ import Parser from 'html-react-parser';
 import PropTypes from 'prop-types';
 import classNames from 'classnames/bind';
 import { sanitizeUserHtml } from 'common/utils/sanitizeUserHtml';
-import { SingletonMarkdownObject } from '../singletonMarkdownObject';
+import { marked } from 'marked';
 import { MODE_DEFAULT } from '../constants';
 import styles from './markdownViewer.scss';
 
 const cx = classNames.bind(styles);
+
+// Raw HTML in user text is shown as text: test output often has tags (Selenium messages, XML,
+// "expected: <true>", "Foo.<init>") that would be lost or would change the page. Markdown itself
+// is not affected. A few tags without attributes are kept for formatting.
+const ALLOWED_RAW_HTML_TAG = /(<\/?(?:br|details|summary|kbd|sub|sup)\s*\/?>)/i;
+const escapeTagBrackets = (text) => text.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const renderRawHtmlAsText = (html) =>
+  html
+    .split(ALLOWED_RAW_HTML_TAG)
+    .map((part, index) => (index % 2 ? part : escapeTagBrackets(part)))
+    .join('');
+
+const userContentRenderer = new marked.Renderer();
+userContentRenderer.html = renderRawHtmlAsText;
+
+// Per call options: the shared marked defaults used by the editor and the plugin registry stay as
+// they are. Line breaks as EasyMDE renders them.
+const MARKED_OPTIONS = { breaks: true, renderer: userContentRenderer };
 
 export class MarkdownViewer extends Component {
   static propTypes = {
@@ -42,7 +60,6 @@ export class MarkdownViewer extends Component {
 
   constructor(props) {
     super(props);
-    this.easyMDE = SingletonMarkdownObject.getInstance();
     this.container = React.createRef();
   }
 
@@ -83,7 +100,7 @@ export class MarkdownViewer extends Component {
           ref={this.container}
           className={cx('markdown-viewer', { [`mode-${mode}`]: mode }, this.props.className)}
         >
-          {Parser(sanitizeUserHtml(this.easyMDE.markdown(value || '')).trim())}
+          {Parser(sanitizeUserHtml(marked.parse(value || '', MARKED_OPTIONS)).trim())}
         </div>
       </div>
     );
