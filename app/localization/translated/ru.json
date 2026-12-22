@@ -2429,7 +2429,6 @@
   "ProjectsPage.deleteError": "При удалении проекта возникла ошибка",
   "ProjectsPage.deleteProjectSuccess": "Проект ''{name}'' был успешно удален",
   "ProjectsPage.noResultsDescription": "Ваши критерии поиска или фильтра не дали никаких результатов. Попробуйте другие ключевые слова или измените настройки фильтра.",
-  "ProjectsPage.projectDuplicateHint": "Проект с данным наименованием уже существует в этой организации",
   "ProjectsPage.projectExists": "Проект с названием ''{name}'' уже существует в этой организации",
   "ProjectsPage.projectNameLabel": "Имя",
   "ProjectsPage.projectNameLengthHint": "Название проекта должно иметь длину от 3 до 60 символов",

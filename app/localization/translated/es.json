@@ -2405,7 +2405,6 @@
   "ProjectsPage.deleteError": "Ocurrió un error al eliminar el proyecto",
   "ProjectsPage.deleteProjectSuccess": "The project ''{name}'' has been successfully deleted",
   "ProjectsPage.noResultsDescription": "Your search or filter criteria didn't match any results. Please try different keywords or adjust your filter settings.",
-  "ProjectsPage.projectDuplicateHint": "Ya existe un proyecto con este nombre en el esta organización",
   "ProjectsPage.projectExists": "Project with the same name ''{name}'' already exists in this organization",
   "ProjectsPage.projectNameLabel": "Nombre",
   "ProjectsPage.projectNameLengthHint": "Project name should have size from '3' to '60' characters",
