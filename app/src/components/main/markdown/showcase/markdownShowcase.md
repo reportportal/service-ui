@@ -167,7 +167,7 @@ Id: `ordered-list`. Result: `rendered`.
 
 ### Task list
 
-Id: `task-list`. Result: `rendered`.
+Id: `task-list`. Result: `rendered`. Shown as a bulleted list: the checkboxes are not shown.
 
 ```markdown
 - [ ] open task

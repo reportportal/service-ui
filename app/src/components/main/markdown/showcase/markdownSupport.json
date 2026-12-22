@@ -137,8 +137,10 @@
           "result": "rendered",
           "expect": {
             "selector": "li",
-            "count": 2
-          }
+            "count": 2,
+            "noSelector": "input"
+          },
+          "note": "Shown as a bulleted list: the checkboxes are not shown."
         },
         {
           "id": "blockquote",
