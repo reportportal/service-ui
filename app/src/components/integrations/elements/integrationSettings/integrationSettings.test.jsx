@@ -53,7 +53,7 @@ const stateWith = (plugins) => ({
 // the integration was loaded while the plugin was on, so its nested copy still says so
 const staleJira = { id: 7, name: 'Jira main', integrationType: { name: JIRA, enabled: true } };
 
-const editAuthConfig = { onClick: () => {}, content: null };
+const editAuthConfig = { onClick: () => {}, content: <p>Link to BTS: https://jira.example</p> };
 
 const render = async (state, data = staleJira, store = createStore(() => state)) => {
   let wrapper;
@@ -102,8 +102,9 @@ describe('IntegrationSettings of a switched-off plugin', () => {
     const wrapper = await render(stateWith([{ name: JIRA, enabled: false, groupType: 'BTS' }]));
 
     expect(formEditable(wrapper)).toBe(false);
-    // the pencil opens the same edit, and its Save gets the same 400
-    expect(wrapper.find('ConnectionSection').prop('editAuthConfig')).toBeNull();
+    // the pencil opens the same edit, and its Save gets the same 400; the details stay
+    expect(wrapper.find('ConnectionSection').prop('editAuthConfig')).toBe(editAuthConfig);
+    expect(wrapper.find('ConnectionSection').prop('canEditAuth')).toBe(false);
     expect(hint(wrapper).text()).toBe(
       'The plugin is switched off. Switch it on to change these settings.',
     );
@@ -118,7 +119,7 @@ describe('IntegrationSettings of a switched-off plugin', () => {
     );
 
     expect(formEditable(wrapper)).toBe(true);
-    expect(wrapper.find('ConnectionSection').prop('editAuthConfig')).toBe(editAuthConfig);
+    expect(wrapper.find('ConnectionSection').prop('canEditAuth')).toBe(true);
     expect(hint(wrapper)).toHaveLength(0);
   });
 
@@ -130,7 +131,7 @@ describe('IntegrationSettings of a switched-off plugin', () => {
 
     expect(check).toHaveBeenCalledWith(7);
     expect(formEditable(wrapper)).toBe(true);
-    expect(wrapper.find('ConnectionSection').prop('editAuthConfig')).toBe(editAuthConfig);
+    expect(wrapper.find('ConnectionSection').prop('canEditAuth')).toBe(true);
     expect(hint(wrapper)).toHaveLength(0);
   });
 
@@ -155,7 +156,8 @@ describe('IntegrationSettings of a switched-off plugin', () => {
     expect(check).not.toHaveBeenCalled();
     expect(wrapper.find('ConnectionSection').prop('statusUnknown')).toBe(true);
     expect(formEditable(wrapper)).toBe(false);
-    expect(wrapper.find('ConnectionSection').prop('editAuthConfig')).toBeNull();
+    expect(wrapper.find('ConnectionSection').prop('editAuthConfig')).toBe(editAuthConfig);
+    expect(wrapper.find('ConnectionSection').prop('canEditAuth')).toBe(false);
     expect(hint(wrapper)).toHaveLength(1);
   });
 });
