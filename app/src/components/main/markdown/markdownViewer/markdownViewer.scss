@@ -167,14 +167,20 @@
     color: $COLOR--charcoal-grey;
     border-left: 3px solid $COLOR--booger;
   }
-  strong {
-    font-weight: bold;
-  }
+  // the monospace font has a separate bold file: synthesized bold is barely visible
+  strong,
   b {
-    font-family: $FONT-SEMIBOLD;
+    font-family: $FONT-MONOSPACE-BOLD;
+    font-weight: normal;
+    color: $COLOR--black-1;
   }
 
   &.mode-dark {
     color: $COLOR--dark-gray;
+
+    strong,
+    b {
+      color: inherit;
+    }
   }
 }
