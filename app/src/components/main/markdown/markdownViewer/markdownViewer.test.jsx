@@ -160,6 +160,15 @@ describe('MarkdownViewer', () => {
     const items = viewer.find('li').map((item) => item.text());
     expect(items).toEqual(['\u2610 open task', '\u2611 done task']);
     expect(viewer.find('input')).toHaveLength(0);
+    expect(viewer.find('li').map((item) => item.prop('style'))).toEqual([
+      { listStyleType: 'none' },
+      { listStyleType: 'none' },
+    ]);
+  });
+
+  test('regular list items keep their bullet', () => {
+    const viewer = mount(<MarkdownViewer value={'- item\n- [ ] task'} />).find('.markdown-viewer');
+    expect(viewer.find('li').first().prop('style')).toBeUndefined();
   });
 
   describe('raw HTML', () => {
@@ -229,6 +238,26 @@ describe('MarkdownViewer', () => {
       );
       expect(viewer.text()).toContain('<div title="&lt;button&gt;">&amp;</div>');
       expect(viewer.text()).toContain('<b title="&quot;">');
+    });
+
+    test.each(['code', 'pre', 'kbd', 'script', 'KBD'])(
+      'markup after an opening <%s> tag shown as text stays text',
+      (tagName) => {
+        const viewer = render(
+          `<${tagName}> then <img/src=x onerror=alert(1)> and <a/href=x>link</a> end`,
+        );
+        expect(viewer.find('img')).toHaveLength(0);
+        expect(viewer.find('a')).toHaveLength(0);
+        expect(viewer.text()).toContain('<img/src=x onerror=alert(1)> and <a/href=x>link</a> end');
+      },
+    );
+
+    test('text inside a kept <kbd> is escaped', () => {
+      const viewer = render('<kbd><img/src=x></kbd> after <b/x>');
+      expect(viewer.find('kbd')).toHaveLength(1);
+      expect(viewer.find('img')).toHaveLength(0);
+      expect(viewer.find('kbd').text()).toEqual('<img/src=x>');
+      expect(viewer.text()).toContain('after <b/x>');
     });
 
     test('open tags of one document do not affect the next one', () => {

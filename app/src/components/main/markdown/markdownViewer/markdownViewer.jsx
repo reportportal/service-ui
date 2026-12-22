@@ -77,10 +77,31 @@ const userContentRenderer = new marked.Renderer();
 userContentRenderer.html = renderRawHtmlAsText;
 // Task list items (- [ ], - [x]) get a box character: a checkbox input would be removed by the sanitizer
 userContentRenderer.checkbox = (checked) => (checked ? '\u2611 ' : '\u2610 ');
+// the box replaces the list bullet
+userContentRenderer.listitem = (text, task) =>
+  task ? `<li style="list-style-type: none">${text}</li>\n` : `<li>${text}</li>\n`;
+
+// marked treats the text after an inline <pre>, <code>, <kbd> or <script> tag as raw and does not
+// escape it. The tag itself is shown as text (or is a kept <kbd>), so the text after it is escaped
+// like any other text.
+const userContentTokenizer = new marked.Tokenizer();
+const parentTagTokenizer = userContentTokenizer.tag;
+userContentTokenizer.tag = function tag(src) {
+  const token = parentTagTokenizer.call(this, src);
+  if (token) {
+    this.lexer.state.inRawBlock = false;
+    token.inRawBlock = false;
+  }
+  return token;
+};
 
 // Per call options: the shared marked defaults used by the editor and the plugin registry stay as
 // they are. Line breaks as EasyMDE renders them.
-const MARKED_OPTIONS = { breaks: true, renderer: userContentRenderer };
+const MARKED_OPTIONS = {
+  breaks: true,
+  renderer: userContentRenderer,
+  tokenizer: userContentTokenizer,
+};
 
 const parseUserMarkdown = (value) => {
   openRawHtmlTags = [];
