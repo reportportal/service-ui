@@ -58,6 +58,8 @@
   line-height: inherit;
   font-family: inherit;
   color: inherit;
+  // the log message block keeps line breaks of plain text; rendered markdown has its own (<br>, blocks)
+  white-space: normal;
 
   p {
     line-height: inherit;
