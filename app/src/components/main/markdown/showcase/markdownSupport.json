@@ -138,9 +138,10 @@
           "expect": {
             "selector": "li",
             "count": 2,
-            "noSelector": "input"
+            "noSelector": "input",
+            "text": "☑ done task"
           },
-          "note": "Shown as a bulleted list: the checkboxes are not shown."
+          "note": "Each item starts with ☐ (open) or ☑ (done); the items cannot be ticked."
         },
         {
           "id": "blockquote",
