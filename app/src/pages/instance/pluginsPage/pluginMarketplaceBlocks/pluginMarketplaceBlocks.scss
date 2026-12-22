@@ -14,24 +14,16 @@
  * limitations under the License.
  */
 
-// Aligned with the sections around it. The plugin header reserves a gutter for the logo and
-// InstancesSection below indents to clear it; without the same offset these blocks stood in a
-// column of their own, one indent to the left of everything else on the page.
+// The whole width of the page's 820px body column, from its left edge, as every block under the
+// header is drawn (Detail body, 26918:4364); only the header's own text keeps to 600px.
 .plugin-marketplace-blocks {
   display: flex;
   flex-direction: column;
   gap: 24px;
-  max-width: 600px;
-  margin-left: 145px;
   margin-top: 25px;
-
-  @media (max-width: $SCREEN_XS_MAX) {
-    margin-left: 0;
-  }
 }
 
-// The versions half sits inside the integrations column, which already clears the logo. Block
-// rather than flex, so the versions table's own top margin meets the bottom margin of the block
+// The versions half sits inside the integrations column. Block rather than flex, so the versions table's own top margin meets the bottom margin of the block
 // above it instead of adding to it: 32px from the integrations, as drawn.
 .section-versions {
   display: block;
