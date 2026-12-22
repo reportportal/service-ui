@@ -105,6 +105,8 @@ export interface UpdateManualLaunchExecutionCommentParams extends ManualLaunchEx
   newFiles: File[];
   removedAttachmentIds: Array<string | number>;
   btsTickets?: BtsTicket[];
+  // Adding or deleting an attachment saves silently: the file list itself shows the result.
+  skipSuccessNotification?: boolean;
   onSuccess?: () => void;
   onFinally?: () => void;
 }

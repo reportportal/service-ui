@@ -38,8 +38,10 @@ import { Grid, ALIGN_CENTER, ALIGN_RIGHT } from 'components/main/grid';
 import { TEST_ITEMS_TYPE_LIST } from 'controllers/testItem';
 import { urlOrganizationAndProjectSelector } from 'controllers/pages';
 import { ScrollWrapper } from 'components/main/scrollWrapper';
+import { messages as commonMessages } from 'components/widgets/common/messages';
 import { Breadcrumbs } from 'components/widgets/multiLevelWidgets/common/breadcrumbs';
 import { NoDataAvailableMaterializedView } from 'components/widgets/multiLevelWidgets/common/noDataAvailableMaterializedView';
+import { WidgetStateMessage } from 'pages/inside/dashboardItemPage/widgetsGrid/widget/widgetStateMessage';
 import {
   getNewActiveAttributes,
   getBreadcrumbs,
@@ -49,7 +51,7 @@ import {
   LAUNCH_OWNER_LEVEL_KEY,
   launchOwnerLevelMessages,
 } from 'common/constants/launchOwnerLevel';
-import { STATE_READY } from 'components/widgets/common/constants';
+import { STATE_READY, STATE_RENDERING } from 'components/widgets/common/constants';
 import isEqual from 'fast-deep-equal';
 import {
   NAME,
@@ -63,7 +65,6 @@ import {
   PASS_RATE,
   PASS_RATE_KEY,
   SIZE_MIDDLE,
-  BACKGROUND_COLOR_WHITE,
   BORDER,
 } from './constants';
 import {
@@ -140,7 +141,6 @@ const getColumn = (name, customProps, customColumn) => {
   return {
     id: name,
     title: COLUMN_NAMES_MAP[name](customColumn),
-    backgroundColor: BACKGROUND_COLOR_WHITE,
     border: BORDER,
     align,
     size,
@@ -375,32 +375,46 @@ export class ComponentHealthCheckTable extends Component {
     const columns = this.getColumns();
     const data = this.getContentResult();
 
+    let stateMessage;
+    if (isLoading) {
+      stateMessage = <WidgetStateMessage isLoading />;
+    } else if (state === STATE_RENDERING) {
+      stateMessage = <NoDataAvailableMaterializedView state={state} isLoading={isLoading} />;
+    } else {
+      stateMessage = (
+        <WidgetStateMessage
+          title={formatMessage(commonMessages.noDataTitle)}
+          description={formatMessage(commonMessages.noDataDescription)}
+        />
+      );
+    }
+
     return (
-      <ScrollWrapper hideTracksWhenNotNeeded>
-        <div className={cx('breadcrumbs-wrap')}>
-          <Breadcrumbs
-            breadcrumbs={breadcrumbs}
-            activeBreadcrumbs={activeBreadcrumbs}
-            onClickBreadcrumbs={this.onClickBreadcrumbs}
-            getKeyLabel={(key) =>
-              key === LAUNCH_OWNER_LEVEL_KEY
-                ? formatMessage(launchOwnerLevelMessages.ownerLevelOption)
-                : key
-            }
-            getKeyIcon={(key) => (key === LAUNCH_OWNER_LEVEL_KEY ? Parser(OwnerIcon) : null)}
-            isRedesigned
-          />
-        </div>
-        {data && state === STATE_READY && !isLoading ? (
-          <Fragment>
-            <Grid columns={columns} data={data} />
-          </Fragment>
-        ) : (
-          <div className={cx('no-data-wrapper')}>
-            <NoDataAvailableMaterializedView state={state} isLoading={isLoading} />
+      <div className={cx('component-health-check-table')}>
+        <ScrollWrapper hideTracksWhenNotNeeded updateOnResize>
+          <div className={cx('breadcrumbs-wrap')}>
+            <Breadcrumbs
+              breadcrumbs={breadcrumbs}
+              activeBreadcrumbs={activeBreadcrumbs}
+              onClickBreadcrumbs={this.onClickBreadcrumbs}
+              getKeyLabel={(key) =>
+                key === LAUNCH_OWNER_LEVEL_KEY
+                  ? formatMessage(launchOwnerLevelMessages.ownerLevelOption)
+                  : key
+              }
+              getKeyIcon={(key) => (key === LAUNCH_OWNER_LEVEL_KEY ? Parser(OwnerIcon) : null)}
+              isRedesigned
+            />
           </div>
-        )}
-      </ScrollWrapper>
+          {data && state === STATE_READY && !isLoading ? (
+            <Fragment>
+              <Grid columns={columns} data={data} />
+            </Fragment>
+          ) : (
+            <div className={cx('no-data-wrapper')}>{stateMessage}</div>
+          )}
+        </ScrollWrapper>
+      </div>
     );
   }
 }

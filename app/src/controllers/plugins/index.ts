@@ -72,6 +72,7 @@ export {
   enabledImportPluginsSelector,
   isImportPluginsAvailableSelector,
   globalIntegrationsSelector,
+  areGlobalIntegrationsLoadedSelector,
   pluginsLoadingSelector,
   organizationPluginSelector,
   marketplaceCatalogueStateSelector,
@@ -103,7 +104,6 @@ export {
   marketplaceLicenceLoadingSelector,
   marketplaceLicenceErrorSelector,
   marketplaceLicenceFetchingSelector,
-  marketplaceLicenceRejectionSelector,
 } from './selectors';
 export { pluginSagas } from './sagas';
 export {

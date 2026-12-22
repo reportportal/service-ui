@@ -161,7 +161,11 @@ export const TestCaseDetailsHeader = ({
         folderId={testCase.testFolder?.id}
       />
       <div className={cx('header__title')}>
-        <PriorityIcon priority={testCasePriority} className={cx('header__title-icon')} />
+        <PriorityIcon
+          priority={testCasePriority}
+          className={cx('header__title-icon')}
+          withTooltip
+        />
         <span className={cx('header__title-text')} title={testCase.name}>
           {testCase.name}
         </span>

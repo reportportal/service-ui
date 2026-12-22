@@ -21,11 +21,7 @@ import { defineMessages, useIntl } from 'react-intl';
 import classNames from 'classnames/bind';
 import { FieldText, Modal, SystemMessage } from '@reportportal/ui-kit';
 import { hideModalAction } from 'controllers/modal';
-import {
-  ADD_LICENCE_MODAL_ID,
-  marketplaceLicenceLoadingSelector,
-  marketplaceLicenceRejectionSelector,
-} from 'controllers/plugins';
+import { ADD_LICENCE_MODAL_ID, marketplaceLicenceLoadingSelector } from 'controllers/plugins';
 import { MARKETPLACE_LICENCE_MAX_LENGTHS } from 'controllers/plugins/constants';
 import styles from './addLicenceModal.scss';
 
@@ -107,7 +103,7 @@ const BASE64 = /^[A-Za-z0-9+/]+={0,2}$/;
  * Ed25519 key, and the marketplace decides at download whether it is entitled; nothing here can.
  * So this does not decode and does not measure the decoded length: it catches a paste that picked
  * up stray characters or line breaks, which is the one failure the admin can still fix while
- * looking at the field. Anything subtler comes back from the server, under the same field.
+ * looking at the field. Anything subtler comes back from the server, in an error toast.
  */
 export const isBase64Shaped = (value) => BASE64.test(value);
 
@@ -153,8 +149,8 @@ const useCloseLock = (locked, contentRef) => {
  * an input sitting open on the settings page would be ambiguous — unset, or set and hidden?
  *
  * <p>The dialog stays open while the save is in flight — Cancel, the cross, Esc and the overlay
- * are all held — and is closed by the save itself on success. A key the server refuses therefore
- * always lands in the open dialog, with the server's message under the key field.
+ * are all held — and is closed by the save itself on success. A save the server refuses leaves
+ * the dialog open, with the fields as they were, and the server's message in an error toast.
  *
  * <p>Add is enabled until the admin first presses it. That press checks both fields and marks every
  * failing one; from then on Add stays disabled until the fields pass.
@@ -164,7 +160,6 @@ export const AddLicenceModal = ({ data }) => {
   const { formatMessage } = useIntl();
   const dispatch = useDispatch();
   const saving = useSelector(marketplaceLicenceLoadingSelector);
-  const rejection = useSelector(marketplaceLicenceRejectionSelector);
   const contentRef = useRef(null);
   useCloseLock(saving, contentRef);
 
@@ -173,9 +168,6 @@ export const AddLicenceModal = ({ data }) => {
   const [customerIdTouched, setCustomerIdTouched] = useState(false);
   const [licenceKeyTouched, setLicenceKeyTouched] = useState(false);
   const [attempted, setAttempted] = useState(false);
-  // A rejection belongs to the value that was sent. It is shown only after this dialog sent one,
-  // and stops being shown the moment the key is edited.
-  const [showRejection, setShowRejection] = useState(false);
 
   // Trimmed before anything else. A key pasted out of a mail client or a terminal arrives with
   // stray spaces, and refusing a correct key over invisible whitespace is the worst failure this
@@ -211,14 +203,12 @@ export const AddLicenceModal = ({ data }) => {
   })();
 
   const valid = !customerIdError && !licenceKeyError;
-  const serverError = showRejection && !saving && rejection ? rejection : undefined;
-  const keyMessage = licenceKeyError || serverError;
 
   // Each failing field takes the error outline and its helper line is *replaced* by the message,
   // so the dialog keeps one height. The kit's field stacks the two by default, so the helper is
   // withheld while a message is on screen.
   const customerIdShowing = Boolean(customerIdError) && customerIdTouched;
-  const licenceKeyShowing = Boolean(keyMessage) && licenceKeyTouched;
+  const licenceKeyShowing = Boolean(licenceKeyError) && licenceKeyTouched;
 
   const closeModal = () => {
     if (!saving) {
@@ -233,7 +223,6 @@ export const AddLicenceModal = ({ data }) => {
     if (!valid) {
       return;
     }
-    setShowRejection(true);
     onSubmit({ customerId: trimmedCustomerId, privateKey: trimmedKey });
   };
 
@@ -242,8 +231,7 @@ export const AddLicenceModal = ({ data }) => {
       title={formatMessage(messages.title)}
       okButton={{
         children: formatMessage(messages.add),
-        // a refused key stays refused until it is changed, so sending it again is not offered
-        disabled: saving || (attempted && !valid) || Boolean(serverError),
+        disabled: saving || (attempted && !valid),
         onClick: submit,
         'data-automation-id': 'submitButton',
       }}
@@ -277,22 +265,18 @@ export const AddLicenceModal = ({ data }) => {
           />
         </div>
         <div className={cx('field')}>
-          {/* One line: the key is a single line of base64, and the server reports anything wrong
-              with it here, in place of the helper. */}
+          {/* One line: the key is a single line of base64. */}
           <FieldText
             label={formatMessage(messages.licenceKey)}
             value={licenceKey}
             isRequired
             defaultWidth={false}
-            error={keyMessage}
+            error={licenceKeyError}
             touched={licenceKeyTouched}
             helpText={licenceKeyShowing ? undefined : formatMessage(messages.licenceKeyHelp)}
             data-automation-id="licenceKeyField"
             onBlur={() => setLicenceKeyTouched(true)}
-            onChange={(event) => {
-              setShowRejection(false);
-              setLicenceKey(event.target.value);
-            }}
+            onChange={(event) => setLicenceKey(event.target.value)}
           />
         </div>
       </div>
