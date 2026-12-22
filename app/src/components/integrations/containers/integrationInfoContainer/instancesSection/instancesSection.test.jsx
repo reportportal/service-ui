@@ -191,6 +191,114 @@ describe('InstancesSection', () => {
       });
     });
 
+    // Jira, Rally and Sauce Labs have built-in forms, but service-api asks the loaded plugin to
+    // save them and answers 400 while it is off
+    describe('a plugin the server cannot save while it is off', () => {
+      const jiraOff = {
+        ...state,
+        plugins: { plugins: [{ name: 'plugin-bts-jira', enabled: false, groupType: 'BTS' }] },
+      };
+      const props = { instanceType: 'plugin-bts-jira', keepConfigurationWhenDisabled: true };
+
+      test('its integrations open read only, nothing new is offered, and it says why', async () => {
+        const onItemClick = jest.fn();
+        const wrapper = await render({ ...props, onItemClick }, jiraOff);
+
+        wrapper.find('li').first().simulate('click');
+        expect(onItemClick).toHaveBeenCalled();
+        expect(find(wrapper, 'enablePluginToEditHint').text()).toBe(
+          'Switch the plugin on to add or change integrations.',
+        );
+
+        const empty = await render({ ...props, globalIntegrations: [] }, jiraOff);
+        expect(addButton(empty)).toHaveLength(0);
+      });
+
+      test('an authorization plugin is saved without it, so it stays editable', async () => {
+        const samlOff = {
+          ...state,
+          plugins: { plugins: [{ name: 'plugin-auth-saml', enabled: false, groupType: 'AUTH' }] },
+        };
+        const wrapper = await render(
+          {
+            instanceType: 'plugin-auth-saml',
+            keepConfigurationWhenDisabled: true,
+            globalIntegrations: [],
+          },
+          samlOff,
+        );
+
+        expect(addButton(wrapper)).toHaveLength(1);
+        expect(find(wrapper, 'enablePluginToEditHint')).toHaveLength(0);
+      });
+
+      test('switched on, nothing is read only and there is no hint', async () => {
+        const jiraOn = {
+          ...state,
+          plugins: { plugins: [{ name: 'plugin-bts-jira', enabled: true, groupType: 'BTS' }] },
+        };
+        const wrapper = await render({ ...props, globalIntegrations: [] }, jiraOn);
+
+        expect(addButton(wrapper)).toHaveLength(1);
+        expect(find(wrapper, 'enablePluginToEditHint')).toHaveLength(0);
+      });
+    });
+
+    // the card stays mounted across the switch, so what it said before must not come back
+    test('switched off and on again, the old Connected badge is not shown', async () => {
+      const pluginsWith = (enabled) => ({
+        ...state,
+        plugins: { plugins: [{ name: 'jira', enabled }] },
+      });
+      let current = pluginsWith(true);
+      const store = createStore((prev = current, action) =>
+        action.type === 'SET' ? action.state : prev,
+      );
+      // the first check answers at once; the one after switching on again is still running
+      const check = jest
+        .fn()
+        .mockImplementationOnce(() => Promise.resolve())
+        .mockImplementation(() => new Promise(() => {}));
+      getTestIntegrationConnection.mockReturnValue(check);
+      let wrapper;
+      await act(async () => {
+        wrapper = mount(
+          <Provider store={store}>
+            <IntlProvider locale="en" onError={() => {}}>
+              <InstancesSection
+                instanceType="jira"
+                pluginType="BTS"
+                userRole="ADMINISTRATOR"
+                onItemClick={() => {}}
+                removePluginSuccessCallback={() => {}}
+                globalIntegrations={[integration]}
+                isGlobal
+                checkConnections
+                keepConfigurationWhenDisabled
+              />
+            </IntlProvider>
+          </Provider>,
+        );
+      });
+      wrapper.update();
+      expect(find(wrapper, 'integrationStatusBadge').text()).toBe('Connected');
+
+      const switchTo = async (enabled) => {
+        current = pluginsWith(enabled);
+        await act(async () => {
+          store.dispatch({ type: 'SET', state: current });
+        });
+        wrapper.update();
+      };
+      await switchTo(false);
+      expect(find(wrapper, 'integrationStatusBadge').text()).toBe('Disabled');
+
+      // the next check is still running: no badge yet, and above all not the old one
+      await switchTo(true);
+      expect(check).toHaveBeenCalledTimes(2);
+      expect(find(wrapper, 'integrationStatusBadge')).toHaveLength(0);
+    });
+
     test('elsewhere the configuration is hidden as before', async () => {
       const wrapper = await render({}, switchedOff);
 

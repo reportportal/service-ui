@@ -43,6 +43,15 @@ const useConnectionStatus = (id, testConnection) => {
   const enabled = Boolean(testConnection) && id != null;
   // the answer, kept with the question it answers, so a card that is asked again reads as checking
   const [answer, setAnswer] = useState(null);
+  // Switched off, what was said before is not true any more and must not come back as the first
+  // thing shown when it is switched on again. Reset while rendering, not in an effect.
+  const [wasEnabled, setWasEnabled] = useState(enabled);
+  if (enabled !== wasEnabled) {
+    setWasEnabled(enabled);
+    if (!enabled) {
+      setAnswer(null);
+    }
+  }
 
   useEffect(() => {
     if (!enabled) {

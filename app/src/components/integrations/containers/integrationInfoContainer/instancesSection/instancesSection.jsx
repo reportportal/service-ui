@@ -30,6 +30,7 @@ import {
   addIntegrationAction,
   removeProjectIntegrationsByTypeAction,
   enabledPluginSelector,
+  pluginByNameSelector,
 } from 'controllers/plugins';
 import { showModalAction } from 'controllers/modal';
 import { PLUGINS_PAGE_EVENTS } from 'components/main/analytics/events';
@@ -40,6 +41,7 @@ import {
   isIntegrationSupportsMultipleInstances,
   isPluginBuiltin,
   isConnectionTestSupported,
+  isEditableWhilePluginOff,
 } from 'components/integrations/utils';
 import { getTestIntegrationConnection } from 'controllers/plugins/utils';
 import { LDAP } from 'common/constants/pluginNames';
@@ -102,6 +104,10 @@ const messages = defineMessages({
     id: 'InstancesSection.noGlobalIntegrationMessage',
     defaultMessage: 'No integrations configured yet',
   },
+  enablePluginToEdit: {
+    id: 'InstancesSection.enablePluginToEdit',
+    defaultMessage: 'Switch the plugin on to add or change integrations.',
+  },
   allGlobalIntegrations: {
     id: 'InstancesSection.allGlobalIntegrations',
     defaultMessage: 'All global {pluginName} integrations',
@@ -144,6 +150,10 @@ const messages = defineMessages({
   (state, ownProps) => ({
     userRoles: userRolesSelector(state),
     isEnabled: enabledPluginSelector(state, ownProps.instanceType),
+    editableWhileOff: isEditableWhilePluginOff(
+      ownProps.instanceType,
+      pluginByNameSelector(state, ownProps.instanceType)?.groupType,
+    ),
   }),
   {
     showModalAction,
@@ -176,6 +186,8 @@ export class InstancesSection extends Component {
     userRoles: userRolesType,
     userRole: PropTypes.string.isRequired,
     isEnabled: PropTypes.bool.isRequired,
+    /** The server saves this plugin's integrations while it is off; see isEditableWhilePluginOff. */
+    editableWhileOff: PropTypes.bool,
     tracking: PropTypes.shape({
       trackEvent: PropTypes.func,
       getTrackingData: PropTypes.func,
@@ -193,6 +205,7 @@ export class InstancesSection extends Component {
     checkConnections: false,
     coreUninstallAsText: false,
     keepConfigurationWhenDisabled: false,
+    editableWhileOff: false,
     pluginDetails: {},
     projectIntegrations: [],
     globalIntegrations: [],
@@ -351,6 +364,7 @@ export class InstancesSection extends Component {
       coreUninstallAsText,
       keepConfigurationWhenDisabled,
       instanceType,
+      editableWhileOff,
     } = this.props;
     const isProjectIntegrationsExists = !!projectIntegrations.length;
     const disabled = !canUpdateSettings(userRoles);
@@ -363,11 +377,14 @@ export class InstancesSection extends Component {
     // while the plugin is off: Connected would assert a live check that is not happening.
     const showIntegrations = isIntegrationsAllowed && (isEnabled || keepConfigurationWhenDisabled);
     const switchedOff = !isEnabled && keepConfigurationWhenDisabled;
-    // A form a plugin brings itself (a UI extension) is only loaded while the plugin is on, so a
-    // switched-off plugin of that kind can be read but not edited: the create dialog would say no
-    // form is available, and the settings page would open empty. Built-in forms stay editable.
+    // While the plugin is off, a new integration is offered only where the server can save it
+    // (see isEditableWhilePluginOff) and where its form does not come from the plugin itself — a
+    // UI extension's form is loaded only while the plugin is on. A card opens where its settings
+    // page is built in: read only, unless the server can save it, and deleting still works.
+    const editableNow = !switchedOff || editableWhileOff;
     const canCreate =
-      !switchedOff || Boolean(INTEGRATIONS_FORM_FIELDS_COMPONENTS_MAP[instanceType]);
+      editableNow &&
+      (!switchedOff || Boolean(INTEGRATIONS_FORM_FIELDS_COMPONENTS_MAP[instanceType]));
     const canOpen = !switchedOff || Boolean(INTEGRATIONS_SETTINGS_COMPONENTS_MAP[instanceType]);
 
     return (
@@ -418,6 +435,11 @@ export class InstancesSection extends Component {
             {!globalIntegrations.length && (
               <p className={cx('no-items-message')}>
                 {formatMessage(messages.noGlobalIntegrationMessage)}
+              </p>
+            )}
+            {!editableNow && isGlobal && (
+              <p className={cx('switched-off-hint')} data-automation-id="enablePluginToEditHint">
+                {formatMessage(messages.enablePluginToEdit)}
               </p>
             )}
             {(this.multiple || !globalIntegrations.length) &&
