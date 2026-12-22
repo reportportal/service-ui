@@ -15,6 +15,7 @@
  */
 
 import { getRouterParams } from 'common/utils';
+import { getAllowedPageSize } from 'pages/inside/common/paginationUtils';
 import {
   MANUAL_LAUNCHES_FILTER_URL_KEYS,
   resolveFilterCompositeAttributeForApi,
@@ -98,7 +99,7 @@ export const getManualLaunchDetailsFetchParams = (state: AppState) => {
     launchId,
     folderId,
     offset,
-    limit,
+    limit: getAllowedPageSize(limit, defaultManualLaunchExecutionsQueryParams.limit),
     searchQuery: query.searchQuery,
     filterPriorities: query.filterPriorities,
     filterTags: query.filterTags,

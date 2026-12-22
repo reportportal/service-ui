@@ -86,6 +86,7 @@ export const ManualLaunchExecutions = ({
       namespace: MANUAL_LAUNCH_TEST_CASE_EXECUTIONS_NAMESPACE,
       shouldSaveUserPreferences: true,
       baseUrl: `/organizations/${organizationSlug}/projects/${projectSlug}/manualLaunches/${launchId}`,
+      pageSizeOptions: ITEMS_PER_PAGE_OPTIONS,
     });
   const {
     selectedRows,

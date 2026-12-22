@@ -54,6 +54,18 @@ describe('getManualLaunchDetailsFetchParams paging (EPMRPP-121576)', () => {
   test('keeps the page and page size of the URL', () => {
     expect(
       getManualLaunchDetailsFetchParams(createState({ offset: '200', limit: '100' })),
-    ).toMatchObject({ offset: '200', limit: '100' });
+    ).toMatchObject({ offset: '200', limit: 100 });
+  });
+
+  test('requests 50 instead of a saved page size that is not in the page size options', () => {
+    saveExecutionsPageSize(25);
+
+    expect(getManualLaunchDetailsFetchParams(createState())).toMatchObject({ limit: 50 });
+  });
+
+  test('requests 50 instead of a URL page size that is not in the page size options', () => {
+    expect(
+      getManualLaunchDetailsFetchParams(createState({ offset: '0', limit: '25' })),
+    ).toMatchObject({ limit: 50 });
   });
 });
