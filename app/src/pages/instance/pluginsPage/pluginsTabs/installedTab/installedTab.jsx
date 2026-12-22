@@ -1191,7 +1191,7 @@ export class InstalledTab extends Component {
         {header}
       </div>
       <div className={cx('plugins-wrapper')} data-automation-id="pluginDetailBody">
-        <div className={cx('plugins-sub-content-wrapper')}>{body}</div>
+        <div className={cx('plugins-sub-content-wrapper', 'band-body')}>{body}</div>
       </div>
     </>
   );

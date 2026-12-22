@@ -231,6 +231,19 @@ describe('InstalledTab', () => {
       expect(band.find('[data-automation-id="pluginEnabledToggle"]').hostNodes()).toHaveLength(1);
     });
 
+    // the column's own 32px is the whole gap under the band; the first block's margin is taken
+    // off by the body's class, whatever that block is
+    test('the body is the band-body column', () => {
+      const { body } = open();
+
+      const column = body.find('.band-body').hostNodes();
+      expect(column).toHaveLength(1);
+      // the blocks are its direct children, so `> :first-child` reaches the first of them
+      expect(
+        column.getDOMNode().firstElementChild.closest('[data-automation-id="pluginDetailBody"]'),
+      ).toBe(body.getDOMNode());
+    });
+
     test('is not inside the content column, and the body is not inside it', () => {
       const { band, body } = open();
 
