@@ -1883,6 +1883,7 @@
   "MarkdownEditor.strikethrough": "删除线",
   "MarkdownEditor.unorderedList": "通用列表",
   "MarketplaceLicence.removeFailed": "无法删除许可证。请重试。",
+  "MarketplaceLicence.updateFailed": "无法保存许可证。请重试。",
   "MembersGrid.deleteCol": "删除",
   "MembersGrid.displayCol": "在测试任务中显示",
   "MembersGrid.nameCol": "过滤器名称",

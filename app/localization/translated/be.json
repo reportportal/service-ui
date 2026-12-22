@@ -1907,6 +1907,7 @@
   "MarkdownEditor.strikethrough": "Закрэслены",
   "MarkdownEditor.unorderedList": "Маркіраваны спіс",
   "MarketplaceLicence.removeFailed": "Не ўдалося выдаліць ліцэнзію. Паспрабуйце яшчэ раз.",
+  "MarketplaceLicence.updateFailed": "Не ўдалося захаваць ліцэнзію. Паспрабуйце яшчэ раз.",
   "MembersGrid.deleteCol": "Выдаліць",
   "MembersGrid.displayCol": "Адлюстраваць на запусках",
   "MembersGrid.nameCol": "Назва фільтра",
