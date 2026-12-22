@@ -47,6 +47,11 @@ jest.mock('pages/common/popoverControl', () => ({
   PopoverControl: () => null,
 }));
 
+// the priority tooltip uses layout effects, which do not run in the static markup render
+jest.mock('pages/inside/common/priorityIcon', () => ({
+  PriorityIcon: () => null,
+}));
+
 jest.mock('react-redux', () => ({
   ...jest.requireActual<object>('react-redux'),
   useDispatch: () => jest.fn(),

@@ -53,4 +53,16 @@ export const messages = defineMessages({
     id: 'LogsSettings.logsSizeLarge',
     defaultMessage: 'Large',
   },
+  failedItemTab: {
+    id: 'LogsSettings.failedItemTab',
+    defaultMessage: 'Tab for failed items',
+  },
+  failedItemTabLogs: {
+    id: 'LogsSettings.failedItemTabLogs',
+    defaultMessage: 'All logs',
+  },
+  failedItemTabStackTrace: {
+    id: 'LogsSettings.failedItemTabStackTrace',
+    defaultMessage: 'Stack trace',
+  },
 });

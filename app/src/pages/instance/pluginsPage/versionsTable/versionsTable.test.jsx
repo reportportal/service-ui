@@ -17,7 +17,7 @@
 import { act } from 'react';
 import { mount } from 'enzyme';
 import { IntlProvider } from 'react-intl';
-import { VersionMark } from '../versionMark';
+import { VersionMark, VERSION_MARK_TONES } from '../versionMark';
 import { VersionsTable } from './versionsTable';
 
 // midday UTC, so the day a date renders on is the same in every timezone a CI box might run in
@@ -293,8 +293,32 @@ describe('VersionsTable', () => {
       expect(find(wrapper, 'noReleaseNotes')).toHaveLength(0);
     });
 
-    test('with no changelog at all no row expands', () => {
+    test('with no changelog and nothing on offer no row expands', () => {
       expect(find(render(), 'expandVersion')).toHaveLength(0);
+    });
+
+    // State. No Changelog (27357:14155): the registry sent no changelog, and the row on offer
+    // still opens on load with the grey "nothing documented" panel
+    test('with no changelog the row on offer opens and says nothing was documented', () => {
+      const wrapper = render({ installedVersion: '5.7.0' });
+      const offered = rowFor(wrapper, '5.8.0');
+
+      expect(find(offered, 'expandVersion')).not.toHaveLength(0);
+      expect(find(offered, 'noReleaseNotes').hostNodes().text()).toBe(
+        'No changes were documented for this version.',
+      );
+      // only that row: the others have nothing to open
+      expect(find(rowFor(wrapper, '5.6.1'), 'expandVersion')).toHaveLength(0);
+    });
+
+    test('the row on offer can be closed and opened again', () => {
+      const wrapper = render({ installedVersion: '5.7.0' });
+
+      expand(wrapper, '5.8.0');
+      expect(find(wrapper, 'versionReleaseNotes')).toHaveLength(0);
+
+      expand(wrapper, '5.8.0');
+      expect(find(wrapper, 'noReleaseNotes').hostNodes()).toHaveLength(1);
     });
 
     test('a changelog with no lines is empty too, not half-rendered', () => {
@@ -335,7 +359,7 @@ describe('VersionsTable', () => {
       [
         'ceiling',
         { requires: '>=25.1, <26.0', ceiling: '<26.0', ceilingReason: 'Breaks the launch view' },
-        'Capped by the marketplace operator: Breaks the launch view This instance runs 26.1.',
+        'Capped by the marketplace operator: Breaks the launch view. This instance runs 26.1.',
       ],
       [
         'ceiling',
@@ -377,7 +401,7 @@ describe('VersionsTable', () => {
       expect(tooltipOf(wrapper, '5.8.0', 'incompatibleVersionMark')).toBe(
         'Needs a newer ReportPortal release (>=25.1, <26.0). This instance runs 25.0.' +
           ' The marketplace limits the ReportPortal releases this version supports (<26.0).' +
-          ' Their reason: Breaks the launch view',
+          ' Their reason: Breaks the launch view.',
       );
     });
 
@@ -398,7 +422,7 @@ describe('VersionsTable', () => {
       expect(find(rowFor(wrapper, '5.7.0'), 'incompatibleVersionMark')).toHaveLength(0);
       expect(tooltipOf(wrapper, '5.7.0', 'cappedVersionMark')).toBe(
         'The marketplace limits the ReportPortal releases this version supports (<26.0). Their' +
-          ' reason: X',
+          ' reason: X.',
       );
     });
 
@@ -512,15 +536,68 @@ describe('VersionsTable', () => {
       expect(find(rowFor(wrapper, '5.7.0'), 'advisoryVersionMark')).toHaveLength(0);
     });
 
-    test('the two marks are different things and can sit on one row together', () => {
+    // one mark per row, at the most severe cause, with every cause in its tooltip
+    test('a row with several causes carries one mark, in the colour of the worst', () => {
+      const wrapper = render({
+        versions: [
+          {
+            version: '5.8.0',
+            blocked: true,
+            advisory,
+            compatible: false,
+            requires: '>=26.2',
+            ceiling: '<26.0',
+          },
+        ],
+        productVersion: '26.1',
+      });
+      const marks = rowFor(wrapper, '5.8.0').find(VersionMark);
+
+      expect(marks).toHaveLength(1);
+      expect(marks.prop('tone')).toBe(VERSION_MARK_TONES.DANGER);
+      expect(marks.prop('automationId')).toBe('blockedVersionMark');
+    });
+
+    test('the tooltip lists every cause, the most severe first', () => {
+      const wrapper = render({
+        versions: [
+          {
+            version: '5.8.0',
+            advisory: { severity: 'low', attachedAt: '2026-02-15T00:00:00Z' },
+            compatible: false,
+            requires: '>=26.2',
+          },
+        ],
+        productVersion: '26.1',
+      });
+      const tooltip = tooltipOf(wrapper, '5.8.0', 'incompatibleVersionMark');
+      const causes = tooltip.split('<br />');
+
+      expect(causes).toHaveLength(2);
+      expect(causes[0]).toContain('26.2');
+      expect(causes[1]).toContain('security advisory');
+    });
+
+    test('a high advisory outranks a version that does not run here', () => {
       const wrapper = render({
         versions: [{ version: '5.8.0', advisory, compatible: false, requires: '>=26.2' }],
         productVersion: '26.1',
       });
-      const row = rowFor(wrapper, '5.8.0');
+      const marks = rowFor(wrapper, '5.8.0').find(VersionMark);
 
-      expect(find(row, 'advisoryVersionMark')).toHaveLength(1);
-      expect(find(row, 'incompatibleVersionMark')).toHaveLength(1);
+      expect(marks).toHaveLength(1);
+      expect(marks.prop('automationId')).toBe('advisoryVersionMark');
+      expect(marks.prop('tone')).toBe(VERSION_MARK_TONES.DANGER);
+    });
+
+    test('a low advisory alone is amber', () => {
+      const wrapper = render({
+        versions: [{ version: '5.8.0', advisory: { ...advisory, severity: 'medium' } }],
+      });
+
+      expect(rowFor(wrapper, '5.8.0').find(VersionMark).prop('tone')).toBe(
+        VERSION_MARK_TONES.INCOMPATIBLE,
+      );
     });
   });
 
@@ -556,6 +633,34 @@ describe('VersionsTable', () => {
       expect(tooltip).toContain('Feb 15, 2026');
       expect(tooltip).toContain('Signed with a revoked key.');
       expect(tooltip).toContain("can't be reinstalled or downgraded to");
+    });
+
+    // the reason is free text; the sentence after it needs it ended (as the advisory alert does)
+    test.each([
+      ['Signed with a revoked key', 'Signed with a revoked key. It keeps running'],
+      ['Signed with a revoked key.', 'Signed with a revoked key. It keeps running'],
+      ['Signed with a revoked key!', 'Signed with a revoked key! It keeps running'],
+      ['  Signed with a revoked key  ', ': Signed with a revoked key. It keeps running'],
+    ])('a block reason %p reads %p', (blockReason, expected) => {
+      const wrapper = render({
+        versions: [
+          { version: '5.8.0', blocked: true, blockedAt: '2026-02-15T12:00:00Z', blockReason },
+        ],
+      });
+
+      expect(tooltipOf(wrapper, '5.8.0', 'blockedVersionMark')).toContain(expected);
+    });
+
+    test('a blank block reason counts as none', () => {
+      const wrapper = render({
+        versions: [
+          { version: '5.8.0', blocked: true, blockedAt: '2026-02-15T12:00:00Z', blockReason: ' ' },
+        ],
+      });
+
+      expect(tooltipOf(wrapper, '5.8.0', 'blockedVersionMark')).toBe(
+        "Blocked on Feb 15, 2026. It keeps running, but can't be reinstalled or downgraded to.",
+      );
     });
 
     test('a block with no reason recorded still says when', () => {
