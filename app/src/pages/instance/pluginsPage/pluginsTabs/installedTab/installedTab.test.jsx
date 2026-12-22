@@ -479,6 +479,30 @@ describe('InstalledTab', () => {
         );
       });
 
+      // Global integrations not fetched yet, or the fetch failed: the list is missing, not empty,
+      // and no plugin is called unconfigured on the strength of it
+      test('says nothing while the global integrations are not loaded', () => {
+        const notLoaded = { integrations: { projectIntegrations: [] } };
+        const { wrapper, call } = render(marketplaceState(), {}, notLoaded);
+        const configuredPlugins = wrapper.find(PluginsCatalog).prop('configuredPlugins');
+        call(
+          PluginsCatalog,
+          'onInstalledItemClick',
+          mergeInstalledRows([localJira], catalogue.installed, true, configuredPlugins)[0],
+        );
+
+        expect(configuredPlugins).toBeNull();
+        expect(
+          wrapper.find('[data-automation-id="pluginNotConfiguredNotice"]').hostNodes(),
+        ).toHaveLength(0);
+      });
+
+      test('a loaded empty list still counts as not configured', () => {
+        const { wrapper } = render();
+
+        expect(wrapper.find(PluginsCatalog).prop('configuredPlugins')).toEqual([]);
+      });
+
       test('the integrations block uses the page copy', () => {
         const { wrapper, call } = render();
         call(PluginsCatalog, 'onInstalledItemClick', installedRowFrom(catalogue));
@@ -1062,6 +1086,22 @@ describe('InstalledTab', () => {
         openWithEnabled(rendered, false);
 
         expect(notice(rendered).first().prop('data-tone')).toBe('info');
+      });
+
+      // a plugin with no settings has no configuration below to keep
+      test('a plugin with no settings is not told its configuration is kept', () => {
+        const rendered = render();
+        rendered.call(PluginsCatalog, 'onInstalledItemClick', {
+          ...jiraRow,
+          enabled: false,
+          details: { ...jiraRow.details, metadata: { isIntegrationsAllowed: false } },
+        });
+
+        const text = notice(rendered).first().text();
+
+        expect(text).toBe(
+          'Plugin is switched offThe plugin does nothing on this instance until it is switched back on.',
+        );
       });
 
       test('a running plugin says nothing about being switched off', () => {

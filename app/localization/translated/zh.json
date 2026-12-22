@@ -2285,6 +2285,7 @@
   "PluginItem.free": "免费",
   "PluginItem.pluginNotConfigured": "插件未配置",
   "PluginItem.pluginNotConfiguredBody": "插件已安装，但在创建集成之前不会在此实例上执行任何操作。",
+  "PluginItem.pluginSwitchedOffNoSettingsBody": "在重新启用之前，该插件在此实例上不执行任何操作。",
   "PluginItem.premium": "高级版",
   "PluginItem.premiumDescription": "升级订阅以访问此插件",
   "PluginItem.securityRiskBadge": "安全风险",

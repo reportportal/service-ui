@@ -2311,6 +2311,7 @@
   "PluginItem.free": "Бесплатный",
   "PluginItem.pluginNotConfigured": "Плагин не настроен",
   "PluginItem.pluginNotConfiguredBody": "Плагин установлен, но ничего не делает на этом экземпляре, пока не создана интеграция.",
+  "PluginItem.pluginSwitchedOffNoSettingsBody": "Плагин ничего не делает на этом экземпляре, пока его снова не включат.",
   "PluginItem.premium": "Премиум",
   "PluginItem.premiumDescription": "Обновите подписку, чтобы получить доступ к этому плагину",
   "PluginItem.securityRiskBadge": "Риск безопасности",

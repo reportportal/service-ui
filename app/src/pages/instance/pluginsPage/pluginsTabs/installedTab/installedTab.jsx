@@ -40,6 +40,7 @@ import {
   isPluginUploadAllowedSelector,
   marketplaceProductVersionSelector,
   globalIntegrationsSelector,
+  areGlobalIntegrationsLoadedSelector,
   isMarketplaceRegistryOfflineSelector,
   hasMarketplaceCatalogueFailedSelector,
   fetchMarketplacePluginDetailAction,
@@ -58,6 +59,7 @@ import {
   IntegrationSettingsContainer,
 } from 'components/integrations/containers';
 import { COMMON_LOCALE_KEYS } from 'common/constants/localization';
+import { arePluginIntegrationsAllowed } from 'components/integrations/utils';
 import { showModalAction } from 'controllers/modal';
 import { InputDropdown } from 'components/inputs/inputDropdown';
 import { PLUGIN_TIERS, toPluginTier } from 'common/constants/pluginTiers';
@@ -194,6 +196,11 @@ const messages = defineMessages({
       'The configuration below is kept. The plugin does nothing on this instance until it is'
       + ' switched back on.',
   },
+  // a plugin that takes no settings has no configuration below to keep
+  pluginSwitchedOffNoSettingsBody: {
+    id: 'PluginItem.pluginSwitchedOffNoSettingsBody',
+    defaultMessage: 'The plugin does nothing on this instance until it is switched back on.',
+  },
   // Installed. Integrations Empty (26918:4368)
   pluginNotConfigured: {
     id: 'PluginItem.pluginNotConfigured',
@@ -272,9 +279,11 @@ const isLeavingBlockedVersion = (row) =>
     productVersion: marketplaceProductVersionSelector(state),
     // A plugin with no integration set up cannot actually run, and the row is where an admin
     // finds that out. Read from the integrations the app already holds rather than fetched here.
-    configuredPlugins: globalIntegrationsSelector(state).map(
-      (integration) => integration.integrationType?.name,
-    ),
+    // While that list is not loaded (or failed to load) the answer is unknown, so null: no plugin
+    // is called unconfigured for want of a list.
+    configuredPlugins: areGlobalIntegrationsLoadedSelector(state)
+      ? globalIntegrationsSelector(state).map((integration) => integration.integrationType?.name)
+      : null,
     pluginDetail: marketplacePluginDetailDataSelector(state),
     detailLoading: marketplacePluginDetailLoadingSelector(state),
     detailOffline: isMarketplacePluginDetailOfflineSelector(state),
@@ -1081,7 +1090,11 @@ export class InstalledTab extends Component {
         data-tone="info"
       >
         <SystemMessage mode="info" header={formatMessage(messages.pluginSwitchedOff)}>
-          {formatMessage(messages.pluginSwitchedOffBody)}
+          {formatMessage(
+            arePluginIntegrationsAllowed(data.pluginType, data.details?.metadata)
+              ? messages.pluginSwitchedOffBody
+              : messages.pluginSwitchedOffNoSettingsBody,
+          )}
         </SystemMessage>
       </div>
     );

@@ -2287,6 +2287,7 @@
   "PluginItem.free": "Gratis",
   "PluginItem.pluginNotConfigured": "El plugin no está configurado",
   "PluginItem.pluginNotConfiguredBody": "El plugin está instalado, pero no hace nada en esta instancia hasta que se cree una integración.",
+  "PluginItem.pluginSwitchedOffNoSettingsBody": "El plugin no hace nada en esta instancia hasta que se vuelva a activar.",
   "PluginItem.premium": "Premium",
   "PluginItem.premiumDescription": "Actualice su suscripción para acceder a este plugin",
   "PluginItem.securityRiskBadge": "Riesgo de seguridad",
