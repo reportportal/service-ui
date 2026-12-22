@@ -78,10 +78,10 @@ const messages = defineMessages({
     id: 'PluginMarketplaceBlocks.noScreenshots',
     defaultMessage: 'No screenshots for this plugin.',
   },
-  // The plugin's own name is part of the unresolved fetch, so it cannot be named here
+  // State. Loading (27399:15147), as drawn
   loadingPlugin: {
-    id: 'PluginMarketplaceBlocks.loadingPlugin',
-    defaultMessage: 'Loading plugin…',
+    id: 'PluginMarketplaceBlocks.loadingPluginDetails',
+    defaultMessage: 'Loading plugin details…',
   },
   // State. Advisory (27032:9186): the header names how bad it is, not the severity word
   advisoryRiskHeader: {
@@ -345,7 +345,7 @@ export const PluginMarketplaceBlocks = ({
           added here. The caption is what tells a reader the empty column is a fetch rather than a
           plugin with nothing on it. */}
       {loading && (
-        <div className={cx('loader')} data-automation-id="pluginDetailLoader">
+        <div className={cx('loader')} role="status" data-automation-id="pluginDetailLoader">
           <BubblesLoader />
           <p className={cx('loader-caption')}>{formatMessage(messages.loadingPlugin)}</p>
         </div>

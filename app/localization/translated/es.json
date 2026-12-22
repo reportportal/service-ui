@@ -2322,6 +2322,7 @@
   "PluginMarketplaceBlocks.installedIncompatibleKeepsRunning": "El plugin sigue funcionando (ReportPortal no lo desactiva), pero puede no funcionar correctamente. Instale una versión compatible con esta versión de ReportPortal.",
   "PluginMarketplaceBlocks.installedIncompatibleLower": "La versión {version} requiere una versión más reciente de ReportPortal ({requires}); esta instancia ejecuta {productVersion}.",
   "PluginMarketplaceBlocks.installedIncompatibleUpper": "La versión {version} todavía no es compatible con ReportPortal {productVersion} ({requires}).",
+  "PluginMarketplaceBlocks.loadingPluginDetails": "Cargando los detalles del plugin…",
   "PluginMarketplaceBlocks.offlineVersions": "No se puede acceder al marketplace, así que la lista de versiones no está disponible. El plugin sigue funcionando en la versión de abajo.",
   "PluginMarketplaceBlocks.removedBody": "Eliminado del marketplace el {date}. Motivo: {reason}. El plugin sigue funcionando, pero no se puede instalar, actualizar ni revertir ninguna versión. A partir de ahora, solo un .jar que ya tenga puede reinstalarlo.",
   "PluginMarketplaceBlocks.removedBodyNoDate": "Eliminado del marketplace. Motivo: {reason}. El plugin sigue funcionando, pero no se puede instalar, actualizar ni revertir ninguna versión. A partir de ahora, solo un .jar que ya tenga puede reinstalarlo.",

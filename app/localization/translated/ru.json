@@ -2346,6 +2346,7 @@
   "PluginMarketplaceBlocks.installedIncompatibleKeepsRunning": "Плагин продолжает работать — ReportPortal его не отключает, — но может работать некорректно. Установите версию, которая поддерживает этот релиз.",
   "PluginMarketplaceBlocks.installedIncompatibleLower": "Версии {version} требуется более новая версия ReportPortal ({requires}); на этом экземпляре установлена {productVersion}.",
   "PluginMarketplaceBlocks.installedIncompatibleUpper": "Версия {version} пока не поддерживает ReportPortal {productVersion} ({requires}).",
+  "PluginMarketplaceBlocks.loadingPluginDetails": "Загрузка сведений о плагине…",
   "PluginMarketplaceBlocks.offlineVersions": "Маркетплейс недоступен, поэтому список версий недоступен. Плагин продолжает работать на версии ниже.",
   "PluginMarketplaceBlocks.removedBody": "Удалён из маркетплейса {date}, причина: {reason}. Плагин продолжает работать, но ни одну версию нельзя установить, обновить или откатить. Теперь переустановить его можно только из уже имеющегося у вас .jar.",
   "PluginMarketplaceBlocks.removedBodyNoDate": "Удалён из маркетплейса, причина: {reason}. Плагин продолжает работать, но ни одну версию нельзя установить, обновить или откатить. Теперь переустановить его можно только из уже имеющегося у вас .jar.",
