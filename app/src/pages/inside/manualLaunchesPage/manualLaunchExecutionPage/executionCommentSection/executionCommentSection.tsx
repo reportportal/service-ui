@@ -14,7 +14,15 @@
  * limitations under the License.
  */
 
-import { FC, useCallback, useMemo, useRef, useState, FormEventHandler, ChangeEventHandler } from 'react';
+import {
+  FC,
+  useCallback,
+  useMemo,
+  useRef,
+  useState,
+  FormEventHandler,
+  ChangeEventHandler,
+} from 'react';
 import { useIntl } from 'react-intl';
 import { useDispatch, useSelector } from 'react-redux';
 import { useTracking } from 'react-tracking';
@@ -110,6 +118,9 @@ export const ExecutionCommentSection: FC<ExecutionCommentSectionProps> = ({ exec
     );
   }, [comment, pendingFiles, removedAttachmentIds, savedComment]);
 
+  // An attachment change also sends the comment draft: it is announced only if that saves new text.
+  const isCommentUnchanged = comment.trim() === savedComment.trim();
+
   const hasClearableContent = useMemo(() => !isEmpty(comment.trim()), [comment]);
 
   const handleCommentChange: ChangeEventHandler<HTMLTextAreaElement> = (e) => {
@@ -153,6 +164,7 @@ export const ExecutionCommentSection: FC<ExecutionCommentSectionProps> = ({ exec
         newFiles: uniqueFiles,
         removedAttachmentIds: Array.from(removedAttachmentIds),
         btsTickets: execution.btsTickets,
+        skipSuccessNotification: isCommentUnchanged,
         onSuccess: () => {
           trackEvent(MANUAL_LAUNCHES_PAGE_EVENTS.CLICK_SAVE_ATTACHMENTS);
           setPendingFiles([]);
@@ -184,6 +196,7 @@ export const ExecutionCommentSection: FC<ExecutionCommentSectionProps> = ({ exec
         newFiles: [],
         removedAttachmentIds: Array.from(nextRemoved),
         btsTickets: execution.btsTickets,
+        skipSuccessNotification: isCommentUnchanged,
         onSuccess: () => setRemovedAttachmentIds(new Set()),
         onFinally: () => setIsSaving(false),
       }),
@@ -325,7 +338,10 @@ export const ExecutionCommentSection: FC<ExecutionCommentSectionProps> = ({ exec
               }}
             >
               {canManageExecutions && (
-                <FileDropArea.DropZone className={cx('attachments-block__dropzone')} icon={<div />} />
+                <FileDropArea.DropZone
+                  className={cx('attachments-block__dropzone')}
+                  icon={<div />}
+                />
               )}
               <div className={cx('attachments-block__header')}>
                 <span className={cx('attachments-block__title')}>

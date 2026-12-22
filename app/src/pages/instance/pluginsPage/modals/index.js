@@ -16,3 +16,4 @@
 
 export { UploadPluginModal } from './uploadPluginModal';
 export { InstallPluginModal, installPluginModal } from './installPluginModal';
+export { PluginConfirmModal, pluginConfirmModal } from './pluginConfirmModal';

@@ -37,6 +37,7 @@ import {
   REMOVE_DASHBOARD_SUCCESS,
   TOGGLE_FULL_SCREEN_MODE,
   UPDATE_DASHBOARD_SUCCESS,
+  UPDATE_DASHBOARD_LOCKED_SUCCESS,
   DUPLICATE_DASHBOARD_SUCCESS,
 } from './constants';
 
@@ -46,6 +47,10 @@ const dashboardsReducer = (state = INITIAL_STATE.dashboards, { type = '', payloa
       return [...state, payload];
     case UPDATE_DASHBOARD_SUCCESS:
       return state.map((item) => (item.id === payload.id ? payload : item));
+    case UPDATE_DASHBOARD_LOCKED_SUCCESS:
+      return state.map((item) =>
+        item.id === payload.id ? { ...item, locked: payload.locked } : item,
+      );
     case REMOVE_DASHBOARD_SUCCESS:
       return state.filter((item) => item.id !== payload);
     case DUPLICATE_DASHBOARD_SUCCESS:
@@ -64,6 +69,9 @@ const activeDashboardReducer = (
       return payload;
     case UPDATE_DASHBOARD_SUCCESS:
       return payload;
+    case UPDATE_DASHBOARD_LOCKED_SUCCESS:
+      // another dashboard can be opened before the lock request of this one completes
+      return state.id === payload.id ? { ...state, locked: payload.locked } : state;
     case REMOVE_DASHBOARD_SUCCESS:
       return {};
     default:

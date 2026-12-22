@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import React, { Component, Fragment } from 'react';
+import React, { Component } from 'react';
 import PropTypes from 'prop-types';
 import { connect } from 'react-redux';
 import track from 'react-tracking';
@@ -40,6 +40,7 @@ import {
   isPluginUploadAllowedSelector,
   marketplaceProductVersionSelector,
   globalIntegrationsSelector,
+  areGlobalIntegrationsLoadedSelector,
   isMarketplaceRegistryOfflineSelector,
   hasMarketplaceCatalogueFailedSelector,
   fetchMarketplacePluginDetailAction,
@@ -58,6 +59,7 @@ import {
   IntegrationSettingsContainer,
 } from 'components/integrations/containers';
 import { COMMON_LOCALE_KEYS } from 'common/constants/localization';
+import { arePluginIntegrationsAllowed } from 'components/integrations/utils';
 import { showModalAction } from 'controllers/modal';
 import { InputDropdown } from 'components/inputs/inputDropdown';
 import { PLUGIN_TIERS, toPluginTier } from 'common/constants/pluginTiers';
@@ -88,11 +90,13 @@ import {
 } from '../../pluginsCatalog';
 import { PluginMarketplaceBlocks, BLOCK_SECTIONS } from '../../pluginMarketplaceBlocks';
 import { PluginBadge, BADGE_TONES } from '../../pluginBadge';
+import { PluginMetaRow, PluginTierMarks } from '../../pluginHeaderMeta';
 import { compareVersions, findOfferedVersion } from '../../versionsTable/utils';
 import { PluginDocsFooter } from '../../pluginDocsFooter';
 import { premiumPromoModal } from '../../premiumPromo';
 import { installPluginModal } from '../../modals/installPluginModal';
 import { versionChangeModal } from '../../modals/versionChangeModal';
+import { pluginConfirmModal } from '../../modals/pluginConfirmModal';
 import { VersionChangeAlert } from '../../versionChangeAlert';
 
 const cx = classNames.bind(styles);
@@ -106,22 +110,38 @@ const messages = defineMessages({
     id: 'PluginItem.enabledPluginMessage',
     defaultMessage: 'Plugin has been enabled',
   },
+  // Confirm. Disable. Default (27749:13341) and Confirm. Enable. Default (27749:13360), as drawn.
+  // Ids of their own: the legacy tab still asks with the older wording under the old ones.
   disablePluginTitle: {
-    id: 'PluginItem.disablePluginTitle',
-    defaultMessage: 'Disable plugin',
+    id: 'PluginItem.disablePluginDialogTitle',
+    defaultMessage: 'Disable Plugin',
   },
   disablePluginMessage: {
-    id: 'PluginItem.disablePluginMessage',
+    id: 'PluginItem.disablePluginDialogMessage',
     defaultMessage:
-      'Are you sure you want to disable a plugin {pluginName}? If you disable plugin, information about it will be hidden on the {pluginLocation} and users can not interact with it',
+      '<b>{pluginName}</b> will stop working on this instance. Anything it provides — integrations,'
+      + ' notifications, sign-in — stops until it is switched back on. Nothing is deleted.',
   },
   enablePluginTitle: {
-    id: 'PluginItem.enablePluginTitle',
-    defaultMessage: 'Enable plugin',
+    id: 'PluginItem.enablePluginDialogTitle',
+    defaultMessage: 'Enable Plugin',
   },
   enablePluginMessage: {
-    id: 'PluginItem.enablePluginMessage',
-    defaultMessage: 'Are you sure you want to enable a plugin {pluginName}?',
+    id: 'PluginItem.enablePluginDialogMessage',
+    defaultMessage:
+      '<b>{pluginName}</b> will start working on this instance. Anything already configured for it'
+      + ' takes effect immediately.',
+  },
+  // Confirm. Uninstall. Default (27640:17515). The closing sentence is uninstallNote's.
+  uninstallPluginTitle: {
+    id: 'PluginItem.uninstallPluginDialogTitle',
+    defaultMessage: 'Uninstall Plugin',
+  },
+  uninstallPluginMessage: {
+    id: 'PluginItem.uninstallPluginDialogMessage',
+    defaultMessage:
+      '<b>{pluginName}</b> will be removed from this instance. Access and authorizations granted'
+      + ' through it are revoked.',
   },
   installPluginTitle: {
     id: 'PluginItem.installPluginTitle',
@@ -194,6 +214,21 @@ const messages = defineMessages({
       'The configuration below is kept. The plugin does nothing on this instance until it is'
       + ' switched back on.',
   },
+  // a plugin that takes no settings has no configuration below to keep
+  pluginSwitchedOffNoSettingsBody: {
+    id: 'PluginItem.pluginSwitchedOffNoSettingsBody',
+    defaultMessage: 'The plugin does nothing on this instance until it is switched back on.',
+  },
+  // Installed. Integrations Empty (26918:4368)
+  pluginNotConfigured: {
+    id: 'PluginItem.pluginNotConfigured',
+    defaultMessage: 'Plugin is not configured',
+  },
+  pluginNotConfiguredBody: {
+    id: 'PluginItem.pluginNotConfiguredBody',
+    defaultMessage:
+      'The plugin is installed but does nothing on this instance until an integration is created.',
+  },
   uploadedManually: {
     id: 'PluginItem.uploadedManually',
     defaultMessage: 'Uploaded Manually',
@@ -202,13 +237,12 @@ const messages = defineMessages({
     id: 'PluginItem.reinstallFromMarketplace',
     defaultMessage: 'You can install it again from the marketplace at any time.',
   },
-  // The default line is simply false for this plugin: an id the registry never published has no
-  // listing to reinstall from. The way back is the .jar, which the admin has or does not.
+  // The default line is simply false for this plugin: an id the registry never published, or one
+  // it removed, has no listing to reinstall from. The way back is the .jar, which the admin has or
+  // does not.
   reinstallFromJar: {
     id: 'PluginItem.reinstallFromJar',
-    defaultMessage:
-      'This plugin is not in the marketplace, so installing it again means uploading the .jar'
-      + ' once more.',
+    defaultMessage: "It isn't in the marketplace — reinstalling it means uploading the .jar again.",
   },
 });
 
@@ -242,6 +276,42 @@ const isLeavingBlockedVersion = (row) =>
   Boolean(row.marketplace?.blocked) &&
   row.marketplace.blocked.version === (row.details?.version || null);
 
+/**
+ * The detail answer describes the plugin's latest version, so its advisory and block are the
+ * latest version's. An installed page warns about the version that is running: an advisory on
+ * 5.7.0 that 5.8.0 fixes has to show while 5.7.0 runs, and must not show once 5.8.0 does. The
+ * catalogue row already carries both for the installed version, so they are taken from there.
+ * When the row has nothing (the API could not read them for the row), the running version's own
+ * entry in the detail's version list is used, so the alert matches the mark in that list.
+ */
+const runningVersionEntry = (detail, row) => {
+  const running = row.details?.version || null;
+
+  return (running && (detail.versions || []).find((entry) => entry.version === running)) || null;
+};
+
+const blockOf = (entry) =>
+  entry?.blocked
+    ? {
+        version: entry.version,
+        blockedAt: entry.blockedAt || null,
+        reason: entry.blockReason || null,
+      }
+    : null;
+
+const withRunningVersionState = (detail, row) => {
+  if (!detail) {
+    return detail;
+  }
+  const entry = runningVersionEntry(detail, row);
+
+  return {
+    ...detail,
+    advisory: row.marketplace?.advisory || entry?.advisory || null,
+    blocked: row.marketplace?.blocked || blockOf(entry),
+  };
+};
+
 @injectIntl
 @track()
 @connect(
@@ -262,9 +332,11 @@ const isLeavingBlockedVersion = (row) =>
     productVersion: marketplaceProductVersionSelector(state),
     // A plugin with no integration set up cannot actually run, and the row is where an admin
     // finds that out. Read from the integrations the app already holds rather than fetched here.
-    configuredPlugins: globalIntegrationsSelector(state).map(
-      (integration) => integration.integrationType?.name,
-    ),
+    // While that list is not loaded (or failed to load) the answer is unknown, so null: no plugin
+    // is called unconfigured for want of a list.
+    configuredPlugins: areGlobalIntegrationsLoadedSelector(state)
+      ? globalIntegrationsSelector(state).map((integration) => integration.integrationType?.name)
+      : null,
     pluginDetail: marketplacePluginDetailDataSelector(state),
     detailLoading: marketplacePluginDetailLoadingSelector(state),
     detailOffline: isMarketplacePluginDetailOfflineSelector(state),
@@ -440,21 +512,24 @@ export class InstalledTab extends Component {
       intl: { formatMessage },
     } = this.props;
 
-    this.props.showModalAction({
-      id: 'confirmationModal',
-      data: {
-        message: formatMessage(messages.enablePluginMessage, { pluginName }),
-        onConfirm: callback,
+    this.props.showModalAction(
+      pluginConfirmModal({
+        message: formatMessage(messages.enablePluginMessage, { pluginName, b: bold }),
+        onConfirm: this.trackedConfirm(PLUGINS_PAGE_EVENTS.clickEnablePlugin(pluginName), callback),
         title: formatMessage(messages.enablePluginTitle),
         confirmText: formatMessage(COMMON_LOCALE_KEYS.ENABLE),
         cancelText: formatMessage(COMMON_LOCALE_KEYS.CANCEL),
-        eventsInfo: {
-          confirmBtn: PLUGINS_PAGE_EVENTS.clickEnablePlugin(pluginName),
-        },
-      },
-    });
+      }),
+    );
   };
 
+  // the shared dialog sent its confirm event itself; the kit's dialog knows nothing of analytics
+  trackedConfirm = (event, callback) => () => {
+    this.props.tracking.trackEvent(event);
+    callback();
+  };
+
+  // The location argument is the older dialog's: the drawn one does not name where the plugin shows.
   showDisablePluginModal = (pluginName, pluginLocation, callback, pluginId = null) => {
     const {
       intl: { formatMessage, locale },
@@ -474,22 +549,42 @@ export class InstalledTab extends Component {
 
     const message =
       customMessage ||
-      formatMessage(messages.disablePluginMessage, { pluginName: displayName, pluginLocation });
+      formatMessage(messages.disablePluginMessage, { pluginName: displayName, b: bold });
 
-    this.props.showModalAction({
-      id: 'confirmationModal',
-      data: {
+    this.props.showModalAction(
+      pluginConfirmModal({
         message,
-        onConfirm: callback,
-        dangerConfirm: true,
+        onConfirm: this.trackedConfirm(PLUGINS_PAGE_EVENTS.clickDisablePlugin(pluginName), callback),
+        danger: true,
         title: formatMessage(messages.disablePluginTitle),
         confirmText: formatMessage(COMMON_LOCALE_KEYS.DISABLE),
         cancelText: formatMessage(COMMON_LOCALE_KEYS.CANCEL),
-        eventsInfo: {
-          confirmBtn: PLUGINS_PAGE_EVENTS.clickDisablePlugin(pluginName),
-        },
-      },
-    });
+      }),
+    );
+  };
+
+  /**
+   * Confirm. Uninstall. Default (27640:17515) and Uploaded Manually (27675:18075): the same
+   * dialog, with the closing sentence about the way back that only this page can choose.
+   */
+  showUninstallModal = (data, onConfirm) => {
+    const { formatMessage } = this.props.intl;
+    const note = this.uninstallNote(data);
+
+    this.props.showModalAction(
+      pluginConfirmModal({
+        message:
+          formatMessage(messages.uninstallPluginMessage, {
+            pluginName: getDisplayName(data),
+            b: bold,
+          }) + (note ? ` ${note}` : ''),
+        onConfirm,
+        danger: true,
+        title: formatMessage(messages.uninstallPluginTitle),
+        confirmText: formatMessage(COMMON_LOCALE_KEYS.UNINSTALL),
+        cancelText: formatMessage(COMMON_LOCALE_KEYS.CANCEL),
+      }),
+    );
   };
 
   /**
@@ -627,32 +722,52 @@ export class InstalledTab extends Component {
               onToggleActive={this.onToggleActive}
               onItemClick={this.installedPluginsSettingsSubPageHandler}
               showToggleConfirmationModal={this.showToggleConfirmationModal}
+              confirmUninstall={(onConfirm) => this.showUninstallModal(data, onConfirm)}
               removePluginSuccessCallback={this.goToMainPageHandler}
               events={PLUGINS_PAGE_EVENTS}
               // Installed. Integrations Empty (26918:4368): alerts, integrations, then versions,
               // then the danger zone
               beforeUninstall={this.renderMarketplaceBlocks(data, BLOCK_SECTIONS.VERSIONS)}
+              describeGlobalIntegrations
+              fullWidth
               afterInfoSection={
                 <>
                   {/* first in the body, above everything it is describing */}
                   {this.renderDisabledNotice(data)}
                   {this.renderMarketplaceBlocks(data, BLOCK_SECTIONS.ALERTS)}
+                  {/* after what the registry says (blocked, removed, advisory), just above the
+                      integrations it is about */}
+                  {this.renderNotConfiguredNotice(data)}
                   {/* last in the alerts above the integrations: the failure is about this plugin,
                       so it stays with the plugin's other alerts rather than by the versions */}
                   {this.renderVersionChangeAlert(data)}
                 </>
               }
               title={getDisplayName(data)}
-              headerAction={this.renderHeaderActions(data)}
-              afterTitle={this.renderProvenance(data)}
+              leadingAction={this.renderManageLicence(data)}
+              headerAction={this.renderUpgradeAction(data)}
+              asideActions
+              afterTitle={this.renderTitleMarks(data)}
+              meta={
+                <PluginMetaRow groupType={data.groupType} version={data.details?.version} installed />
+              }
               uninstallNote={this.uninstallNote(data)}
               checkConnections
               coreUninstallAsText
-            />
-            <PluginDocsFooter
-              name={data.name}
-              registryId={data.registryId}
-              homepage={this.loadedDetailFor(data)?.plugin?.homepage}
+              keepConfigurationWhenDisabled
+              renderLayout={({ header, body }) =>
+                this.renderDetailLayout(
+                  header,
+                  <>
+                    {body}
+                    <PluginDocsFooter
+                      name={data.name}
+                      registryId={data.registryId}
+                      homepage={this.loadedDetailFor(data)?.plugin?.homepage}
+                    />
+                  </>,
+                )
+              }
             />
           </>
         );
@@ -677,9 +792,10 @@ export class InstalledTab extends Component {
             registryHost={this.props.detailRegistryHost}
             onInstall={this.handleInstallFromDetail}
             onRetry={this.refetchPluginDetail}
-            installing={this.props.installingIds.includes(data.id)}
+            installing={this.props.installingIds.includes(data.registryId)}
             productVersion={this.props.productVersion}
             installError={this.props.installError}
+            renderLayout={({ header, body }) => this.renderDetailLayout(header, body)}
           />
         );
       default: {
@@ -911,9 +1027,11 @@ export class InstalledTab extends Component {
       return undefined;
     }
 
-    return formatMessage(
-      data.registryId ? messages.reinstallFromMarketplace : messages.reinstallFromJar,
-    );
+    // a plugin the registry removed has no listing to reinstall from either (every version is 410).
+    // The block's presence is the signal: its `removed` field is the removal timestamp, not a flag.
+    const listed = Boolean(data.registryId) && !data.marketplace?.removed;
+
+    return formatMessage(listed ? messages.reinstallFromMarketplace : messages.reinstallFromJar);
   };
 
   renderProvenance = (data) => {
@@ -932,6 +1050,17 @@ export class InstalledTab extends Component {
       </PluginBadge>
     );
   };
+
+  // Both axes and the provenance badge by the name, as drawn (Installed. Premium, Uploaded
+  // Manually). The trust and access tiers are the catalogue row's, which drops them whenever the
+  // registry half cannot be believed, and keeps the Official seal of a plugin bundled with
+  // ReportPortal (Installed. Core).
+  renderTitleMarks = (data) => (
+    <>
+      <PluginTierMarks trust={data.trust} tier={data.tier} />
+      {this.renderProvenance(data)}
+    </>
+  );
 
   /**
    * The registry's answer for this plugin, or null while it is loading, when it could not be
@@ -975,8 +1104,13 @@ export class InstalledTab extends Component {
         data-version={version}
         disabled={this.props.installingIds.includes(data.registryId)}
         onClick={() =>
-          this.showVersionChangeModal(data.registryId, getDisplayName(data), version, true, () =>
-            this.props.installMarketplacePluginAction(data.registryId, version),
+          this.showVersionChangeModal(
+            data.registryId,
+            getDisplayName(data),
+            version,
+            true,
+            () => this.props.installMarketplacePluginAction(data.registryId, version),
+            isLeavingBlockedVersion(data),
           )
         }
       >
@@ -1019,26 +1153,6 @@ export class InstalledTab extends Component {
     );
   };
 
-  // Both live left of the toggle, and a premium plugin with an update available shows both.
-  renderHeaderActions = (data) => {
-    const actions = [this.renderManageLicence(data), this.renderUpgradeAction(data)].filter(
-      Boolean,
-    );
-
-    if (actions.length === 0) {
-      return null;
-    }
-
-    return (
-      <div className={cx('header-actions')}>
-        {actions.map((action, index) => (
-          // eslint-disable-next-line react/no-array-index-key
-          <Fragment key={index}>{action}</Fragment>
-        ))}
-      </div>
-    );
-  };
-
   /**
    * Plugin Detail. Installed. Disabled (27360:14619).
    *
@@ -1070,7 +1184,39 @@ export class InstalledTab extends Component {
         data-tone="info"
       >
         <SystemMessage mode="info" header={formatMessage(messages.pluginSwitchedOff)}>
-          {formatMessage(messages.pluginSwitchedOffBody)}
+          {formatMessage(
+            arePluginIntegrationsAllowed(data.pluginType, data.details?.metadata)
+              ? messages.pluginSwitchedOffBody
+              : messages.pluginSwitchedOffNoSettingsBody,
+          )}
+        </SystemMessage>
+      </div>
+    );
+  };
+
+  /**
+   * Installed. Integrations Empty (26918:4368): a plugin that takes integrations and has none does
+   * nothing yet. `configured` is the catalogue row's own verdict, left undefined for a plugin that
+   * takes no integrations, so only an explicit false raises this.
+   *
+   * <p>Not on a plugin that is switched off: the switched-off notice already says it does nothing,
+   * and two notices for one fact read as two problems.
+   */
+  renderNotConfiguredNotice = (data) => {
+    if (data.configured !== false || data.enabled === false) {
+      return null;
+    }
+
+    const { formatMessage } = this.props.intl;
+
+    return (
+      <div
+        className={cx('not-configured-notice')}
+        data-automation-id="pluginNotConfiguredNotice"
+        data-tone="warning"
+      >
+        <SystemMessage mode="warning" header={formatMessage(messages.pluginNotConfigured)}>
+          {formatMessage(messages.pluginNotConfiguredBody)}
         </SystemMessage>
       </div>
     );
@@ -1089,13 +1235,15 @@ export class InstalledTab extends Component {
 
     return (
       <PluginMarketplaceBlocks
-        detail={this.props.pluginDetail}
+        detail={withRunningVersionState(this.props.pluginDetail, data)}
         loading={!unmatched && this.props.detailLoading}
         offline={unmatched ? this.props.registryOffline : this.props.detailOffline}
         failed={unmatched ? this.props.catalogueFailed : this.props.detailFailed}
         unmatched={unmatched}
         registryHost={unmatched ? this.props.registryHost : this.props.detailRegistryHost}
         onRetry={unmatched ? this.refetchCatalogue : this.refetchPluginDetail}
+        // the header states both tiers by the name, so the blocks do not say them again
+        showTier={false}
         installedVersion={data.details?.version || null}
         installing={this.props.installingIds.includes(data.registryId)}
         productVersion={this.props.productVersion}
@@ -1188,9 +1336,38 @@ export class InstalledTab extends Component {
     </div>
   );
 
+  /**
+   * Plugin Detail. Installed (27032:9186 and the other installed frames): a white band the width of
+   * the page with the breadcrumb, the plugin's header and its actions on the right edge, and the
+   * rest of the page under it in the grey content column. The band takes the place of the
+   * "Plugins" page header, which no detail frame draws.
+   */
+  hasHeaderBand = (type) =>
+    type === INSTALLED_PLUGINS_SUBPAGE || type === AVAILABLE_PLUGIN_DETAIL_SUBPAGE;
+
+  renderBreadcrumbs = () => (
+    <SimpleBreadcrumbs descriptors={this.getBreadcrumbs()} onClickItem={this.changeSubPage} />
+  );
+
+  renderDetailLayout = (header, body) => (
+    <>
+      <div className={cx('detail-header')} data-automation-id="pluginDetailHeader">
+        {this.renderBreadcrumbs()}
+        {header}
+      </div>
+      <div className={cx('plugins-wrapper')} data-automation-id="pluginDetailBody">
+        <div className={cx('plugins-sub-content-wrapper', 'band-body')}>{body}</div>
+      </div>
+    </>
+  );
+
   render() {
     const { subPage } = this.state;
     const isList = !subPage.type;
+
+    if (this.hasHeaderBand(subPage.type)) {
+      return <div className={cx('plugins-page')}>{this.getPageContent()}</div>;
+    }
 
     return (
       <div className={cx('plugins-page')}>
@@ -1208,12 +1385,7 @@ export class InstalledTab extends Component {
         />
         <div className={cx('plugins-wrapper')}>
           <div className={cx('plugins-sub-content-wrapper')}>
-            {subPage.type && (
-              <SimpleBreadcrumbs
-                descriptors={this.getBreadcrumbs()}
-                onClickItem={this.changeSubPage}
-              />
-            )}
+            {subPage.type && this.renderBreadcrumbs()}
             {this.getPageContent()}
           </div>
         </div>

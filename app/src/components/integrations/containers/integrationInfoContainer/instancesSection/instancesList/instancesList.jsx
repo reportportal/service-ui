@@ -25,11 +25,13 @@ const cx = classNames.bind(styles);
 export const InstancesList = ({
   items,
   title,
+  description,
   onItemClick,
   disabled,
   disabledHint,
   blocked,
   testConnection,
+  switchedOff,
 }) => {
   const onClick = (item) => {
     onItemClick({ ...item, blocked }, item.name ?? '');
@@ -38,6 +40,14 @@ export const InstancesList = ({
   return (
     <div className={cx('instances-list-wrapper')}>
       <h3 className={cx('instances-list-title')}>{title}</h3>
+      {description && (
+        <p
+          className={cx('instances-list-description')}
+          data-automation-id="instancesListDescription"
+        >
+          {description}
+        </p>
+      )}
       {disabled && <p className={cx('instances-disabled-hint')}>{disabledHint}</p>}
       <ul className={cx('instances-list')}>
         {items.map((item) => (
@@ -49,8 +59,9 @@ export const InstancesList = ({
             title={item.name}
             creator={item.creator}
             creationInfo={moment(item.creationDate).format('ll')}
-            onClick={() => onClick(item)}
+            onClick={onItemClick ? () => onClick(item) : null}
             testConnection={testConnection}
+            switchedOff={switchedOff}
           />
         ))}
       </ul>
@@ -61,17 +72,25 @@ export const InstancesList = ({
 InstancesList.propTypes = {
   items: PropTypes.array.isRequired,
   title: PropTypes.string.isRequired,
-  onItemClick: PropTypes.func.isRequired,
+  /** A line under the heading saying where these integrations apply. */
+  description: PropTypes.string,
+  /** Null leaves the cards to be read only, not opened. */
+  onItemClick: PropTypes.func,
   disabled: PropTypes.bool,
   disabledHint: PropTypes.string,
   blocked: PropTypes.bool,
   /** Passed to every card; see InstancesListItem. */
   testConnection: PropTypes.func,
+  /** The plugin is switched off; every card says so. */
+  switchedOff: PropTypes.bool,
 };
 
 InstancesList.defaultProps = {
   disabled: false,
   disabledHint: '',
+  description: null,
   blocked: false,
   testConnection: null,
+  switchedOff: false,
+  onItemClick: null,
 };

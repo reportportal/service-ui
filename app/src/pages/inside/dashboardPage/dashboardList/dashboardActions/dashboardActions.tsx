@@ -24,12 +24,15 @@ import { MeatballMenuIcon } from '@reportportal/ui-kit';
 import { COMMON_LOCALE_KEYS } from 'common/constants/localization';
 import { URLS } from 'common/urls';
 import { createClassnames, fetch, copyToClipboard } from 'common/utils';
+import { useCanLockDashboard } from 'common/hooks/useCanLockDashboard';
 import { useCanOverrideDashboardLock } from 'common/hooks/useCanOverrideDashboardLock';
 import { useUserPermissions } from 'hooks/useUserPermissions';
+import { updateDashboardLockedAction } from 'controllers/dashboard/actionCreators';
 import { activeProjectKeySelector } from 'controllers/user';
 import { showDefaultErrorNotification, showSuccessNotification } from 'controllers/notification';
 import { DASHBOARD_EVENTS } from 'analyticsEvents/dashboardsPageEvents';
 import { ActionMenu, ActionItem } from 'components/actionMenu';
+import { messages as dashboardItemMessages } from 'pages/inside/dashboardItemPage/messages';
 
 import { DashboardActionHandlers, DashboardItem } from '../../types';
 import { messages } from '../dashboardTable/messages';
@@ -53,6 +56,7 @@ export const DashboardActions = ({
   const dispatch = useDispatch();
   const activeProjectKey = useSelector(activeProjectKeySelector);
   const { canWorkWithDashboard } = useUserPermissions();
+  const canLock = useCanLockDashboard();
   const canOverrideLock = useCanOverrideDashboardLock(item.owner);
 
   // The promise should be stored in state to prevent losing document focus (causes errors) in Safari when clicking to copy
@@ -106,6 +110,11 @@ export const DashboardActions = ({
     void copyConfig();
   };
 
+  const handleToggleLock = () => {
+    trackEvent(DASHBOARD_EVENTS.clickOnIconDashboard(`${locked ? 'un' : ''}lock_dashboard`, id));
+    dispatch(updateDashboardLockedAction(!locked, item));
+  };
+
   const handleEdit = () => {
     trackEvent(DASHBOARD_EVENTS.clickOnIconDashboard('edit', id));
     onEdit(item);
@@ -117,15 +126,27 @@ export const DashboardActions = ({
   };
 
   const actions: ActionItem[] = [
+    { label: formatMessage(messages.copyConfig), onClick: handleCopyConfig },
+    {
+      label: formatMessage(
+        locked ? dashboardItemMessages.unlockDashboard : dashboardItemMessages.lockDashboard,
+      ),
+      onClick: handleToggleLock,
+      // a locked dashboard can be unlocked only by the owner, a manager or an administrator
+      hasPermission: canLock && (!locked || canOverrideLock),
+    },
     {
       label: formatMessage(messages.duplicate),
       onClick: handleDuplicate,
       hasPermission: canWorkWithDashboard,
     },
-    { label: formatMessage(messages.copyConfig), onClick: handleCopyConfig },
-    { label: formatMessage(messages.edit), onClick: handleEdit, hasPermission: canModify },
     {
-      label: formatMessage(messages.deleteDashboard),
+      label: formatMessage(dashboardItemMessages.editDashboard),
+      onClick: handleEdit,
+      hasPermission: canModify,
+    },
+    {
+      label: formatMessage(dashboardItemMessages.deleteDashboard),
       onClick: handleDelete,
       danger: true,
       hasPermission: canModify,

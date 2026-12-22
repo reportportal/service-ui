@@ -16,7 +16,13 @@
 
 import axios from 'axios';
 import MockAdapter from 'axios-mock-adapter';
-import { abortPendingRequests, fetch, ERROR_CANCELED, ERROR_UNAUTHORIZED } from './fetch';
+import {
+  abortPendingRequests,
+  fetch,
+  isTransportMessage,
+  ERROR_CANCELED,
+  ERROR_UNAUTHORIZED,
+} from './fetch';
 
 const axiosMock = new MockAdapter(axios);
 
@@ -146,7 +152,18 @@ describe('fetch', () => {
     await expect(fetch('https://api.com/error-html')).rejects.toEqual({
       message: 'Request failed with status code 502',
       status: 502,
+      transportMessage: true,
     });
+  });
+
+  it('should mark only the messages of the transport as such', async () => {
+    const htmlError = await fetch('https://api.com/error-html').catch((error) => error);
+    const textError = await fetch('https://api.com/error-text').catch((error) => error);
+    const objectError = await fetch('https://api.com/error-object').catch((error) => error);
+
+    expect(isTransportMessage(htmlError)).toBe(true);
+    expect(isTransportMessage(textError)).toBe(false);
+    expect(isTransportMessage(objectError)).toBe(false);
   });
 
   it('should wrap plain text error bodies into an object', async () => {
