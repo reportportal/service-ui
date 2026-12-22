@@ -65,7 +65,6 @@ import {
   PASS_RATE,
   PASS_RATE_KEY,
   SIZE_MIDDLE,
-  BACKGROUND_COLOR_WHITE,
   BORDER,
 } from './constants';
 import {
@@ -142,7 +141,6 @@ const getColumn = (name, customProps, customColumn) => {
   return {
     id: name,
     title: COLUMN_NAMES_MAP[name](customColumn),
-    backgroundColor: BACKGROUND_COLOR_WHITE,
     border: BORDER,
     align,
     size,
@@ -392,29 +390,31 @@ export class ComponentHealthCheckTable extends Component {
     }
 
     return (
-      <ScrollWrapper hideTracksWhenNotNeeded>
-        <div className={cx('breadcrumbs-wrap')}>
-          <Breadcrumbs
-            breadcrumbs={breadcrumbs}
-            activeBreadcrumbs={activeBreadcrumbs}
-            onClickBreadcrumbs={this.onClickBreadcrumbs}
-            getKeyLabel={(key) =>
-              key === LAUNCH_OWNER_LEVEL_KEY
-                ? formatMessage(launchOwnerLevelMessages.ownerLevelOption)
-                : key
-            }
-            getKeyIcon={(key) => (key === LAUNCH_OWNER_LEVEL_KEY ? Parser(OwnerIcon) : null)}
-            isRedesigned
-          />
-        </div>
-        {data && state === STATE_READY && !isLoading ? (
-          <Fragment>
-            <Grid columns={columns} data={data} />
-          </Fragment>
-        ) : (
-          <div className={cx('no-data-wrapper')}>{stateMessage}</div>
-        )}
-      </ScrollWrapper>
+      <div className={cx('component-health-check-table')}>
+        <ScrollWrapper hideTracksWhenNotNeeded updateOnResize>
+          <div className={cx('breadcrumbs-wrap')}>
+            <Breadcrumbs
+              breadcrumbs={breadcrumbs}
+              activeBreadcrumbs={activeBreadcrumbs}
+              onClickBreadcrumbs={this.onClickBreadcrumbs}
+              getKeyLabel={(key) =>
+                key === LAUNCH_OWNER_LEVEL_KEY
+                  ? formatMessage(launchOwnerLevelMessages.ownerLevelOption)
+                  : key
+              }
+              getKeyIcon={(key) => (key === LAUNCH_OWNER_LEVEL_KEY ? Parser(OwnerIcon) : null)}
+              isRedesigned
+            />
+          </div>
+          {data && state === STATE_READY && !isLoading ? (
+            <Fragment>
+              <Grid columns={columns} data={data} />
+            </Fragment>
+          ) : (
+            <div className={cx('no-data-wrapper')}>{stateMessage}</div>
+          )}
+        </ScrollWrapper>
+      </div>
     );
   }
 }
