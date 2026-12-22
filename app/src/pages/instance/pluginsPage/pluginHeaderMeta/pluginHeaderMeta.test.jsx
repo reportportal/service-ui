@@ -19,6 +19,7 @@ import { IntlProvider } from 'react-intl';
 import { BTS_GROUP_TYPE, ANALYZER_GROUP_TYPE } from 'common/constants/pluginsGroupTypes';
 import { PLUGIN_TIERS, PLUGIN_TRUST_TIERS } from 'common/constants/pluginTiers';
 import { PluginMetaRow } from './pluginMetaRow';
+import { PluginBadge, BADGE_TONES } from '../pluginBadge';
 import { PluginTierMarks } from './pluginTierMarks';
 
 const mountIntl = (node) =>
@@ -91,6 +92,15 @@ describe('PluginTierMarks', () => {
 
     expect(find(wrapper, 'pluginTrustMark')).toHaveLength(1);
     expect(find(wrapper, 'pluginBadge').text()).toBe('Premium');
+  });
+
+  // Available. Premium Locked (26918:4366), Installed. Premium (27706:18118): the same dark,
+  // mixed-case pill the catalogue row carries, not the pink uppercase one
+  test("the pill is the catalogue row's", () => {
+    const wrapper = mountIntl(<PluginTierMarks tier={PLUGIN_TIERS.PREMIUM} />);
+
+    expect(wrapper.find(PluginBadge).prop('tone')).toBe(BADGE_TONES.PREMIUM_LABEL);
+    expect(find(wrapper, 'pluginBadge').hasClass('premium-label')).toBe(true);
   });
 
   test('free is the ordinary case and gets no pill', () => {

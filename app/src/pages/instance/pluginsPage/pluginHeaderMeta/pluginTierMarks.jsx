@@ -40,8 +40,10 @@ export const PluginTierMarks = ({ trust = null, tier = null }) => {
     <>
       <PluginTrustMark trust={trust} />
       {tier === PLUGIN_TIERS.PREMIUM && (
+        // the catalogue row's own pill (Figma: "Premium", dark purple, mixed case), so a plugin is
+        // badged the same way in the list and on its page
         <PluginBadge
-          tone={BADGE_TONES.PREMIUM}
+          tone={BADGE_TONES.PREMIUM_LABEL}
           data-automation-id="pluginBadge"
           data-badge={PLUGIN_TIERS.PREMIUM}
         >

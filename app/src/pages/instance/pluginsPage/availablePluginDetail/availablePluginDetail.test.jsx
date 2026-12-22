@@ -136,14 +136,14 @@ describe('AvailablePluginDetail', () => {
       const wrapper = render({ plugin: azure });
 
       expect(azure.locked).toBe(true);
-      expect(wrapper.find('span.premium')).not.toHaveLength(0);
+      expect(wrapper.find('span.premium-label')).not.toHaveLength(0);
       expect(description(wrapper).text()).toBe('Upgrade your subscription to access this plugin');
     });
 
     test('a premium plugin with a licence configured shows the pill and claims nothing', () => {
       const wrapper = render({ plugin: { ...azure, locked: false } });
 
-      expect(wrapper.find('span.premium')).not.toHaveLength(0);
+      expect(wrapper.find('span.premium-label')).not.toHaveLength(0);
       expect(description(wrapper)).toHaveLength(0);
       expect(wrapper.text()).not.toMatch(/licen[cs]e (covers|is checked)|covers this plugin/i);
     });
@@ -214,7 +214,7 @@ describe('AvailablePluginDetail', () => {
       expect(find(wrapper, 'pluginTrustMark').first().prop('data-trust')).toBe(
         PLUGIN_TRUST_TIERS.PARTNER,
       );
-      expect(wrapper.find('span.premium')).not.toHaveLength(0);
+      expect(wrapper.find('span.premium-label')).not.toHaveLength(0);
     });
 
     test('a plugin the registry vouches for in no way this build knows carries no mark', () => {
