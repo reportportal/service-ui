@@ -29,6 +29,7 @@ export {
   setShouldShowLoadMoreAction,
   updateHistoryItemLaunchAttributesAction,
   setActiveTabIdAction,
+  setDefaultTabItemIdAction,
   fetchHistoryItemsWithLoadingAction,
   loadMoreLogsAction,
   fetchLogItemsForPageAction,
@@ -91,6 +92,7 @@ export {
   includeAllLaunchesSelector,
   shouldShowLoadMoreSelector,
   activeTabIdSelector,
+  defaultTabItemIdSelector,
   loadedPagesRangeSelector,
   loadingDirectionSelector,
 } from './selectors';

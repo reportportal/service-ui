@@ -65,6 +65,7 @@ import {
   addDashboardSuccessAction,
   deleteDashboardSuccessAction,
   updateDashboardItemSuccessAction,
+  updateDashboardLockedSuccessAction,
 } from './actionCreators';
 import { getDashboardNotificationAction, tryParseConfig } from './utils';
 
@@ -311,7 +312,7 @@ function* updateDashboardLocked({ payload: { locked, dashboard } }) {
       method: 'patch',
       data: { locked },
     });
-    yield put(updateDashboardItemSuccessAction({ ...dashboard, locked }));
+    yield put(updateDashboardLockedSuccessAction(dashboard.id, locked));
     yield put(showSuccessNotification({ messageId: 'updateDashboardLockedSuccess' }));
   } catch (error) {
     yield put(showDefaultErrorNotification(error));

@@ -27,7 +27,8 @@ import styles from './statusPageContent.scss';
 
 const cx = classNames.bind(styles);
 
-const getWidgetsWithUrls = () => [...statusPageWidgets.filter((item) => item.getUrl), activityItem];
+const getWidgetsWithUrls = () =>
+  [...statusPageWidgets, activityItem].filter(({ getUrl }) => getUrl);
 
 const getLoadingSources = () =>
   getWidgetsWithUrls().reduce((acc, { id }) => ({ ...acc, [id]: true }), {});

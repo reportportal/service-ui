@@ -179,6 +179,7 @@ export const ExecutionSidePanel = ({ executionId, onClose }: ExecutionSidePanelP
         <PriorityIcon
           priority={executionDetails.testCasePriority}
           className={cx('priority-icon')}
+          withTooltip
         />
       )}
       {executionDetails?.testCaseName && (

@@ -26,8 +26,8 @@ interface LockedDashboardAccessParams {
 }
 
 /**
- * A locked dashboard (and the widgets on it) can be modified, deleted, locked or unlocked only by
- * its owner, an organization MANAGER or an instance ADMINISTRATOR. The owner exception still
+ * A dashboard can be locked or unlocked, and a locked one (and the widgets on it) modified or
+ * deleted, only by its owner, an organization MANAGER or an instance ADMINISTRATOR. The owner exception still
  * requires the base dashboard-modification permission (editor level in the project).
  */
 export const canOverrideDashboardLock = ({
