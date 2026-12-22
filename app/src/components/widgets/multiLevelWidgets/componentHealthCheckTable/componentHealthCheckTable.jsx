@@ -38,8 +38,10 @@ import { Grid, ALIGN_CENTER, ALIGN_RIGHT } from 'components/main/grid';
 import { TEST_ITEMS_TYPE_LIST } from 'controllers/testItem';
 import { urlOrganizationAndProjectSelector } from 'controllers/pages';
 import { ScrollWrapper } from 'components/main/scrollWrapper';
+import { messages as commonMessages } from 'components/widgets/common/messages';
 import { Breadcrumbs } from 'components/widgets/multiLevelWidgets/common/breadcrumbs';
 import { NoDataAvailableMaterializedView } from 'components/widgets/multiLevelWidgets/common/noDataAvailableMaterializedView';
+import { WidgetStateMessage } from 'pages/inside/dashboardItemPage/widgetsGrid/widget/widgetStateMessage';
 import {
   getNewActiveAttributes,
   getBreadcrumbs,
@@ -49,7 +51,7 @@ import {
   LAUNCH_OWNER_LEVEL_KEY,
   launchOwnerLevelMessages,
 } from 'common/constants/launchOwnerLevel';
-import { STATE_READY } from 'components/widgets/common/constants';
+import { STATE_READY, STATE_RENDERING } from 'components/widgets/common/constants';
 import isEqual from 'fast-deep-equal';
 import {
   NAME,
@@ -375,6 +377,20 @@ export class ComponentHealthCheckTable extends Component {
     const columns = this.getColumns();
     const data = this.getContentResult();
 
+    let stateMessage;
+    if (isLoading) {
+      stateMessage = <WidgetStateMessage isLoading />;
+    } else if (state === STATE_RENDERING) {
+      stateMessage = <NoDataAvailableMaterializedView state={state} isLoading={isLoading} />;
+    } else {
+      stateMessage = (
+        <WidgetStateMessage
+          title={formatMessage(commonMessages.noDataTitle)}
+          description={formatMessage(commonMessages.noDataDescription)}
+        />
+      );
+    }
+
     return (
       <ScrollWrapper hideTracksWhenNotNeeded>
         <div className={cx('breadcrumbs-wrap')}>
@@ -396,9 +412,7 @@ export class ComponentHealthCheckTable extends Component {
             <Grid columns={columns} data={data} />
           </Fragment>
         ) : (
-          <div className={cx('no-data-wrapper')}>
-            <NoDataAvailableMaterializedView state={state} isLoading={isLoading} />
-          </div>
+          <div className={cx('no-data-wrapper')}>{stateMessage}</div>
         )}
       </ScrollWrapper>
     );
