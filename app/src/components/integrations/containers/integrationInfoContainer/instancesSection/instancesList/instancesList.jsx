@@ -16,15 +16,22 @@
 
 import PropTypes from 'prop-types';
 import classNames from 'classnames/bind';
-import moment from 'moment';
+import { useIntl } from 'react-intl';
 import { InstancesListItem } from './instancesListItem';
 import styles from './instancesList.scss';
 
 const cx = classNames.bind(styles);
 
+// in the app language, as the rest of the page; a missing or unreadable date says nothing
+export const formatCreationDate = (formatDate, value) =>
+  value == null || Number.isNaN(new Date(value).getTime())
+    ? ''
+    : formatDate(value, { day: 'numeric', month: 'short', year: 'numeric' });
+
 export const InstancesList = ({
   items,
   title,
+  description,
   onItemClick,
   disabled,
   disabledHint,
@@ -32,6 +39,7 @@ export const InstancesList = ({
   testConnection,
   switchedOff,
 }) => {
+  const { formatDate } = useIntl();
   const onClick = (item) => {
     onItemClick({ ...item, blocked }, item.name ?? '');
   };
@@ -39,6 +47,14 @@ export const InstancesList = ({
   return (
     <div className={cx('instances-list-wrapper')}>
       <h3 className={cx('instances-list-title')}>{title}</h3>
+      {description && (
+        <p
+          className={cx('instances-list-description')}
+          data-automation-id="instancesListDescription"
+        >
+          {description}
+        </p>
+      )}
       {disabled && <p className={cx('instances-disabled-hint')}>{disabledHint}</p>}
       <ul className={cx('instances-list')}>
         {items.map((item) => (
@@ -49,7 +65,7 @@ export const InstancesList = ({
             data={item}
             title={item.name}
             creator={item.creator}
-            creationInfo={moment(item.creationDate).format('ll')}
+            creationInfo={formatCreationDate(formatDate, item.creationDate)}
             onClick={onItemClick ? () => onClick(item) : null}
             testConnection={testConnection}
             switchedOff={switchedOff}
@@ -63,6 +79,8 @@ export const InstancesList = ({
 InstancesList.propTypes = {
   items: PropTypes.array.isRequired,
   title: PropTypes.string.isRequired,
+  /** A line under the heading saying where these integrations apply. */
+  description: PropTypes.string,
   /** Null leaves the cards to be read only, not opened. */
   onItemClick: PropTypes.func,
   disabled: PropTypes.bool,
@@ -77,6 +95,7 @@ InstancesList.propTypes = {
 InstancesList.defaultProps = {
   disabled: false,
   disabledHint: '',
+  description: null,
   blocked: false,
   testConnection: null,
   switchedOff: false,

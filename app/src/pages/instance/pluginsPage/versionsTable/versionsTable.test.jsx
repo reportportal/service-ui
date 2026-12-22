@@ -62,6 +62,16 @@ const expand = (wrapper, version) => {
 };
 
 describe('VersionsTable', () => {
+  // Available. Premium Locked (26918:4366): the actions are drawn, and none can be taken
+  test('a locked table shows every action, disabled', () => {
+    const onUseVersion = jest.fn();
+    const wrapper = render({ locked: true, onUseVersion });
+    const actions = find(wrapper, 'useVersionAction').hostNodes();
+
+    expect(actions).toHaveLength(VERSIONS.length);
+    expect(actions.everyWhere((node) => node.prop('disabled') === true)).toBe(true);
+  });
+
   describe('Versions. Table. Default', () => {
     // by version, not by publish date: a patch for an older branch can be published after a newer
     // release, and ordering by date would put it above the newest build
@@ -671,6 +681,22 @@ describe('VersionsTable', () => {
       expect(tooltipOf(wrapper, '5.8.0', 'blockedVersionMark')).toBe(
         "Blocked on Feb 15, 2026. It keeps running, but can't be reinstalled or downgraded to.",
       );
+    });
+
+    // a ru short date ends with its own period ("15 февр. 2026 г."), the sentence keeps one
+    test('a date that ends with a period does not double the full stop', () => {
+      const wrapper = mount(
+        <IntlProvider locale="ru" onError={() => {}}>
+          <VersionsTable
+            versions={[{ version: '5.8.0', blocked: true, blockedAt: '2026-02-15T12:00:00Z' }]}
+            onUseVersion={() => {}}
+          />
+        </IntlProvider>,
+      );
+      const tooltip = tooltipOf(wrapper, '5.8.0', 'blockedVersionMark');
+
+      expect(tooltip).toMatch(/2026 г\. It keeps running/);
+      expect(tooltip).not.toContain('..');
     });
 
     // the blocked version is still the one running: the row keeps saying so, and simply offers

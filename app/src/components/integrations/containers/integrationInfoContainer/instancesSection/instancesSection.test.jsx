@@ -38,6 +38,7 @@ const state = {
       { name: 'jira', enabled: true },
       { name: 'email', enabled: true },
       { name: 'plugin-auth-ldap', enabled: true },
+      { name: 'plugin-auth-saml', enabled: true },
     ],
   },
 };
@@ -332,6 +333,92 @@ describe('InstancesSection', () => {
     });
   });
 
+  // Installed. Integrations Empty / List (26918:4368, 26918:4369), Single Config (26918:4370)
+  // and No Configuration (27360:14585)
+  describe('the global block on the plugins page', () => {
+    const heading = (wrapper) => wrapper.find('h3.instances-list-title').text();
+    const description = (wrapper) => find(wrapper, 'instancesListDescription');
+
+    test('a plugin with many integrations says where they apply', async () => {
+      const wrapper = await render({
+        describeGlobalIntegrations: true,
+        pluginDetails: { metadata: { multiple: true } },
+      });
+
+      expect(heading(wrapper)).toBe('Global integrations');
+      expect(description(wrapper).text()).toBe(
+        'Created at the instance level and applied to all projects, unless organization or project-specific configurations are set.',
+      );
+    });
+
+    test('a plugin with one integration says it is one per instance', async () => {
+      const wrapper = await render({ describeGlobalIntegrations: true });
+
+      expect(heading(wrapper)).toBe('Global integrations');
+      expect(description(wrapper).text()).toBe(
+        'One configuration per instance, applied to every project unless a project defines its own.',
+      );
+    });
+
+    // LDAP, SAML and GitHub have no project or organization settings to win over the global ones
+    test('an authorization plugin gets the heading but no line about project settings', async () => {
+      const single = await render({
+        describeGlobalIntegrations: true,
+        instanceType: 'plugin-auth-ldap',
+        groupType: 'AUTH',
+      });
+      const multiple = await render({
+        describeGlobalIntegrations: true,
+        instanceType: 'plugin-auth-saml',
+        groupType: 'AUTH',
+        pluginDetails: { metadata: { multiple: true } },
+      });
+
+      [single, multiple].forEach((wrapper) => {
+        expect(heading(wrapper)).toBe('Global integrations');
+        expect(description(wrapper)).toHaveLength(0);
+      });
+    });
+
+    test('a plugin with no settings says so', async () => {
+      const wrapper = await render({
+        describeGlobalIntegrations: true,
+        pluginDetails: { metadata: { isIntegrationsAllowed: false } },
+      });
+
+      expect(find(wrapper, 'noConfiguration').text()).toBe(
+        'ConfigurationThis plugin has no settings. It starts working as soon as it is installed and enabled.',
+      );
+      expect(wrapper.find('InstancesList')).toHaveLength(0);
+    });
+
+    test('elsewhere the headings and the empty gap stay as they were', async () => {
+      const multiple = await render({ pluginDetails: { metadata: { multiple: true } } });
+      const none = await render({ pluginDetails: { metadata: { isIntegrationsAllowed: false } } });
+
+      expect(heading(multiple)).toBe('All global  integrations');
+      expect(description(multiple)).toHaveLength(0);
+      expect(find(none, 'noConfiguration')).toHaveLength(0);
+    });
+  });
+
+  // the plugins page's body column has no logo gutter; the settings pages keep theirs
+  describe('the column', () => {
+    const section = (wrapper) => wrapper.find('div.instances-section');
+
+    test('is indented by default', async () => {
+      const wrapper = await render();
+
+      expect(section(wrapper).hasClass('full-width')).toBe(false);
+    });
+
+    test('takes the whole body column where the page asks for it', async () => {
+      const wrapper = await render({ fullWidth: true });
+
+      expect(section(wrapper).hasClass('full-width')).toBe(true);
+    });
+  });
+
   // Confirm. Uninstall. Default (27640:17515): the plugin page asks with a dialog of its own
   describe('asking before an uninstall', () => {
     const clickUninstall = async (props) => {
@@ -389,6 +476,27 @@ describe('InstancesSection', () => {
       expect(of(SHOW_MODAL)[0].payload.activeModal.id).toBe('confirmationModal');
       expect(of(SHOW_MODAL)[0].payload.activeModal.data.title).toBe('Uninstall plugin');
       expect(of(REMOVE_PLUGIN)).toHaveLength(0);
+    });
+  });
+  // Installed. Integrations Empty (26918:4368): the versions sit between the integrations and
+  // the danger zone
+  describe('a block before the danger zone', () => {
+    test('is rendered after the integrations and before Uninstall plugin', async () => {
+      const wrapper = await render({ beforeUninstall: <div data-automation-id="versionsSlot" /> });
+      const html = wrapper.html();
+
+      expect(html.indexOf('versionsSlot')).toBeGreaterThan(html.indexOf('Jira main'));
+      expect(html.indexOf('versionsSlot')).toBeLessThan(html.indexOf('Uninstall plugin'));
+    });
+
+    // the block carries its own spacing, so an empty one leaves no gap behind
+    test("is not wrapped in a box of the section's own", async () => {
+      const wrapper = await render({ beforeUninstall: <div data-automation-id="versionsSlot" /> });
+
+      expect(
+        wrapper.find('[data-automation-id="versionsSlot"]').parent().hasClass('instances-section'),
+      ).toBe(true);
+      expect(wrapper.find('div.before-uninstall')).toHaveLength(0);
     });
   });
 });
