@@ -14,4 +14,4 @@
  * limitations under the License.
  */
 
-export { PluginMarketplaceBlocks } from './pluginMarketplaceBlocks';
+export { PluginMarketplaceBlocks, BLOCK_SECTIONS } from './pluginMarketplaceBlocks';
