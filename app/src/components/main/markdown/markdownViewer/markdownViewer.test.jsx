@@ -150,6 +150,15 @@ describe('MarkdownViewer', () => {
     expect(container.querySelector('#phish')).toBeNull();
   });
 
+  test('task list items are shown with a box character', () => {
+    const viewer = mount(<MarkdownViewer value={'- [ ] open task\n- [x] done task'} />).find(
+      '.markdown-viewer',
+    );
+    const items = viewer.find('li').map((item) => item.text());
+    expect(items).toEqual(['\u2610 open task', '\u2611 done task']);
+    expect(viewer.find('input')).toHaveLength(0);
+  });
+
   describe('raw HTML', () => {
     const render = (value) => mount(<MarkdownViewer value={value} />).find('.markdown-viewer');
 

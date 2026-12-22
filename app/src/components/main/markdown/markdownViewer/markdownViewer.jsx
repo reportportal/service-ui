@@ -68,6 +68,8 @@ const renderRawHtmlAsText = (html) =>
 
 const userContentRenderer = new marked.Renderer();
 userContentRenderer.html = renderRawHtmlAsText;
+// Task list items (- [ ], - [x]) get a box character: a checkbox input would be removed by the sanitizer
+userContentRenderer.checkbox = (checked) => (checked ? '\u2611 ' : '\u2610 ');
 
 // Per call options: the shared marked defaults used by the editor and the plugin registry stay as
 // they are. Line breaks as EasyMDE renders them.
