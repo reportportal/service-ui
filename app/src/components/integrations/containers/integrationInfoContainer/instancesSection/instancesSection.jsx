@@ -30,6 +30,7 @@ import {
   addIntegrationAction,
   removeProjectIntegrationsByTypeAction,
   enabledPluginSelector,
+  pluginByNameSelector,
 } from 'controllers/plugins';
 import { showModalAction } from 'controllers/modal';
 import { PLUGINS_PAGE_EVENTS } from 'components/main/analytics/events';
@@ -40,10 +41,13 @@ import {
   isIntegrationSupportsMultipleInstances,
   isPluginBuiltin,
   isConnectionTestSupported,
+  isEditableWhilePluginOff,
 } from 'components/integrations/utils';
 import { getTestIntegrationConnection } from 'controllers/plugins/utils';
 import { LDAP } from 'common/constants/pluginNames';
 import { applyIntegrationFormPrepare } from 'components/integrations/integrationFormPrepareMap';
+import { INTEGRATIONS_FORM_FIELDS_COMPONENTS_MAP } from 'components/integrations/formFieldComponentsMap';
+import { INTEGRATIONS_SETTINGS_COMPONENTS_MAP } from 'components/integrations/settingsComponentsMap';
 import { InstancesList } from './instancesList';
 import styles from './instancesSection.scss';
 
@@ -100,6 +104,10 @@ const messages = defineMessages({
     id: 'InstancesSection.noGlobalIntegrationMessage',
     defaultMessage: 'No integrations configured yet',
   },
+  enablePluginToEdit: {
+    id: 'InstancesSection.enablePluginToEdit',
+    defaultMessage: 'Switch the plugin on to add or change integrations.',
+  },
   allGlobalIntegrations: {
     id: 'InstancesSection.allGlobalIntegrations',
     defaultMessage: 'All global {pluginName} integrations',
@@ -142,6 +150,10 @@ const messages = defineMessages({
   (state, ownProps) => ({
     userRoles: userRolesSelector(state),
     isEnabled: enabledPluginSelector(state, ownProps.instanceType),
+    editableWhileOff: isEditableWhilePluginOff(
+      ownProps.instanceType,
+      pluginByNameSelector(state, ownProps.instanceType)?.groupType,
+    ),
   }),
   {
     showModalAction,
@@ -161,18 +173,24 @@ export class InstancesSection extends Component {
     checkConnections: PropTypes.bool,
     /** A bundled plugin gets the explanation only — no Uninstall button, disabled or not. */
     coreUninstallAsText: PropTypes.bool,
+    keepConfigurationWhenDisabled: PropTypes.bool,
     intl: PropTypes.object.isRequired,
     instanceType: PropTypes.string.isRequired,
     pluginType: PropTypes.string.isRequired,
     onItemClick: PropTypes.func.isRequired,
     removePluginSuccessCallback: PropTypes.func.isRequired,
     showModalAction: PropTypes.func.isRequired,
+    /** Called with the uninstall to run once confirmed, in place of the shared dialog: a caller
+     * that draws its own question. Omitted, the shared dialog asks as before. */
+    confirmUninstall: PropTypes.func,
     removeProjectIntegrationsByTypeAction: PropTypes.func.isRequired,
     addIntegrationAction: PropTypes.func.isRequired,
     removePluginAction: PropTypes.func.isRequired,
     userRoles: userRolesType,
     userRole: PropTypes.string.isRequired,
     isEnabled: PropTypes.bool.isRequired,
+    /** The server saves this plugin's integrations while it is off; see isEditableWhilePluginOff. */
+    editableWhileOff: PropTypes.bool,
     tracking: PropTypes.shape({
       trackEvent: PropTypes.func,
       getTrackingData: PropTypes.func,
@@ -189,6 +207,8 @@ export class InstancesSection extends Component {
   static defaultProps = {
     checkConnections: false,
     coreUninstallAsText: false,
+    keepConfigurationWhenDisabled: false,
+    editableWhileOff: false,
     pluginDetails: {},
     projectIntegrations: [],
     globalIntegrations: [],
@@ -197,6 +217,7 @@ export class InstancesSection extends Component {
     pluginId: null,
     events: {},
     userRoles: {},
+    confirmUninstall: null,
   };
 
   constructor(props) {
@@ -263,7 +284,17 @@ export class InstancesSection extends Component {
       intl: { formatMessage },
       instanceType,
       pluginDetails,
+      confirmUninstall,
+      tracking,
     } = this.props;
+    if (confirmUninstall) {
+      confirmUninstall(() => {
+        tracking.trackEvent(PLUGINS_PAGE_EVENTS.clickConfirmUninstallPlugin(instanceType));
+        this.removePlugin();
+      });
+
+      return;
+    }
     this.props.showModalAction({
       id: 'confirmationModal',
       data: {
@@ -345,6 +376,9 @@ export class InstancesSection extends Component {
       pluginType,
       isEnabled,
       coreUninstallAsText,
+      keepConfigurationWhenDisabled,
+      instanceType,
+      editableWhileOff,
     } = this.props;
     const isProjectIntegrationsExists = !!projectIntegrations.length;
     const disabled = !canUpdateSettings(userRoles);
@@ -352,10 +386,24 @@ export class InstancesSection extends Component {
       ? messages.globalIntegrations
       : messages.globalIntegration;
     const isIntegrationsAllowed = arePluginIntegrationsAllowed(pluginType, metadata);
+    // Installed. Disabled (27360:14619): switching a plugin off is not uninstalling it, so where the
+    // caller asks for it the configuration stays readable and editable. No connection is checked
+    // while the plugin is off: Connected would assert a live check that is not happening.
+    const showIntegrations = isIntegrationsAllowed && (isEnabled || keepConfigurationWhenDisabled);
+    const switchedOff = !isEnabled && keepConfigurationWhenDisabled;
+    // While the plugin is off, a new integration is offered only where the server can save it
+    // (see isEditableWhilePluginOff) and where its form does not come from the plugin itself — a
+    // UI extension's form is loaded only while the plugin is on. A card opens where its settings
+    // page is built in: read only, unless the server can save it, and deleting still works.
+    const editableNow = !switchedOff || editableWhileOff;
+    const canCreate =
+      editableNow &&
+      (!switchedOff || Boolean(INTEGRATIONS_FORM_FIELDS_COMPONENTS_MAP[instanceType]));
+    const canOpen = !switchedOff || Boolean(INTEGRATIONS_SETTINGS_COMPONENTS_MAP[instanceType]);
 
     return (
       <div className={cx('instances-section')}>
-        {isIntegrationsAllowed && isEnabled && (
+        {showIntegrations && (
           <Fragment>
             {isProjectIntegrationsExists && !isGlobal && (
               <Fragment>
@@ -388,8 +436,9 @@ export class InstancesSection extends Component {
                 },
               )}
               items={globalIntegrations}
-              onItemClick={onItemClick}
-              testConnection={this.testConnection}
+              onItemClick={canOpen ? onItemClick : null}
+              testConnection={isEnabled ? this.testConnection : undefined}
+              switchedOff={switchedOff}
               {...(isGlobal
                 ? {}
                 : {
@@ -402,13 +451,21 @@ export class InstancesSection extends Component {
                 {formatMessage(messages.noGlobalIntegrationMessage)}
               </p>
             )}
-            {(this.multiple || !globalIntegrations.length) && !disabled && isGlobal && (
-              <div className={cx('add-integration-button')}>
-                <GhostButton icon={PlusIcon} onClick={this.addIntegrationClickHandler}>
-                  {formatMessage(messages.addIntegrationButtonTitle)}
-                </GhostButton>
-              </div>
+            {!editableNow && isGlobal && (
+              <p className={cx('switched-off-hint')} data-automation-id="enablePluginToEditHint">
+                {formatMessage(messages.enablePluginToEdit)}
+              </p>
             )}
+            {(this.multiple || !globalIntegrations.length) &&
+              !disabled &&
+              isGlobal &&
+              canCreate && (
+                <div className={cx('add-integration-button')}>
+                  <GhostButton icon={PlusIcon} onClick={this.addIntegrationClickHandler}>
+                    {formatMessage(messages.addIntegrationButtonTitle)}
+                  </GhostButton>
+                </div>
+              )}
           </Fragment>
         )}
         {/* Installed. Core (27032:9148): a bundled plugin cannot be uninstalled, and the block

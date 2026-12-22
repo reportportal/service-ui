@@ -40,6 +40,8 @@ export class IntegrationInfoContainer extends Component {
     onItemClick: PropTypes.func.isRequired,
     integrationType: PropTypes.object.isRequired,
     showToggleConfirmationModal: PropTypes.func.isRequired,
+    /** Asks before uninstalling, in place of the shared dialog — see InstancesSection. */
+    confirmUninstall: PropTypes.func,
     projectIntegrations: PropTypes.array.isRequired,
     globalIntegrations: PropTypes.array.isRequired,
     onToggleActive: PropTypes.func,
@@ -70,10 +72,12 @@ export class IntegrationInfoContainer extends Component {
     checkConnections: PropTypes.bool,
     /** A bundled plugin's uninstall block is its explanation alone, with no button. */
     coreUninstallAsText: PropTypes.bool,
+    keepConfigurationWhenDisabled: PropTypes.bool,
   };
 
   static defaultProps = {
     onToggleActive: () => {},
+    confirmUninstall: null,
     removePluginSuccessCallback: () => {},
     isGlobal: false,
     events: {},
@@ -82,6 +86,7 @@ export class IntegrationInfoContainer extends Component {
     title: null,
     checkConnections: false,
     coreUninstallAsText: false,
+    keepConfigurationWhenDisabled: false,
   };
 
   render() {
@@ -128,6 +133,7 @@ export class IntegrationInfoContainer extends Component {
           globalIntegrations={globalIntegrations}
           projectIntegrations={projectIntegrations}
           onItemClick={onItemClick}
+          confirmUninstall={this.props.confirmUninstall}
           removePluginSuccessCallback={removePluginSuccessCallback}
           pluginId={type}
           instanceType={name}
@@ -138,6 +144,7 @@ export class IntegrationInfoContainer extends Component {
           uninstallNote={this.props.uninstallNote}
           checkConnections={this.props.checkConnections}
           coreUninstallAsText={this.props.coreUninstallAsText}
+          keepConfigurationWhenDisabled={this.props.keepConfigurationWhenDisabled}
         />
       </Fragment>
     );

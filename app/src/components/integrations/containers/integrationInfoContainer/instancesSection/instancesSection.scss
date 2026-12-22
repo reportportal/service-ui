@@ -37,6 +37,7 @@
 
 .action-description,
 .no-items-message,
+.switched-off-hint,
 .uninstall-plugin-note {
   margin-top: 10px;
   color: var(--rp-ui-base-grey-800);
@@ -46,6 +47,10 @@
 }
 
 .no-items-message {
+  margin-bottom: 25px;
+}
+
+.switched-off-hint {
   margin-bottom: 25px;
 }
 
