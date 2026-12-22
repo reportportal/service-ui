@@ -16,7 +16,9 @@
 
 import { mount } from 'enzyme';
 import atomOneLight from 'react-syntax-highlighter/dist/cjs/styles/hljs/atom-one-light';
+import lowlight from 'lowlight/lib/core';
 import { MarkdownViewer } from './markdownViewer';
+import { MAX_HIGHLIGHTED_LENGTH } from './codeHighlight';
 
 const boldMock = '**bold**';
 const italicMock = '*italic*';
@@ -188,5 +190,65 @@ describe('MarkdownViewer', () => {
     expect(wrapper.find('.markdown-viewer pre code').text()).toBe(
       '<img src="x" onerror="alert(1)">',
     );
+  });
+  describe('code block languages', () => {
+    let highlightSpy;
+    let highlightAutoSpy;
+
+    beforeEach(() => {
+      highlightSpy = jest.spyOn(lowlight, 'highlight');
+      highlightAutoSpy = jest.spyOn(lowlight, 'highlightAuto');
+    });
+    afterEach(() => {
+      jest.restoreAllMocks();
+    });
+
+    test('language alias is highlighted with its grammar', () => {
+      const code = ['```js', 'const value = "alias";', '```'].join('\n');
+      const wrapper = mount(<MarkdownViewer value={code} />);
+      const codeElement = wrapper.find('.markdown-viewer pre code.language-javascript');
+      const keyword = codeElement.find('span').filterWhere((node) => node.text() === 'const');
+
+      expect(codeElement).toHaveLength(1);
+      expect(keyword.prop('style')).toEqual(atomOneLight['hljs-keyword']);
+      expect(highlightSpy).toHaveBeenCalledWith('javascript', 'const value = "alias";');
+      expect(highlightAutoSpy).not.toHaveBeenCalled();
+    });
+    test.each(['txt', 'log', 'console', 'none'])(
+      'unknown language %s is not highlighted',
+      (language) => {
+        const wrapper = mount(
+          <MarkdownViewer value={[`\`\`\`${language}`, 'const value = 1;', '```'].join('\n')} />,
+        );
+        const codeElement = wrapper.find(`.markdown-viewer pre code.language-${language}`);
+
+        expect(codeElement).toHaveLength(1);
+        expect(codeElement.find('span')).toHaveLength(0);
+        expect(codeElement.text()).toBe('const value = 1;\n');
+        expect(highlightSpy).not.toHaveBeenCalled();
+        expect(highlightAutoSpy).not.toHaveBeenCalled();
+      },
+    );
+    test('large code block is not highlighted', () => {
+      const largeCode = 'int a = 1;\n'.repeat(MAX_HIGHLIGHTED_LENGTH / 10);
+      const wrapper = mount(<MarkdownViewer value={`\`\`\`java\n${largeCode}\`\`\``} />);
+      const codeElement = wrapper.find('.markdown-viewer pre code.language-java');
+
+      expect(codeElement).toHaveLength(1);
+      expect(codeElement.find('span')).toHaveLength(0);
+      expect(highlightSpy).not.toHaveBeenCalled();
+    });
+    test('same code block is highlighted once', () => {
+      const code = ['```java', 'int cached = 1;', '```'].join('\n');
+      const first = mount(<MarkdownViewer value={code} />);
+      first.unmount();
+      const second = mount(<MarkdownViewer value={code} />);
+      const keyword = second
+        .find('.markdown-viewer pre code span')
+        .filterWhere((node) => node.text() === 'int');
+
+      expect(keyword.prop('style')).toEqual(atomOneLight['hljs-keyword']);
+      expect(highlightSpy).toHaveBeenCalledTimes(1);
+    });
   });
 });

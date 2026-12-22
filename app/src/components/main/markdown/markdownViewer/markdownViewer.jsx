@@ -18,12 +18,17 @@ import React, { Component } from 'react';
 import Parser from 'html-react-parser';
 import PropTypes from 'prop-types';
 import classNames from 'classnames/bind';
-import SyntaxHighlighter from 'react-syntax-highlighter';
+import SyntaxHighlighter from 'react-syntax-highlighter/dist/cjs/light';
 import atomOneLight from 'react-syntax-highlighter/dist/cjs/styles/hljs/atom-one-light';
 import { sanitizeUserHtml } from 'common/utils/sanitizeUserHtml';
 import { SingletonMarkdownObject } from '../singletonMarkdownObject';
 import { MODE_DEFAULT } from '../constants';
 import styles from './markdownViewer.scss';
+import {
+  highlightAstGenerator,
+  MAX_HIGHLIGHTED_LENGTH,
+  resolveHighlightLanguage,
+} from './codeHighlight';
 
 const cx = classNames.bind(styles);
 
@@ -42,7 +47,9 @@ const getCodeLanguage = (codeNode) => {
     .find((className) => className.startsWith(LANGUAGE_CLASS_PREFIX));
   const language = languageClass?.slice(LANGUAGE_CLASS_PREFIX.length).toLowerCase();
 
-  return language && !NOT_HIGHLIGHTED_LANGUAGES.includes(language) ? language : null;
+  return language && !NOT_HIGHLIGHTED_LANGUAGES.includes(language)
+    ? resolveHighlightLanguage(language)
+    : null;
 };
 
 // A fenced block with a language (```java) comes out as <pre><code class="language-java">.
@@ -67,10 +74,14 @@ const highlightCodeBlock = (domNode) => {
     .map((node) => node.data)
     .join('')
     .replace(/\n$/, '');
+  if (code.length > MAX_HIGHLIGHTED_LENGTH) {
+    return undefined;
+  }
 
   return (
     <SyntaxHighlighter
       language={language}
+      astGenerator={highlightAstGenerator}
       style={atomOneLight}
       customStyle={CODE_BLOCK_STYLE}
       wrapLongLines
