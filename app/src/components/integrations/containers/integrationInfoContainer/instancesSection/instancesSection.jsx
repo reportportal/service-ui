@@ -206,6 +206,9 @@ export class InstancesSection extends Component {
     onItemClick: PropTypes.func.isRequired,
     removePluginSuccessCallback: PropTypes.func.isRequired,
     showModalAction: PropTypes.func.isRequired,
+    /** Rendered between the integrations and the danger zone — the plugins page puts its
+     * versions there. */
+    beforeUninstall: PropTypes.node,
     /** The plugins page's copy for the global block: always "Global integrations", with a line
      * under it saying where they apply, and a "Configuration" note for a plugin that takes none. */
     describeGlobalIntegrations: PropTypes.bool,
@@ -249,6 +252,7 @@ export class InstancesSection extends Component {
     pluginId: null,
     events: {},
     userRoles: {},
+    beforeUninstall: null,
     describeGlobalIntegrations: false,
     fullWidth: false,
     groupType: null,
@@ -536,6 +540,9 @@ export class InstancesSection extends Component {
             </p>
           </div>
         )}
+        {/* no wrapper of its own: the block brings its own spacing, and draws nothing when it has
+            nothing to show */}
+        {this.props.beforeUninstall}
         {/* Installed. Core (27032:9148): a bundled plugin cannot be uninstalled, and the block
             stays so an admin looking for the control learns why. Where the caller asks for it, the
             reason is the text alone, as drawn — no button, disabled or otherwise, no tooltip.

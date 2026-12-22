@@ -478,4 +478,25 @@ describe('InstancesSection', () => {
       expect(of(REMOVE_PLUGIN)).toHaveLength(0);
     });
   });
+  // Installed. Integrations Empty (26918:4368): the versions sit between the integrations and
+  // the danger zone
+  describe('a block before the danger zone', () => {
+    test('is rendered after the integrations and before Uninstall plugin', async () => {
+      const wrapper = await render({ beforeUninstall: <div data-automation-id="versionsSlot" /> });
+      const html = wrapper.html();
+
+      expect(html.indexOf('versionsSlot')).toBeGreaterThan(html.indexOf('Jira main'));
+      expect(html.indexOf('versionsSlot')).toBeLessThan(html.indexOf('Uninstall plugin'));
+    });
+
+    // the block carries its own spacing, so an empty one leaves no gap behind
+    test("is not wrapped in a box of the section's own", async () => {
+      const wrapper = await render({ beforeUninstall: <div data-automation-id="versionsSlot" /> });
+
+      expect(
+        wrapper.find('[data-automation-id="versionsSlot"]').parent().hasClass('instances-section'),
+      ).toBe(true);
+      expect(wrapper.find('div.before-uninstall')).toHaveLength(0);
+    });
+  });
 });
