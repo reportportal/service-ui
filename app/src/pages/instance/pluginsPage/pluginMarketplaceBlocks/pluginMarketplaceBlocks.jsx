@@ -31,6 +31,16 @@ import styles from './pluginMarketplaceBlocks.scss';
 
 const cx = classNames.bind(styles);
 
+// The registry's text is free-form and may or may not end a sentence.
+const withClosingPunctuation = (text) => {
+  const trimmed = (text || '').trim();
+
+  return !trimmed || /[.!?…]$/.test(trimmed) ? trimmed : `${trimmed}.`;
+};
+
+// the message puts its own period after the reason, so one sent by the registry is dropped
+const withoutClosingPeriod = (text) => (text || '').trim().replace(/\.+$/, '');
+
 const messages = defineMessages({
   versions: {
     id: 'PluginMarketplaceBlocks.versions',
@@ -73,19 +83,18 @@ const messages = defineMessages({
     id: 'PluginMarketplaceBlocks.loadingPlugin',
     defaultMessage: 'Loading plugin…',
   },
+  // State. Advisory (27032:9186): the header names how bad it is, not the severity word
+  advisoryRiskHeader: {
+    id: 'PluginMarketplaceBlocks.advisoryRiskHeader',
+    defaultMessage: 'Security risk',
+  },
   advisoryHeader: {
     id: 'PluginMarketplaceBlocks.advisoryHeader',
-    defaultMessage: 'Security advisory — {severity}',
+    defaultMessage: 'Security advisory',
   },
   advisoryReported: {
     id: 'PluginMarketplaceBlocks.advisoryReported',
     defaultMessage: 'Reported {date}.',
-  },
-  // marketplace state is about what may be installed, never about switching off what is here
-  advisoryKeepsRunning: {
-    id: 'PluginMarketplaceBlocks.advisoryKeepsRunning',
-    defaultMessage:
-      'The plugin keeps running; an advisory changes which version you should be on, not whether this one works.',
   },
   blockedHeader: {
     id: 'PluginMarketplaceBlocks.blockedHeader',
@@ -94,7 +103,7 @@ const messages = defineMessages({
   blockedBody: {
     id: 'PluginMarketplaceBlocks.blockedBody',
     defaultMessage:
-      'Blocked on {date}: {reason}. The plugin keeps running, but this version cannot be reinstalled or rolled back to. Archive the current .jar before upgrading if you may need to return to it.',
+      'Blocked on {date}: {reason}. The plugin keeps running, but this version cannot be reinstalled or downgraded to. Only a .jar you already have would let you return to it.',
   },
   installedIncompatibleHeader: {
     id: 'PluginMarketplaceBlocks.installedIncompatibleHeader',
@@ -352,7 +361,7 @@ export const PluginMarketplaceBlocks = ({
               <SystemMessage mode="error" header={formatMessage(messages.blockedHeader)}>
                 {formatMessage(messages.blockedBody, {
                   date: date(blocked.blockedAt),
-                  reason: blocked.reason || '',
+                  reason: withoutClosingPeriod(blocked.reason),
                 })}
               </SystemMessage>
             </div>
@@ -372,17 +381,20 @@ export const PluginMarketplaceBlocks = ({
             >
               <SystemMessage
                 mode={advisoryMode}
-                header={formatMessage(messages.advisoryHeader, {
-                  severity: advisory.severity || '',
-                })}
+                header={formatMessage(
+                  advisoryMode === 'warning'
+                    ? messages.advisoryHeader
+                    : messages.advisoryRiskHeader,
+                )}
               >
-                {advisory.text}{' '}
+                {/* the report date is a sentence of its own, so the text before it needs an end */}
+                {advisory.attachedAt ? withClosingPunctuation(advisory.text) : advisory.text}
+                {/* The frame ends with "Fixed in {version}", which the registry does not publish:
+                    an advisory says what it is, never which version fixes it. */}
                 {advisory.attachedAt &&
-                  `${formatMessage(messages.advisoryReported, {
+                  ` ${formatMessage(messages.advisoryReported, {
                     date: date(advisory.attachedAt),
-                  })} `}
-                {/* the registry states only what the advisory is, never which version fixes it */}
-                {formatMessage(messages.advisoryKeepsRunning)}
+                  })}`}
               </SystemMessage>
             </div>
           )}

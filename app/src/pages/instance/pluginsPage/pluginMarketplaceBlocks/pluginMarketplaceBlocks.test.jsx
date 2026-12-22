@@ -273,26 +273,71 @@ describe('PluginMarketplaceBlocks', () => {
   });
 
   describe('marketplace alerts', () => {
-    test('the advisory names what happened, its severity and when it was reported', () => {
+    // State. Advisory (27032:9186): "Security risk" for high or critical, "Security advisory"
+    // for low or medium, and no severity word in the header
+    test.each([
+      ['critical', 'Security risk'],
+      ['high', 'Security risk'],
+      ['medium', 'Security advisory'],
+      ['low', 'Security advisory'],
+    ])('a %s advisory is headed "%s"', (severity, header) => {
+      const wrapper = render({ detail: { ...detail, advisory: { ...detail.advisory, severity } } });
+
+      expect(find(wrapper, 'pluginAdvisoryAlert').hostNodes().text()).toBe(
+        `${header}Leaks the API key into the log. Reported Mar 12, 2026.`,
+      );
+    });
+
+    // the report date is its own sentence, so text without an end of its own gets a period
+    test.each([
+      ['Leaks the API key into the log', 'Leaks the API key into the log. Reported'],
+      ['Leaks the API key into the log.', 'Leaks the API key into the log. Reported'],
+      ['Leaks the API key!', 'Leaks the API key! Reported'],
+      ['Leaks the API key?', 'Leaks the API key? Reported'],
+    ])('the advisory text "%s" reads "%s"', (text, expected) => {
+      const wrapper = render({ detail: { ...detail, advisory: { ...detail.advisory, text } } });
+
+      expect(find(wrapper, 'pluginAdvisoryAlert').hostNodes().text()).toContain(expected);
+    });
+
+    test('without a report date the advisory text is left as sent', () => {
+      const wrapper = render({
+        detail: { ...detail, advisory: { ...detail.advisory, attachedAt: null } },
+      });
+
+      expect(find(wrapper, 'pluginAdvisoryAlert').hostNodes().text()).toMatch(
+        /Leaks the API key into the log$/,
+      );
+    });
+
+    // the frame's "Fixed in {version}" is not on the wire, and the keeps-running line is not drawn
+    test('the advisory body is the text and when it was reported, nothing more', () => {
       const text = find(render(), 'pluginAdvisoryAlert').text();
 
-      expect(text).toContain('high');
-      expect(text).toContain('Leaks the API key into the log');
-      expect(text).toContain('Mar 12, 2026');
+      expect(text).not.toContain('keeps running');
+      expect(text).not.toContain('Fixed in');
     });
 
-    test('the advisory says the plugin keeps running', () => {
-      expect(find(render(), 'pluginAdvisoryAlert').text()).toContain('keeps running');
-    });
-
-    test('a blocked version says it keeps running but cannot be rolled back to', () => {
+    // State. Version Blocked (27032:9205), as drawn
+    test('a blocked version says it keeps running but cannot be downgraded to', () => {
       const text = find(render(), 'pluginBlockedAlert').text();
 
       expect(text).toContain('Signed with a revoked key');
-      expect(text).toContain('keeps running');
-      expect(text).toContain('cannot be reinstalled or rolled back to');
-      expect(text).toContain('Archive the current .jar');
+      expect(text).toContain(
+        'The plugin keeps running, but this version cannot be reinstalled or downgraded to. Only a .jar you already have would let you return to it.',
+      );
     });
+
+    test.each([['Signed with a revoked key'], ['Signed with a revoked key.']])(
+      'the blocked reason "%s" ends with one period',
+      (reason) => {
+        const wrapper = render({ detail: { ...detail, blocked: { ...detail.blocked, reason } } });
+        const text = find(wrapper, 'pluginBlockedAlert').hostNodes().text();
+
+        expect(text).toContain('Signed with a revoked key. The plugin keeps running');
+        expect(text).not.toContain('..');
+      },
+    );
 
     test('a removed plugin keeps running and leaves manual upload as the only path', () => {
       const text = find(render({ detail: removedDetail }), 'pluginRemovedAlert').text();
