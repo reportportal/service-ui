@@ -16,11 +16,16 @@
 
 import {
   HISTORY_PAGE,
+  MANUAL_LAUNCH_DETAILS_PAGE,
+  MANUAL_LAUNCH_EXECUTION_PAGE,
   PROJECT_DASHBOARD_ITEM_PAGE,
   PROJECT_DASHBOARD_PRINT_PAGE,
   PROJECT_LOG_PAGE,
+  PROJECT_TEST_PLAN_DETAILS_PAGE,
   PROJECT_USERDEBUG_LOG_PAGE,
   PROJECT_USERDEBUG_TEST_ITEM_PAGE,
+  TEST_CASE_DETAILS_PAGE,
+  TEST_CASE_LIBRARY_PAGE,
   TEST_ITEM_PAGE,
   UNIQUE_ERRORS_PAGE,
 } from 'controllers/pages/constants';
@@ -31,6 +36,13 @@ import {
 } from 'controllers/pages/selectors';
 import { parentItemsSelector } from 'controllers/testItem/selectors';
 import { activeDashboardItemSelector } from 'controllers/dashboard/selectors';
+import { payloadSelector, urlTestCaseSlugSelector } from 'controllers/pages/typed-selectors';
+import {
+  activeManualLaunchExecutionSelector,
+  activeManualLaunchSelector,
+} from 'controllers/manualLaunch/selectors';
+import { activeTestPlanSelector } from 'controllers/testPlan/selectors';
+import { testCaseDetailsSelector } from 'controllers/testCase/selectors';
 
 interface NamedItem {
   id?: number | string;
@@ -47,6 +59,7 @@ const TEST_ITEM_PAGES = [
   PROJECT_USERDEBUG_LOG_PAGE,
 ];
 const DASHBOARD_PAGES = [PROJECT_DASHBOARD_ITEM_PAGE, PROJECT_DASHBOARD_PRINT_PAGE];
+const TEST_CASE_PAGES = [TEST_CASE_LIBRARY_PAGE, TEST_CASE_DETAILS_PAGE];
 
 const isSameId = (item: NamedItem | undefined, id: string | number | undefined) =>
   !!item && id !== undefined && String(item.id) === String(id);
@@ -56,7 +69,8 @@ const getItemTitle = ({ name, number }: NamedItem) =>
 
 /*
  * Names of the opened entities for the tab title, the most specific first:
- * [test item, launch] on launch / suite / test / log pages, [dashboard] on dashboard page.
+ * [test item, launch] on launch / suite / test / log pages, [dashboard] on dashboard page,
+ * [test case, manual launch] on manual launch pages, [test case] and [test plan] in TMS.
  * Parent items and active dashboard are not cleared on navigation, so a name is taken only when
  * the item id is the same as in URL. While the new item is loading the list is empty.
  */
@@ -82,6 +96,37 @@ export const entityNamesSelector = (state: unknown): string[] => {
     const dashboard = activeDashboardItemSelector(state) as NamedItem | undefined;
 
     return isSameId(dashboard, activeDashboardIdSelector(state) as string) ? [dashboard.name] : [];
+  }
+
+  // selectors of different controllers are typed with different root state types
+  const rootState = state as never;
+  const payload = payloadSelector(rootState) as unknown as Record<string, string | undefined>;
+
+  if (page === MANUAL_LAUNCH_DETAILS_PAGE || page === MANUAL_LAUNCH_EXECUTION_PAGE) {
+    const launch = activeManualLaunchSelector(rootState) as NamedItem | null;
+    const launchTitle = isSameId(launch, payload.launchId) ? getItemTitle(launch) : '';
+
+    if (page === MANUAL_LAUNCH_DETAILS_PAGE) {
+      return launchTitle ? [launchTitle] : [];
+    }
+
+    const execution = activeManualLaunchExecutionSelector(rootState);
+
+    return isSameId(execution, payload.executionId)
+      ? [execution.testCaseName, launchTitle].filter(Boolean)
+      : [];
+  }
+
+  if (TEST_CASE_PAGES.includes(page)) {
+    const testCase = testCaseDetailsSelector(rootState) as NamedItem | undefined;
+
+    return isSameId(testCase, urlTestCaseSlugSelector(rootState)) ? [testCase.name] : [];
+  }
+
+  if (page === PROJECT_TEST_PLAN_DETAILS_PAGE) {
+    const testPlan = activeTestPlanSelector(rootState) as NamedItem | null;
+
+    return isSameId(testPlan, payload.testPlanId) ? [testPlan.name] : [];
   }
 
   return [];

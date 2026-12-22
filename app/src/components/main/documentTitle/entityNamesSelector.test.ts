@@ -15,7 +15,11 @@
  */
 
 import {
+  MANUAL_LAUNCH_DETAILS_PAGE,
+  MANUAL_LAUNCH_EXECUTION_PAGE,
   PROJECT_DASHBOARD_ITEM_PAGE,
+  PROJECT_TEST_PLAN_DETAILS_PAGE,
+  TEST_CASE_LIBRARY_PAGE,
   PROJECT_FILTERS_PAGE,
   PROJECT_LOG_PAGE,
   TEST_ITEM_PAGE,
@@ -31,15 +35,27 @@ const createState = ({
   payload = {},
   parentItems = [],
   activeDashboardItem,
+  activeManualLaunch,
+  executionData,
+  testCaseDetails,
+  activeTestPlan,
 }: {
   type: string;
   payload?: Record<string, string>;
   parentItems?: unknown[];
   activeDashboardItem?: unknown;
+  activeManualLaunch?: unknown;
+  executionData?: unknown;
+  testCaseDetails?: unknown;
+  activeTestPlan?: unknown;
 }) => ({
   location: { type, payload },
   testItem: { parentItems },
   dashboards: { activeDashboardItem },
+  manualLaunch: { activeManualLaunch },
+  activeManualLaunchExecution: { data: executionData },
+  testCase: { details: { data: testCaseDetails } },
+  testPlan: { activeTestPlan },
 });
 
 describe('entityNamesSelector', () => {
@@ -94,6 +110,58 @@ describe('entityNamesSelector', () => {
         }),
       ),
     ).toEqual([]);
+  });
+
+  test('returns manual launch name with number', () => {
+    const state = createState({
+      type: MANUAL_LAUNCH_DETAILS_PAGE,
+      payload: { launchId: '17' },
+      activeManualLaunch: { id: 17, name: 'Regression run', number: 1 },
+    });
+
+    expect(entityNamesSelector(state)).toEqual(['Regression run #1']);
+  });
+
+  test('returns test case and manual launch on execution page', () => {
+    const state = createState({
+      type: MANUAL_LAUNCH_EXECUTION_PAGE,
+      payload: { launchId: '17', testCaseId: '144', executionId: '14' },
+      activeManualLaunch: { id: 17, name: 'Regression run', number: 1 },
+      executionData: { id: 14, testCaseName: 'Install app' },
+    });
+
+    expect(entityNamesSelector(state)).toEqual(['Install app', 'Regression run #1']);
+  });
+
+  test('does not return previous manual launch or execution', () => {
+    const state = createState({
+      type: MANUAL_LAUNCH_EXECUTION_PAGE,
+      payload: { launchId: '18', testCaseId: '144', executionId: '15' },
+      activeManualLaunch: { id: 17, name: 'Regression run', number: 1 },
+      executionData: { id: 14, testCaseName: 'Install app' },
+    });
+
+    expect(entityNamesSelector(state)).toEqual([]);
+  });
+
+  test('returns test case name in test library', () => {
+    const state = createState({
+      type: TEST_CASE_LIBRARY_PAGE,
+      payload: { testCasePageRoute: 'test-cases/144' },
+      testCaseDetails: { id: 144, name: 'Install app' },
+    });
+
+    expect(entityNamesSelector(state)).toEqual(['Install app']);
+  });
+
+  test('returns test plan name', () => {
+    const state = createState({
+      type: PROJECT_TEST_PLAN_DETAILS_PAGE,
+      payload: { testPlanId: '5' },
+      activeTestPlan: { id: 5, name: 'Release 5.14' },
+    });
+
+    expect(entityNamesSelector(state)).toEqual(['Release 5.14']);
   });
 
   test('returns nothing on pages without entity', () => {
