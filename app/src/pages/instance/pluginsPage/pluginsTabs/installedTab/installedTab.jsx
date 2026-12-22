@@ -94,6 +94,7 @@ import { PluginDocsFooter } from '../../pluginDocsFooter';
 import { premiumPromoModal } from '../../premiumPromo';
 import { installPluginModal } from '../../modals/installPluginModal';
 import { versionChangeModal } from '../../modals/versionChangeModal';
+import { pluginConfirmModal } from '../../modals/pluginConfirmModal';
 import { VersionChangeAlert } from '../../versionChangeAlert';
 
 const cx = classNames.bind(styles);
@@ -107,22 +108,38 @@ const messages = defineMessages({
     id: 'PluginItem.enabledPluginMessage',
     defaultMessage: 'Plugin has been enabled',
   },
+  // Confirm. Disable. Default (27749:13341) and Confirm. Enable. Default (27749:13360), as drawn.
+  // Ids of their own: the legacy tab still asks with the older wording under the old ones.
   disablePluginTitle: {
-    id: 'PluginItem.disablePluginTitle',
-    defaultMessage: 'Disable plugin',
+    id: 'PluginItem.disablePluginDialogTitle',
+    defaultMessage: 'Disable Plugin',
   },
   disablePluginMessage: {
-    id: 'PluginItem.disablePluginMessage',
+    id: 'PluginItem.disablePluginDialogMessage',
     defaultMessage:
-      'Are you sure you want to disable a plugin {pluginName}? If you disable plugin, information about it will be hidden on the {pluginLocation} and users can not interact with it',
+      '<b>{pluginName}</b> will stop working on this instance. Anything it provides — integrations,'
+      + ' notifications, sign-in — stops until it is switched back on. Nothing is deleted.',
   },
   enablePluginTitle: {
-    id: 'PluginItem.enablePluginTitle',
-    defaultMessage: 'Enable plugin',
+    id: 'PluginItem.enablePluginDialogTitle',
+    defaultMessage: 'Enable Plugin',
   },
   enablePluginMessage: {
-    id: 'PluginItem.enablePluginMessage',
-    defaultMessage: 'Are you sure you want to enable a plugin {pluginName}?',
+    id: 'PluginItem.enablePluginDialogMessage',
+    defaultMessage:
+      '<b>{pluginName}</b> will start working on this instance. Anything already configured for it'
+      + ' takes effect immediately.',
+  },
+  // Confirm. Uninstall. Default (27640:17515). The closing sentence is uninstallNote's.
+  uninstallPluginTitle: {
+    id: 'PluginItem.uninstallPluginDialogTitle',
+    defaultMessage: 'Uninstall Plugin',
+  },
+  uninstallPluginMessage: {
+    id: 'PluginItem.uninstallPluginDialogMessage',
+    defaultMessage:
+      '<b>{pluginName}</b> will be removed from this instance. Access and authorizations granted'
+      + ' through it are revoked.',
   },
   installPluginTitle: {
     id: 'PluginItem.installPluginTitle',
@@ -207,9 +224,7 @@ const messages = defineMessages({
   // listing to reinstall from. The way back is the .jar, which the admin has or does not.
   reinstallFromJar: {
     id: 'PluginItem.reinstallFromJar',
-    defaultMessage:
-      'This plugin is not in the marketplace, so installing it again means uploading the .jar'
-      + ' once more.',
+    defaultMessage: "It isn't in the marketplace — reinstalling it means uploading the .jar again.",
   },
 });
 
@@ -441,21 +456,24 @@ export class InstalledTab extends Component {
       intl: { formatMessage },
     } = this.props;
 
-    this.props.showModalAction({
-      id: 'confirmationModal',
-      data: {
-        message: formatMessage(messages.enablePluginMessage, { pluginName }),
-        onConfirm: callback,
+    this.props.showModalAction(
+      pluginConfirmModal({
+        message: formatMessage(messages.enablePluginMessage, { pluginName, b: bold }),
+        onConfirm: this.trackedConfirm(PLUGINS_PAGE_EVENTS.clickEnablePlugin(pluginName), callback),
         title: formatMessage(messages.enablePluginTitle),
         confirmText: formatMessage(COMMON_LOCALE_KEYS.ENABLE),
         cancelText: formatMessage(COMMON_LOCALE_KEYS.CANCEL),
-        eventsInfo: {
-          confirmBtn: PLUGINS_PAGE_EVENTS.clickEnablePlugin(pluginName),
-        },
-      },
-    });
+      }),
+    );
   };
 
+  // the shared dialog sent its confirm event itself; the kit's dialog knows nothing of analytics
+  trackedConfirm = (event, callback) => () => {
+    this.props.tracking.trackEvent(event);
+    callback();
+  };
+
+  // The location argument is the older dialog's: the drawn one does not name where the plugin shows.
   showDisablePluginModal = (pluginName, pluginLocation, callback, pluginId = null) => {
     const {
       intl: { formatMessage, locale },
@@ -475,22 +493,42 @@ export class InstalledTab extends Component {
 
     const message =
       customMessage ||
-      formatMessage(messages.disablePluginMessage, { pluginName: displayName, pluginLocation });
+      formatMessage(messages.disablePluginMessage, { pluginName: displayName, b: bold });
 
-    this.props.showModalAction({
-      id: 'confirmationModal',
-      data: {
+    this.props.showModalAction(
+      pluginConfirmModal({
         message,
-        onConfirm: callback,
-        dangerConfirm: true,
+        onConfirm: this.trackedConfirm(PLUGINS_PAGE_EVENTS.clickDisablePlugin(pluginName), callback),
+        danger: true,
         title: formatMessage(messages.disablePluginTitle),
         confirmText: formatMessage(COMMON_LOCALE_KEYS.DISABLE),
         cancelText: formatMessage(COMMON_LOCALE_KEYS.CANCEL),
-        eventsInfo: {
-          confirmBtn: PLUGINS_PAGE_EVENTS.clickDisablePlugin(pluginName),
-        },
-      },
-    });
+      }),
+    );
+  };
+
+  /**
+   * Confirm. Uninstall. Default (27640:17515) and Uploaded Manually (27675:18075): the same
+   * dialog, with the closing sentence about the way back that only this page can choose.
+   */
+  showUninstallModal = (data, onConfirm) => {
+    const { formatMessage } = this.props.intl;
+    const note = this.uninstallNote(data);
+
+    this.props.showModalAction(
+      pluginConfirmModal({
+        message:
+          formatMessage(messages.uninstallPluginMessage, {
+            pluginName: getDisplayName(data),
+            b: bold,
+          }) + (note ? ` ${note}` : ''),
+        onConfirm,
+        danger: true,
+        title: formatMessage(messages.uninstallPluginTitle),
+        confirmText: formatMessage(COMMON_LOCALE_KEYS.UNINSTALL),
+        cancelText: formatMessage(COMMON_LOCALE_KEYS.CANCEL),
+      }),
+    );
   };
 
   /**
@@ -628,6 +666,7 @@ export class InstalledTab extends Component {
               onToggleActive={this.onToggleActive}
               onItemClick={this.installedPluginsSettingsSubPageHandler}
               showToggleConfirmationModal={this.showToggleConfirmationModal}
+              confirmUninstall={(onConfirm) => this.showUninstallModal(data, onConfirm)}
               removePluginSuccessCallback={this.goToMainPageHandler}
               events={PLUGINS_PAGE_EVENTS}
               afterInfoSection={

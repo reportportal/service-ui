@@ -36,12 +36,13 @@ import catalogue from 'controllers/plugins/__fixtures__/catalogue.json';
 import catalogueOffline from 'controllers/plugins/__fixtures__/catalogue-offline.json';
 import pluginDetail from 'controllers/plugins/__fixtures__/plugin-detail.json';
 import { PluginsCatalog, ROW_ACTIONS } from '../../pluginsCatalog';
-import { mergeInstalledRows, toAvailableRow } from '../../pluginsCatalog/utils';
+import { getDisplayName, mergeInstalledRows, toAvailableRow } from '../../pluginsCatalog/utils';
 import { IntegrationInfoContainer } from 'components/integrations/containers';
 import { PluginsFilter } from '../../pluginsFilter';
 import { PluginsPageHeader } from '../../pluginsPageHeader';
 import { ActionPanel } from '../../actionPanel';
 import { PluginMarketplaceBlocks } from '../../pluginMarketplaceBlocks';
+import { PluginConfirmModal } from '../../modals/pluginConfirmModal';
 import { InstalledTab } from './installedTab';
 
 const marketplaceState = (overrides = {}) => ({
@@ -1474,9 +1475,107 @@ describe('InstalledTab', () => {
       expect(message).toBe('Jira stops posting.');
     });
 
+    // Confirm. Disable. Default (27749:13341)
     test('falls back to the universal message', () => {
-      expect(askToDisable({ uiExtensions: { extensionManifests: [] } })).toMatch(
-        /^Are you sure you want to disable a plugin/,
+      expect(askToDisable({ uiExtensions: { extensionManifests: [] } })).toBe(
+        '<b>jira</b> will stop working on this instance. Anything it provides — integrations,'
+          + ' notifications, sign-in — stops until it is switched back on. Nothing is deleted.',
+      );
+    });
+  });
+
+  /**
+   * Confirm. Uninstall. Default (27640:17515), Uninstall. Uploaded Manually (27675:18075),
+   * Disable. Default (27749:13341) and Enable. Default (27749:13360): the kit's dialog, so the
+   * title keeps the case it is drawn in, with red only for the actions that take something away.
+   */
+  describe('the confirm dialogs, as drawn', () => {
+    const openJira = (row = installedRowFrom(catalogue)) => {
+      const rendered = render();
+      rendered.call(PluginsCatalog, 'onInstalledItemClick', row);
+
+      return rendered;
+    };
+    const container = (rendered) => rendered.wrapper.find(IntegrationInfoContainer).first();
+    const asked = (rendered) => {
+      const modal = shownModal(rendered.of);
+
+      expect(modal.type).toBe(PluginConfirmModal);
+      return modal.props.data;
+    };
+    const askToggle = (enabled) => {
+      const rendered = openJira();
+      act(() => {
+        container(rendered).prop('showToggleConfirmationModal')(enabled, 'Slack', () => {});
+      });
+
+      return asked(rendered);
+    };
+    const askUninstall = (row) => {
+      const rendered = openJira(row);
+      const onConfirm = jest.fn();
+      act(() => {
+        container(rendered).prop('confirmUninstall')(onConfirm);
+      });
+
+      return { data: asked(rendered), onConfirm };
+    };
+
+    test('Disable Plugin, in red', () => {
+      const data = askToggle(true);
+
+      expect(data.title).toBe('Disable Plugin');
+      expect(data.danger).toBe(true);
+      expect(data.confirmText).toBe('Disable');
+      expect(data.cancelText).toBe('Cancel');
+    });
+
+    test('Enable Plugin, in the ordinary primary', () => {
+      const data = askToggle(false);
+
+      expect(data.title).toBe('Enable Plugin');
+      expect(data.danger).toBeFalsy();
+      expect(data.confirmText).toBe('Enable');
+      expect(data.message).toBe(
+        '<b>Slack</b> will start working on this instance. Anything already configured for it'
+          + ' takes effect immediately.',
+      );
+    });
+
+    test('confirming the toggle runs it', () => {
+      const rendered = openJira();
+      const toggle = jest.fn();
+      act(() => {
+        container(rendered).prop('showToggleConfirmationModal')(false, 'Slack', toggle);
+      });
+
+      asked(rendered).onConfirm();
+
+      expect(toggle).toHaveBeenCalledTimes(1);
+    });
+
+    test('Uninstall Plugin, in red, ending with the way back', () => {
+      const row = installedRowFrom(catalogue);
+      const { data, onConfirm } = askUninstall(row);
+
+      expect(data.title).toBe('Uninstall Plugin');
+      expect(data.danger).toBe(true);
+      expect(data.confirmText).toBe('Uninstall');
+      expect(data.message).toBe(
+        `<b>${getDisplayName(row)}</b> will be removed from this instance. Access and`
+          + ' authorizations granted through it are revoked. You can install it again from the'
+          + ' marketplace at any time.',
+      );
+
+      data.onConfirm();
+      expect(onConfirm).toHaveBeenCalledTimes(1);
+    });
+
+    test('a plugin uploaded by hand is told the .jar is the way back', () => {
+      const { data } = askUninstall(installedRowFrom(catalogueOffline));
+
+      expect(data.message).toMatch(
+        / are revoked\. It isn't in the marketplace — reinstalling it means uploading the \.jar again\.$/,
       );
     });
   });

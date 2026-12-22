@@ -40,6 +40,8 @@ export class IntegrationInfoContainer extends Component {
     onItemClick: PropTypes.func.isRequired,
     integrationType: PropTypes.object.isRequired,
     showToggleConfirmationModal: PropTypes.func.isRequired,
+    /** Asks before uninstalling, in place of the shared dialog — see InstancesSection. */
+    confirmUninstall: PropTypes.func,
     projectIntegrations: PropTypes.array.isRequired,
     globalIntegrations: PropTypes.array.isRequired,
     onToggleActive: PropTypes.func,
@@ -74,6 +76,7 @@ export class IntegrationInfoContainer extends Component {
 
   static defaultProps = {
     onToggleActive: () => {},
+    confirmUninstall: null,
     removePluginSuccessCallback: () => {},
     isGlobal: false,
     events: {},
@@ -128,6 +131,7 @@ export class IntegrationInfoContainer extends Component {
           globalIntegrations={globalIntegrations}
           projectIntegrations={projectIntegrations}
           onItemClick={onItemClick}
+          confirmUninstall={this.props.confirmUninstall}
           removePluginSuccessCallback={removePluginSuccessCallback}
           pluginId={type}
           instanceType={name}
