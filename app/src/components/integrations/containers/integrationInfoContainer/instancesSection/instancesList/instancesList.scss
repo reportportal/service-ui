@@ -30,6 +30,14 @@
   font-family: $FONT-SEMIBOLD;
 }
 
+.instances-list-description {
+  padding-bottom: 16px;
+  color: var(--rp-ui-base-grey-800);
+  font-size: 13px;
+  font-family: $FONT-REGULAR;
+  line-height: 1.54;
+}
+
 .instances-disabled-hint {
   padding-bottom: 10px;
   color: var(--rp-ui-base-grey-800);

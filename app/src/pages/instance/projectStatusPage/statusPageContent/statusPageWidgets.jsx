@@ -14,7 +14,6 @@
  * limitations under the License.
  */
 
-import { URLS } from 'common/urls';
 import { AUTOMATION_BUG, SYSTEM_ISSUE, PRODUCT_BUG } from 'components/widgets/common/constants';
 import {
   GeneralInfo,
@@ -29,13 +28,17 @@ import {
 import { WIDGETS_IDS } from '../constants';
 import { messages } from './messages';
 
+// The page is not routed; it is kept for possible reuse.
+// Its endpoints were removed as stale (EPMRPP-124616):
+//   GET /v1/project/list/{projectKey}?interval= (general)
+//   GET /v1/project/{projectKey}/widget/{widgetId}?interval= (other sources)
+// To restore the page, add `getUrl(projectKey, interval)` to the source widgets.
 export const statusPageWidgets = [
   {
     title: messages.general,
     id: WIDGETS_IDS.general,
     source: WIDGETS_IDS.general,
     component: (data) => <GeneralInfo data={data} />,
-    getUrl: URLS.projectStatus,
   },
   {
     title: messages.owners,
@@ -48,16 +51,12 @@ export const statusPageWidgets = [
     id: WIDGETS_IDS.lastLaunch,
     source: WIDGETS_IDS.lastLaunch,
     component: (data) => <LastLaunch data={data} />,
-    getUrl: (projectKey, interval) =>
-      URLS.projectWidget(projectKey, WIDGETS_IDS.lastLaunch, interval),
   },
   {
     title: messages.launchesQuantity,
     id: WIDGETS_IDS.launchesQuantity,
     source: WIDGETS_IDS.launchesQuantity,
     component: (data, interval) => <LaunchesQuantity data={data} interval={interval} />,
-    getUrl: (projectKey, interval) =>
-      URLS.projectWidget(projectKey, WIDGETS_IDS.launchesQuantity, interval),
   },
   {
     title: messages.launchStatistics,
@@ -70,8 +69,6 @@ export const statusPageWidgets = [
     id: WIDGETS_IDS.investigated,
     source: WIDGETS_IDS.investigated,
     component: (data, interval) => <Investigated data={data} interval={interval} />,
-    getUrl: (projectKey, interval) =>
-      URLS.projectWidget(projectKey, WIDGETS_IDS.investigated, interval),
   },
   {
     title: messages.issuesChart,
@@ -80,8 +77,6 @@ export const statusPageWidgets = [
     component: (data, interval) => (
       <IssuesChartWrapper data={data} interval={interval} targetFieldKey={PRODUCT_BUG} />
     ),
-    getUrl: (projectKey, interval) =>
-      URLS.projectWidget(projectKey, WIDGETS_IDS.issuesChart, interval),
   },
   {
     title: messages.systemIssues,
@@ -106,6 +101,4 @@ export const activityItem = {
   id: WIDGETS_IDS.activities,
   source: WIDGETS_IDS.activities,
   component: (data) => <ActivityPanel data={data} />,
-  getUrl: (projectKey, interval) =>
-    URLS.projectWidget(projectKey, WIDGETS_IDS.activities, interval),
 };

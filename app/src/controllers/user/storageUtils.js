@@ -21,6 +21,7 @@ import {
   LOGS_PAGINATION_ENABLED_KEY,
   LOGS_FULL_WIDTH_MODE_KEY,
   LOGS_COLORIZED_BACKGROUND_KEY,
+  FAILED_ITEM_TAB_KEY,
   LAUNCH_EXPORT_INCLUDE_ATTACHMENTS_KEY,
   LAUNCH_EXPORT_FLAT_ATTACHMENTS_KEY,
   LOG_TIME_FORMAT_STORAGE_KEY,
@@ -71,6 +72,11 @@ export const setLogsFullWidthModeInStorage = (userId, projectKey, value) =>
 export const setLogsColorizedBackgroundInStorage = (userId, projectKey, value) =>
   updateUserProjectSettingsInStorage(userId, projectKey, {
     [LOGS_COLORIZED_BACKGROUND_KEY]: value,
+  });
+
+export const setFailedItemTabInStorage = (userId, projectKey, value) =>
+  updateUserProjectSettingsInStorage(userId, projectKey, {
+    [FAILED_ITEM_TAB_KEY]: value,
   });
 
 export const setLaunchExportIncludeAttachmentsInStorage = (userId, projectId, value) =>

@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import PropTypes from 'prop-types';
 import { defineMessages, useIntl } from 'react-intl';
 import classNames from 'classnames/bind';
 import { SystemMessage } from '@reportportal/ui-kit';
@@ -45,17 +46,41 @@ const messages = defineMessages({
     defaultMessage:
       'Installed plugins keep running. Available plugins are not listed, and nothing can be installed, upgraded or downgraded until the connection returns. No advisory, block or removal can be checked either, so the absence of warnings below is not an all-clear. Uploading a plugin .jar by hand still works. Refresh the page to check again.',
   },
+  // State. Registry Offline (27358:14115): the same fact, told about the one plugin on its page
+  pluginHeader: {
+    id: 'RegistryOfflineAlert.pluginHeader',
+    defaultMessage: "Can't connect to the plugin marketplace",
+  },
+  pluginBody: {
+    id: 'RegistryOfflineAlert.pluginBody',
+    defaultMessage:
+      'The plugin keeps running on {version}. Until the connection returns, nothing can be'
+      + ' upgraded, downgraded or reinstalled from the marketplace — a .jar you already have can'
+      + ' still be uploaded manually. No marketplace warnings can be checked either, so none'
+      + ' showing is not an all-clear.',
+  },
 });
 
-export const RegistryOfflineAlert = () => {
+export const RegistryOfflineAlert = ({ pluginVersion = null }) => {
   const { formatMessage } = useIntl();
 
   return (
     <div className={cx('registry-offline-alert')} data-automation-id="registryOfflineAlert">
-      <SystemMessage mode="warning" header={formatMessage(messages.header)}>
-        {formatMessage(messages.address)} {formatMessage(messages.body)}
-      </SystemMessage>
+      {pluginVersion ? (
+        <SystemMessage mode="warning" header={formatMessage(messages.pluginHeader)}>
+          {formatMessage(messages.pluginBody, { version: pluginVersion })}
+        </SystemMessage>
+      ) : (
+        <SystemMessage mode="warning" header={formatMessage(messages.header)}>
+          {formatMessage(messages.address)} {formatMessage(messages.body)}
+        </SystemMessage>
+      )}
     </div>
   );
+};
+
+RegistryOfflineAlert.propTypes = {
+  /** The version an installed plugin runs: the alert is then about that plugin, not the catalogue. */
+  pluginVersion: PropTypes.string,
 };
 

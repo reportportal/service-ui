@@ -44,6 +44,8 @@ interface DestinationFolderSwitchProps {
   existingFolderButtonLabel: string;
   newFolderButtonLabel: string;
   rootFolderToggleLabel: string;
+  newFolderNameLabel?: string;
+  newFolderParentLabel?: string;
   hasMoveToRootToggle?: boolean;
   isMoveToRootDisabled?: boolean;
   moveToRootTooltip?: string;
@@ -60,6 +62,8 @@ export const DestinationFolderSwitch = ({
   existingFolderButtonLabel,
   newFolderButtonLabel,
   rootFolderToggleLabel,
+  newFolderNameLabel,
+  newFolderParentLabel,
   currentMode,
   hasMoveToRootToggle = false,
   isMoveToRootDisabled = false,
@@ -155,8 +159,11 @@ export const DestinationFolderSwitch = ({
           toggleLabel={rootFolderToggleLabel}
           toggleFieldName="isRootFolder"
           parentFolderFieldName="parentFolder"
-          parentFolderFieldLabel={formatMessage(commonFolderMessages.parentFolder)}
+          parentFolderFieldLabel={
+            newFolderParentLabel ?? formatMessage(commonFolderMessages.parentFolder)
+          }
           folderNameFieldName="folderName"
+          folderNameFieldLabel={newFolderNameLabel}
           toggleDisabled={false}
           isInvertedToggle
           excludeFolderIds={excludeFolderIds}

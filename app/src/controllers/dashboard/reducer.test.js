@@ -24,6 +24,7 @@ import {
   INITIAL_STATE,
   REMOVE_DASHBOARD_SUCCESS,
   TOGGLE_FULL_SCREEN_MODE,
+  UPDATE_DASHBOARD_LOCKED_SUCCESS,
   UPDATE_DASHBOARD_SUCCESS,
 } from './constants';
 import { dashboardReducer } from './reducer';
@@ -87,6 +88,37 @@ describe('dashboard reducer', () => {
       dashboards: [{ id: 0 }, payload],
       activeDashboardItem: payload,
     });
+  });
+
+  test('should merge the locked state on UPDATE_DASHBOARD_LOCKED_SUCCESS', () => {
+    const oldState = {
+      ...INITIAL_STATE,
+      dashboards: [{ id: 0 }, { id: 1, name: 'foo', locked: false }],
+      activeDashboardItem: { id: 1, name: 'foo', locked: false, widgets: [{ widgetId: 5 }] },
+    };
+    const newState = dashboardReducer(oldState, {
+      type: UPDATE_DASHBOARD_LOCKED_SUCCESS,
+      payload: { id: 1, locked: true },
+    });
+    expect(newState).toEqual({
+      ...oldState,
+      dashboards: [{ id: 0 }, { id: 1, name: 'foo', locked: true }],
+      activeDashboardItem: { id: 1, name: 'foo', locked: true, widgets: [{ widgetId: 5 }] },
+    });
+  });
+
+  test('should keep another active dashboard on UPDATE_DASHBOARD_LOCKED_SUCCESS', () => {
+    const oldState = {
+      ...INITIAL_STATE,
+      dashboards: [{ id: 1, locked: false }, { id: 2 }],
+      activeDashboardItem: { id: 2, widgets: [] },
+    };
+    const newState = dashboardReducer(oldState, {
+      type: UPDATE_DASHBOARD_LOCKED_SUCCESS,
+      payload: { id: 1, locked: true },
+    });
+    expect(newState.dashboards).toEqual([{ id: 1, locked: true }, { id: 2 }]);
+    expect(newState.activeDashboardItem).toBe(oldState.activeDashboardItem);
   });
 
   test('should handle CHANGE_VISIBILITY_TYPE', () => {

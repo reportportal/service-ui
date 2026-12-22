@@ -44,12 +44,13 @@ export const TestCaseNameCell = ({
 
   return (
     <div className={cx('name-section')}>
-      <button type="button" className={cx('name-line')} title={title} onClick={onOpen}>
-        {priority && <PriorityIcon priority={priority} />}
-        <span className={cx('business-id')}>
+      <button type="button" className={cx('name-line')} onClick={onOpen}>
+        {priority && <PriorityIcon priority={priority} withTooltip />}
+        {/* The title is on the text only, so that the priority icon shows just its own tooltip */}
+        <span className={cx('business-id')} title={title}>
           {highlightText(displayId, searchQuery || '', cx('highlight'))}
         </span>
-        <span className={cx('test-name')}>
+        <span className={cx('test-name')} title={title}>
           {highlightText(name, searchQuery || '', cx('highlight'))}
         </span>
       </button>
