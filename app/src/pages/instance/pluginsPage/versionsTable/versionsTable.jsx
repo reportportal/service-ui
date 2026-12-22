@@ -21,6 +21,7 @@ import classNames from 'classnames/bind';
 import { Button, ChevronDownDropdownIcon, DownloadIcon } from '@reportportal/ui-kit';
 import { VersionMark, VERSION_MARK_TONES } from '../versionMark';
 import { RegistryMarkdown } from '../registryMarkdown';
+import { withSingleFullStops } from '../pluginMarketplaceBlocks/utils';
 import {
   sortVersionsNewestFirst,
   compareVersions,
@@ -224,6 +225,7 @@ export const VersionsTable = ({
   installing = false,
   removed = false,
   description = null,
+  locked = false,
 }) => {
   const { formatMessage, formatDate } = useIntl();
   const ordered = sortVersionsNewestFirst(versions);
@@ -322,16 +324,20 @@ export const VersionsTable = ({
 
     const reason = asSentence(entry.blockReason);
 
-    return reason
-      ? formatMessage(messages.blockedWithReason, { blockedAt, reason })
-      : formatMessage(messages.blockedOn, { blockedAt });
+    return withSingleFullStops(
+      reason
+        ? formatMessage(messages.blockedWithReason, { blockedAt, reason })
+        : formatMessage(messages.blockedOn, { blockedAt }),
+    );
   };
 
   const advisoryReason = ({ advisory }) =>
-    formatMessage(messages.advisoryNoUpgrade, {
-      severity: advisory.severity,
-      attachedAt: day(advisory.attachedAt),
-    });
+    withSingleFullStops(
+      formatMessage(messages.advisoryNoUpgrade, {
+        severity: advisory.severity,
+        attachedAt: day(advisory.attachedAt),
+      }),
+    );
 
   /**
    * Every reason a version carries a mark, the most severe first: a block, then a high or critical
@@ -423,7 +429,7 @@ export const VersionsTable = ({
         data-automation-id="useVersionAction"
         data-action={action}
         icon={<DownloadIcon />}
-        disabled={installing || entry.compatible === false}
+        disabled={locked || installing || entry.compatible === false}
         onClick={() => onUseVersion(entry.version)}
       >
         {formatMessage(ACTION_MESSAGE[action])}
@@ -553,4 +559,7 @@ VersionsTable.propTypes = {
   removed: PropTypes.bool,
   /** Overrides the standard line under the heading, for a table that is not the usual history. */
   description: PropTypes.string,
+  /** Premium with no licence here (Available. Premium Locked, 26918:4366): every action is drawn,
+   * and none can be taken. */
+  locked: PropTypes.bool,
 };

@@ -174,6 +174,15 @@ describe('entityNamesSelector', () => {
     expect(entityNamesSelector(state)).toEqual(['5.14.0']);
   });
 
+  test('returns numeric product version from URL as text', () => {
+    const state = createState({
+      type: PRODUCT_VERSION_TAB_PAGE,
+      payload: { productVersionId: 5.14 as unknown as string, productVersionTab: 'documentation' },
+    });
+
+    expect(entityNamesSelector(state)).toEqual(['5.14']);
+  });
+
   test('returns nothing on pages without entity', () => {
     expect(entityNamesSelector(createState({ type: PROJECT_FILTERS_PAGE }))).toEqual([]);
   });
