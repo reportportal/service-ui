@@ -21,13 +21,34 @@ import { getInstalledPluginDescription, pluginDescriptionToText } from './plugin
 const REGISTRY_TEXT = 'Described by the registry.';
 const PLUGIN_TEXT = 'Described by the plugin itself.';
 
-// EPMRPP-124323: an installed plugin reads its own description first
+// Order agreed with BA: ReportPortal's translated text, then the plugin's own, then the registry's
 describe('getInstalledPluginDescription', () => {
-  test("the plugin's own text comes first, ahead of ReportPortal's and the registry's", () => {
+  test("ReportPortal's translated text comes first, ahead of the plugin's and the registry's", () => {
     expect(PLUGIN_DESCRIPTIONS_MAP[JIRA]).toBeTruthy();
     expect(
       getInstalledPluginDescription({
+        name: 'jira',
+        marketplace: { pluginId: JIRA, description: REGISTRY_TEXT },
+        details: { description: PLUGIN_TEXT },
+      }),
+    ).toBe(PLUGIN_DESCRIPTIONS_MAP[JIRA]);
+  });
+
+  // a plugin uploaded by hand has no registry half, so its own name is the only key
+  test("ReportPortal's text is found by the plugin's name when there is no registry id", () => {
+    expect(
+      getInstalledPluginDescription({
         name: JIRA,
+        marketplace: null,
+        details: { description: PLUGIN_TEXT },
+      }),
+    ).toBe(PLUGIN_DESCRIPTIONS_MAP[JIRA]);
+  });
+
+  test("the plugin's own text comes before the registry's", () => {
+    expect(
+      getInstalledPluginDescription({
+        name: 'plugin-custom',
         marketplace: { description: REGISTRY_TEXT },
         details: { description: PLUGIN_TEXT },
       }),
@@ -41,10 +62,17 @@ describe('getInstalledPluginDescription', () => {
     expect(getInstalledPluginDescription({ ...jira, details: {} })).toBe(
       PLUGIN_DESCRIPTIONS_MAP[JIRA],
     );
-    // a description that is only markup has no text to show
-    expect(getInstalledPluginDescription({ ...jira, details: { description: '<br/>' } })).toBe(
-      PLUGIN_DESCRIPTIONS_MAP[JIRA],
-    );
+  });
+
+  // a description that is only markup has no text to show
+  test("a markup-only plugin description falls through to the registry's", () => {
+    expect(
+      getInstalledPluginDescription({
+        name: 'plugin-custom',
+        marketplace: { description: REGISTRY_TEXT },
+        details: { description: '<br/>' },
+      }),
+    ).toBe(REGISTRY_TEXT);
   });
 
   test("the registry's text is what is left for the rest", () => {
@@ -70,7 +98,7 @@ describe('getInstalledPluginDescription', () => {
   test("the plugin's own text is given as plain text", () => {
     expect(
       getInstalledPluginDescription({
-        name: JIRA,
+        name: 'plugin-custom',
         marketplace: { description: REGISTRY_TEXT },
         details: { description: 'Posts <b>issues</b><img src="x" onerror="alert(1)">' },
       }),
