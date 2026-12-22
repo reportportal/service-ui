@@ -2310,6 +2310,8 @@
   "PluginItem.free": "Бясплатны",
   "PluginItem.premium": "Прэміум",
   "PluginItem.premiumDescription": "Абнавіце падпіску, каб атрымаць доступ да гэтага плагіна",
+  "PluginItem.reinstallFromJar": "Яго няма ў маркетплэйсе — каб пераўсталяваць, трэба зноў загрузіць .jar.",
+  "PluginItem.reinstallFromMarketplace": "Яго можна зноў усталяваць з маркетплэйса ў любы момант.",
   "PluginItem.securityRiskBadge": "Рызыка бяспекі",
   "PluginItem.titleVersion": "версія {version}",
   "PluginItem.uninstallPluginDialogMessage": "<b>{pluginName}</b> будзе выдалены з гэтага экзэмпляра. Доступ і аўтарызацыі, выдадзеныя праз яго, адклікаюцца.",

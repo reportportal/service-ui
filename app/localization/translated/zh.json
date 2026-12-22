@@ -2285,6 +2285,8 @@
   "PluginItem.free": "免费",
   "PluginItem.premium": "高级版",
   "PluginItem.premiumDescription": "升级订阅以访问此插件",
+  "PluginItem.reinstallFromJar": "它不在市场中，重新安装需要再次上传 .jar。",
+  "PluginItem.reinstallFromMarketplace": "您可以随时从市场重新安装。",
   "PluginItem.securityRiskBadge": "安全风险",
   "PluginItem.titleVersion": "{version}",
   "PluginItem.uninstallPluginDialogMessage": "<b>{pluginName}</b> 将从此实例中移除。通过它授予的访问权限和授权将被撤销。",

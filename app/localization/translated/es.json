@@ -2287,6 +2287,8 @@
   "PluginItem.free": "Gratis",
   "PluginItem.premium": "Premium",
   "PluginItem.premiumDescription": "Actualice su suscripción para acceder a este plugin",
+  "PluginItem.reinstallFromJar": "No está en el marketplace: para reinstalarlo hay que volver a subir el .jar.",
+  "PluginItem.reinstallFromMarketplace": "Puede volver a instalarlo desde el marketplace en cualquier momento.",
   "PluginItem.securityRiskBadge": "Riesgo de seguridad",
   "PluginItem.titleVersion": "versión {version}",
   "PluginItem.uninstallPluginDialogMessage": "<b>{pluginName}</b> se eliminará de esta instancia. Se revocan los accesos y autorizaciones concedidos a través de él.",
