@@ -22,8 +22,7 @@ import { useDispatch } from 'react-redux';
 import { useTracking } from 'react-tracking';
 import { Button, ExternalLinkIcon } from '@reportportal/ui-kit';
 import { referenceDictionary } from 'common/utils';
-import { PluginBadge, BADGE_TONES } from '../pluginBadge';
-import { PluginTrustMark } from '../pluginTrustMark';
+import { PluginMetaRow, PluginTierMarks } from '../pluginHeaderMeta';
 import { PluginIcon } from 'components/integrations/elements/pluginIcon';
 import { PLUGINS_PAGE_EVENTS } from 'components/main/analytics/events';
 import { showModalAction } from 'controllers/modal';
@@ -39,10 +38,6 @@ import styles from './availablePluginDetail.scss';
 const cx = classNames.bind(styles);
 
 const messages = defineMessages({
-  premium: {
-    id: 'PluginItem.premium',
-    defaultMessage: 'Premium',
-  },
   // Available. Premium Locked (26918:4366), as drawn
   licenceRequired: {
     id: 'AvailablePluginDetail.licenceRequired',
@@ -67,10 +62,6 @@ const messages = defineMessages({
   installing: {
     id: 'PluginItem.installingState',
     defaultMessage: 'Installing…',
-  },
-  version: {
-    id: 'AvailablePluginDetail.version',
-    defaultMessage: 'version {version}',
   },
   author: {
     id: 'AvailablePluginDetail.author',
@@ -108,6 +99,7 @@ export const AvailablePluginDetail = ({
   installing = false,
   productVersion = null,
   installError = null,
+  renderLayout = null,
 }) => {
   const { formatMessage } = useIntl();
   const { trackEvent } = useTracking();
@@ -126,6 +118,9 @@ export const AvailablePluginDetail = ({
     !loading && !offline && !failed && Array.isArray(detail?.versions) ? detail.versions : [];
   const noVersionInstallable =
     !isLocked && listedVersions.length > 0 && !listedVersions.some(isInstallable);
+  // While the detail loads, the catalogue row is all there is. When it already says the plugin
+  // does not run here, the catalogue's own Install is off, and this one must not offer more.
+  const incompatibleWhileLoading = !isLocked && loading && plugin.compatible === false;
   const unavailableReason = () => {
     // compatibility is the cause only when something unblocked was on offer
     const refusedForRelease = listedVersions.some((entry) => !entry.blocked);
@@ -173,7 +168,9 @@ export const AvailablePluginDetail = ({
       // of the same plugin; the row in the catalogue has always said so, and this button is the
       // same request made from a different place. With no version that fits, the version rows
       // below are dead, so this is too: the dialog it opens would have nothing to offer.
-      disabled={!isLocked && (!version || installing || noVersionInstallable)}
+      disabled={
+        !isLocked && (!version || installing || noVersionInstallable || incompatibleWhileLoading)
+      }
     >
       {formatMessage(actionLabel())}
     </Button>
@@ -197,92 +194,81 @@ export const AvailablePluginDetail = ({
     actionButton
   );
 
-  return (
-    <div className={cx('available-plugin-detail')}>
-      {/* Plugin Detail. State. Loading: no header while the page is loading, only the caption
-          the blocks below put under the loader. The header would otherwise be drawn from the
-          catalogue row and then re-read against an answer that has not landed. */}
-      {!loading && (
-        <div className={cx('head')}>
-          <PluginIcon className={cx('logo')} pluginData={plugin} alt={title} />
-          <div className={cx('content')}>
-            <div className={cx('header')}>
-              <div className={cx('info')}>
-                <div className={cx('title-row')}>
-                  <h2 className={cx('title')} data-automation-id="pluginDetailTitle">
-                    {title}
-                  </h2>
-                  {/* the other axis, and the reason it sits by the name rather than in the row
-                    below: who wrote the plugin is not what it costs */}
-                  <PluginTrustMark trust={plugin.trust} />
-                </div>
-                {version && (
-                  <span className={cx('version')} data-automation-id="pluginDetailVersion">
-                    {formatMessage(messages.version, { version })}
-                  </span>
-                )}
-                {/* FR-U-02 names the author among what a detail page shows. Absent, not guessed:
-                  the registry either named someone or it did not. */}
-                {author && (
-                  <span className={cx('author')} data-automation-id="pluginDetailAuthor">
-                    {formatMessage(messages.author, { author })}
-                  </span>
-                )}
-                {/* No pill for a free plugin, and no line claiming a licence covers a premium one:
-                  the licence is checked only when the artifact is downloaded (ADR-011), so this
-                  page cannot know. Only a locked plugin — no licence configured here — is told
-                  what it takes. */}
-                {isPremium && (
-                  <div className={cx('tier-row')} data-automation-id="pluginDetailAccessRow">
-                    <PluginBadge tone={BADGE_TONES.PREMIUM}>
-                      {formatMessage(messages.premium)}
-                    </PluginBadge>
-                    {isLocked && (
-                      <span
-                        className={cx('tier-description')}
-                        data-automation-id="pluginDetailTierDescription"
-                      >
-                        {formatMessage(messages.licenceRequired)}
-                      </span>
-                    )}
-                    {/* Available. Premium Locked (26918:4366): "Learn More ↗" after the sentence.
-                      The frame names no target; the premium features docs are where the other
-                      premium promos send the admin. */}
-                    {isLocked && (
-                      <a
-                        className={cx('learn-more')}
-                        href={referenceDictionary.rpExplorePremiumFeaturesPlugins}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        data-automation-id="pluginDetailLearnMore"
-                      >
-                        {formatMessage(messages.learnMore)}
-                        <ExternalLinkIcon />
-                      </a>
-                    )}
-                  </div>
-                )}
+  const header = (
+    <>
+      {/* Plugin Detail. State. Loading (27399:15147): the frame keeps the header, drawn from the
+          catalogue row, while the blocks below wait under the loader. Its SPEC says to hide it;
+          the drawn frame wins. */}
+      <div className={cx('head')}>
+        <PluginIcon className={cx('logo')} pluginData={plugin} alt={title} />
+        <div className={cx('content')}>
+          <div className={cx('header')}>
+            <div className={cx('info')}>
+              <div className={cx('title-row')}>
+                <h2 className={cx('title')} data-automation-id="pluginDetailTitle">
+                  {title}
+                </h2>
+                {/* both axes by the name, as drawn: who wrote it, then what it costs */}
+                <PluginTierMarks trust={plugin.trust} tier={plugin.tier} />
               </div>
-              {/* the reason is written out rather than put in a tooltip: a disabled button takes no
-                hover, and the button sits alone, with no row beside it to explain it */}
-              {noVersionInstallable ? (
-                <div className={cx('install-block')}>
-                  {actionButton}
-                  <p
-                    className={cx('install-unavailable')}
-                    data-automation-id="installUnavailableReason"
+              <PluginMetaRow groupType={plugin.groupType} version={version} />
+              {/* FR-U-02 names the author among what a detail page shows. Absent, not guessed:
+                the registry either named someone or it did not. */}
+              {author && (
+                <span className={cx('author')} data-automation-id="pluginDetailAuthor">
+                  {formatMessage(messages.author, { author })}
+                </span>
+              )}
+              {/* No line claiming a licence covers a premium one: the licence is checked only
+                when the artifact is downloaded (ADR-011), so this page cannot know. Only a
+                locked plugin — no licence configured here — is told what it takes. */}
+              {isPremium && isLocked && (
+                <div className={cx('tier-row')} data-automation-id="pluginDetailAccessRow">
+                  <span
+                    className={cx('tier-description')}
+                    data-automation-id="pluginDetailTierDescription"
                   >
-                    {unavailableReason()}
-                  </p>
+                    {formatMessage(messages.licenceRequired)}
+                  </span>
+                  {/* Available. Premium Locked (26918:4366): "Learn More ↗" after the sentence.
+                    The frame names no target; the premium features docs are where the other
+                    premium promos send the admin. */}
+                  <a
+                    className={cx('learn-more')}
+                    href={referenceDictionary.rpExplorePremiumFeaturesPlugins}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-automation-id="pluginDetailLearnMore"
+                  >
+                    {formatMessage(messages.learnMore)}
+                    <ExternalLinkIcon />
+                  </a>
                 </div>
-              ) : (
-                headerActions
               )}
             </div>
-            <p className={cx('description')}>{plugin.description}</p>
+            {/* the reason is written out rather than put in a tooltip: a disabled button takes no
+              hover, and the button sits alone, with no row beside it to explain it */}
+            {noVersionInstallable ? (
+              <div className={cx('install-block')}>
+                {actionButton}
+                <p
+                  className={cx('install-unavailable')}
+                  data-automation-id="installUnavailableReason"
+                >
+                  {unavailableReason()}
+                </p>
+              </div>
+            ) : (
+              headerActions
+            )}
           </div>
+          <p className={cx('description')}>{plugin.description}</p>
         </div>
-      )}
+      </div>
+    </>
+  );
+  const body = (
+    <>
       {/* this page states both axes in its own header, so the blocks are told not to */}
       <PluginMarketplaceBlocks
         detail={detail}
@@ -317,11 +303,29 @@ export const AvailablePluginDetail = ({
           homepage={offline || failed ? null : detail?.plugin?.homepage}
         />
       )}
+    </>
+  );
+
+  // the header and the rest apart, for a page that draws the header in a band of its own
+  if (renderLayout) {
+    return renderLayout({
+      header: <div className={cx('available-plugin-detail')}>{header}</div>,
+      body: <div className={cx('available-plugin-detail', 'band-body')}>{body}</div>,
+    });
+  }
+
+  return (
+    <div className={cx('available-plugin-detail')}>
+      {header}
+      {body}
     </div>
   );
 };
 
 AvailablePluginDetail.propTypes = {
+  /** Arranges the header and the rest of the page, given as `{ header, body }` — see the plugins
+   * page. Omitted, the two follow each other in one column. */
+  renderLayout: PropTypes.func,
   installing: PropTypes.bool,
   productVersion: PropTypes.string,
   /** The last install failure the store holds, drawn only when it is this plugin's. */
@@ -340,7 +344,11 @@ AvailablePluginDetail.propTypes = {
     description: PropTypes.string,
     author: PropTypes.string,
     latestVersion: PropTypes.string,
+    /** The category, named in the line under the title. */
+    groupType: PropTypes.string,
     locked: PropTypes.bool,
+    /** The catalogue's verdict for this instance; `false` turns Install off while loading. */
+    compatible: PropTypes.bool,
     contactUrl: PropTypes.string,
     registryId: PropTypes.string,
     details: PropTypes.shape({

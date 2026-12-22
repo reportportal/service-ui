@@ -205,7 +205,11 @@ export const TestPlanSidePanel = memo(
 
     const headerComponent = (
       <div className={cx('header-title-wrapper')}>
-        <PriorityIcon priority={testCaseDetails?.priority} className={cx('priority-icon')} />
+        <PriorityIcon
+          priority={testCaseDetails?.priority}
+          className={cx('priority-icon')}
+          withTooltip
+        />
         <span className={cx('header-title')} title={testPlan.name}>
           {testPlan.name}
         </span>

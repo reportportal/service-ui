@@ -182,7 +182,7 @@ const messages = defineMessages({
   },
   ImportancePlaceholder: {
     id: 'LaunchLevelEntities.ImportancePlaceholder',
-    defaultMessage: 'Select status',
+    defaultMessage: 'Select launches by importance',
   },
   ImportanceImportant: {
     id: 'LaunchLevelEntities.ImportanceImportantOption',

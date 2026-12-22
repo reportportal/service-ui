@@ -30,6 +30,7 @@ export const ALL_ALLOWED = '*';
 export const ATTACHMENTS_NAMESPACE = 'log/attachments';
 export const FETCH_ATTACHMENTS_CONCAT_ACTION = 'fetchAttachmentsConcatAction';
 export const CLEAR_ATTACHMENTS_ACTION = 'clearAttachmentsAction';
+export const ATTACHMENT_FETCH_CANCELLED = 'log/attachments/fetchCancelled';
 export const ATTACHMENT_HAR_FILE_MODAL_ID = 'attachmentHarFileModal';
 export const ATTACHMENT_CODE_MODAL_ID = 'attachmentCodeModal';
 export const ATTACHMENT_IMAGE_MODAL_ID = 'attachmentImageModal';
