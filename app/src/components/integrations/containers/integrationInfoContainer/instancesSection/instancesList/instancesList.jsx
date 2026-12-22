@@ -25,6 +25,7 @@ const cx = classNames.bind(styles);
 export const InstancesList = ({
   items,
   title,
+  description,
   onItemClick,
   disabled,
   disabledHint,
@@ -39,6 +40,14 @@ export const InstancesList = ({
   return (
     <div className={cx('instances-list-wrapper')}>
       <h3 className={cx('instances-list-title')}>{title}</h3>
+      {description && (
+        <p
+          className={cx('instances-list-description')}
+          data-automation-id="instancesListDescription"
+        >
+          {description}
+        </p>
+      )}
       {disabled && <p className={cx('instances-disabled-hint')}>{disabledHint}</p>}
       <ul className={cx('instances-list')}>
         {items.map((item) => (
@@ -63,6 +72,8 @@ export const InstancesList = ({
 InstancesList.propTypes = {
   items: PropTypes.array.isRequired,
   title: PropTypes.string.isRequired,
+  /** A line under the heading saying where these integrations apply. */
+  description: PropTypes.string,
   /** Null leaves the cards to be read only, not opened. */
   onItemClick: PropTypes.func,
   disabled: PropTypes.bool,
@@ -77,6 +88,7 @@ InstancesList.propTypes = {
 InstancesList.defaultProps = {
   disabled: false,
   disabledHint: '',
+  description: null,
   blocked: false,
   testConnection: null,
   switchedOff: false,

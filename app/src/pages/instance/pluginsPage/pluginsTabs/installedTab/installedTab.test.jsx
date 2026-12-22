@@ -554,6 +554,110 @@ describe('InstalledTab', () => {
       expect(titleRow.find('[data-automation-id="pluginTrustMark"]').hostNodes()).toHaveLength(1);
     });
 
+    // Installed. Integrations Empty (26918:4368)
+    describe('a plugin with no integration yet', () => {
+      // the row as the catalogue merges it, with the names of the plugins that have one
+      const notice = (configuredPlugins) => {
+        const { wrapper, call } = render();
+        const row = mergeInstalledRows(
+          [localJira],
+          catalogue.installed,
+          true,
+          configuredPlugins,
+        )[0];
+        call(PluginsCatalog, 'onInstalledItemClick', row);
+
+        return wrapper.find('[data-automation-id="pluginNotConfiguredNotice"]').hostNodes();
+      };
+
+      test('is told it does nothing until one is created', () => {
+        expect(notice([]).text()).toBe(
+          'Plugin is not configuredThe plugin is installed but does nothing on this instance until an integration is created.',
+        );
+        expect(notice([]).prop('data-tone')).toBe('warning');
+      });
+
+      test('the notice goes once an integration exists', () => {
+        expect(notice(['jira'])).toHaveLength(0);
+      });
+
+      // Installed. Disabled (27360:14619): the switched-off notice is the only one
+      test('a switched-off plugin is not also told it is not configured', () => {
+        const { wrapper, call } = render();
+        const row = mergeInstalledRows(
+          [{ ...localJira, enabled: false }],
+          catalogue.installed,
+          true,
+          [],
+        )[0];
+        call(PluginsCatalog, 'onInstalledItemClick', row);
+
+        expect(row.configured).toBe(false);
+        expect(
+          wrapper.find('[data-automation-id="pluginDisabledNotice"]').hostNodes(),
+        ).toHaveLength(1);
+        expect(
+          wrapper.find('[data-automation-id="pluginNotConfiguredNotice"]').hostNodes(),
+        ).toHaveLength(0);
+      });
+
+      // after the registry's alerts, just above the integrations
+      test('comes after the marketplace alerts', () => {
+        const { wrapper, call } = render();
+        call(
+          PluginsCatalog,
+          'onInstalledItemClick',
+          mergeInstalledRows([localJira], catalogue.installed, true, [])[0],
+        );
+        const html = wrapper.html();
+
+        expect(html.indexOf('plugin-marketplace-blocks')).toBeGreaterThan(-1);
+        expect(html.indexOf('pluginNotConfiguredNotice')).toBeGreaterThan(
+          html.indexOf('plugin-marketplace-blocks'),
+        );
+      });
+
+      // Global integrations not fetched yet, or the fetch failed: the list is missing, not empty,
+      // and no plugin is called unconfigured on the strength of it
+      test('says nothing while the global integrations are not loaded', () => {
+        const notLoaded = { integrations: { projectIntegrations: [] } };
+        const { wrapper, call } = render(marketplaceState(), {}, notLoaded);
+        const configuredPlugins = wrapper.find(PluginsCatalog).prop('configuredPlugins');
+        call(
+          PluginsCatalog,
+          'onInstalledItemClick',
+          mergeInstalledRows([localJira], catalogue.installed, true, configuredPlugins)[0],
+        );
+
+        expect(configuredPlugins).toBeNull();
+        expect(
+          wrapper.find('[data-automation-id="pluginNotConfiguredNotice"]').hostNodes(),
+        ).toHaveLength(0);
+      });
+
+      test('a loaded empty list still counts as not configured', () => {
+        const { wrapper } = render();
+
+        expect(wrapper.find(PluginsCatalog).prop('configuredPlugins')).toEqual([]);
+      });
+
+      test('the integrations block uses the page copy', () => {
+        const { wrapper, call } = render();
+        call(PluginsCatalog, 'onInstalledItemClick', installedRowFrom(catalogue));
+
+        expect(
+          wrapper.find(IntegrationInfoContainer).first().prop('describeGlobalIntegrations'),
+        ).toBe(true);
+      });
+
+      test('the integrations take the whole body column', () => {
+        const { wrapper, call } = render();
+        call(PluginsCatalog, 'onInstalledItemClick', installedRowFrom(catalogue));
+
+        expect(wrapper.find(IntegrationInfoContainer).first().prop('fullWidth')).toBe(true);
+      });
+    });
+
     // One button, one behaviour. The row used to jump straight to the contact link while the
     // plugin page opened the promo modal, so a user who met both had no way to tell which they
     // would get. Kills reinstating window.open on the row.
@@ -1156,6 +1260,22 @@ describe('InstalledTab', () => {
         openWithEnabled(rendered, false);
 
         expect(notice(rendered).first().prop('data-tone')).toBe('info');
+      });
+
+      // a plugin with no settings has no configuration below to keep
+      test('a plugin with no settings is not told its configuration is kept', () => {
+        const rendered = render();
+        rendered.call(PluginsCatalog, 'onInstalledItemClick', {
+          ...jiraRow,
+          enabled: false,
+          details: { ...jiraRow.details, metadata: { isIntegrationsAllowed: false } },
+        });
+
+        const text = notice(rendered).first().text();
+
+        expect(text).toBe(
+          'Plugin is switched offThe plugin does nothing on this instance until it is switched back on.',
+        );
       });
 
       test('a running plugin says nothing about being switched off', () => {
