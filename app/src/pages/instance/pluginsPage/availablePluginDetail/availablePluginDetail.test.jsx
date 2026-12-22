@@ -64,8 +64,21 @@ describe('AvailablePluginDetail', () => {
     dispatched.length = 0;
   });
 
-  test('the header carries the version the registry publishes', () => {
-    expect(find(render(), 'pluginDetailVersion').first().text()).toBe('version 2.0.0');
+  // Available. Public (26918:4365): "Category: {group} │ Latest version: X" under the name
+  test('the header carries the category and the version the registry publishes', () => {
+    const wrapper = render();
+
+    expect(find(wrapper, 'pluginMetaCategory').hostNodes().text()).toBe('Category: Notifications');
+    expect(find(wrapper, 'pluginMetaVersion').hostNodes().text()).toBe('Latest version: 2.0.0');
+  });
+
+  // Available. Premium Locked (26918:4366): the trust mark and the pill both sit by the name
+  test('the trust mark and the Premium pill sit in the title row', () => {
+    const wrapper = render({ plugin: { ...azure, trust: PLUGIN_TRUST_TIERS.OFFICIAL } });
+    const titleRow = wrapper.find('div.title-row');
+
+    expect(titleRow.find('[data-automation-id="pluginTrustMark"]').hostNodes()).toHaveLength(1);
+    expect(titleRow.find('[data-automation-id="pluginBadge"]').hostNodes().text()).toBe('Premium');
   });
 
   test('installing asks for the plugin the page is showing', () => {
@@ -123,14 +136,14 @@ describe('AvailablePluginDetail', () => {
       const wrapper = render({ plugin: azure });
 
       expect(azure.locked).toBe(true);
-      expect(wrapper.find('span.premium')).not.toHaveLength(0);
+      expect(wrapper.find('span.premium-label')).not.toHaveLength(0);
       expect(description(wrapper).text()).toBe('Upgrade your subscription to access this plugin');
     });
 
     test('a premium plugin with a licence configured shows the pill and claims nothing', () => {
       const wrapper = render({ plugin: { ...azure, locked: false } });
 
-      expect(wrapper.find('span.premium')).not.toHaveLength(0);
+      expect(wrapper.find('span.premium-label')).not.toHaveLength(0);
       expect(description(wrapper)).toHaveLength(0);
       expect(wrapper.text()).not.toMatch(/licen[cs]e (covers|is checked)|covers this plugin/i);
     });
@@ -201,7 +214,7 @@ describe('AvailablePluginDetail', () => {
       expect(find(wrapper, 'pluginTrustMark').first().prop('data-trust')).toBe(
         PLUGIN_TRUST_TIERS.PARTNER,
       );
-      expect(wrapper.find('span.premium')).not.toHaveLength(0);
+      expect(wrapper.find('span.premium-label')).not.toHaveLength(0);
     });
 
     test('a plugin the registry vouches for in no way this build knows carries no mark', () => {

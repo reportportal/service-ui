@@ -47,6 +47,23 @@ describe('InfoSection', () => {
     expect(row.childAt(1).prop('data-automation-id')).toBe('uploadedManuallyBadge');
   });
 
+  // the plugins page puts its meta row in place of the version line; nobody else passes one
+  test('a meta row replaces the version line', () => {
+    const wrapper = render({
+      pluginDetails: { version: '5.7.0' },
+      meta: <div data-automation-id="pluginMetaRow">Current version: 5.7.0</div>,
+    });
+
+    expect(wrapper.find('[data-automation-id="pluginMetaRow"]').hostNodes()).toHaveLength(1);
+    expect(wrapper.find('span.version')).toHaveLength(0);
+  });
+
+  test('without one the version line stays as it was', () => {
+    const wrapper = render({ pluginDetails: { version: '5.7.0' } });
+
+    expect(wrapper.find('span.version').text()).toBe('version 5.7.0');
+  });
+
   test('without a mark the heading renders as it always has, with no row around it', () => {
     const wrapper = render();
     const heading = wrapper.find('h2');

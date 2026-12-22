@@ -23,9 +23,10 @@
     padding: 24px;
   }
 
+  // the same title as in the Test Case Library side panel: the full name, wrapped
   .header-title-wrapper {
     display: flex;
-    align-items: baseline;
+    align-items: flex-start;
     gap: 8px;
     min-width: 0;
     max-width: 100%;
@@ -33,18 +34,16 @@
 
   .priority-icon {
     flex-shrink: 0;
+    margin-top: 6px;
   }
 
   .header-title {
     flex: 1;
     min-width: 0;
     font-size: 20px;
-    display: -webkit-box;
-    line-clamp: 2;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    line-height: 31px;
+    color: var(--rp-ui-base-almost-black);
+    overflow-wrap: anywhere;
   }
 }
 
