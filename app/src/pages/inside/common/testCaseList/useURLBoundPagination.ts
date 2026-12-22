@@ -24,6 +24,7 @@ import { usePagination } from 'hooks/usePagination';
 import { locationQuerySelector } from 'controllers/pages';
 import { PaginationOffsetLimit } from 'types/common';
 import type { PageInfo } from 'controllers/testPlan/types';
+import { getAllowedPageSize } from 'pages/inside/common/paginationUtils';
 
 type UseURLBoundPagination = {
   pageData: PageInfo;
@@ -31,6 +32,8 @@ type UseURLBoundPagination = {
   namespace: string;
   shouldSaveUserPreferences: boolean;
   baseUrl: string;
+  // When given, a saved or URL page size outside these options falls back to the default.
+  pageSizeOptions?: number[];
 };
 
 export const useURLBoundPagination = ({
@@ -39,6 +42,7 @@ export const useURLBoundPagination = ({
   namespace,
   shouldSaveUserPreferences,
   baseUrl,
+  pageSizeOptions,
 }: UseURLBoundPagination) => {
   const initialPageNumber = 1;
   const query = useSelector(locationQuerySelector);
@@ -48,16 +52,28 @@ export const useURLBoundPagination = ({
       itemsPerPage: defaultQueryParams.limit,
       namespace,
       shouldSaveUserPreferences,
+      pageSizeOptions,
     });
 
   useLayoutEffect(() => {
     if (isNotNil(query?.offset) && isNotNil(query?.limit)) {
-      changePageSize(Number(query.limit));
-      setActivePage(Math.floor(Number(query.offset) / Number(query.limit) + 1));
+      const limit = pageSizeOptions
+        ? getAllowedPageSize(query.limit, defaultQueryParams.limit, pageSizeOptions)
+        : Number(query.limit);
+
+      changePageSize(limit);
+      setActivePage(Math.floor(Number(query.offset) / limit + 1));
     } else {
       setActivePage(initialPageNumber);
     }
-  }, [query?.offset, query?.limit, changePageSize, setActivePage]);
+  }, [
+    query?.offset,
+    query?.limit,
+    changePageSize,
+    setActivePage,
+    pageSizeOptions,
+    defaultQueryParams.limit,
+  ]);
 
   const changeUrlParams = ({ limit, offset }: PaginationOffsetLimit): void => {
     const queryParams = {

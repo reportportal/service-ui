@@ -14,6 +14,28 @@
  * limitations under the License.
  */
 
+@use '../../common/chartStyles' as *;
+
+.component-health-check-table {
+  height: 100%;
+
+  [class*='track-vertical'] {
+    width: 4px !important;
+  }
+
+  [class*='track-horizontal'] {
+    height: 4px !important;
+  }
+
+  [class*='thumb-horizontal'],
+  [class*='scroll-component']:hover [class*='thumb-horizontal'] {
+    background-color: var(--rp-ui-base-e-200);
+    opacity: 1;
+  }
+
+  @include chart-scrollbar;
+}
+
 .no-data-wrapper {
   height: calc(100% - 105px);
 }
@@ -117,7 +139,7 @@
 }
 
 .failed {
-  background-color: rgba($COLOR--georgia-peach, 0.2);
+  background-color: color-mix(in srgb, $COLOR--georgia-peach 20%, transparent);
   color: $COLOR--dark-georgia-peach;
 
   @media (max-width: $SCREEN_SM_MAX) {
@@ -126,7 +148,7 @@
 }
 
 .passed {
-  background-color: rgba($COLOR--light-forest-green, 0.2);
+  background-color: color-mix(in srgb, $COLOR--light-forest-green 20%, transparent);
   color: $COLOR--forest-green;
 
   @media (max-width: $SCREEN_SM_MAX) {

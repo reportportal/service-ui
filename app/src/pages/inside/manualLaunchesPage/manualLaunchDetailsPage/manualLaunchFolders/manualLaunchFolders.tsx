@@ -26,7 +26,7 @@ import {
   isLoadingManualLaunchTestCaseExecutionsSelector,
   urlManualLaunchFolderIdSelector,
   expandManualLaunchFoldersToLevelAction,
-  defaultManualLaunchesQueryParams,
+  defaultManualLaunchExecutionsQueryParams,
   normalizeExecutionStatusFilter,
   getManualLaunchTestCaseExecutionsAction,
   getManualLaunchDetailsFetchParams,
@@ -68,7 +68,6 @@ export const ManualLaunchFolders = () => {
     filterPriorities,
     filterTags,
     statusFilter: queryStatusFilter,
-    limit: queryLimit,
   } = useSelector(locationSelector)?.query ?? {};
   const statusFilter = normalizeExecutionStatusFilter(queryStatusFilter);
 
@@ -134,12 +133,13 @@ export const ManualLaunchFolders = () => {
         },
         meta: {
           query: {
-            ...defaultManualLaunchesQueryParams,
+            ...defaultManualLaunchExecutionsQueryParams,
             ...(searchQuery && { searchQuery }),
             ...(filterPriorities && { filterPriorities }),
             ...(filterTags && { filterTags }),
             ...(statusFilter && { statusFilter }),
-            limit: queryLimit ?? defaultManualLaunchesQueryParams.limit,
+            // Keep the selected page size, as the Test Case Library does.
+            limit: getManualLaunchDetailsFetchParams(store.getState()).limit,
           },
         },
       });
@@ -153,7 +153,7 @@ export const ManualLaunchFolders = () => {
       filterPriorities,
       filterTags,
       statusFilter,
-      queryLimit,
+      store,
     ],
   );
 

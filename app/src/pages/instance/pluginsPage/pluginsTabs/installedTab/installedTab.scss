@@ -21,6 +21,22 @@
   background-color: $COLOR--bg-100;
 }
 
+// The plugin's own header on its page: white, the full width of the page, a divider underneath,
+// with the actions against its right edge (27032:9186). The breadcrumb's own bottom margin is the
+// room above the plugin's name.
+.detail-header {
+  padding: 16px 32px;
+  border-bottom: 1px solid $COLOR--e-100;
+  background-color: $COLOR--bg-000;
+  box-sizing: border-box;
+}
+
+// Under the band the content column already starts 32px below it, so whichever block comes first
+// (a notice, the alerts or the integrations) brings no top margin of its own.
+.band-body > :first-child {
+  margin-top: 0;
+}
+
 .plugins-wrapper {
   display: flex;
   justify-content: center;
@@ -65,20 +81,14 @@
   }
 }
 
-/* Both header actions sit left of the enable toggle, so they need a gap of their own rather than
-   relying on a slot that was built for one element. */
-.header-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+/* In the marketplace alerts' column and with their spacing: the body column's whole width, like
+   the blocks under it, and with room under the header. */
+.disabled-notice,
+.not-configured-notice {
+  margin-top: 25px;
 }
 
-/* First thing in the body, so it needs room under the header rather than beside the block after
-   it — and full width, like the marketplace alerts it sits above. */
-.disabled-notice {
-  margin-bottom: 24px;
-}
-
-.disabled-notice > * {
+.disabled-notice > *,
+.not-configured-notice > * {
   width: 100%;
 }

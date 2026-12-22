@@ -27,14 +27,13 @@
 
 // amber asks whether the build fits this release; red is about risk — an advisory, or a version
 // the operator withdrew. Two questions, so two colours, and never the same one.
-.incompatible svg {
-  fill: var(--rp-ui-color-warning);
-}
-
-.danger svg {
+// The kit's triangle paints its path with a fill attribute of its own (amber), which a fill on the
+// svg never reached — so every tone came out amber. The colour goes on the path. Amber is the
+// icon's own, and the kit defines no warning colour token to put there instead.
+.danger svg path {
   fill: var(--rp-ui-color-error);
 }
 
-.neutral svg {
+.neutral svg path {
   fill: var(--rp-ui-color-text-secondary);
 }
