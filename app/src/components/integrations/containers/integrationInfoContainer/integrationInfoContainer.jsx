@@ -119,6 +119,7 @@ export class IntegrationInfoContainer extends Component {
           pluginId={type}
           instanceType={name}
           pluginType={pluginType}
+          groupType={integrationType.groupType}
           isGlobal={isGlobal}
           title={pluginTitle}
           events={events}

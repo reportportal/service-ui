@@ -43,6 +43,7 @@ import {
 } from 'components/integrations/utils';
 import { getTestIntegrationConnection } from 'controllers/plugins/utils';
 import { LDAP } from 'common/constants/pluginNames';
+import { AUTHORIZATION_GROUP_TYPE } from 'common/constants/pluginsGroupTypes';
 import { applyIntegrationFormPrepare } from 'components/integrations/integrationFormPrepareMap';
 import { InstancesList } from './instancesList';
 import styles from './instancesSection.scss';
@@ -187,6 +188,8 @@ export class InstancesSection extends Component {
     intl: PropTypes.object.isRequired,
     instanceType: PropTypes.string.isRequired,
     pluginType: PropTypes.string.isRequired,
+    /** The plugin's group, e.g. AUTH: an authorization plugin has no project or organization scope. */
+    groupType: PropTypes.string,
     onItemClick: PropTypes.func.isRequired,
     removePluginSuccessCallback: PropTypes.func.isRequired,
     showModalAction: PropTypes.func.isRequired,
@@ -228,6 +231,7 @@ export class InstancesSection extends Component {
     userRoles: {},
     describeGlobalIntegrations: false,
     fullWidth: false,
+    groupType: null,
   };
 
   constructor(props) {
@@ -256,6 +260,21 @@ export class InstancesSection extends Component {
 
   // the plugins page's own wording for the global block, opted into by its caller
   describesGlobal = () => this.props.isGlobal && this.props.describeGlobalIntegrations;
+
+  // Both lines under "Global integrations" speak of project and organization settings that win
+  // over the global ones. Authorization plugins (LDAP, SAML, GitHub) have no such scope, so for
+  // them there is no line at all rather than a promise the product does not keep.
+  globalDescription = () => {
+    if (!this.describesGlobal() || this.props.groupType === AUTHORIZATION_GROUP_TYPE) {
+      return null;
+    }
+
+    return this.props.intl.formatMessage(
+      this.multiple
+        ? messages.globalIntegrationsMultipleDescription
+        : messages.globalIntegrationsSingleDescription,
+    );
+  };
 
   removePlugin = () => {
     const { pluginId, removePluginSuccessCallback, instanceType } = this.props;
@@ -425,15 +444,7 @@ export class InstancesSection extends Component {
                       },
                     )
               }
-              description={
-                this.describesGlobal()
-                  ? formatMessage(
-                      this.multiple
-                        ? messages.globalIntegrationsMultipleDescription
-                        : messages.globalIntegrationsSingleDescription,
-                    )
-                  : null
-              }
+              description={this.globalDescription()}
               items={globalIntegrations}
               onItemClick={onItemClick}
               testConnection={this.testConnection}
