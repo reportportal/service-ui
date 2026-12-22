@@ -258,6 +258,42 @@ const isLeavingBlockedVersion = (row) =>
   Boolean(row.marketplace?.blocked) &&
   row.marketplace.blocked.version === (row.details?.version || null);
 
+/**
+ * The detail answer describes the plugin's latest version, so its advisory and block are the
+ * latest version's. An installed page warns about the version that is running: an advisory on
+ * 5.7.0 that 5.8.0 fixes has to show while 5.7.0 runs, and must not show once 5.8.0 does. The
+ * catalogue row already carries both for the installed version, so they are taken from there.
+ * When the row has nothing (the API could not read them for the row), the running version's own
+ * entry in the detail's version list is used, so the alert matches the mark in that list.
+ */
+const runningVersionEntry = (detail, row) => {
+  const running = row.details?.version || null;
+
+  return (running && (detail.versions || []).find((entry) => entry.version === running)) || null;
+};
+
+const blockOf = (entry) =>
+  entry?.blocked
+    ? {
+        version: entry.version,
+        blockedAt: entry.blockedAt || null,
+        reason: entry.blockReason || null,
+      }
+    : null;
+
+const withRunningVersionState = (detail, row) => {
+  if (!detail) {
+    return detail;
+  }
+  const entry = runningVersionEntry(detail, row);
+
+  return {
+    ...detail,
+    advisory: row.marketplace?.advisory || entry?.advisory || null,
+    blocked: row.marketplace?.blocked || blockOf(entry),
+  };
+};
+
 @injectIntl
 @track()
 @connect(
@@ -1135,7 +1171,7 @@ export class InstalledTab extends Component {
 
     return (
       <PluginMarketplaceBlocks
-        detail={this.props.pluginDetail}
+        detail={withRunningVersionState(this.props.pluginDetail, data)}
         loading={!unmatched && this.props.detailLoading}
         offline={unmatched ? this.props.registryOffline : this.props.detailOffline}
         failed={unmatched ? this.props.catalogueFailed : this.props.detailFailed}
