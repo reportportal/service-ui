@@ -68,8 +68,8 @@ export const DashboardItemActions = ({
     {
       label: formatMessage(locked ? messages.unlockDashboard : messages.lockDashboard),
       onClick: onToggleLock,
-      // a locked dashboard can be unlocked only by the owner, a manager or an administrator
-      hasPermission: canLock && (!locked || canOverrideLock),
+      // only the owner, a manager or an administrator can lock or unlock a dashboard
+      hasPermission: canLock && canOverrideLock,
     },
     { label: formatMessage(messages.editDashboard), onClick: onEdit, hasPermission: canModify },
     {
