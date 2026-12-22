@@ -15,6 +15,21 @@
       "id": "logs",
       "name": "Log messages",
       "markdown": "when the markdown mode (the M button in the log view) is on: then every log message is rendered as markdown; when it is off, messages are plain text. Nothing has to be added to a message: the legacy !!!MARKDOWN_MODE!!! prefix is not needed, and where an older reporter still sends it, it is removed from the shown text"
+    },
+    {
+      "id": "nested-step-names",
+      "name": "Nested step names in the log view",
+      "markdown": "when the markdown mode (the M button in the log view) is on, the same as log messages"
+    },
+    {
+      "id": "retry-stack-traces",
+      "name": "Stack trace of a retry on the step page",
+      "markdown": "always"
+    },
+    {
+      "id": "filter-descriptions",
+      "name": "Filter descriptions on the Filters page",
+      "markdown": "always"
     }
   ],
   "results": {

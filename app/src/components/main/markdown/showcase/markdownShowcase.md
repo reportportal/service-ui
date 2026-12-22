@@ -11,6 +11,9 @@ What ReportPortal renders in markdown content. Single source for the showcase pa
 | Launch, suite and test item descriptions | always |
 | Defect comments | always |
 | Log messages | when the markdown mode (the M button in the log view) is on: then every log message is rendered as markdown; when it is off, messages are plain text. Nothing has to be added to a message: the legacy !!!MARKDOWN_MODE!!! prefix is not needed, and where an older reporter still sends it, it is removed from the shown text |
+| Nested step names in the log view | when the markdown mode (the M button in the log view) is on, the same as log messages |
+| Stack trace of a retry on the step page | always |
+| Filter descriptions on the Filters page | always |
 
 ## Results
 
