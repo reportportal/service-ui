@@ -68,4 +68,9 @@ export const defaultManualLaunchesQueryParams = {
   offset: 0,
 };
 
+export const defaultManualLaunchExecutionsQueryParams = {
+  limit: 50,
+  offset: 0,
+};
+
 export const MANUAL_LAUNCH_TO_RUN_STATUS_QUERY_VALUE = 'TO_RUN' as const;

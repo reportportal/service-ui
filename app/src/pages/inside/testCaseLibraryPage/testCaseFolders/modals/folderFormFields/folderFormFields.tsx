@@ -23,12 +23,11 @@ import { createClassnames } from 'common/utils';
 import { FieldErrorHint, FieldProvider } from 'components/fields';
 
 import { commonMessages } from '../../../commonMessages';
+import { FOLDER_NAME_MAX_LENGTH } from '../constants';
 
 import styles from './folderFormFields.scss';
 
 const cx = createClassnames(styles);
-
-const MAX_FIELD_LENGTH = 48;
 
 interface FolderNameFieldProps {
   name?: string;
@@ -54,8 +53,8 @@ export const FolderNameField = ({
         <FieldText
           label={label || formatMessage(COMMON_LOCALE_KEYS.NAME)}
           defaultWidth={false}
-          maxLength={MAX_FIELD_LENGTH}
-          maxLengthDisplay={MAX_FIELD_LENGTH}
+          maxLength={FOLDER_NAME_MAX_LENGTH}
+          maxLengthDisplay={FOLDER_NAME_MAX_LENGTH}
           helpText={helpText}
         />
       </FieldErrorHint>

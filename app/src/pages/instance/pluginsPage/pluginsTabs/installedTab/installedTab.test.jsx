@@ -27,6 +27,7 @@ import {
   INSTALL_MARKETPLACE_PLUGIN,
 } from 'controllers/plugins/constants';
 import { SHOW_MODAL } from 'controllers/modal/constants';
+import { PLUGIN_TYPE_BUILTIN } from 'controllers/plugins/uiExtensions/constants';
 import { SERVER_SETTINGS_TAB_PAGE } from 'controllers/pages';
 import { PremiumPromoModal } from 'components/premiumPromoModal';
 import { BigButton } from 'components/buttons/bigButton';
@@ -205,6 +206,53 @@ describe('InstalledTab', () => {
       const header = wrapper.find(PluginsPageHeader).first();
       expect(header.prop('showSearch')).toBe(false);
       expect(header.find(ActionPanel)).toHaveLength(0);
+    });
+  });
+
+  // Plugin Detail. Available (26918:4365, 26918:4366): a full-width white band holds the
+  // breadcrumb, the plugin's header and its install action; the rest sits under it, in the
+  // content column, and the "Plugins" page header is not drawn
+  describe('the header band of an available plugin', () => {
+    const open = () => {
+      const rendered = render();
+      rendered.call(
+        PluginsCatalog,
+        'onAvailableItemClick',
+        availableRowFrom('plugin-notify-slack'),
+      );
+      const band = rendered.wrapper.find('[data-automation-id="pluginDetailHeader"]').hostNodes();
+      const body = rendered.wrapper.find('[data-automation-id="pluginDetailBody"]').hostNodes();
+
+      return { wrapper: rendered.wrapper, band, body };
+    };
+
+    test('takes the place of the page header', () => {
+      const { wrapper, band } = open();
+
+      expect(band).toHaveLength(1);
+      expect(wrapper.find(PluginsPageHeader)).toHaveLength(0);
+    });
+
+    test('holds the breadcrumb, the name and the install action', () => {
+      const { band } = open();
+
+      expect(band.find('.simple-breadcrumbs')).not.toHaveLength(0);
+      expect(band.find('[data-automation-id="pluginDetailTitle"]').hostNodes().text()).toBe(
+        'Slack',
+      );
+      expect(band.find('[data-automation-id="installAction"]').hostNodes()).toHaveLength(1);
+    });
+
+    test('is not inside the content column, and the body is not inside it', () => {
+      const { band, body } = open();
+
+      expect(band.closest('.plugins-wrapper')).toHaveLength(0);
+      expect(band.find('[data-automation-id="pluginDetailBody"]')).toHaveLength(0);
+      expect(body.find('[data-automation-id="pluginDetailHeader"]')).toHaveLength(0);
+      expect(body.find('[data-automation-id="managingPluginsDocsLink"]').hostNodes()).toHaveLength(
+        1,
+      );
+      expect(band.find('[data-automation-id="managingPluginsDocsLink"]')).toHaveLength(0);
     });
   });
 
@@ -414,6 +462,31 @@ describe('InstalledTab', () => {
 
       expect(of(FETCH_MARKETPLACE_PLUGIN_DETAIL).pop().payload).toBe('plugin-bts-jira');
       expect(wrapper.find('[data-automation-id="pluginUnmatchedAlert"]')).toHaveLength(0);
+    });
+
+    // Installed. Integrations Empty (26918:4368): "Category: {group} │ Current version: X"
+    test('an installed plugin names its category and the version running here', () => {
+      const { wrapper, call } = render();
+
+      call(PluginsCatalog, 'onInstalledItemClick', installedRowFrom(catalogue));
+      const meta = (id) => wrapper.find(`[data-automation-id="${id}"]`).hostNodes().text();
+
+      expect(meta('pluginMetaCategory')).toBe('Category: Bug Tracking Systems');
+      expect(meta('pluginMetaVersion')).toBe('Current version: 1.5.2');
+    });
+
+    // Installed. Core (27032:9148): a bundled plugin carries the Official seal by its name too
+    test('a plugin bundled with ReportPortal shows the Official seal by its name', () => {
+      const { wrapper, call } = render();
+      const bundled = mergeInstalledRows(
+        [{ ...localJira, pluginType: PLUGIN_TYPE_BUILTIN }],
+        catalogueOffline.installed,
+      )[0];
+
+      call(PluginsCatalog, 'onInstalledItemClick', bundled);
+      const titleRow = wrapper.find('[data-automation-id="infoSectionTitleRow"]').hostNodes();
+
+      expect(titleRow.find('[data-automation-id="pluginTrustMark"]').hostNodes()).toHaveLength(1);
     });
 
     // One button, one behaviour. The row used to jump straight to the contact link while the
@@ -871,6 +944,19 @@ describe('InstalledTab', () => {
         });
       });
 
+      // the header and the row are the same action, so leaving a blocked version is one-way from
+      // either of them (ADR-008); jira's installed 1.5.2 is the version the fixture records as blocked
+      test('leaving a blocked version from the header says the upgrade is one-way', () => {
+        const rendered = render(marketplaceState(), jiraDetailWith(upgradable));
+        openVersions(rendered);
+
+        act(() => {
+          upgradeAction(rendered).prop('onClick')();
+        });
+
+        expect(confirmation(rendered.of).data.message).toMatch(/one-way/i);
+      });
+
       /**
        * service-api withholds `updateAvailable` when the newest build does not run on this release,
        * so the button is absent in exactly the cases where pressing it would fail. The page does
@@ -1180,6 +1266,25 @@ describe('InstalledTab', () => {
       };
       const openPremium = (rendered) => openWithAccess(rendered, 'premium');
 
+      // Installed. Premium (27706:18118): the seal and the pill by the name, not in a body row
+      test('the trust mark and the Premium pill sit by the name', () => {
+        const rendered = render();
+        openPremium(rendered);
+        const titleRow = rendered.wrapper
+          .find('[data-automation-id="infoSectionTitleRow"]')
+          .hostNodes();
+
+        expect(titleRow.find('[data-automation-id="pluginTrustMark"]').hostNodes()).toHaveLength(
+          1,
+        );
+        expect(titleRow.find('[data-automation-id="pluginBadge"]').hostNodes().text()).toBe(
+          'Premium',
+        );
+        expect(rendered.wrapper.find(PluginMarketplaceBlocks).first().prop('showTier')).toBe(
+          false,
+        );
+      });
+
       test('the action is offered on a premium plugin', () => {
         const rendered = render();
         openPremium(rendered);
@@ -1464,11 +1569,20 @@ describe('InstalledTab', () => {
   // the plugin page reads the description in the same order as its catalogue row
   describe('the description on an installed plugin page', () => {
     const pluginText = 'Posts and links issues, as the plugin itself puts it.';
-    const jiraWith = (response, description = pluginText) =>
-      mergeInstalledRows(
-        [{ ...localJira, details: { ...localJira.details, description } }],
-        response.installed,
-      )[0];
+    const rowWith =
+      (local) =>
+      (response, description = pluginText) =>
+        mergeInstalledRows(
+          [{ ...local, details: { ...local.details, description } }],
+          response.installed,
+        )[0];
+    const jiraWith = rowWith(localJira);
+    // ReportPortal has no text of its own for Zephyr, so the plugin's and the registry's decide
+    const zephyrWith = rowWith({
+      ...localJira,
+      name: 'zephyr',
+      details: { name: 'Zephyr', version: '3.1.0' },
+    });
     const openDescription = (row) => {
       const { wrapper, call } = render();
 
@@ -1479,16 +1593,23 @@ describe('InstalledTab', () => {
 
     // EPMRPP-124323
     test("is the plugin's own even when the registry describes the plugin", () => {
-      const row = jiraWith(catalogue);
+      const row = zephyrWith(catalogue);
 
       expect(row.marketplace.description).toBeTruthy();
       expect(openDescription(row).text()).toBe(pluginText);
     });
 
     test("is the registry's when the plugin has none of its own", () => {
-      const row = jiraWith(catalogue, null);
+      const row = zephyrWith(catalogue, null);
 
       expect(openDescription(row).text()).toBe(row.marketplace.description);
+    });
+
+    // GET /plugin calls it `jira`; ReportPortal's translated text is keyed by the registry id
+    test("is ReportPortal's own for Jira, ahead of the plugin's and the registry's", () => {
+      const row = jiraWith(catalogue);
+
+      expect(openDescription(row).text()).toMatch(/^The integration provides an exchange/);
     });
 
     test("is the plugin's own when the registry has nothing to say about it", () => {

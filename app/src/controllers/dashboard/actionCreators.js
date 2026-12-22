@@ -35,6 +35,7 @@ import {
   DUPLICATE_DASHBOARD,
   DUPLICATE_DASHBOARD_SUCCESS,
   UPDATE_DASHBOARD_LOCKED,
+  UPDATE_DASHBOARD_LOCKED_SUCCESS,
 } from './constants';
 
 export const fetchDashboardsAction = (params) => ({
@@ -121,5 +122,10 @@ export const changeVisibilityTypeAction = (type) => {
 
 export const updateDashboardLockedAction = (locked, dashboard) => ({
   type: UPDATE_DASHBOARD_LOCKED,
-  payload: { locked, dashboard }
+  payload: { locked, dashboard },
+});
+
+export const updateDashboardLockedSuccessAction = (id, locked) => ({
+  type: UPDATE_DASHBOARD_LOCKED_SUCCESS,
+  payload: { id, locked },
 });

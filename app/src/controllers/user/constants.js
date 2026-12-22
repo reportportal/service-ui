@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { DEFAULT_LOGS_SIZE } from 'common/constants/logsSettings';
+import { DEFAULT_LOGS_SIZE, DEFAULT_FAILED_ITEM_TAB } from 'common/constants/logsSettings';
 
 export const FETCH_USER = 'FETCH_USER';
 export const FETCH_USER_INFO = 'FETCH_USER_INFO';
@@ -57,6 +57,7 @@ export const SET_LOGS_PAGINATION_ENABLED = 'setLogsPaginationEnabled';
 export const SET_LOGS_SIZE = 'setLogsSize';
 export const SET_LOGS_FULL_WIDTH_MODE = 'setLogsFullWidthMode';
 export const SET_LOGS_COLORIZED_BACKGROUND = 'setLogsColorizedBackground';
+export const SET_FAILED_ITEM_TAB = 'setFailedItemTab';
 export const SET_LAUNCH_EXPORT_INCLUDE_ATTACHMENTS = 'setLaunchExportIncludeAttachments';
 export const SET_LAUNCH_EXPORT_FLAT_ATTACHMENTS = 'setLaunchExportFlatAttachments';
 
@@ -65,6 +66,7 @@ export const LOGS_PAGINATION_ENABLED_KEY = 'logsPaginationEnabled';
 export const LOGS_SIZE_KEY = 'logsSize';
 export const LOGS_FULL_WIDTH_MODE_KEY = 'logsFullWidthMode';
 export const LOGS_COLORIZED_BACKGROUND_KEY = 'logsColorizedBackground';
+export const FAILED_ITEM_TAB_KEY = 'failedItemTab';
 export const LOG_TIME_FORMAT_STORAGE_KEY = 'logTimeFormat';
 export const LAUNCH_EXPORT_INCLUDE_ATTACHMENTS_KEY = 'launchExportIncludeAttachments';
 export const LAUNCH_EXPORT_FLAT_ATTACHMENTS_KEY = 'launchExportFlatAttachments';
@@ -75,6 +77,7 @@ export const ACTIVE_PROJECT_SETTINGS_INITIAL_STATE = {
   [LOGS_SIZE_KEY]: DEFAULT_LOGS_SIZE,
   [LOGS_FULL_WIDTH_MODE_KEY]: false,
   [LOGS_COLORIZED_BACKGROUND_KEY]: false,
+  [FAILED_ITEM_TAB_KEY]: DEFAULT_FAILED_ITEM_TAB,
   [LAUNCH_EXPORT_INCLUDE_ATTACHMENTS_KEY]: false,
   [LAUNCH_EXPORT_FLAT_ATTACHMENTS_KEY]: false,
 };
