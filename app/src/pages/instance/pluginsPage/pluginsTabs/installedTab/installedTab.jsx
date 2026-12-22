@@ -673,7 +673,7 @@ export class InstalledTab extends Component {
             registryHost={this.props.detailRegistryHost}
             onInstall={this.handleInstallFromDetail}
             onRetry={this.refetchPluginDetail}
-            installing={this.props.installingIds.includes(data.id)}
+            installing={this.props.installingIds.includes(data.registryId)}
             productVersion={this.props.productVersion}
             installError={this.props.installError}
           />

@@ -405,6 +405,15 @@ describe('InstalledTab', () => {
       expect(of(FETCH_MARKETPLACE_PLUGIN_DETAIL).pop().payload).toBe('plugin-notify-slack');
     });
 
+    // the store keeps installs by registry id, and a catalogue row has no other id
+    test('a plugin being installed reads as installing on its page', () => {
+      const { wrapper, call } = render(marketplaceState({ installing: ['plugin-notify-slack'] }));
+
+      call(PluginsCatalog, 'onAvailableItemClick', slackRow);
+
+      expect(wrapper.find('AvailablePluginDetail').prop('installing')).toBe(true);
+    });
+
     // the registry id of an installed plugin is carried inside its marketplace block; read from
     // anywhere else every installed plugin looks like one the registry has never heard of
     test('opening a matched installed plugin asks the registry about it', () => {
