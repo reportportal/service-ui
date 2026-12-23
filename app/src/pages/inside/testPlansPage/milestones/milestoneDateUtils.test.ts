@@ -22,6 +22,7 @@ import {
   dateOnlyStringToUtcIso,
   daysUntilIsoDate,
   formatIsoDateShortDashed,
+  getMilestonePickerBounds,
   getMilestoneYearsOptions,
   isIsoOnCalendarDay,
   isoToDateOnlyFormValue,
@@ -117,5 +118,49 @@ describe('getMilestoneYearsOptions', () => {
     expect(years).toContain(2026);
     expect(years).toEqual([...years].sort((a, b) => b - a));
     expect(new Set(years).size).toBe(years.length);
+  });
+
+  test('keeps the default list for dates inside it', () => {
+    expect(
+      getMilestoneYearsOptions(2026, [new Date(2036, 11, 18), new Date(2007, 0, 1), null]),
+    ).toEqual(getMilestoneYearsOptions(2026));
+  });
+
+  test('grows the list without gaps to a date after the last listed year', () => {
+    const years = getMilestoneYearsOptions(2026, [new Date(2037, 0, 18)]);
+
+    expect(years).toHaveLength(31);
+    expect(years[0]).toBe(2037);
+    expect(years.at(-1)).toBe(2007);
+
+    expect(getMilestoneYearsOptions(2026, [new Date(2050, 5, 1)]).slice(0, 3)).toEqual([
+      2050, 2049, 2048,
+    ]);
+  });
+
+  test('grows the list without gaps to a date before the first listed year', () => {
+    const years = getMilestoneYearsOptions(2026, [new Date(2001, 1, 3), undefined]);
+
+    expect(years[0]).toBe(2036);
+    expect(years.at(-1)).toBe(2001);
+    expect(years).toEqual(Array.from({ length: 36 }, (_, index) => 2036 - index));
+  });
+});
+
+describe('getMilestonePickerBounds', () => {
+  const years = getMilestoneYearsOptions(2026);
+
+  test('limits the calendar to the listed years when there are no bounds', () => {
+    expect(getMilestonePickerBounds(years)).toEqual({
+      minDate: new Date(2007, 0, 1),
+      maxDate: new Date(2036, 11, 31),
+    });
+  });
+
+  test('keeps the bounds that are inside the listed years', () => {
+    const minDate = new Date(2026, 2, 1);
+    const maxDate = new Date(2026, 2, 31);
+
+    expect(getMilestonePickerBounds(years, minDate, maxDate)).toEqual({ minDate, maxDate });
   });
 });

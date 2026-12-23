@@ -16,11 +16,17 @@
 
 import { useMemo } from 'react';
 import { isString } from 'es-toolkit';
+import { addYears } from 'date-fns';
 import { DatePicker, FieldLabel } from '@reportportal/ui-kit';
 
 import { createClassnames } from 'common/utils';
 
-import { getMilestoneYearsOptions, parseDateOnly, toDateOnlyString } from '../milestoneDateUtils';
+import {
+  getMilestonePickerBounds,
+  getMilestoneYearsOptions,
+  parseDateOnly,
+  toDateOnlyString,
+} from '../milestoneDateUtils';
 
 import styles from './milestoneDateField.scss';
 
@@ -31,7 +37,23 @@ const cx = createClassnames(styles);
 export const MilestoneDateField = (props: MilestoneDateFieldProps) => {
   const { input, meta, label, disabled, placeholder, shortcutSlot, minDate, maxDate } = props;
   const value = parseDateOnly(isString(input.value) ? input.value : '');
-  const yearsOptions = useMemo(() => getMilestoneYearsOptions(new Date().getFullYear()), []);
+  const valueYear = value?.getFullYear();
+  const minYear = minDate?.getFullYear();
+  const maxYear = maxDate?.getFullYear();
+  // The year after minDate is listed too: the Deadline shortcuts (up to a month after the
+  // Start date) can land there, so it must also be reachable in the calendar.
+  const yearsOptions = useMemo(
+    () =>
+      getMilestoneYearsOptions(new Date().getFullYear(), [
+        value,
+        minDate,
+        minDate && addYears(minDate, 1),
+        maxDate,
+      ]),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the list depends on the years only
+    [valueYear, minYear, maxYear],
+  );
+  const pickerBounds = getMilestonePickerBounds(yearsOptions, minDate, maxDate);
 
   return (
     <div className={cx('milestone-date-field')}>
@@ -45,8 +67,8 @@ export const MilestoneDateField = (props: MilestoneDateFieldProps) => {
           customClassName={cx('milestone-date-field__picker')}
           dateFormat="MM-dd-yyyy"
           placeholder={placeholder}
-          minDate={minDate}
-          maxDate={maxDate}
+          minDate={pickerBounds.minDate}
+          maxDate={pickerBounds.maxDate}
           yearsOptions={yearsOptions}
         />
       </div>

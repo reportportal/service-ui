@@ -82,8 +82,31 @@ const YEARS_FORWARD = 10;
 
 // Years of the Start date / Deadline pickers, newest first like the ui-kit default list:
 // 10 years ahead and 20 years back including the current one (2026 gives 2036...2007).
-export const getMilestoneYearsOptions = (currentYear: number): number[] =>
-  Array.from(
-    { length: YEARS_FORWARD + YEARS_BACK_INCLUDING_CURRENT },
-    (_, index) => currentYear + YEARS_FORWARD - index,
-  );
+// The ui-kit picker shows an empty Year when the shown month's year is not in the list, so the
+// list grows, without gaps, to the year of every date passed in (the value and the date bounds).
+export const getMilestoneYearsOptions = (
+  currentYear: number,
+  dates: Array<Date | null | undefined> = [],
+): number[] => {
+  const years = dates.filter((date): date is Date => !!date).map((date) => date.getFullYear());
+  const newest = Math.max(currentYear + YEARS_FORWARD, ...years);
+  const oldest = Math.min(currentYear - YEARS_BACK_INCLUDING_CURRENT + 1, ...years);
+
+  return Array.from({ length: newest - oldest + 1 }, (_, index) => newest - index);
+};
+
+// Date bounds of the picker kept inside the listed years, so the month arrows stop
+// at the first and the last listed year instead of opening a month with an empty Year.
+export const getMilestonePickerBounds = (
+  yearsOptions: number[],
+  minDate?: Date,
+  maxDate?: Date,
+): { minDate: Date; maxDate: Date } => {
+  const firstListedDay = new Date(yearsOptions[yearsOptions.length - 1], 0, 1);
+  const lastListedDay = new Date(yearsOptions[0], 11, 31);
+
+  return {
+    minDate: minDate && minDate > firstListedDay ? minDate : firstListedDay,
+    maxDate: maxDate && maxDate < lastListedDay ? maxDate : lastListedDay,
+  };
+};
