@@ -115,7 +115,7 @@ describe('launchesComparisonChart getOption', () => {
     expect(option.tooltip.extraCssText).toContain('max-width: min(300px, 100%)');
   });
 
-  test('starts the plot below the measured legend, 1px further for a one-row legend', () => {
+  test('starts the plot below the legend', () => {
     expect(buildOption().grid).toMatchObject({
       top: 33,
       left: 64,
@@ -123,7 +123,7 @@ describe('launchesComparisonChart getOption', () => {
       bottom: 24,
       outerBoundsMode: 'none',
     });
-    expect(buildOption({ legendHeight: 44 }).grid.top).toBe(58);
+    expect(buildOption({ legendHeight: 48 }).grid.top).toBe(61);
   });
 
   test('shows 11 y labels in the reference 620x420 widget and scales their count with height', () => {

@@ -16,6 +16,7 @@
 
 import { buildTooltipFormatter } from 'components/widgets/common/echarts/configHelpers';
 import { CHART_FONT_FAMILY } from 'components/widgets/common/constants';
+import { LEGEND_CHART_GAP, LEGEND_ROW_HEIGHT } from 'components/widgets/common/legend/legendLayout';
 import { COLOR_ALMOST_BLACK, COLOR_CHART_AXIS_LINE } from 'common/constants/colors';
 import { IssueTypeStatTooltip } from '../../common/issueTypeStatTooltip';
 import { buildItemTooltip } from '../../common/echartsAxisBuilders';
@@ -26,7 +27,6 @@ import {
   withTopRounding,
 } from '../../common/topRoundedBars';
 import { calculateTooltipParams, localMessages } from './utils';
-import { LEGEND_CHART_GAP, LEGEND_DEFAULT_HEIGHT } from './constants';
 
 const AXIS_LABEL_STYLE = {
   fontFamily: CHART_FONT_FAMILY,
@@ -89,7 +89,7 @@ export const buildInvestigatedChartOption = ({
   hiddenItems = [],
   gridRight = 20,
   tooltipExtra = {},
-  legendHeight = LEGEND_DEFAULT_HEIGHT,
+  legendHeight = LEGEND_ROW_HEIGHT,
 }) => ({
   color: itemNames.map((name) => colors[name]),
   textStyle: AXIS_LABEL_STYLE,

@@ -19,6 +19,7 @@ import { CHART_MODES, MODES_VALUES } from 'common/constants/chartModes';
 import { STATS_PASSED, STATS_FAILED } from 'common/constants/statistics';
 import { createTooltipRenderer } from 'components/widgets/common/tooltip';
 import { CHART_TOOLTIP_SHELL } from 'components/widgets/common/echarts/configHelpers';
+import { LEGEND_ROW_HEIGHT } from 'components/widgets/common/legend/legendLayout';
 import { IssueTypeStatTooltip } from '../../issueTypeStatTooltip';
 import { STACKED_BAR_EMPHASIS } from '../../stackedBarSeries';
 import { buildItemTooltip } from '../../echartsAxisBuilders';
@@ -26,10 +27,12 @@ import { getPercentage, calculateTooltipParams } from './utils';
 
 export const NOT_PASSED_STATISTICS_KEY = 'statistics$executions$notPassed';
 
-// Figma: legend row (20px) + gap (12px) above the bar chart.
-const BAR_TOP_OFFSET = 32;
-// The legend overlays the canvas; leaves room for it wrapped into two rows.
-const PIE_LEGEND_HEIGHT = 52;
+// Figma: 12px gap between the legend and the bar chart.
+const BAR_LEGEND_GAP = 12;
+// The legend overlays the canvas; leaves room at least for two rows, so the pie doesn't jump
+// when the filter name and the legend items wrap.
+const PIE_MIN_LEGEND_SPACE = 52;
+const PIE_LEGEND_GAP = 4;
 const PIE_FILL_RATIO = 95;
 
 const LABEL_STYLE = {
@@ -61,6 +64,7 @@ const buildTooltipFormatter = (totalItems, formatMessage, wrapperClassName) => {
 
 const buildBarOption = ({
   isPreview,
+  legendHeight,
   passedValue,
   notPassedValue,
   statisticKey,
@@ -70,7 +74,7 @@ const buildBarOption = ({
   tooltipClassName,
 }) => ({
   grid: {
-    top: isPreview ? 0 : BAR_TOP_OFFSET,
+    top: isPreview ? 0 : legendHeight + BAR_LEGEND_GAP,
     left: 0,
     right: 0,
     bottom: 0,
@@ -147,6 +151,7 @@ const buildBarOption = ({
 
 const buildPieOption = ({
   isPreview,
+  legendHeight,
   viewMode,
   passedValue,
   notPassedValue,
@@ -162,10 +167,10 @@ const buildPieOption = ({
   // Assuming landscape orientation (width >= height), min(W,H) = H, so radius % is of H/2.
   const containerHeight = size?.height ?? 320;
   // The legend is not rendered in preview, so don't reserve space for it.
-  const legendHeight = isPreview ? 0 : PIE_LEGEND_HEIGHT;
-  const usableHeight = Math.max(containerHeight - legendHeight, 0);
+  const legendSpace = isPreview ? 0 : Math.max(PIE_MIN_LEGEND_SPACE, legendHeight + PIE_LEGEND_GAP);
+  const usableHeight = Math.max(containerHeight - legendSpace, 0);
   // Center of the usable area below the legend.
-  const centerYPct = Math.round(((legendHeight + usableHeight / 2) / containerHeight) * 100);
+  const centerYPct = Math.round(((legendSpace + usableHeight / 2) / containerHeight) * 100);
   // Outer radius: fill 95% of the half-usable-height, expressed as % of H/2.
   const outerPct = Math.max(
     20,
@@ -231,6 +236,7 @@ export const getOption = ({
   excludeSkipped,
   size,
   tooltipClassName,
+  legendHeight = LEGEND_ROW_HEIGHT,
 }) => {
   const totalItems = excludeSkipped ? content.total - (content.skipped ?? 0) : content.total;
   const statisticKey = excludeSkipped ? STATS_FAILED : NOT_PASSED_STATISTICS_KEY;
@@ -245,6 +251,7 @@ export const getOption = ({
   if (viewMode === MODES_VALUES[CHART_MODES.BAR_VIEW]) {
     return buildBarOption({
       isPreview,
+      legendHeight,
       passedValue,
       notPassedValue,
       statisticKey,
@@ -257,6 +264,7 @@ export const getOption = ({
 
   return buildPieOption({
     isPreview,
+    legendHeight,
     viewMode,
     passedValue,
     notPassedValue,

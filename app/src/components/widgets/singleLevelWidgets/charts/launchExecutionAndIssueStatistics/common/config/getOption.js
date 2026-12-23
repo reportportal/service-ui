@@ -18,6 +18,7 @@ import { COLOR_WHITE_TWO } from 'common/constants/colors';
 import { createTooltipRenderer } from 'components/widgets/common/tooltip';
 import { buildCenterLabelGraphic } from 'components/widgets/common/echarts/centerLabelGraphic';
 import { CHART_TOOLTIP_SHELL } from 'components/widgets/common/echarts/configHelpers';
+import { LEGEND_CHART_GAP } from 'components/widgets/common/legend/legendLayout';
 import { IssueTypeStatTooltip } from '../../../common/issueTypeStatTooltip';
 import { calculateTooltipParams } from './utils';
 
@@ -64,6 +65,7 @@ export const getOption = ({
   small = false,
   chartText = '',
   uncheckedLegendItems = [],
+  legendHeight = 0,
 }) => {
   const { columns, colors } = getColumns(content, contentFields, params);
   const legendItems = columns.map(([id]) => id);
@@ -71,12 +73,17 @@ export const getOption = ({
   const visibleTotal = visibleColumns.reduce((sum, [, value]) => sum + value, 0);
   const hasData = visibleTotal > 0;
   const plottedColumns = visibleColumns.filter(([, value]) => value > 0);
+  const legendSpace = !isPreview && legendHeight > 0 ? legendHeight + LEGEND_CHART_GAP : 0;
   // The center push-down only exists to clear the legend above the ring,
   // which never renders in preview, so preview is truly centered in its box.
   let centerY = small ? DONUT_CENTER_Y_SMALL : DONUT_CENTER_Y;
   if (isPreview) centerY = DONUT_CENTER_Y_PREVIEW;
   let radius = small ? DONUT_RADIUS_SMALL : DONUT_RADIUS;
   if (isPreview) radius = DONUT_RADIUS_PREVIEW;
+  if (legendSpace) {
+    centerY = 50;
+    radius = DONUT_RADIUS;
+  }
   const pieData = plottedColumns.map(([id, value]) => ({
     id,
     name: id,
@@ -86,6 +93,8 @@ export const getOption = ({
 
   const ringSeries = {
     type: 'pie',
+    // ECharts resolves `radius` and `center` relative to the area below `top`
+    top: legendSpace,
     radius,
     center: ['50%', `${centerY}%`],
     avoidLabelOverlap: false,
@@ -132,6 +141,7 @@ export const getOption = ({
           subtitle: chartText,
           small,
           centerY,
+          offsetY: legendSpace / 2,
         }),
     customData: {
       itemsData: content,

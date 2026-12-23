@@ -14,40 +14,62 @@
  * limitations under the License.
  */
 
+@use '../chartStyles' as *;
+
+.legend-container {
+  @include chart-scrollbar-with-bg;
+  @include scroll-gutter-when-scrollable('.content-wrapper');
+
+  [class*='scrolling-content'] {
+    scroll-snap-type: y mandatory;
+  }
+}
+
 .legend {
   position: absolute;
   z-index: 1;
   top: 0;
   left: 0;
   right: 0;
-  height: 85px;
   width: 100%;
-  padding: 0;
   box-sizing: border-box;
 }
 
-.content-wrapper {
-  height: 100%;
-  overflow: hidden;
-  text-align: right;
+.content-wrapper,
+.legend-elements {
+  display: flex;
+  flex-flow: row wrap;
+  justify-content: flex-end;
+  column-gap: 20px;
+  box-sizing: border-box;
 }
 
 .with-custom-block {
   display: flex;
-  justify-content: space-between;
+  flex: 1 1 100%;
   flex-wrap: wrap;
+  justify-content: space-between;
+  row-gap: inherit;
+  min-width: 0;
+
+  > :first-child {
+    scroll-snap-align: start;
+  }
 }
 
 .legend-elements {
+  row-gap: inherit;
   min-width: 17%;
 }
 
 .legend-item {
-  display: inline-block;
-  margin-right: 15px;
-  margin-bottom: 8px;
-  margin-top: 2px;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+  height: 20px; // LEGEND_ROW_HEIGHT in legendLayout.ts
   cursor: pointer;
+  scroll-snap-align: start;
 
   &.disabled {
     cursor: default;
@@ -55,21 +77,20 @@
 }
 
 .color-mark {
-  display: inline-block;
+  position: relative;
+  flex-shrink: 0;
   width: 12px;
   height: 12px;
-  margin-right: 4px;
-  border-radius: 6px;
-  position: relative;
-  top: 2px;
+  margin-right: 6px;
+  border-radius: 50%;
 
   &:before {
     position: absolute;
     display: none;
-    left: 2px;
-    top: 2px;
-    width: 8px;
-    height: 8px;
+    top: 3px;
+    left: 3px;
+    width: 6px;
+    height: 6px;
     border-radius: 100%;
     background-color: $COLOR--white-two;
     content: '';
@@ -83,10 +104,14 @@
 }
 
 .item-name {
+  min-width: 0;
+  overflow: hidden;
   color: var(--rp-ui-base-almost-black);
   font-family: var(--rp-ui-base-font-family);
   font-weight: var(--rp-ui-base-fw-regular);
-  font-size: 12px;
-  line-height: 16px;
+  font-size: 13px;
+  line-height: 18px;
   letter-spacing: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

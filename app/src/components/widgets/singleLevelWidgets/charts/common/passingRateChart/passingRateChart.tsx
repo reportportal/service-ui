@@ -132,9 +132,7 @@ export const PassingRateChart = ({
       legendProps: {
         items: [STATS_PASSED, statisticKey],
         disabled: true,
-        itemClassName: cx('legend-item'),
         markClassName: cx('legend-mark'),
-        labelClassName: cx('legend-label'),
         getColor: getLegendColor,
         customBlock,
       },

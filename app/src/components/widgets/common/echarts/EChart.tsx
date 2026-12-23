@@ -19,6 +19,7 @@ import type { EChartsType } from 'echarts/core';
 import { CustomChart } from 'echarts/charts';
 import { createClassnames } from 'common/utils';
 import { Legend } from 'components/widgets/common/legend';
+import { useLegendLayout } from 'components/widgets/common/legend/useLegendLayout';
 import { echarts } from './echartsSetup';
 import { ECHARTS_THEME } from './configHelpers';
 
@@ -35,6 +36,9 @@ const DEFAULT_LEGEND_CONFIG = {
   uncheckedLegendItems: [] as string[],
   legendProps: {} as Record<string, unknown>,
 };
+
+// how much `grid.bottom` grows with the zoom slider, see getGridBottom in launchStatisticsChart
+const ZOOM_SLIDER_SPACE = 45;
 
 const applyUncheckedLegendItems = (chart: EChartsType, items: string[]) => {
   items.forEach((name) => {
@@ -74,6 +78,26 @@ const mergeOption = (option: EChartsOption): EChartsOption => {
   };
 };
 
+// A rebuilt option resets the zoom, so the range selected by the user is carried over.
+const keepZoomRange = (chart: EChartsType, option: EChartsOption): EChartsOption => {
+  const current = chart.getOption()?.dataZoom as
+    | Array<{ start?: number; end?: number }>
+    | undefined;
+
+  if (!Array.isArray(option.dataZoom) || !current?.length) {
+    return option;
+  }
+
+  return {
+    ...option,
+    dataZoom: option.dataZoom.map((zoom, index): object => ({
+      ...(zoom as object),
+      start: current[index]?.start,
+      end: current[index]?.end,
+    })),
+  };
+};
+
 export const EChart = ({
   widget = {},
   container,
@@ -99,10 +123,27 @@ export const EChart = ({
     onChangeLegend = DEFAULT_LEGEND_CONFIG.onChangeLegend,
     uncheckedLegendItems = [],
     legendProps = {},
+    isZoomEnabled = false,
+    minHeight: legendMinHeight = 0,
+    onHeightChange: onLegendHeightChange,
   } = legendConfig;
+  const isLegendShown = !isPreview && showLegend;
+  const {
+    maxHeight: legendMaxHeight,
+    rowGap: legendRowGap,
+    legendHeight: ownLegendHeight,
+    contentRef: legendContentRef,
+  } = useLegendLayout({
+    container,
+    reservedHeight: heightOffset + (isZoomEnabled ? ZOOM_SLIDER_SPACE : 0),
+  });
+  const legendHeight = isLegendShown
+    ? Math.max(ownLegendHeight, Math.min(legendMinHeight, legendMaxHeight))
+    : 0;
+  const appliedLegendHeightRef = useRef(legendHeight);
   const uncheckedLegendItemsRef = useRef(uncheckedLegendItems);
   const isLegendInteractive =
-    !isPreview && showLegend && !(legendProps as { disabled?: boolean }).disabled;
+    isLegendShown && !(legendProps as { disabled?: boolean }).disabled;
 
   useEffect(() => {
     chartCreatedCallbackRef.current = chartCreatedCallback;
@@ -110,6 +151,12 @@ export const EChart = ({
     resizedCallbackRef.current = resizedCallback;
     uncheckedLegendItemsRef.current = uncheckedLegendItems;
   }, [chartCreatedCallback, onChartReady, resizedCallback, uncheckedLegendItems]);
+
+  useEffect(() => {
+    if (isLegendShown) {
+      onLegendHeightChange?.(ownLegendHeight);
+    }
+  }, [isLegendShown, ownLegendHeight, onLegendHeightChange]);
 
   const built = useMemo(() => {
     if (optionProp) {
@@ -131,6 +178,7 @@ export const EChart = ({
       content: widget.content?.result,
       isPreview,
       size: { height, width: container.clientWidth },
+      legendHeight,
       ...configParams,
     });
     const { customData = {}, ...option } = result;
@@ -141,7 +189,7 @@ export const EChart = ({
       legendItems: customData.legendItems || [],
       colors: customData.colors || {},
     };
-  }, [optionProp, configData, container, heightOffset, isPreview, widget]);
+  }, [optionProp, configData, container, heightOffset, isPreview, widget, legendHeight]);
 
   useEffect(() => {
     const node = chartNodeRef.current;
@@ -165,7 +213,11 @@ export const EChart = ({
       onChartReadyRef.current(chart);
     }
 
-    chart.setOption(built.option, { notMerge: true });
+    const isLegendHeightChanged = appliedLegendHeightRef.current !== legendHeight;
+    appliedLegendHeightRef.current = legendHeight;
+    chart.setOption(isLegendHeightChanged ? keepZoomRange(chart, built.option) : built.option, {
+      notMerge: true,
+    });
 
     // a rebuilt option restores all series, so the hidden ones are re-applied here
     if (isLegendInteractive) {
@@ -177,7 +229,7 @@ export const EChart = ({
     });
 
     return undefined;
-  }, [built, container, heightOffset, isPreview, isLegendInteractive]);
+  }, [built, container, heightOffset, isPreview, isLegendInteractive, legendHeight]);
 
   // Legend changes don't rebuild the option (that would reset the zoom range), only the selection.
   useEffect(() => {
@@ -488,11 +540,15 @@ export const EChart = ({
   return (
     <>
       <div ref={chartNodeRef} className={cx('e-chart', className)} />
-      {!isPreview && showLegend && (
+      {isLegendShown && (
         <Legend
           items={built.legendItems}
           colors={built.colors}
           {...legendProps}
+          minHeight={legendHeight}
+          maxHeight={legendMaxHeight}
+          rowGap={legendRowGap}
+          contentRef={legendContentRef}
           uncheckedLegendItems={uncheckedLegendItems}
           onClick={onClickLegendItem}
           onMouseOver={onLegendMouseOver}

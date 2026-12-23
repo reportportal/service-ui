@@ -37,6 +37,7 @@ import { buildAxisTooltip, buildItemTooltip } from '../../common/echartsAxisBuil
 import { IssueTypeStatTooltip } from '../../common/issueTypeStatTooltip';
 import { getConfigData, calculateTooltipParams } from './utils';
 import { CHART_FONT_FAMILY } from 'components/widgets/common/constants';
+import { LEGEND_CHART_GAP, LEGEND_ROW_HEIGHT } from 'components/widgets/common/legend/legendLayout';
 import { TIMELINE_AXIS_DATE_FORMAT } from '../constants';
 
 const AXIS_LABEL_STYLE = {
@@ -121,8 +122,8 @@ const getGridBottom = (isPreview, withZoom) => {
   return withZoom ? 80 + SLIDER_MARGIN_TOP : 40;
 };
 
-const buildGrid = (isPreview, withZoom) => ({
-  top: isPreview ? 0 : 85,
+const buildGrid = (isPreview, withZoom, legendHeight) => ({
+  top: isPreview ? 0 : legendHeight + LEGEND_CHART_GAP,
   left: isPreview ? 0 : 40,
   right: isPreview ? 0 : 30,
   bottom: getGridBottom(isPreview, withZoom),
@@ -252,6 +253,7 @@ export const getOption = ({
   contentFields,
   isSingleColumn,
   hiddenItems = [],
+  legendHeight = LEGEND_ROW_HEIGHT,
 }) => {
   const { itemNames, itemsData, colors, chartDataOrdered } = getConfigData(content, {
     defectTypes,
@@ -271,7 +273,7 @@ export const getOption = ({
   return {
     color: itemNames.map((name) => colors[name]),
     textStyle: AXIS_LABEL_STYLE,
-    grid: buildGrid(isPreview, withZoom),
+    grid: buildGrid(isPreview, withZoom, legendHeight),
     xAxis: {
       type: 'category',
       show: !isPreview,

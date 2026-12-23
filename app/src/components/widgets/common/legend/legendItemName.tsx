@@ -14,7 +14,19 @@
  * limitations under the License.
  */
 
-export const LEGEND_MAX_HEIGHT = 78;
-export const LEGEND_DEFAULT_HEIGHT = 18;
-export const LEGEND_CHART_GAP = 14;
-export const LEGEND_SINGLE_ROW_EXTRA_GAP = 1;
+import { useEllipsisTitle } from '@reportportal/ui-kit';
+
+interface LegendItemNameProps {
+  name: string;
+  className?: string;
+}
+
+export const LegendItemName = ({ name, className }: LegendItemNameProps) => {
+  const { ref, title } = useEllipsisTitle<HTMLSpanElement>(name);
+
+  return (
+    <span ref={ref} title={title} className={className}>
+      {name}
+    </span>
+  );
+};
