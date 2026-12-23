@@ -171,6 +171,43 @@ describe('GridRow', () => {
     });
   });
 
+  describe('toggler', () => {
+    // jsdom has no layout: the measured cell is a stub higher than the column max height (200)
+    const renderHighRow = (props) => {
+      const wrapper = render(props);
+      const cell = { offsetHeight: 600, style: {} };
+      wrapper.instance().setupRef(cell);
+      act(() => {
+        wrapper.setState({});
+      });
+      wrapper.update();
+      return { wrapper, cell };
+    };
+    const togglers = (wrapper) =>
+      wrapper.find('.accordion-toggler').length + wrapper.find('.accordion-toggler-mobile').length;
+
+    test('a row higher than the max height is cut and has a toggler', () => {
+      const { wrapper, cell } = renderHighRow();
+
+      expect(togglers(wrapper)).toBe(2);
+      expect(cell.style.maxHeight).toBe('200px');
+    });
+
+    test('an always expanded row has no toggler and is not cut', () => {
+      const { wrapper, cell } = renderHighRow({ expanded: true });
+
+      expect(togglers(wrapper)).toBe(0);
+      expect(cell.style.maxHeight).toBeNull();
+    });
+
+    test('an always expanded row is open even if it was collapsed before', () => {
+      const { wrapper, cell } = renderHighRow({ expanded: true, initialExpanded: false });
+
+      expect(togglers(wrapper)).toBe(0);
+      expect(cell.style.maxHeight).toBeNull();
+    });
+  });
+
   describe('measuring', () => {
     test('passes the row element to measureRef and marks it with the index', () => {
       const measureRef = jest.fn();

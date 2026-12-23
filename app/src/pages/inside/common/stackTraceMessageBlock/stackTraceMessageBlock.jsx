@@ -92,6 +92,11 @@ export class StackTraceMessageBlock extends Component {
     if (!this.overflowCell) {
       return;
     }
+    // "expanded" from the parent keeps the block open (the log view without collapsing): no toggler
+    if (this.props.expanded) {
+      this.state.withAccordion && this.removeAccordion();
+      return;
+    }
 
     if (this.overflowCell.current.offsetHeight > this.getContentHeight()) {
       !this.state.withAccordion && this.setupAccordion();
