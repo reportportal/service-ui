@@ -16,5 +16,10 @@
 
 import { PRODUCT_TITLE, TITLE_SEPARATOR } from './constants';
 
-export const formatDocumentTitle = (parts: Array<string | null | undefined> = []): string =>
-  [...parts.map((part) => part?.trim()).filter(Boolean), PRODUCT_TITLE].join(TITLE_SEPARATOR);
+// Parts can come from the URL, where redux-first-router gives numbers for numeric segments ("5.14").
+export const formatDocumentTitle = (
+  parts: Array<string | number | null | undefined> = [],
+): string =>
+  [...parts.map((part) => String(part ?? '').trim()).filter(Boolean), PRODUCT_TITLE].join(
+    TITLE_SEPARATOR,
+  );

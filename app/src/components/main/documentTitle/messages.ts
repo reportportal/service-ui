@@ -57,6 +57,15 @@ export const messages = defineMessages({
     id: 'DocumentTitle.log',
     defaultMessage: 'Log',
   },
+  // same ids as reserved filter titles in common/constants/reservedFilterTitles.jsx
+  allLaunches: {
+    id: 'LaunchesFilter.all',
+    defaultMessage: 'All',
+  },
+  latestLaunches: {
+    id: 'LaunchesFilter.latest',
+    defaultMessage: 'Latest',
+  },
   sandbox: {
     id: 'DocumentTitle.sandbox',
     defaultMessage: 'Sandbox',

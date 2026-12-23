@@ -19,9 +19,15 @@ import { createRoot, Root } from 'react-dom/client';
 import { IntlProvider } from 'react-intl';
 import { useSelector } from 'react-redux';
 import { NOT_FOUND } from 'redux-first-router';
-import { PROJECT_DASHBOARD_PAGE, PROJECT_LOG_PAGE } from 'controllers/pages/constants';
+import {
+  PROJECT_DASHBOARD_PAGE,
+  PROJECT_LAUNCHES_PAGE,
+  PROJECT_LOG_PAGE,
+  PROJECT_SETTINGS_TAB_PAGE,
+} from 'controllers/pages/constants';
 import { pageSelector } from 'controllers/pages';
 import { contextNameSelector } from './contextNameSelector';
+import { subPageTitleSelector } from './subPageTitleSelector';
 import { DocumentTitle } from './documentTitle';
 
 jest.mock('react-redux', () => ({ useSelector: jest.fn() }));
@@ -39,10 +45,12 @@ describe('DocumentTitle', () => {
     messages: Record<string, string> = {},
     contextName = '',
     entityNames: string[] = [],
+    subPage: unknown = null,
   ) => {
     useSelectorMock.mockImplementation((selector) => {
       if (selector === pageSelector) return page;
       if (selector === contextNameSelector) return contextName;
+      if (selector === subPageTitleSelector) return subPage;
       return entityNames;
     });
     act(() => {
@@ -93,6 +101,19 @@ describe('DocumentTitle', () => {
     renderWith(PROJECT_LOG_PAGE, {}, 'Quality Hub', ['Test A', 'Smoke #5']);
 
     expect(document.title).toBe('Test A · Log · Smoke #5 · Quality Hub · ReportPortal');
+  });
+
+  test('puts filter name or settings tab before the section', () => {
+    renderWith(PROJECT_LAUNCHES_PAGE, {}, 'Quality Hub', [], 'Smoke failures');
+
+    expect(document.title).toBe('Smoke failures · Automated Launches · Quality Hub · ReportPortal');
+
+    renderWith(PROJECT_SETTINGS_TAB_PAGE, {}, 'Quality Hub', [], {
+      id: 'SettingsPage.notifications',
+      defaultMessage: 'Notifications',
+    });
+
+    expect(document.title).toBe('Notifications · Project Settings · Quality Hub · ReportPortal');
   });
 
   test('falls back to the product name for an unknown page', () => {
