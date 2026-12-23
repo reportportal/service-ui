@@ -23,6 +23,8 @@ import { formatDocumentTitle } from './formatDocumentTitle';
 import { contextNameSelector } from './contextNameSelector';
 import { entityNamesSelector } from './entityNamesSelector';
 import { subPageTitleSelector } from './subPageTitleSelector';
+import { PageAnnouncer } from './pageAnnouncer';
+import { PRODUCT_TITLE } from './constants';
 
 export const DocumentTitle = () => {
   const { formatMessage } = useIntl();
@@ -34,15 +36,16 @@ export const DocumentTitle = () => {
   const sectionParts = (PAGE_TITLES[page] ?? []).map((part) => formatMessage(part));
   const subPageTitle = typeof subPage === 'string' ? subPage : subPage && formatMessage(subPage);
   // An opened entity replaces the generic section name: "Login suite · Log · nightly #71".
-  const title = formatDocumentTitle(
-    entityNames.length
-      ? [entityNames[0], ...sectionParts.slice(0, -1), ...entityNames.slice(1), contextName]
-      : [subPageTitle, ...sectionParts, contextName],
-  );
+  const parts = entityNames.length
+    ? [entityNames[0], ...sectionParts.slice(0, -1), ...entityNames.slice(1), contextName]
+    : [subPageTitle, ...sectionParts, contextName];
+  const title = formatDocumentTitle(parts);
+  // read as a phrase, without separators and product name
+  const announcement = parts.filter(Boolean).join(', ') || PRODUCT_TITLE;
 
   useEffect(() => {
     document.title = title;
   }, [title]);
 
-  return null;
+  return <PageAnnouncer message={announcement} />;
 };
