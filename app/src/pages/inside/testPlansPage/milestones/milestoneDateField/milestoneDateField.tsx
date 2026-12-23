@@ -15,7 +15,7 @@
  */
 
 import { useMemo } from 'react';
-import { isString } from 'es-toolkit';
+import { isBrowser, isString } from 'es-toolkit';
 import { DatePicker, FieldLabel } from '@reportportal/ui-kit';
 
 import { createClassnames } from 'common/utils';
@@ -48,6 +48,8 @@ export const MilestoneDateField = (props: MilestoneDateFieldProps) => {
           minDate={minDate}
           maxDate={maxDate}
           yearsOptions={yearsOptions}
+          // the modal body scrolls, so the calendar is rendered outside it to avoid clipping
+          popperPortalRoot={(isBrowser() && document.body) || undefined}
         />
       </div>
       {shortcutSlot}
