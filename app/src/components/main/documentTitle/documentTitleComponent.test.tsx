@@ -19,7 +19,9 @@ import { createRoot, Root } from 'react-dom/client';
 import { IntlProvider } from 'react-intl';
 import { useSelector } from 'react-redux';
 import { NOT_FOUND } from 'redux-first-router';
-import { PROJECT_LOG_PAGE } from 'controllers/pages/constants';
+import { PROJECT_DASHBOARD_PAGE, PROJECT_LOG_PAGE } from 'controllers/pages/constants';
+import { pageSelector } from 'controllers/pages';
+import { contextNameSelector } from './contextNameSelector';
 import { DocumentTitle } from './documentTitle';
 
 jest.mock('react-redux', () => ({ useSelector: jest.fn() }));
@@ -32,8 +34,17 @@ describe('DocumentTitle', () => {
   let container: HTMLDivElement;
   let root: Root;
 
-  const renderWith = (page: string | undefined, messages: Record<string, string> = {}) => {
-    useSelectorMock.mockReturnValue(page);
+  const renderWith = (
+    page: string | undefined,
+    messages: Record<string, string> = {},
+    contextName = '',
+    entityNames: string[] = [],
+  ) => {
+    useSelectorMock.mockImplementation((selector) => {
+      if (selector === pageSelector) return page;
+      if (selector === contextNameSelector) return contextName;
+      return entityNames;
+    });
     act(() => {
       root.render(
         <IntlProvider locale="en" messages={messages}>
@@ -70,6 +81,18 @@ describe('DocumentTitle', () => {
     renderWith(NOT_FOUND, { 'DocumentTitle.notFound': 'Страница не найдена' });
 
     expect(document.title).toBe('Страница не найдена · ReportPortal');
+  });
+
+  test('adds project or organization name after the section', () => {
+    renderWith(PROJECT_DASHBOARD_PAGE, {}, 'Quality Hub');
+
+    expect(document.title).toBe('Project Dashboards · Quality Hub · ReportPortal');
+  });
+
+  test('puts opened entity first instead of the section name', () => {
+    renderWith(PROJECT_LOG_PAGE, {}, 'Quality Hub', ['Test A', 'Smoke #5']);
+
+    expect(document.title).toBe('Test A · Log · Smoke #5 · Quality Hub · ReportPortal');
   });
 
   test('falls back to the product name for an unknown page', () => {

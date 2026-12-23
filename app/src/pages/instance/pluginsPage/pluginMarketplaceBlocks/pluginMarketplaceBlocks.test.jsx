@@ -400,6 +400,36 @@ describe('PluginMarketplaceBlocks', () => {
       },
     );
 
+    // a ru short date ends with a period of its own ("12 мар. 2026 г."); the sentence after it
+    // must still end with one
+    describe('a locale whose dates end with a period', () => {
+      const renderIn = (locale, props) =>
+        mount(
+          <IntlProvider locale={locale} onError={() => {}}>
+            <PluginMarketplaceBlocks detail={detail} {...props} />
+          </IntlProvider>,
+        );
+
+      test('the advisory report date ends with one period', () => {
+        const text = find(renderIn('ru'), 'pluginAdvisoryAlert').hostNodes().text();
+
+        expect(text).toMatch(/Reported 12 мар\. 2026 г\.$/);
+      });
+
+      test('the removal date ends its sentence with one period', () => {
+        const removed = {
+          ...removedDetail,
+          removed: { ...removedDetail.removed, removalReason: '' },
+        };
+        const text = find(renderIn('ru', { detail: removed }), 'pluginRemovedAlert')
+          .hostNodes()
+          .text();
+
+        expect(text).toMatch(/г\. The plugin keeps running/);
+        expect(text).not.toMatch(/г\.\./);
+      });
+    });
+
     test('a removed plugin keeps running and leaves manual upload as the only path', () => {
       const text = find(render({ detail: removedDetail }), 'pluginRemovedAlert').text();
 

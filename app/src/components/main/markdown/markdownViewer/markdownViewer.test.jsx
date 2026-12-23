@@ -148,7 +148,133 @@ describe('MarkdownViewer', () => {
 
     expect(wrapper.find('form')).toHaveLength(0);
     expect(wrapper.find('button')).toHaveLength(0);
-    expect(container.innerHTML).not.toMatch(/position:fixed/i);
+    // the markup is shown as text, so no style element and no element with the overlay id
+    expect(container.querySelector('style')).toBeNull();
+    expect(container.querySelector('#phish')).toBeNull();
+  });
+
+  test('task list items are shown with a box character', () => {
+    const viewer = mount(<MarkdownViewer value={'- [ ] open task\n- [x] done task'} />).find(
+      '.markdown-viewer',
+    );
+    const items = viewer.find('li').map((item) => item.text());
+    expect(items).toEqual(['\u2610 open task', '\u2611 done task']);
+    expect(viewer.find('input')).toHaveLength(0);
+    expect(viewer.find('li').map((item) => item.prop('style'))).toEqual([
+      { listStyleType: 'none' },
+      { listStyleType: 'none' },
+    ]);
+  });
+
+  test('regular list items keep their bullet', () => {
+    const viewer = mount(<MarkdownViewer value={'- item\n- [ ] task'} />).find('.markdown-viewer');
+    expect(viewer.find('li').first().prop('style')).toBeUndefined();
+  });
+
+  describe('raw HTML', () => {
+    const render = (value) => mount(<MarkdownViewer value={value} />).find('.markdown-viewer');
+
+    test('tags from test output are shown as text', () => {
+      const viewer = render(
+        'expected: <true> but was: <false>\nat com.example.Repo.<init>(Repo.java:31)\n' +
+          'Element <button class="btn">Save</button> is not clickable',
+      );
+      expect(viewer.text()).toContain('expected: <true> but was: <false>');
+      expect(viewer.text()).toContain('com.example.Repo.<init>(Repo.java:31)');
+      expect(viewer.text()).toContain('<button class="btn">Save</button>');
+      expect(viewer.find('button')).toHaveLength(0);
+    });
+
+    test('style, image and HTML blocks are not applied', () => {
+      const viewer = render(
+        '<style>body{filter:invert(1)}</style>\n\n<div style="margin-top:-200px">notice</div>\n\n' +
+          'text <img src="https://example.com/a.gif"> end',
+      );
+      expect(viewer.find('style')).toHaveLength(0);
+      expect(viewer.html()).not.toMatch(/<div style/);
+      expect(viewer.find('img')).toHaveLength(0);
+      expect(viewer.text()).toContain('<style>body{filter:invert(1)}</style>');
+      expect(viewer.text()).toContain('<img src="https://example.com/a.gif">');
+    });
+
+    test('simple formatting tags without attributes are kept', () => {
+      const viewer = render(
+        '<details><summary>Response</summary>\n\nbody\n\n</details>\n\nline<br>next <kbd>Ctrl</kbd>',
+      );
+      expect(viewer.find('details')).toHaveLength(1);
+      expect(viewer.find('summary').text()).toEqual('Response');
+      expect(viewer.find('br')).toHaveLength(1);
+      expect(viewer.find('kbd').text()).toEqual('Ctrl');
+    });
+
+    test('a formatting tag with attributes is shown as text', () => {
+      const viewer = render('<kbd style="color:red">Ctrl</kbd>');
+      expect(viewer.find('kbd')).toHaveLength(0);
+      expect(viewer.text()).toContain('<kbd style="color:red">Ctrl</kbd>');
+    });
+
+    test('closing tag of a tag shown as text is shown as text too', () => {
+      const viewer = render('press <kbd style="color:red">Ctrl</kbd> and <kbd>Esc</kbd>');
+      expect(viewer.text()).toContain('press <kbd style="color:red">Ctrl</kbd> and Esc');
+      expect(viewer.find('kbd')).toHaveLength(1);
+      expect(viewer.find('kbd').text()).toEqual('Esc');
+    });
+
+    test('allowed tag names inside attributes and comments are shown as text', () => {
+      const viewer = render(
+        '<div title="<details>">failure details</div>\n\n' +
+          'inline <span title="<kbd>">x</span> and <!-- <br> --> end',
+      );
+      expect(viewer.find('details')).toHaveLength(0);
+      expect(viewer.find('kbd')).toHaveLength(0);
+      expect(viewer.find('br')).toHaveLength(0);
+      expect(viewer.text()).toContain('<div title="<details>">failure details</div>');
+      expect(viewer.text()).toContain('inline <span title="<kbd>">x</span> and <!-- <br> --> end');
+    });
+
+    test('entities in raw HTML are shown as written', () => {
+      const viewer = render(
+        '<div title="&lt;button&gt;">&amp;</div>\n\ninline <b title="&quot;">a &amp; b</b>',
+      );
+      expect(viewer.text()).toContain('<div title="&lt;button&gt;">&amp;</div>');
+      expect(viewer.text()).toContain('<b title="&quot;">');
+    });
+
+    test.each(['code', 'pre', 'kbd', 'script', 'KBD'])(
+      'markup after an opening <%s> tag shown as text stays text',
+      (tagName) => {
+        const viewer = render(
+          `<${tagName}> then <img/src=x onerror=alert(1)> and <a/href=x>link</a> end`,
+        );
+        expect(viewer.find('img')).toHaveLength(0);
+        expect(viewer.find('a')).toHaveLength(0);
+        expect(viewer.text()).toContain('<img/src=x onerror=alert(1)> and <a/href=x>link</a> end');
+      },
+    );
+
+    test('text inside a kept <kbd> is escaped', () => {
+      const viewer = render('<kbd><img/src=x></kbd> after <b/x>');
+      expect(viewer.find('kbd')).toHaveLength(1);
+      expect(viewer.find('img')).toHaveLength(0);
+      expect(viewer.find('kbd').text()).toEqual('<img/src=x>');
+      expect(viewer.text()).toContain('after <b/x>');
+    });
+
+    test('open tags of one document do not affect the next one', () => {
+      expect(render('<details>open').find('details')).toHaveLength(1);
+      const viewer = render('text </details>');
+      expect(viewer.text()).toContain('text </details>');
+    });
+
+    test('markdown tables, links and images still work', () => {
+      const viewer = render(
+        '| Env | Build |\n|---|---|\n| staging | 1.8.3 |\n\n[CI](https://ci.example.com) ' +
+          '![shot](https://example.com/shot.png)',
+      );
+      expect(viewer.find('table')).toHaveLength(1);
+      expect(viewer.find('a').prop('href')).toEqual('https://ci.example.com');
+      expect(viewer.find('img').prop('src')).toEqual('https://example.com/shot.png');
+    });
   });
   test('fenced code block with a language is highlighted', () => {
     const code = ['```java', 'public class Foo {', '  String s = "text";', '}', '```'].join('\n');
