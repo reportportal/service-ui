@@ -58,10 +58,18 @@
   line-height: inherit;
   font-family: inherit;
   color: inherit;
+  // the log message block keeps line breaks of plain text; rendered markdown has its own (<br>, blocks)
+  white-space: normal;
+
+  code {
+    white-space: pre-wrap;
+  }
 
   p {
     line-height: inherit;
     margin-block-start: 0;
     margin-block-end: 0;
+    // leading spaces of stack frames and aligned lines are kept, line breaks come as <br>
+    white-space: pre-wrap;
   }
 }
