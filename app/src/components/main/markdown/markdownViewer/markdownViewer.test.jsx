@@ -261,9 +261,37 @@ describe('MarkdownViewer', () => {
     });
 
     test('open tags of one document do not affect the next one', () => {
-      expect(render('<details>open').find('details')).toHaveLength(1);
+      expect(render('<details>open\n\n</details>').find('details')).toHaveLength(1);
+      expect(render('<details>open').find('details')).toHaveLength(0);
       const viewer = render('text </details>');
       expect(viewer.text()).toContain('text </details>');
+    });
+
+    test('an opening tag that is never closed is shown as text', () => {
+      const viewer = render('case <kbd> then <img/src=x> after');
+      expect(viewer.find('kbd')).toHaveLength(0);
+      expect(viewer.find('img')).toHaveLength(0);
+      expect(viewer.text()).toContain('case <kbd> then <img/src=x> after');
+    });
+
+    test('only the unclosed one of several opening tags is shown as text', () => {
+      const viewer = render('a <kbd> b <kbd>Ctrl</kbd> c');
+      expect(viewer.find('kbd')).toHaveLength(1);
+      expect(viewer.find('kbd').text()).toEqual('Ctrl');
+      expect(viewer.text()).toContain('a <kbd> b Ctrl c');
+    });
+
+    test('a link in plain text ends before a quote or an angle bracket', () => {
+      const viewer = render('case <pre> then <a/href="https://example.com">link</a> after');
+      expect(viewer.find('a')).toHaveLength(1);
+      expect(viewer.find('a').prop('href')).toEqual('https://example.com');
+      expect(viewer.find('a').text()).toEqual('https://example.com');
+      expect(viewer.text()).toContain('">link</a> after');
+    });
+
+    test('a link in plain text keeps its path and query', () => {
+      const viewer = render('build https://ci.example.com/job/1?a=b&c=d done');
+      expect(viewer.find('a').prop('href')).toEqual('https://ci.example.com/job/1?a=b&c=d');
     });
 
     test('markdown tables, links and images still work', () => {
