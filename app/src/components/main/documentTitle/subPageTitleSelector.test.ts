@@ -15,13 +15,32 @@
  */
 
 import {
+  ORGANIZATION_PLUGIN_PAGE,
   ORGANIZATION_SETTINGS_TAB_PAGE,
+  PLUGIN_UI_EXTENSION_ADMIN_PAGE,
   PROJECT_FILTERS_PAGE,
+  PROJECT_PLUGIN_PAGE,
   PROJECT_LAUNCHES_PAGE,
   PROJECT_SETTINGS_TAB_PAGE,
   SERVER_SETTINGS_TAB_PAGE,
 } from 'controllers/pages/constants';
 import { subPageTitleSelector } from './subPageTitleSelector';
+
+const mockExtensions = {
+  settingsTabs: [{ name: 'myPluginTab', payload: { name: 'myPluginTab', title: 'My plugin tab' } }],
+  organizationSettingsTabs: [{ name: 'orgTab', payload: { name: 'orgTab' } }],
+  projectPages: [{ name: 'p', payload: { slug: 'test-reports', title: 'Test reports' } }],
+  organizationPages: [{ name: 'o', payload: { name: 'org-dashboards' } }],
+  adminPages: [{ name: 'a', payload: { slug: 'licenses', title: 'Licenses' } }],
+};
+
+jest.mock('controllers/plugins/uiExtensions/selectors', () => ({
+  uiExtensionSettingsTabsSelector: () => mockExtensions.settingsTabs,
+  uiExtensionOrganizationSettingsTabsSelector: () => mockExtensions.organizationSettingsTabs,
+  uiExtensionProjectPagesSelector: () => mockExtensions.projectPages,
+  uiExtensionOrganizationPagesSelector: () => mockExtensions.organizationPages,
+  uiExtensionAdminPagesSelector: () => mockExtensions.adminPages,
+}));
 
 const createState = (
   type: string,
@@ -73,6 +92,57 @@ describe('subPageTitleSelector', () => {
         subPageTitleSelector(createState(SERVER_SETTINGS_TAB_PAGE, { settingsTab: 'features' })),
       ),
     ).toBe('ServerSettingsTabs.features');
+  });
+
+  test('returns title of settings tab added by plugin', () => {
+    expect(
+      subPageTitleSelector(createState(PROJECT_SETTINGS_TAB_PAGE, { settingsTab: 'myPluginTab' })),
+    ).toBe('My plugin tab');
+    expect(
+      subPageTitleSelector(createState(ORGANIZATION_SETTINGS_TAB_PAGE, { settingsTab: 'orgTab' })),
+    ).toBe('orgTab');
+  });
+
+  test('returns plugin page title like in the sidebar', () => {
+    expect(
+      subPageTitleSelector(createState(PROJECT_PLUGIN_PAGE, { pluginPage: 'test-reports' })),
+    ).toBe('Test reports');
+    expect(
+      subPageTitleSelector(createState(ORGANIZATION_PLUGIN_PAGE, { pluginPage: 'org-dashboards' })),
+    ).toBe('org-dashboards');
+    expect(
+      subPageTitleSelector(createState(PLUGIN_UI_EXTENSION_ADMIN_PAGE, { pluginPage: 'licenses' })),
+    ).toBe('Licenses');
+  });
+
+  test('names organization dashboards promo page as in the sidebar', () => {
+    expect(
+      getId(
+        subPageTitleSelector(createState(ORGANIZATION_PLUGIN_PAGE, { pluginPage: 'dashboards' })),
+      ),
+    ).toBe('OrganizationSidebar.organizationDashboardsBtn');
+  });
+
+  test('falls back to plugin page from URL while manifests are loading', () => {
+    expect(
+      subPageTitleSelector(createState(PROJECT_PLUGIN_PAGE, { pluginPage: 'unknown-page' })),
+    ).toBe('unknown-page');
+  });
+
+  test('takes numeric plugin page from URL as text', () => {
+    mockExtensions.projectPages.push({
+      name: 'n',
+      payload: { slug: '2024', title: 'Report 2024' },
+    });
+
+    expect(subPageTitleSelector(createState(PROJECT_PLUGIN_PAGE, { pluginPage: 2024 }))).toBe(
+      'Report 2024',
+    );
+    expect(subPageTitleSelector(createState(PROJECT_PLUGIN_PAGE, { pluginPage: 5.14 }))).toBe(
+      '5.14',
+    );
+
+    mockExtensions.projectPages.pop();
   });
 
   test('returns null for unknown tab and pages without sub-page', () => {
