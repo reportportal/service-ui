@@ -202,6 +202,9 @@ export const IntegrationSettings = (props) => {
             testConnection={testIntegrationConnection}
             onRemoveIntegration={removeIntegration}
             editAuthConfig={editAuthConfig}
+            // the pencil saves through the same request as the form, and the server refuses it
+            // while the plugin is off; the auth details stay visible
+            canEditAuth={!readOnlyWhileOff}
             pluginName={pluginName}
             data={data}
             isGlobal={isGlobal}
