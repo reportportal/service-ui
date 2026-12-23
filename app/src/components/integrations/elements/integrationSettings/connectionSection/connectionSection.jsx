@@ -89,6 +89,8 @@ export class ConnectionSection extends Component {
     /** No connection was tested, so neither verdict may be shown — see the switched-off plugin. */
     statusUnknown: PropTypes.bool,
     editAuthConfig: PropTypes.object,
+    /** false hides only the edit pencil; the auth details in editAuthConfig.content stay */
+    canEditAuth: PropTypes.bool,
     pluginName: PropTypes.string,
     isEditable: PropTypes.bool.isRequired,
     data: PropTypes.shape({
@@ -108,6 +110,7 @@ export class ConnectionSection extends Component {
     blocked: false,
     connected: true,
     editAuthConfig: null,
+    canEditAuth: true,
     pluginName: null,
   };
 
@@ -142,6 +145,7 @@ export class ConnectionSection extends Component {
       intl: { formatMessage },
       blocked,
       editAuthConfig,
+      canEditAuth,
       connected,
       statusUnknown,
       projectIntegrations,
@@ -219,7 +223,7 @@ export class ConnectionSection extends Component {
           </div>
           {isEditable && (
             <div className={cx('buttons-block')}>
-              {editAuthConfig && !blocked && (
+              {editAuthConfig && canEditAuth && !blocked && (
                 <button
                   onClick={this.onEditAuth}
                   className={cx('action-button')}

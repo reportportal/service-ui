@@ -17,7 +17,7 @@
 import React, { useEffect } from 'react';
 import PropTypes from 'prop-types';
 import { connect, useDispatch } from 'react-redux';
-import { defineMessages, injectIntl } from 'react-intl';
+import { injectIntl } from 'react-intl';
 import { useTracking } from 'react-tracking';
 import { SERVER_SETTINGS_TAB_PAGE, settingsTabSelector } from 'controllers/pages';
 import {
@@ -36,25 +36,7 @@ import { AuthConfigurationTab } from './authConfigurationTab';
 import { AnalyticsTab } from './analyticsTab';
 import { LinksAndBrandingTab } from './linksAndBrandingTab';
 import { FeaturesTab } from './featuresTab';
-
-const messages = defineMessages({
-  accessConfiguration: {
-    id: 'ServerSettingsTabs.accessConfiguration',
-    defaultMessage: 'Access configuration',
-  },
-  statistics: {
-    id: 'ServerSettingsTabs.analytics',
-    defaultMessage: 'Analytics',
-  },
-  linksAndBranding: {
-    id: 'ServerSettingsTabs.linksAndBranding',
-    defaultMessage: 'Links & Branding',
-  },
-  features: {
-    id: 'ServerSettingsTabs.features',
-    defaultMessage: 'Features',
-  },
-});
+import { messages } from './messages';
 
 const ServerSettingsTabs = ({ activeTab = ACCESS_CONFIGURATION, onChangeTab = () => {}, intl }) => {
   const { trackEvent } = useTracking();

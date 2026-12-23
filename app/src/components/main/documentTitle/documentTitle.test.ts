@@ -30,6 +30,13 @@ describe('formatDocumentTitle', () => {
     expect(formatDocumentTitle([])).toBe('ReportPortal');
   });
 
+  test('takes numeric parts from URL as text', () => {
+    expect(formatDocumentTitle([5.14, 'Product versions'])).toBe(
+      '5.14 · Product versions · ReportPortal',
+    );
+    expect(formatDocumentTitle([0, 2])).toBe('0 · 2 · ReportPortal');
+  });
+
   test('skips empty parts', () => {
     expect(formatDocumentTitle(['', null, undefined, '  ', 'Filters'])).toBe(
       'Filters · ReportPortal',
