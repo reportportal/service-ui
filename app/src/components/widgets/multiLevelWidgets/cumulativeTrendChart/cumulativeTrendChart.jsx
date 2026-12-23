@@ -62,7 +62,6 @@ const cx = classNames.bind(styles);
 const LEGEND_ROW_PADDING_TOP = 12;
 const LEGEND_ROW_MIN_HEIGHT = 24;
 const CHART_BOTTOM_GAP = 8;
-// in print mode the legend has its own row under the breadcrumbs
 const PRINTED_LEGEND_MARGIN_TOP = 10;
 const PRINTED_LEGEND_MIN_HEIGHT = 80;
 

@@ -138,8 +138,7 @@ describe('donutChart getOption', () => {
       expect(series[0]).toMatchObject({ top: 90, center: ['50%', '50%'], radius: ['64%', '80%'] });
       expect(graphic[0].top).toBe('50%');
     });
-    // half of the 90px legend space, minus the usual 11px shift of the value line
-    expect(build(false).graphic[0].textConfig.offset).toEqual([0, 34]);
+    expect(build(false).graphic[0].textConfig.offset).toEqual([0, 90 / 2 - 11]);
   });
 
   test('excludes unchecked legend items from the center total, like the old chart.data.shown() total', () => {

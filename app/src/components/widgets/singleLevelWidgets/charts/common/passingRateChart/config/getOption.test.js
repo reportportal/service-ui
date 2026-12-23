@@ -37,7 +37,6 @@ describe('passingRateChart getOption', () => {
 
     expect(build(CHART_MODES.BAR_VIEW, 20).grid.top).toBe(32);
     expect(build(CHART_MODES.BAR_VIEW, 48).grid.top).toBe(60);
-    // up to two rows the pie stays in place
     expect(build(CHART_MODES.PIE_VIEW, 20).series[0].center).toEqual(['50%', '55%']);
     expect(build(CHART_MODES.PIE_VIEW, 48).series[0].center).toEqual(['50%', '55%']);
     expect(build(CHART_MODES.PIE_VIEW, 76).series[0].center).toEqual(['50%', '58%']);

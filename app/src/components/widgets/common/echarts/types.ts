@@ -36,11 +36,8 @@ export interface LegendConfig {
   onChangeLegend?: (id: string, callback?: () => void) => void;
   uncheckedLegendItems?: string[];
   legendProps?: Record<string, unknown>;
-  /** The zoom slider space is excluded from the height available for the legend. */
   isZoomEnabled?: boolean;
-  /** Keeps the legend at least this high, used to align the legends of side by side charts. */
   minHeight?: number;
-  /** Reports the legend height without `minHeight` applied. */
   onHeightChange?: (height: number) => void;
 }
 
@@ -58,7 +55,6 @@ export type GetOptionParams = {
   content: unknown;
   isPreview: boolean;
   size: { height: number; width?: number };
-  /** Height of the legend drawn over the chart, 0 when there is no legend. */
   legendHeight: number;
   [key: string]: unknown;
 };

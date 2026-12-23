@@ -23,10 +23,8 @@ interface UseLegendLayoutParams {
 }
 
 interface LegendLayout {
-  /** Height limit of the visible legend part, always a whole number of rows. */
   maxHeight: number;
   rowGap: number;
-  /** Height the legend takes: all its rows, or `maxHeight` when they don't fit. */
   legendHeight: number;
   contentRef: (node: HTMLElement | null) => void;
 }

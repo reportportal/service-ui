@@ -29,8 +29,7 @@ export const NOT_PASSED_STATISTICS_KEY = 'statistics$executions$notPassed';
 
 // Figma: 12px gap between the legend and the bar chart.
 const BAR_LEGEND_GAP = 12;
-// The legend overlays the canvas; leaves room at least for two rows, so the pie doesn't jump
-// when the filter name and the legend items wrap.
+// room for two legend rows, so the pie doesn't jump when the legend wraps
 const PIE_MIN_LEGEND_SPACE = 52;
 const PIE_LEGEND_GAP = 4;
 const PIE_FILL_RATIO = 95;

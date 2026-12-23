@@ -18,21 +18,17 @@
 export const LEGEND_ROW_HEIGHT = 20;
 export const LEGEND_ROW_GAP = 8;
 export const LEGEND_ROW_GAP_COMPACT = 4;
-// keeps the 33px plot offset the comparison and investigated charts already had with a one-row legend
+// 33px plot offset with a one-row legend, as in the comparison and investigated charts before
 export const LEGEND_CHART_GAP = 13;
 
-// Widgets of 7+ grid rows use the compact gap. The content is 342px high in a widget of 6 grid rows
-// and 413px in a widget of 7, the threshold is between them.
+// between the content heights of 6 (342px) and 7 (413px) grid rows
 const COMPACT_GAP_MIN_CONTENT_HEIGHT = 400;
 const MIN_ROWS = 1;
-// The legend can take the whole content height except this part, so the chart stays readable.
-// Includes the axis labels and the gap under the legend.
+// includes the axis labels and the gap under the legend
 const MIN_CHART_HEIGHT = 160;
 
 export interface LegendMaxHeightParams {
-  /** Height of the widget content (without the widget header and paddings). */
   contentHeight: number;
-  /** Height taken by anything besides the legend and the chart: the launch name, the zoom slider. */
   reservedHeight?: number;
 }
 
@@ -42,7 +38,6 @@ export const getLegendRowsHeight = (rows: number, rowGap = LEGEND_ROW_GAP): numb
 export const getLegendRowGap = (contentHeight: number): number =>
   contentHeight >= COMPACT_GAP_MIN_CONTENT_HEIGHT ? LEGEND_ROW_GAP_COMPACT : LEGEND_ROW_GAP;
 
-/** Height of as many whole rows as fit into the widget content together with the chart. */
 export const getLegendMaxHeight = ({
   contentHeight,
   reservedHeight = 0,
