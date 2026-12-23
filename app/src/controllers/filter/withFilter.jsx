@@ -47,9 +47,17 @@ export const withFilter =
           updateFilter: () => {},
         };
 
-        handleFilterChange = debounce((value) => {
+        debouncedFilterChange = debounce((value) => {
           this.props.updateFilter(value || undefined);
         }, SEARCH_DELAY);
+
+        handleFilterChange = (value) => {
+          this.cancelFilterChange = this.debouncedFilterChange(value);
+        };
+
+        componentWillUnmount() {
+          this.cancelFilterChange?.();
+        }
 
         render() {
           const { filter, updateFilter, ...rest } = this.props;
