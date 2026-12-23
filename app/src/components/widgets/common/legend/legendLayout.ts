@@ -18,6 +18,7 @@
 export const LEGEND_ROW_HEIGHT = 20;
 export const LEGEND_ROW_GAP = 8;
 export const LEGEND_ROW_GAP_COMPACT = 4;
+// keeps the 33px plot offset the comparison and investigated charts already had with a one-row legend
 export const LEGEND_CHART_GAP = 13;
 
 // Widgets of 7+ grid rows use the compact gap. The content is 342px high in a widget of 6 grid rows

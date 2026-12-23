@@ -40,11 +40,20 @@ describe('getLegendMaxHeight', () => {
   test('keeps at least one row', () => {
     expect(getLegendMaxHeight({ contentHeight: 0 })).toBe(20);
     expect(getLegendMaxHeight({ contentHeight: 100, reservedHeight: 45 })).toBe(20);
+    expect(getLegendMaxHeight({ contentHeight: 160 })).toBe(20);
+  });
+
+  test('shows one row in a saved 4x4 widget, with and without the zoom slider', () => {
+    const contentHeight = getContentHeight(4);
+
+    expect(getLegendMaxHeight({ contentHeight })).toBe(20);
+    expect(getLegendMaxHeight({ contentHeight, reservedHeight: 45 })).toBe(20);
   });
 
   test('row gap is 8px in widgets of 4-6 grid rows and 4px starting from 7', () => {
     const gaps = [4, 5, 6, 7, 8, 12].map((rows) => getLegendRowGap(getContentHeight(rows)));
 
     expect(gaps).toEqual([8, 8, 8, 4, 4, 4]);
+    expect([399, 400].map(getLegendRowGap)).toEqual([8, 4]);
   });
 });
