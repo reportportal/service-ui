@@ -76,4 +76,70 @@ describe('MilestoneDateField', () => {
     expect(yearsOptions.at(-1)).toBe(2007);
     expect(props).toEqual(expect.objectContaining({ minDate, maxDate }));
   });
+
+  const renderField = (value: string, bounds: { minDate?: Date; maxDate?: Date } = {}) => {
+    act(() =>
+      root.render(
+        <MilestoneDateField
+          {...fieldProps}
+          input={{ ...fieldProps.input, value }}
+          label="Deadline"
+          {...bounds}
+        />,
+      ),
+    );
+
+    return mockDatePicker.mock.calls.at(-1)?.[0] as {
+      yearsOptions: number[];
+      minDate: Date;
+      maxDate: Date;
+    };
+  };
+
+  test('lists the year of a deadline set 11 years ahead by a shortcut', () => {
+    const props = renderField('2037-01-18', { minDate: new Date(2036, 11, 18) });
+
+    expect(props.yearsOptions[0]).toBe(2037);
+    expect(props.yearsOptions).toContain(2037);
+    expect(props.minDate).toEqual(new Date(2036, 11, 18));
+    expect(props.maxDate).toEqual(new Date(2037, 11, 31));
+  });
+
+  test('lets the deadline calendar reach the year after a late start date', () => {
+    const props = renderField('', { minDate: new Date(2036, 11, 18) });
+
+    expect(props.yearsOptions[0]).toBe(2037);
+    expect(props.maxDate).toEqual(new Date(2037, 11, 31));
+  });
+
+  test('lists the year of a stored date older than 20 years', () => {
+    const props = renderField('2001-02-03');
+
+    expect(props.yearsOptions.at(-1)).toBe(2001);
+    expect(props.minDate).toEqual(new Date(2001, 0, 1));
+    expect(props.maxDate).toEqual(new Date(2036, 11, 31));
+  });
+
+  test('keeps the calendar inside the listed years when there are no bounds', () => {
+    const props = renderField('2026-03-10');
+
+    expect(props.minDate).toEqual(new Date(2007, 0, 1));
+    expect(props.maxDate).toEqual(new Date(2036, 11, 31));
+  });
+
+  test('updates the list when the value moves to another year', () => {
+    expect(renderField('2036-12-18').yearsOptions[0]).toBe(2036);
+    expect(renderField('2038-01-18').yearsOptions[0]).toBe(2038);
+  });
+
+  test('updates the list when the field stays open over New Year', () => {
+    jest.setSystemTime(new Date(2026, 11, 31, 23, 59));
+    expect(renderField('2026-03-10').yearsOptions[0]).toBe(2036);
+
+    jest.setSystemTime(new Date(2027, 0, 1, 0, 1));
+    const props = renderField('2026-03-10');
+
+    expect(props.yearsOptions[0]).toBe(2037);
+    expect(props.maxDate).toEqual(new Date(2037, 11, 31));
+  });
 });
