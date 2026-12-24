@@ -290,7 +290,9 @@ describe('DraggableTestCaseNameCell', () => {
     test.each([
       ['the priority icon', '.priority-icon'],
       ['the empty space of the name line', '.name-line'],
-    ])('keeps opening the side panel on a click on %s', (_, selector) => {
+      ['a tag', '.tag'],
+      ['the empty space of the item', '.name-section'],
+    ])('opens the side panel on a click on %s', (_, selector) => {
       expect(container.querySelector(selector)?.closest('a')).toBeNull();
 
       click(selector);
@@ -299,11 +301,10 @@ describe('DraggableTestCaseNameCell', () => {
     });
 
     test.each([
-      ['a tag', '.tag'],
       ['the "+N" toggle', '.show-all'],
       ['the drag handle', '.drag-handle'],
     ])('does not open anything on a click on %s', (_, selector) => {
-      expect(container.querySelector(selector)?.closest('a, .name-line')).toBeNull();
+      expect(container.querySelector(selector)?.closest('a')).toBeNull();
 
       click(selector);
 

@@ -64,11 +64,22 @@ export const TestCaseNameCell = ({
   // the test case page opens instead of the side panel
   const handleDetailsLinkClick = (event: MouseEvent) => event.stopPropagation();
 
+  // With the link, a click anywhere on the item outside the link opens the side panel,
+  // except the controls of the tag list ("+N", "Show less")
+  const handleSectionClick = (event: MouseEvent) => {
+    if (!(event.target as Element).closest('button')) {
+      onOpen();
+    }
+  };
+
   return (
-    <div className={cx('name-section')}>
+    <div
+      className={cx('name-section', { 'name-section--with-link': !!detailsLink })}
+      onClick={detailsLink ? handleSectionClick : undefined}
+    >
       {detailsLink ? (
-        // the link is the only tab stop; the rest of the line keeps opening the side panel
-        <div className={cx('name-line', 'name-line--with-link')} onClick={onOpen}>
+        // the link is the only tab stop of the item
+        <div className={cx('name-line', 'name-line--with-link')}>
           {priorityIcon}
           <Link
             to={detailsLink}

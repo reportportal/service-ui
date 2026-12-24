@@ -27,6 +27,13 @@ $name-line-gap: 8px;
   gap: 8px;
   min-width: 0;
   padding-bottom: 14px;
+
+  // with the link the whole item opens the side panel, so it covers the cell padding too
+  &--with-link {
+    margin: 0 (-$cell-padding);
+    padding: 0 $cell-padding 14px;
+    cursor: pointer;
+  }
 }
 
 .name-line {
@@ -47,7 +54,8 @@ $name-line-gap: 8px;
   }
 
   &--with-link {
-    cursor: pointer;
+    margin: 0;
+    padding-inline: 0;
   }
 }
 
