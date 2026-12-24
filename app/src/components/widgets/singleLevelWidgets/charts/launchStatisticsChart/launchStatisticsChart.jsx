@@ -39,7 +39,7 @@ import {
 import { getMillisecondsWoTimezone } from 'common/utils/timeDateUtils';
 import { isSingleColumnChart } from './config/utils';
 import { getOption, getBarSeriesData } from './config/getOption';
-import { TOTAL_KEY, LEGEND_MAX_HEIGHT } from './constants';
+import { TOTAL_KEY } from './constants';
 import { getChartColor } from 'components/widgets/common/chartColors';
 import { applyZoomSliderStyles } from './zoomSliderStyles';
 import styles from './launchStatisticsChart.scss';
@@ -238,14 +238,10 @@ export const LaunchStatisticsChart = ({
       onChangeLegend,
       showLegend: true,
       uncheckedLegendItems,
-      legendProps: {
-        className: cx('legend'),
-        getColor: getChartColor,
-        maxHeight: LEGEND_MAX_HEIGHT,
-        alwaysShowScroll: true,
-      },
+      isZoomEnabled,
+      legendProps: { getColor: getChartColor },
     }),
-    [onChangeLegend, uncheckedLegendItems],
+    [onChangeLegend, uncheckedLegendItems, isZoomEnabled],
   );
 
   return (

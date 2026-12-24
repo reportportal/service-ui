@@ -24,6 +24,7 @@ import { FilterOutlineIcon, SearchIcon } from '@reportportal/ui-kit';
 import { NoDataAvailableMaterializedView } from 'components/widgets/multiLevelWidgets/common/noDataAvailableMaterializedView';
 import { PopoverControl } from 'pages/common/popoverControl';
 import { EChart } from 'components/widgets/common/echarts';
+import { useLegendLayout } from 'components/widgets/common/legend/useLegendLayout';
 import { urlOrganizationAndProjectSelector } from 'controllers/pages';
 import {
   defectLinkSelector,
@@ -58,8 +59,11 @@ import styles from './cumulativeTrendChart.scss';
 
 const cx = classNames.bind(styles);
 
-const LEGEND_HEIGHT = 44;
-const PRINTED_LEGEND_HEIGHT = 80;
+const LEGEND_ROW_PADDING_TOP = 12;
+const LEGEND_ROW_MIN_HEIGHT = 24;
+const CHART_BOTTOM_GAP = 8;
+const PRINTED_LEGEND_MARGIN_TOP = 10;
+const PRINTED_LEGEND_MIN_HEIGHT = 80;
 
 const getSelectedStatus = (statKey) => {
   if (!statKey) {
@@ -123,9 +127,21 @@ export const CumulativeTrendChart = ({
     selectedDefectLocators: null,
   });
 
-  const getLegendHeight = useCallback(
-    () => (isPrintMode ? PRINTED_LEGEND_HEIGHT : LEGEND_HEIGHT),
-    [isPrintMode],
+  const legendOffset =
+    LEGEND_ROW_PADDING_TOP +
+    (isPrintMode ? LEGEND_ROW_MIN_HEIGHT + PRINTED_LEGEND_MARGIN_TOP : 0) +
+    CHART_BOTTOM_GAP;
+  const {
+    maxHeight: legendMaxHeight,
+    rowGap: legendRowGap,
+    legendHeight,
+    contentRef: legendContentRef,
+  } = useLegendLayout({ container, reservedHeight: legendOffset });
+  const chartTopOffset = Math.max(
+    legendOffset + legendHeight,
+    isPrintMode
+      ? PRINTED_LEGEND_MIN_HEIGHT
+      : LEGEND_ROW_PADDING_TOP + LEGEND_ROW_MIN_HEIGHT + CHART_BOTTOM_GAP,
   );
 
   const attributes = widget.contentParameters.widgetOptions.attributes;
@@ -340,7 +356,7 @@ export const CumulativeTrendChart = ({
 
       clickPositionRef.current = {
         left: params.event?.offsetX ?? 0,
-        top: (params.event?.offsetY ?? 0) + getLegendHeight(),
+        top: (params.event?.offsetY ?? 0) + chartTopOffset,
       };
 
       setPopupState({
@@ -351,7 +367,7 @@ export const CumulativeTrendChart = ({
         selectedDefectLocators,
       });
     },
-    [content, defectTypes, getLegendHeight],
+    [content, defectTypes, chartTopOffset],
   );
 
   const onChartCreated = useCallback((node, chart) => {
@@ -449,12 +465,15 @@ export const CumulativeTrendChart = ({
         isChartDataAvailable={isChartDataAvailable}
         isPrintMode={isPrintMode}
         isLegendControlsShown={isLegendControlsShown}
+        maxHeight={legendMaxHeight}
+        rowGap={legendRowGap}
+        contentRef={legendContentRef}
       />
       {isChartDataAvailable && widgetState === STATE_READY && !isLoading ? (
         <EChart
           widget={widget}
           container={container}
-          heightOffset={getLegendHeight()}
+          heightOffset={chartTopOffset}
           configData={configData}
           chartCreatedCallback={onChartCreated}
           resizedCallback={onChartResized}

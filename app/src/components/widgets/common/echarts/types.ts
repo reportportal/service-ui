@@ -36,6 +36,9 @@ export interface LegendConfig {
   onChangeLegend?: (id: string, callback?: () => void) => void;
   uncheckedLegendItems?: string[];
   legendProps?: Record<string, unknown>;
+  isZoomEnabled?: boolean;
+  minHeight?: number;
+  onHeightChange?: (height: number) => void;
 }
 
 export interface EChartCustomData {
@@ -52,6 +55,7 @@ export type GetOptionParams = {
   content: unknown;
   isPreview: boolean;
   size: { height: number; width?: number };
+  legendHeight: number;
   [key: string]: unknown;
 };
 

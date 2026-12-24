@@ -113,6 +113,15 @@ describe('launchStatisticsChart getOption', () => {
     expect(option.grid).toMatchObject({ top: 0, left: 0, bottom: 0 });
   });
 
+  test('plot area starts below the legend, whatever number of rows it has', () => {
+    const getGridTop = (legendHeight) =>
+      getOption({ content: sampleLaunchContent, ...BASE_PARAMS, legendHeight }).grid.top;
+
+    expect(getGridTop(20)).toBe(33);
+    expect(getGridTop(48)).toBe(61);
+    expect(getGridTop(76)).toBe(89);
+  });
+
   test('fullscreen shows y-axis', () => {
     const option = getOption({ content: sampleLaunchContent, ...BASE_PARAMS, isFullscreen: true });
 

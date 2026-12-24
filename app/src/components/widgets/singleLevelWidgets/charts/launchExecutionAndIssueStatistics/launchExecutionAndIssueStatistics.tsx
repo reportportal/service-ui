@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import { useState } from 'react';
 import classNames from 'classnames/bind';
 import { useIntl, defineMessages } from 'react-intl';
 import { LaunchExecutionChart } from './launchExecutionChart';
@@ -55,6 +56,10 @@ export const LaunchExecutionAndIssueStatistics = (
     isPreview = false,
   } = props;
   const { formatMessage } = useIntl();
+  const [executionLegendHeight, setExecutionLegendHeight] = useState(0);
+  const [issuesLegendHeight, setIssuesLegendHeight] = useState(0);
+  // both legends take the height of the larger one, so the charts stay aligned
+  const legendMinHeight = Math.max(executionLegendHeight, issuesLegendHeight);
   const { name, number } = result[0];
   const launchName = number ? `${name} #${number}` : name;
   const isLaunchNameBlockNeeded = !isPreview && launchName && !onStatusPageMode;
@@ -72,10 +77,20 @@ export const LaunchExecutionAndIssueStatistics = (
       )}
       <div className={cx('widgets-wrapper')}>
         <div className={cx('chart-container')}>
-          <LaunchExecutionChart {...props} heightOffset={heightOffset} />
+          <LaunchExecutionChart
+            {...props}
+            heightOffset={heightOffset}
+            legendMinHeight={legendMinHeight}
+            onLegendHeightChange={setExecutionLegendHeight}
+          />
         </div>
         <div className={cx('chart-container')}>
-          <IssueStatisticsChart {...props} heightOffset={heightOffset} />
+          <IssueStatisticsChart
+            {...props}
+            heightOffset={heightOffset}
+            legendMinHeight={legendMinHeight}
+            onLegendHeightChange={setIssuesLegendHeight}
+          />
         </div>
       </div>
     </div>

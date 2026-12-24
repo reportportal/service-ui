@@ -55,6 +55,8 @@ export const DonutChart = ({
   getLink = () => {},
   configParams = {},
   chartText = '',
+  legendMinHeight = 0,
+  onLegendHeightChange,
 }) => {
   const { formatMessage } = useIntl();
   const dispatch = useDispatch();
@@ -184,14 +186,14 @@ export const DonutChart = ({
       showLegend: !onStatusPageMode,
       onChangeLegend,
       uncheckedLegendItems,
+      minHeight: legendMinHeight,
+      onHeightChange: onLegendHeightChange,
       legendProps: {
         className: cx('legend'),
-        maxHeight: 78,
-        alwaysShowScroll: true,
         getColor: getLegendColor,
       },
     }),
-    [onStatusPageMode, onChangeLegend, uncheckedLegendItems],
+    [onStatusPageMode, onChangeLegend, uncheckedLegendItems, legendMinHeight, onLegendHeightChange],
   );
 
   return (
@@ -223,4 +225,6 @@ DonutChart.propTypes = {
   getLink: PropTypes.func,
   configParams: PropTypes.object,
   chartText: PropTypes.string,
+  legendMinHeight: PropTypes.number,
+  onLegendHeightChange: PropTypes.func,
 };

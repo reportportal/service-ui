@@ -40,6 +40,17 @@ import { EChart } from 'components/widgets/common/echarts';
 
 For a smoke render without widget wiring, pass `option` directly.
 
+### Legend height
+
+The legend is drawn over the chart and shows all its rows when they fit into the widget content together with the chart, which keeps at least 160px. Otherwise it shows as many whole rows as fit and scrolls (`common/legend/legendLayout.ts`). `EChart` recalculates it on resize and passes the resulting `legendHeight` to `getOption`, so start the plot area below it (`grid.top: legendHeight + LEGEND_CHART_GAP`).
+
+The gap between the rows is 8px in widgets of 4-6 grid rows and 4px in higher ones.
+
+Optional `legendConfig` fields:
+
+- `isZoomEnabled` - excludes the zoom slider from the height available for the legend;
+- `minHeight` / `onHeightChange` - keep the legends of side by side charts equal.
+
 ### Placement
 
 ```

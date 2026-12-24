@@ -80,46 +80,6 @@ $scrollbar-width: 12px;
   box-sizing: border-box;
 
   [class*='content-wrapper'] {
-    display: flex;
-    flex-flow: row wrap;
     justify-content: center;
-    gap: 8px 20px;
-    text-align: center;
   }
-
-  @include scroll-gutter-when-scrollable('[class*="content-wrapper"]');
-
-  span[data-id] {
-    margin: 0;
-    min-width: 0;
-    max-width: 100%;
-
-    > span:first-child {
-      top: 0;
-      width: 12px;
-      height: 12px;
-      margin-right: 6px;
-      border-radius: 50%;
-      vertical-align: middle;
-
-      &::before {
-        top: 3px;
-        left: 3px;
-        width: 6px;
-        height: 6px;
-      }
-    }
-
-    > span:last-child {
-      font-family: var(--rp-ui-base-font-family);
-      font-weight: var(--rp-ui-base-fw-regular);
-      font-size: 13px;
-      line-height: 18px;
-      color: var(--rp-ui-base-almost-black);
-      vertical-align: middle;
-      overflow-wrap: anywhere;
-    }
-  }
-
-  @include chart-scrollbar-with-bg;
 }

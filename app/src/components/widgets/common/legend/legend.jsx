@@ -23,6 +23,8 @@ import { injectIntl } from 'react-intl';
 import { ScrollWrapper } from 'components/main/scrollWrapper';
 import { getItemColor, getItemName, getItemNameConfig } from '../utils';
 import { messages } from '../messages';
+import { getLegendRowsHeight, LEGEND_ROW_GAP } from './legendLayout';
+import { LegendItemName } from './legendItemName';
 import styles from './legend.scss';
 
 const cx = classNames.bind(styles);
@@ -46,12 +48,12 @@ export class Legend extends Component {
     customBlock: PropTypes.node,
     uncheckedLegendItems: PropTypes.array,
     className: PropTypes.string,
-    itemClassName: PropTypes.string,
     markClassName: PropTypes.string,
-    labelClassName: PropTypes.string,
     getColor: PropTypes.func,
+    minHeight: PropTypes.number,
     maxHeight: PropTypes.number,
-    alwaysShowScroll: PropTypes.bool,
+    rowGap: PropTypes.number,
+    contentRef: PropTypes.func,
   };
 
   static defaultProps = {
@@ -66,12 +68,12 @@ export class Legend extends Component {
     customBlock: null,
     uncheckedLegendItems: [],
     className: null,
-    itemClassName: null,
     markClassName: null,
-    labelClassName: null,
     getColor: getItemColor,
-    maxHeight: 65,
-    alwaysShowScroll: false,
+    minHeight: 0,
+    maxHeight: getLegendRowsHeight(3),
+    rowGap: LEGEND_ROW_GAP,
+    contentRef: null,
   };
 
   onClick = (e) => {
@@ -97,9 +99,7 @@ export class Legend extends Component {
       onMouseOut,
       colors,
       getColor,
-      itemClassName,
       markClassName,
-      labelClassName,
     } = this.props;
 
     return items.map((name) => {
@@ -110,14 +110,10 @@ export class Legend extends Component {
         <span
           key={name}
           data-id={name}
-          className={cx(
-            'legend-item',
-            {
-              disabled,
-              unchecked: uncheckedLegendItems.indexOf(name) !== -1,
-            },
-            itemClassName,
-          )}
+          className={cx('legend-item', {
+            disabled,
+            unchecked: uncheckedLegendItems.indexOf(name) !== -1,
+          })}
           onClick={disabled || !clickable ? null : this.onClick}
           onMouseOver={disabled ? null : this.onMouseOver}
           onMouseOut={disabled ? null : onMouseOut}
@@ -128,11 +124,14 @@ export class Legend extends Component {
               backgroundColor: isItemConfig ? getColor(name, this.props.defectTypes) : colors[name],
             }}
           />
-          <span className={cx('item-name', labelClassName)}>
-            {isItemConfig
-              ? getItemName({ itemName: name, defectTypes, noTotal, formatMessage })
-              : formatMessage(messages[name])}
-          </span>
+          <LegendItemName
+            className={cx('item-name')}
+            name={
+              isItemConfig
+                ? getItemName({ itemName: name, defectTypes, noTotal, formatMessage })
+                : formatMessage(messages[name])
+            }
+          />
         </span>
       );
     });
@@ -141,18 +140,18 @@ export class Legend extends Component {
   getTarget = ({ target }) => (target.getAttribute('data-id') ? target : target.parentElement);
 
   render() {
-    const { customBlock, className, maxHeight, alwaysShowScroll } = this.props;
+    const { customBlock, className, minHeight, maxHeight, rowGap, contentRef } = this.props;
 
     return (
-      <div className={className || cx('legend')}>
+      <div className={cx('legend-container', className || 'legend')}>
         <ScrollWrapper
-          autoHide={!alwaysShowScroll}
           autoHeight
+          autoHeightMin={minHeight}
           autoHeightMax={maxHeight}
           hideTracksWhenNotNeeded
           updateOnResize
         >
-          <div className={cx('content-wrapper')}>
+          <div ref={contentRef} className={cx('content-wrapper')} style={{ rowGap }}>
             {customBlock ? (
               <div className={cx('with-custom-block')}>
                 {customBlock}

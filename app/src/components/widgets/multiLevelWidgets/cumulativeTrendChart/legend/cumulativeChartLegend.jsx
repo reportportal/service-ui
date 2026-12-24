@@ -27,9 +27,6 @@ const cx = classNames.bind(styles);
 const noop = () => {};
 const LEGEND_STYLE_PROPS = {
   className: cx('legend'),
-  itemClassName: cx('legend-item'),
-  markClassName: cx('legend-mark'),
-  labelClassName: cx('legend-label'),
   getColor: getChartColor,
 };
 

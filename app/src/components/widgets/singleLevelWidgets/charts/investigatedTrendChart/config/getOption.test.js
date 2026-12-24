@@ -73,6 +73,19 @@ describe('investigatedTrendChart getOption', () => {
     expect(option.grid).toMatchObject({ top: 0, left: 0 });
   });
 
+  test('plot area starts below the legend', () => {
+    const getGridTop = (legendHeight) =>
+      getLaunchModeOption({
+        content: sampleLaunchContent,
+        isPreview: false,
+        formatMessage,
+        legendHeight,
+      }).grid.top;
+
+    expect(getGridTop(20)).toBe(33);
+    expect(getGridTop(48)).toBe(61);
+  });
+
   test('timeline mode maps dates into stacked bars', () => {
     const option = getTimelineOption({
       content: sampleTimelineContent,
