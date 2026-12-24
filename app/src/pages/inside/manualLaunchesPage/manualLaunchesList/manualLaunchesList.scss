@@ -111,6 +111,8 @@ $name-focus-room: 4px;
             font-weight: var(--rp-ui-base-fw-medium);
             text-align: left;
             padding-left: $name-focus-room;
+            // the right padding is inside the name cell content, so a click there opens the side panel
+            padding-right: 0;
           }
 
           // statusBar cell
@@ -156,7 +158,9 @@ $name-focus-room: 4px;
     }
 
     &__name-cell {
+      box-sizing: border-box;
       gap: 8px;
+      padding-right: 16px;
     }
 
     // only the name text is the link: it is as wide as the name, up to the cell width
