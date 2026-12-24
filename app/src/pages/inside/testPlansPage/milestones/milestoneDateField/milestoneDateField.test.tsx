@@ -131,4 +131,15 @@ describe('MilestoneDateField', () => {
     expect(renderField('2036-12-18').yearsOptions[0]).toBe(2036);
     expect(renderField('2038-01-18').yearsOptions[0]).toBe(2038);
   });
+
+  test('updates the list when the field stays open over New Year', () => {
+    jest.setSystemTime(new Date(2026, 11, 31, 23, 59));
+    expect(renderField('2026-03-10').yearsOptions[0]).toBe(2036);
+
+    jest.setSystemTime(new Date(2027, 0, 1, 0, 1));
+    const props = renderField('2026-03-10');
+
+    expect(props.yearsOptions[0]).toBe(2037);
+    expect(props.maxDate).toEqual(new Date(2037, 11, 31));
+  });
 });

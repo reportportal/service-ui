@@ -40,18 +40,20 @@ export const MilestoneDateField = (props: MilestoneDateFieldProps) => {
   const valueYear = value?.getFullYear();
   const minYear = minDate?.getFullYear();
   const maxYear = maxDate?.getFullYear();
+  // read on every render, so a field left open over New Year gets the new year's list
+  const currentYear = new Date().getFullYear();
   // The year after minDate is listed too: the Deadline shortcuts (up to a month after the
   // Start date) can land there, so it must also be reachable in the calendar.
   const yearsOptions = useMemo(
     () =>
-      getMilestoneYearsOptions(new Date().getFullYear(), [
+      getMilestoneYearsOptions(currentYear, [
         value,
         minDate,
         minDate && addYears(minDate, 1),
         maxDate,
       ]),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the list depends on the years only
-    [valueYear, minYear, maxYear],
+    [currentYear, valueYear, minYear, maxYear],
   );
   const pickerBounds = getMilestonePickerBounds(yearsOptions, minDate, maxDate);
 
