@@ -73,7 +73,7 @@ export class EntityDropdown extends Component {
   parseActionTypes = (value) =>
     value
       .map((group) => GROUP_TO_ACTION_MAP[group] || group)
-      .map((item) => (typeof item === 'string' ? item.replace(/,/g, '\\,') : item))
+      .map((item) => (typeof item === 'string' ? item.replace(/,/g, String.raw`\,`) : item))
       .join(',');
 
   getValue = () => {
