@@ -45,6 +45,10 @@ $name-line-gap: 8px;
     outline: 2px solid var(--rp-ui-base-topaz-focused);
     outline-offset: -2px;
   }
+
+  &--with-link {
+    cursor: pointer;
+  }
 }
 
 .business-id {
@@ -70,9 +74,37 @@ $name-line-gap: 8px;
   overflow: hidden;
   text-overflow: ellipsis;
 
-  .name-line:hover &,
-  .name-line:focus-visible & {
+  // with the link the name does not stretch, so that the link ends with it
+  .details-link & {
+    flex: 0 1 auto;
+  }
+
+  .name-line:focus-visible &,
+  .details-link:hover &,
+  .details-link:focus-visible & {
     color: var(--rp-ui-base-topaz-hover);
+  }
+
+  .details-link:active & {
+    color: var(--rp-ui-base-topaz-pressed);
+  }
+
+  .name-line:not(.name-line--with-link):hover & {
+    color: var(--rp-ui-base-topaz-hover);
+  }
+}
+
+// The ID and the name as one link, as wide as its text
+.details-link {
+  display: flex;
+  gap: $name-line-gap;
+  min-width: 0;
+  border-radius: 2px;
+  text-decoration: none;
+
+  &:focus-visible {
+    outline: 2px solid var(--rp-ui-base-topaz-focused);
+    outline-offset: 2px;
   }
 }
 

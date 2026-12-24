@@ -30,7 +30,12 @@ import type { ExtendedTestCase, TestCasePriority } from 'types/testCase';
 import { useUserPermissions } from 'hooks/useUserPermissions';
 import { SelectedTestCaseRow } from './types';
 import { locationSelector } from 'controllers/pages/typed-selectors';
-import { TEST_CASE_LIBRARY_PAGE, PROJECT_TEST_PLAN_DETAILS_PAGE } from 'controllers/pages';
+import {
+  TEST_CASE_LIBRARY_PAGE,
+  PROJECT_TEST_PLAN_DETAILS_PAGE,
+  urlOrganizationAndProjectSelector,
+} from 'controllers/pages';
+import { ProjectDetails } from 'pages/organization/constants';
 import { TMS_INSTANCE_KEY } from 'pages/inside/common/constants';
 import { TestPlanSidePanel } from 'pages/inside/testPlansPage/testPlanSidePanel';
 import { EmptyPageState } from 'pages/common';
@@ -95,6 +100,22 @@ export const TestCaseList = memo(
 
     const isTestLibraryRoute = location.type === TEST_CASE_LIBRARY_PAGE;
     const isTestPlanRoute = location.type === PROJECT_TEST_PLAN_DETAILS_PAGE;
+    const { organizationSlug, projectSlug } = useSelector(
+      urlOrganizationAndProjectSelector,
+    ) as ProjectDetails;
+
+    // In the library the ID and the name of a test case link to its page
+    const getDetailsLink = (testCaseId: number) =>
+      isTestLibraryRoute
+        ? {
+            type: TEST_CASE_LIBRARY_PAGE,
+            payload: {
+              organizationSlug,
+              projectSlug,
+              testCasePageRoute: `test-cases/${testCaseId}`,
+            },
+          }
+        : undefined;
 
     const handleRowOpen = (testCaseId: number) => {
       if (isTestLibraryRoute && selectedTestCaseId !== testCaseId) {
@@ -222,6 +243,7 @@ export const TestCaseList = memo(
               tags={testCase?.attributes?.map(({ key }) => key)}
               searchQuery={searchQuery}
               onOpen={() => handleRowOpen(testCase.id)}
+              detailsLink={getDetailsLink(testCase.id)}
               reorder={reorder}
               selectedTestCases={selectedTestCases}
               isInDraggedBlock={draggedTestCaseIds.has(testCase.id)}

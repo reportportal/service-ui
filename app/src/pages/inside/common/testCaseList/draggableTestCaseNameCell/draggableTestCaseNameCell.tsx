@@ -79,6 +79,8 @@ interface DraggableTestCaseNameCellProps {
   tags: string[];
   searchQuery?: string;
   onOpen: () => void;
+  // Route of the test case page: the ID and the name link to it
+  detailsLink?: object;
   // Reordering inside the list (Custom order); without it rows are not drop targets
   reorder?: TestCaseRowReorder;
   // Selected test cases of the current page, in list order; dragging one of them drags them all
@@ -95,6 +97,7 @@ export const DraggableTestCaseNameCell = ({
   tags,
   searchQuery,
   onOpen,
+  detailsLink,
   reorder,
   selectedTestCases,
   isInDraggedBlock = false,
@@ -175,6 +178,7 @@ export const DraggableTestCaseNameCell = ({
         tags={tags}
         searchQuery={searchQuery}
         onOpen={onOpen}
+        detailsLink={detailsLink}
       />
       {canManageTestCases && (
         <div className={cx('drag-handle')} onMouseDown={handleDragHandleMouseDown}>

@@ -14,6 +14,9 @@
  * limitations under the License.
  */
 
+import { MouseEvent } from 'react';
+import Link from 'redux-first-router-link';
+
 import { createClassnames, highlightText } from 'common/utils';
 import { AdaptiveTagList } from 'pages/inside/productVersionPage/linkedTestCasesTab/tagList';
 import { PriorityIcon } from 'pages/inside/common/priorityIcon';
@@ -30,6 +33,9 @@ interface TestCaseNameCellProps {
   tags: string[];
   searchQuery?: string;
   onOpen: () => void;
+  // Route of the test case page: the ID and the name become one link to it, and a click on the
+  // rest of the name line still calls onOpen
+  detailsLink?: object;
 }
 
 export const TestCaseNameCell = ({
@@ -39,21 +45,47 @@ export const TestCaseNameCell = ({
   tags,
   searchQuery,
   onOpen,
+  detailsLink,
 }: TestCaseNameCellProps) => {
   const title = `${displayId} ${name}`;
+  const priorityIcon = priority && <PriorityIcon priority={priority} withTooltip />;
+  // The title is on the text only, so that the priority icon shows just its own tooltip
+  const nameText = (
+    <>
+      <span className={cx('business-id')} title={title}>
+        {highlightText(displayId, searchQuery || '', cx('highlight'))}
+      </span>
+      <span className={cx('test-name')} title={title}>
+        {highlightText(name, searchQuery || '', cx('highlight'))}
+      </span>
+    </>
+  );
+
+  // the test case page opens instead of the side panel
+  const handleDetailsLinkClick = (event: MouseEvent) => event.stopPropagation();
 
   return (
     <div className={cx('name-section')}>
-      <button type="button" className={cx('name-line')} onClick={onOpen}>
-        {priority && <PriorityIcon priority={priority} withTooltip />}
-        {/* The title is on the text only, so that the priority icon shows just its own tooltip */}
-        <span className={cx('business-id')} title={title}>
-          {highlightText(displayId, searchQuery || '', cx('highlight'))}
-        </span>
-        <span className={cx('test-name')} title={title}>
-          {highlightText(name, searchQuery || '', cx('highlight'))}
-        </span>
-      </button>
+      {detailsLink ? (
+        // the link is the only tab stop; the rest of the line keeps opening the side panel
+        <div className={cx('name-line', 'name-line--with-link')} onClick={onOpen}>
+          {priorityIcon}
+          <Link
+            to={detailsLink}
+            className={cx('details-link')}
+            onClick={handleDetailsLinkClick}
+            // dragging works from the drag handle only
+            draggable={false}
+          >
+            {nameText}
+          </Link>
+        </div>
+      ) : (
+        <button type="button" className={cx('name-line')} onClick={onOpen}>
+          {priorityIcon}
+          {nameText}
+        </button>
+      )}
       <div className={cx('tags-section', { 'tags-section--with-priority': !!priority })}>
         <AdaptiveTagList tags={tags} isShowAllView />
       </div>
