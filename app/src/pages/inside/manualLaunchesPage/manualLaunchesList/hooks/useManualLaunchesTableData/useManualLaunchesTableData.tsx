@@ -161,10 +161,15 @@ export const useManualLaunchesTableData = (
               // only the name text is the link; the rest of the cell opens the side panel
               component: (
                 <div
-                  className={cx('cell-content', 'manual-launches-list-table__name-cell', {
-                    selected: isSelected,
-                  })}
+                  {...baseCellProps}
+                  className={cx(baseCellProps.className, 'manual-launches-list-table__name-cell')}
                   onClick={openSidePanelHandlers.onClick}
+                  onKeyDown={(event) => {
+                    // Enter on the link opens the launch, not the side panel
+                    if (event.target === event.currentTarget) {
+                      openSidePanelHandlers.onKeyDown(event);
+                    }
+                  }}
                 >
                   <Link
                     to={getLaunchDetailsLink(id)}
@@ -179,7 +184,7 @@ export const useManualLaunchesTableData = (
                       content={formatMessage(retentionPolicyMessages.importantLaunchTooltip)}
                       placement="top"
                       wrapperClassName={cx('manual-launches-list-table-cell-star')}
-                      // the link is the only tab stop of the cell
+                      // the star adds no tab stop to the cell
                       wrapperTabIndex={-1}
                     >
                       <i className={cx('manual-launches-list-table-cell-star-icon')}>

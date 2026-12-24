@@ -271,13 +271,35 @@ describe('useManualLaunchesTableData', () => {
     );
   });
 
-  test('keeps the star of an IMPORTANT launch outside the link and the link the only tab stop', () => {
+  test.each([
+    ['Enter on the cell opens the side panel', true],
+    ['Enter on the launch name link does not open the side panel', false],
+  ])('%s', (_, onCell) => {
+    renderCells();
+    const cell = container.querySelector('#name')?.firstElementChild;
+    const target = onCell ? cell : cell?.querySelector('a');
+
+    act(() => {
+      target?.dispatchEvent(new window.KeyboardEvent('keydown', { bubbles: true, key: 'Enter' }));
+    });
+
+    if (onCell) {
+      expect(setSelectedLaunchId).toHaveBeenCalledWith(42);
+    } else {
+      expect(setSelectedLaunchId).not.toHaveBeenCalled();
+    }
+  });
+
+  test('keeps the star of an IMPORTANT launch outside the link and adds no tab stop for it', () => {
     renderCells(IMPORTANT_LAUNCH);
     const nameCell = container.querySelector('#name');
+    const cell = nameCell?.firstElementChild;
     const link = nameCell?.querySelector('a');
     const star = nameCell?.querySelector('.manual-launches-list-table-cell-star-icon');
 
-    expect(Array.from(nameCell?.querySelectorAll(TABBABLE_SELECTOR) ?? [])).toEqual([link]);
+    expect(cell?.getAttribute('role')).toBe('button');
+    // the cell (side panel) and the link (launch page), like the other cells of the row
+    expect(Array.from(nameCell?.querySelectorAll(TABBABLE_SELECTOR) ?? [])).toEqual([cell, link]);
     expect(link?.textContent).toBe('Regression launch');
     expect(link?.contains(star ?? null)).toBe(false);
 
