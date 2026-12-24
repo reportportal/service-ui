@@ -18,6 +18,7 @@
 import { mount } from 'enzyme';
 import { IntlProvider } from 'react-intl';
 import { fetch } from 'common/utils';
+import { LAUNCH_STATISTICS, LAUNCHES_TABLE, OVERALL_STATISTICS } from 'common/constants/widgetTypes';
 import { NOTIFICATION_TYPES } from 'controllers/notification';
 import { WidgetsGrid } from './widgetsGrid';
 
@@ -62,6 +63,66 @@ describe('WidgetsGrid widget delete', () => {
     expect(await deleteWidgetFailingWith('<html>502 Bad Gateway</html>')).toEqual({
       type: NOTIFICATION_TYPES.ERROR,
       messageId: 'errorOccurredTryAgain',
+    });
+  });
+});
+
+describe('WidgetsGrid minimum widget height', () => {
+  const mountGrid = (widget, updateDashboardWidgetsAction = () => {}) =>
+    mount(
+      <IntlProvider locale="en" onError={() => {}}>
+        <WidgetsGrid
+          projectKey="project"
+          dashboard={{
+            id: 1,
+            widgets: [
+              {
+                widgetId: 7,
+                widgetPosition: { positionX: 0, positionY: 0 },
+                widgetSize: { width: 6, height: 7 },
+                ...widget,
+              },
+            ],
+          }}
+          showNotification={() => {}}
+          updateDashboardWidgetsAction={updateDashboardWidgetsAction}
+        />
+      </IntlProvider>,
+    )
+      .find('WidgetsGrid')
+      .last()
+      .instance();
+
+  test.each([
+    ['a chart with a legend', { widgetType: LAUNCH_STATISTICS }, 5],
+    ['a widget without a legend', { widgetType: LAUNCHES_TABLE }, 4],
+    [
+      'overall statistics in donut view',
+      { widgetType: OVERALL_STATISTICS, widgetOptions: { viewMode: 'donut' } },
+      5,
+    ],
+    [
+      'overall statistics in panel view',
+      { widgetType: OVERALL_STATISTICS, widgetOptions: { viewMode: 'panel' } },
+      4,
+    ],
+  ])('%s', (_, widget, minHeight) => {
+    const [item] = mountGrid(widget).renderItems();
+
+    expect(item.props['data-grid'].minH).toBe(minHeight);
+  });
+
+  test('a resize keeps the widget options the minimum depends on', () => {
+    const updateDashboardWidgets = jest.fn();
+    const widgetOptions = { viewMode: 'donut' };
+    const grid = mountGrid({ widgetType: OVERALL_STATISTICS, widgetOptions }, updateDashboardWidgets);
+    const resized = { i: '7', x: 0, y: 0, w: 6, h: 5 };
+
+    grid.onResizeStop([resized], { ...resized, h: 7 }, resized);
+
+    expect(updateDashboardWidgets.mock.calls[0][0].widgets[0]).toMatchObject({
+      widgetSize: { width: 6, height: 5 },
+      widgetOptions,
     });
   });
 });

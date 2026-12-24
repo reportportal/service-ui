@@ -200,6 +200,7 @@ export const WidgetWizardContent = forwardRef<WidgetWizardContentHandle, WidgetW
           widgetId: id,
           widgetName: name,
           widgetType,
+          widgetOptions: data.contentParameters?.widgetOptions,
           ...getDefaultWidgetConfig(widgetType),
         };
         onConfirm(newWidget, closeModal, selectedDashboard);
