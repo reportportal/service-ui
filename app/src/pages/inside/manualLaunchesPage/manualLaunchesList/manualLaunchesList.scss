@@ -106,8 +106,6 @@
             font-weight: var(--rp-ui-base-fw-medium);
             text-align: left;
             padding-left: 0;
-            // the name link covers the right padding of the cell
-            padding-right: 0;
           }
 
           // statusBar cell
@@ -152,26 +150,37 @@
       letter-spacing: 0;
     }
 
-    &-cell-launch-name {
+    &__name-cell {
+      gap: 8px;
+      // the focus outline of the link is drawn outside it
+      overflow: visible;
+    }
+
+    // only the name text is the link: it is as wide as the name, up to the cell width
+    &__name-link {
       display: block;
       min-width: 0;
       margin: 8px 0;
       overflow: hidden;
+      color: var(--rp-ui-base-almost-black);
       font-weight: var(--rp-ui-base-fw-medium);
+      text-decoration: none;
       text-overflow: ellipsis;
       white-space: nowrap;
-    }
 
-    &__name-link {
-      box-sizing: border-box;
-      padding-right: 16px;
-      text-decoration: none;
+      &:hover {
+        color: var(--rp-ui-base-topaz-hover);
+      }
 
-      &:hover,
+      &:active {
+        color: var(--rp-ui-base-topaz-pressed);
+      }
+
       &:focus-visible {
-        .manual-launches-list-table-cell-launch-name {
-          color: var(--rp-ui-base-topaz-hover);
-        }
+        color: var(--rp-ui-base-topaz-hover);
+        outline: 2px solid var(--rp-ui-base-topaz-focused);
+        outline-offset: 2px;
+        border-radius: 2px;
       }
     }
 
@@ -179,7 +188,6 @@
       display: inline-flex;
       flex: 0 0 16px;
       width: 16px;
-      margin-left: 8px;
     }
 
     &-cell-star-icon {

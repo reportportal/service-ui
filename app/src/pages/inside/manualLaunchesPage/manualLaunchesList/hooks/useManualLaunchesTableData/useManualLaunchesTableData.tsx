@@ -158,23 +158,28 @@ export const useManualLaunchesTableData = (
             },
             name: {
               content: name,
+              // only the name text is the link; the rest of the cell opens the side panel
               component: (
-                <Link
-                  to={getLaunchDetailsLink(id)}
-                  className={cx('cell-content', 'manual-launches-list-table__name-link', {
+                <div
+                  className={cx('cell-content', 'manual-launches-list-table__name-cell', {
                     selected: isSelected,
                   })}
-                  onClick={handleLaunchNameClick}
+                  onClick={openSidePanelHandlers.onClick}
                 >
-                  <span className={cx('manual-launches-list-table-cell-launch-name')} title={name}>
+                  <Link
+                    to={getLaunchDetailsLink(id)}
+                    className={cx('manual-launches-list-table__name-link')}
+                    title={name}
+                    onClick={handleLaunchNameClick}
+                  >
                     {name}
-                  </span>
+                  </Link>
                   {retentionPolicy === RETENTION_POLICY.IMPORTANT && (
                     <Tooltip
                       content={formatMessage(retentionPolicyMessages.importantLaunchTooltip)}
                       placement="top"
                       wrapperClassName={cx('manual-launches-list-table-cell-star')}
-                      // the link is the only tab stop; its name includes the hidden label below
+                      // the link is the only tab stop of the cell
                       wrapperTabIndex={-1}
                     >
                       <i className={cx('manual-launches-list-table-cell-star-icon')}>
@@ -185,7 +190,7 @@ export const useManualLaunchesTableData = (
                       </i>
                     </Tooltip>
                   )}
-                </Link>
+                </div>
               ),
             },
             startTime: {
