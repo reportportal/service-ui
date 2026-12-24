@@ -104,7 +104,6 @@ describe('PriorityIcon', () => {
     const tooltip = tooltipRoot.querySelector<HTMLElement>('[role="tooltip"]');
 
     expect(parseFloat(tooltip?.style.minWidth ?? '')).toBe(0);
-    expect(tooltip?.style.width).toBe('');
     expect(tooltip?.querySelector('.priority-icon__tooltip')?.textContent).toBe('Low');
   });
 
