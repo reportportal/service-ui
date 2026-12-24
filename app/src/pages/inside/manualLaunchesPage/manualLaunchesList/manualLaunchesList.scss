@@ -14,8 +14,13 @@
  * limitations under the License.
  */
 
+// room for the focus outline of the launch name link: the ui-kit cell clips its content, so the
+// name column starts this much earlier and its content is indented by the same amount
+$name-focus-room: 4px;
+
 .manual-launches-list {
-  --manual-launches-list-grid: 96px minmax(100px, 1fr) 155px 80px 110px 100px 100px 48px;
+  --manual-launches-list-grid: #{96px - $name-focus-room} minmax(100px, 1fr) 155px 80px 110px 100px
+    100px 48px;
 
   display: flex;
   flex-direction: column;
@@ -61,7 +66,7 @@
         flex: 1 1 320px;
         font-weight: var(--rp-ui-base-fw-medium);
         text-align: left;
-        padding-left: 0;
+        padding-left: $name-focus-room;
       }
     }
 
@@ -105,7 +110,7 @@
             font-family: var(--rp-ui-base-font-family);
             font-weight: var(--rp-ui-base-fw-medium);
             text-align: left;
-            padding-left: 0;
+            padding-left: $name-focus-room;
           }
 
           // statusBar cell
@@ -152,8 +157,6 @@
 
     &__name-cell {
       gap: 8px;
-      // the focus outline of the link is drawn outside it
-      overflow: visible;
     }
 
     // only the name text is the link: it is as wide as the name, up to the cell width
@@ -274,4 +277,9 @@
       }
     }
   }
+}
+
+// the focus outline of the launch name link is drawn outside the link
+.manual-launches-list-table__name-cell.cell-content {
+  overflow: visible;
 }
