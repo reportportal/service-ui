@@ -1,5 +1,10 @@
 {
   "AALabel.investigatedByAA": "通过自动分析服务进行分析",
+  "AdvisorySeverity.critical": "严重",
+  "AdvisorySeverity.high": "高",
+  "AdvisorySeverity.low": "低",
+  "AdvisorySeverity.medium": "中",
+  "AdvisorySeverity.warning": "警告",
   "AvailablePluginDetail.author": "作者：{author}",
   "AvailablePluginDetail.discoverPremium": "了解高级版",
   "AvailablePluginDetail.install": "安装",

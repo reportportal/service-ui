@@ -1,5 +1,10 @@
 {
   "AALabel.investigatedByAA": "Analizado por Auto-Análisis",
+  "AdvisorySeverity.critical": "crítico",
+  "AdvisorySeverity.high": "alto",
+  "AdvisorySeverity.low": "bajo",
+  "AdvisorySeverity.medium": "medio",
+  "AdvisorySeverity.warning": "advertencia",
   "AvailablePluginDetail.author": "por {author}",
   "AvailablePluginDetail.discoverPremium": "Descubrir Premium",
   "AvailablePluginDetail.install": "Instalar",

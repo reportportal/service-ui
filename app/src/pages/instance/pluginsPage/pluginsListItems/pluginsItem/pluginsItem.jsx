@@ -27,6 +27,7 @@ import { PluginIcon } from 'components/integrations/elements/pluginIcon';
 import { PLUGIN_TIERS } from 'common/constants/pluginTiers';
 import { PluginBadge, BADGE_TONES } from '../../pluginBadge';
 import { PluginTrustMark } from '../../pluginTrustMark';
+import { formatAdvisorySeverity } from '../../advisorySeverity';
 import {
   getDescription,
   getDisplayName,
@@ -361,7 +362,9 @@ export class PluginsItem extends Component {
     const { formatMessage } = this.props.intl;
     const cause =
       badge === ROW_BADGES.ADVISORY && severity
-        ? formatMessage(messages.advisoryBadgeWithSeverity, { severity })
+        ? formatMessage(messages.advisoryBadgeWithSeverity, {
+            severity: formatAdvisorySeverity(formatMessage, severity),
+          })
         : formatMessage(messages[badge]);
 
     return hint ? `${cause}. ${hint}` : cause;

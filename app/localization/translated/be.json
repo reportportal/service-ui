@@ -1,5 +1,10 @@
 {
   "AALabel.investigatedByAA": "Прааналізавана Аўта-аналізам",
+  "AdvisorySeverity.critical": "крытычны",
+  "AdvisorySeverity.high": "высокі",
+  "AdvisorySeverity.low": "нізкі",
+  "AdvisorySeverity.medium": "сярэдні",
+  "AdvisorySeverity.warning": "папярэджанне",
   "AvailablePluginDetail.author": "ад {author}",
   "AvailablePluginDetail.discoverPremium": "Даведацца пра Прэміум",
   "AvailablePluginDetail.install": "Усталяваць",
