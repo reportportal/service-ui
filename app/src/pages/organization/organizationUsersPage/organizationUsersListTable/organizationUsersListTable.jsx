@@ -71,7 +71,14 @@ export const OrganizationTeamListTable = ({
             id,
             fullName: {
               content: fullName,
-              component: <UserNameCell userId={id} fullName={fullName} badges={memberBadges} />,
+              component: (
+                <UserNameCell
+                  userId={id}
+                  fullName={fullName}
+                  fallbackName={email}
+                  badges={memberBadges}
+                />
+              ),
             },
             email,
             lastLogin: {

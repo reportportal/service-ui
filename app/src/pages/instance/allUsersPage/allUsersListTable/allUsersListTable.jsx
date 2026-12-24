@@ -70,7 +70,12 @@ export const AllUsersListTable = ({
           full_name: {
             content: user.full_name,
             component: (
-              <UserNameCell userId={user.id} fullName={user.full_name} badges={memberBadges} />
+              <UserNameCell
+                userId={user.id}
+                fullName={user.full_name}
+                fallbackName={user.email}
+                badges={memberBadges}
+              />
             ),
           },
           email: user.email,

@@ -19,12 +19,27 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 48px;
-  height: 52px;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  overflow: hidden;
 }
 
 .avatar {
   object-fit: cover;
   width: 100%;
   height: 100%;
+}
+
+.letter {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  font-family: var(--rp-ui-base-font-family);
+  font-size: 14px;
+  font-weight: var(--rp-ui-base-fw-medium);
+  line-height: 24px;
+  color: var(--rp-ui-base-bg-000);
 }

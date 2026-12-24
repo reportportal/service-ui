@@ -130,10 +130,10 @@ function renderOption(
   return (
     <li key={getUniqKey(item)} className={cx('option')} {...itemProps}>
       <UserAvatar
-        userId={item.id as number}
+        userId={item.id}
+        userName={item.fullName || item.email}
         thumbnail
         className={cx('avatar')}
-        imageClassName={cx('img')}
       />
       <div className={cx('info')}>
         <span className={cx('name')}>{item.fullName}</span>

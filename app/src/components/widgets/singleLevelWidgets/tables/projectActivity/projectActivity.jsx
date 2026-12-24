@@ -249,7 +249,13 @@ export class ProjectActivity extends Component {
       return (
         ActivityComponent && (
           <div className={cx('row-content')} key={activity.id}>
-            <UserAvatar className={cx('avatar-wrapper')} userId={activity.userId} thumbnail lazy />
+            <UserAvatar
+              className={cx('avatar-wrapper')}
+              userId={activity.userId}
+              userName={activity.user}
+              thumbnail
+              lazy
+            />
             <div className={cx('activity-wrapper')}>
               <div className={cx('activity-line')}>{ActivityComponent}</div>
               <AbsRelTime

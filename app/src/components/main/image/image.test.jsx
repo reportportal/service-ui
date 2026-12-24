@@ -74,6 +74,23 @@ describe('Image', () => {
     expect(wrapper.find('img').exists()).toBe(true);
   });
 
+  test('shows the fallback image when the request fails', async () => {
+    fetch.mockRejectedValue({ status: 404 });
+
+    const wrapper = await mountImage({ fallback: 'default.png' });
+
+    expect(wrapper.find('img').prop('src')).toBe('default.png');
+  });
+
+  test('renders the fallback element instead of the image when the request fails', async () => {
+    fetch.mockRejectedValue({ status: 404 });
+
+    const wrapper = await mountImage({ fallback: <span className="fallback">A</span> });
+
+    expect(wrapper.find('.fallback').text()).toBe('A');
+    expect(wrapper.find('img').exists()).toBe(false);
+  });
+
   describe('lazy', () => {
     const StubObserver = global.IntersectionObserver;
     let observers;
