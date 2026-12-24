@@ -28,6 +28,8 @@ export interface CenterLabelGraphicOptions {
   small?: boolean;
   /** Vertical center (0-100, as a % of the chart area) — match the pie/donut's own `center`. */
   centerY?: number;
+  /** Extra shift down in px, for a donut that takes only a part of the chart height. */
+  offsetY?: number;
   /** Distance in px between the value and the subtitle lines. */
   gap?: number;
   /** Overrides the `small`-derived font size for the value line. */
@@ -63,6 +65,7 @@ export const buildCenterLabelGraphic = ({
   subtitle,
   small = false,
   centerY = 50,
+  offsetY = 0,
   gap = 4,
   valueFontSize = small ? 15 : 24,
   subtitleFontSize = 13,
@@ -71,8 +74,8 @@ export const buildCenterLabelGraphic = ({
 }: CenterLabelGraphicOptions): CenterLabelGraphic[] => {
   // Each line's center sits half of (the other line's box + gap) away from the donut center,
   // so the whole block is centered and the gap between the two line boxes is exactly `gap` px.
-  const valueOffset = subtitle ? -(subtitleLineHeight + gap) / 2 : 0;
-  const subtitleOffset = (valueLineHeight + gap) / 2;
+  const valueOffset = offsetY + (subtitle ? -(subtitleLineHeight + gap) / 2 : 0);
+  const subtitleOffset = offsetY + (valueLineHeight + gap) / 2;
 
   const graphics: CenterLabelGraphic[] = [
     {

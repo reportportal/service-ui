@@ -136,6 +136,7 @@ export const URLS = {
   logout: () => `${urlBase}auth/logout`,
   sessionToken: () => `${urlCommonBase}sso/me`,
 
+  currentUserApiKeys: () => `${urlBase}users/api-keys`,
   apiKeys: (userId) => `${urlBase}users/${userId}/api-keys`,
   apiKeyById: (userId, apiKeyId) => `${urlBase}users/${userId}/api-keys/${apiKeyId}`,
 

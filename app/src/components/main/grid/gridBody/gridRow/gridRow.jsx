@@ -144,12 +144,18 @@ export class GridRow extends Component {
     this.overflowCell = overflowCell;
   };
 
+  // "expanded" from the grid keeps every row open (the log view without collapsing): the rows
+  // have no toggler then, and a row state stored before cannot keep one collapsed
+  isExpanded = () => this.props.expanded || this.state.expanded;
+
+  hasToggler = () => this.state.withAccordion && !this.props.expanded;
+
   updateOverflowCellHeight = () => {
     if (!this.overflowCell || !this.state.withAccordion) {
       return;
     }
 
-    this.overflowCell.style.maxHeight = this.state.expanded
+    this.overflowCell.style.maxHeight = this.isExpanded()
       ? null
       : `${this.overflowCellMaxHeight}px`;
   };
@@ -254,7 +260,8 @@ export class GridRow extends Component {
       rowStylesMapper,
     } = this.props;
 
-    const { expanded } = this.state;
+    const expanded = this.isExpanded();
+    const withToggler = this.hasToggler();
     const customClasses = rowClassMapper?.(value) || {};
     const isSelected = this.isItemSelected();
     const { backgroundColor } = rowStylesMapper(value) || {};
@@ -273,10 +280,10 @@ export class GridRow extends Component {
           '--background-color': !isSelected && backgroundColor,
         }}
       >
-        {this.state.withAccordion && (
+        {withToggler && (
           <div className={cx('accordion-wrapper-mobile')}>
             <div
-              className={cx('accordion-toggler-mobile', { rotated: this.state.expanded })}
+              className={cx('accordion-toggler-mobile', { rotated: expanded })}
               onClick={this.toggleAccordion}
             />
           </div>
@@ -310,7 +317,7 @@ export class GridRow extends Component {
                 toggleExpand={this.toggleAccordion}
                 rowSpan={descriptionConfig ? column.rowSpan : null}
                 level={i === 0 ? level : 0}
-                withAccordion={this.state.withAccordion}
+                withAccordion={withToggler}
               />
             );
             return cell;
@@ -342,9 +349,7 @@ export class GridRow extends Component {
               <div
                 className={cx('description')}
                 style={{
-                  maxHeight: this.state.expanded
-                    ? 'max-content'
-                    : `${DESCRIPTION_INITIAL_HEIGHT}px`,
+                  maxHeight: expanded ? 'max-content' : `${DESCRIPTION_INITIAL_HEIGHT}px`,
                 }}
               >
                 <MarkdownViewer value={value.description} />
@@ -354,18 +359,12 @@ export class GridRow extends Component {
         ) : (
           <tr className={cx('description-row')} ref={this.descriptionRef} />
         )}
-        {this.state.withAccordion && (
+        {withToggler && (
           <div className={cx('grid-row')}>
             <div className={cx('accordion-wrapper', { [`level-${level}`]: level !== 0 })}>
-              <div
-                className={cx(
-                  'accordion-block',
-                  { expanded: this.state.expanded },
-                  this.getHighlightBlockClasses(),
-                )}
-              >
+              <div className={cx('accordion-block', { expanded }, this.getHighlightBlockClasses())}>
                 <div
-                  className={cx('accordion-toggler', { rotated: this.state.expanded })}
+                  className={cx('accordion-toggler', { rotated: expanded })}
                   onClick={this.toggleAccordion}
                 />
               </div>

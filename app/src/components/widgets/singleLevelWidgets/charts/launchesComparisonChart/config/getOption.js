@@ -22,6 +22,7 @@ import {
   buildTooltipFormatter,
   CHART_TOOLTIP_SHELL,
 } from 'components/widgets/common/echarts/configHelpers';
+import { LEGEND_CHART_GAP, LEGEND_ROW_HEIGHT } from 'components/widgets/common/legend/legendLayout';
 import { createBarSeries } from '../../common/stackedBarSeries';
 import { buildCategoryXAxis, buildItemTooltip } from '../../common/echartsAxisBuilders';
 import {
@@ -29,7 +30,6 @@ import {
   TICK_LABEL_STYLE,
 } from '../../common/trendLineChart/trendChartDesignStyles';
 import { IssueTypeStatTooltip } from '../../common/issueTypeStatTooltip';
-import { LEGEND_CHART_GAP, LEGEND_DEFAULT_HEIGHT, LEGEND_SINGLE_ROW_EXTRA_GAP } from '../constants';
 import { calculateTooltipParams } from './utils';
 
 const messages = defineMessages({
@@ -75,9 +75,8 @@ export const getYAxisInterval = (chartHeight) => {
 const getGridTop = ({ isPreview, withLegend, legendHeight }) => {
   if (isPreview) return PREVIEW_GRID_GAP;
   if (!withLegend) return GRID_TOP_NO_LEGEND;
-  const isSingleRow = legendHeight < LEGEND_DEFAULT_HEIGHT * 2;
 
-  return legendHeight + LEGEND_CHART_GAP + (isSingleRow ? LEGEND_SINGLE_ROW_EXTRA_GAP : 0);
+  return legendHeight + LEGEND_CHART_GAP;
 };
 
 export const getOption = ({
@@ -88,7 +87,7 @@ export const getOption = ({
   defectTypes,
   onChartClick,
   uncheckedLegendItems = [],
-  legendHeight = LEGEND_DEFAULT_HEIGHT,
+  legendHeight = LEGEND_ROW_HEIGHT,
   size,
 }) => {
   const itemsData = [];

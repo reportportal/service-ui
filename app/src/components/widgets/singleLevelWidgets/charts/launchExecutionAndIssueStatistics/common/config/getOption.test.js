@@ -119,6 +119,28 @@ describe('donutChart getOption', () => {
     expect(option.graphic[1].textConfig.offset).toEqual([0, 16]);
   });
 
+  test('places the ring and its label into the area below the legend', () => {
+    const build = (small) =>
+      getOption({
+        content: sampleContent,
+        contentFields: sampleContentFields,
+        isPreview: false,
+        formatMessage,
+        configParams: { getColumns: sampleGetColumns },
+        chartText: 'SUM',
+        small,
+        legendHeight: 77,
+      });
+
+    [false, true].forEach((small) => {
+      const { series, graphic } = build(small);
+
+      expect(series[0]).toMatchObject({ top: 90, center: ['50%', '50%'], radius: ['64%', '80%'] });
+      expect(graphic[0].top).toBe('50%');
+    });
+    expect(build(false).graphic[0].textConfig.offset).toEqual([0, 90 / 2 - 11]);
+  });
+
   test('excludes unchecked legend items from the center total, like the old chart.data.shown() total', () => {
     const option = getOption({
       content: sampleContent,

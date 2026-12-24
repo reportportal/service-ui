@@ -86,6 +86,7 @@ const CreateMilestoneModalForm = ({
       cancelButton={cancelButton}
       allowCloseOutside={!dirty}
       onClose={hideModal}
+      scrollable
     >
       <div className={cx('create-milestone-modal__content')}>
         <ModalLoadingOverlay isVisible={isLoading} />

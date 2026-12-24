@@ -71,7 +71,8 @@ const getNavigationMetaParams = (
       {
         'filter.eq.hasStats': true,
         'filter.eq.hasChildren': false,
-        'filter.any.patternName': patternName,
+        // a comma inside a value must be escaped, otherwise the backend splits the name into several values
+        'filter.any.patternName': patternName.replace(/,/g, String.raw`\,`),
         'filter.has.compositeAttribute': compositeAttribute,
         isLatest,
         launchesLimit,

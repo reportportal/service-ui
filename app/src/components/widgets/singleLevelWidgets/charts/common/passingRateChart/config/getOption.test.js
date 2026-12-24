@@ -23,6 +23,25 @@ import { sampleContent } from './fixtures/sampleContent';
 const formatMessage = (msg) => msg.defaultMessage || msg.id;
 
 describe('passingRateChart getOption', () => {
+  test('bar and pie leave room for a legend wrapped into several rows', () => {
+    const build = (viewMode, legendHeight) =>
+      getOption({
+        content: sampleContent,
+        isPreview: false,
+        formatMessage,
+        viewMode: MODES_VALUES[viewMode],
+        excludeSkipped: false,
+        size: { height: 500 },
+        legendHeight,
+      });
+
+    expect(build(CHART_MODES.BAR_VIEW, 20).grid.top).toBe(32);
+    expect(build(CHART_MODES.BAR_VIEW, 48).grid.top).toBe(60);
+    expect(build(CHART_MODES.PIE_VIEW, 20).series[0].center).toEqual(['50%', '55%']);
+    expect(build(CHART_MODES.PIE_VIEW, 48).series[0].center).toEqual(['50%', '55%']);
+    expect(build(CHART_MODES.PIE_VIEW, 76).series[0].center).toEqual(['50%', '58%']);
+  });
+
   describe('bar mode', () => {
     const viewMode = MODES_VALUES[CHART_MODES.BAR_VIEW];
 

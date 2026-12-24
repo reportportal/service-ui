@@ -23,6 +23,19 @@ import track from 'react-tracking';
 import { NOTIFICATION_TYPES } from 'controllers/notification';
 import { fetch } from 'common/utils';
 import { URLS } from 'common/urls';
+import { CHART_MODES, MODES_VALUES } from 'common/constants/chartModes';
+import {
+  CUMULATIVE_TREND,
+  DIFFERENT_LAUNCHES_COMPARISON,
+  FAILED_CASES_TREND,
+  INVESTIGATED_PERCENTAGE_OF_LAUNCHES,
+  LAUNCH_EXECUTION_AND_ISSUE_STATISTICS,
+  LAUNCH_STATISTICS,
+  NON_PASSED_TEST_CASES_TREND,
+  OVERALL_STATISTICS,
+  PASSING_RATE_PER_LAUNCH,
+  PASSING_RATE_SUMMARY,
+} from 'common/constants/widgetTypes';
 import PropTypes from 'prop-types';
 import { WIDGETS_EVENTS } from 'components/main/analytics/events/ga4Events/dashboardsPageEvents';
 import { EmptyWidgetGrid } from './emptyWidgetGrid';
@@ -33,6 +46,32 @@ const cx = classNames.bind(styles);
 const ResponsiveGridLayout = WidthProvider(Responsive);
 const rowHeight = 63;
 const WIDGETS_GAP = [8, 8];
+const MIN_WIDGET_WIDTH = 4;
+const MIN_WIDGET_HEIGHT = 4;
+// US-WGT-LGD-001: chart widgets with a legend can't be smaller than 4x5
+const MIN_WIDGET_WITH_LEGEND_HEIGHT = 5;
+const WIDGETS_WITH_LEGEND = new Set([
+  CUMULATIVE_TREND,
+  DIFFERENT_LAUNCHES_COMPARISON,
+  FAILED_CASES_TREND,
+  INVESTIGATED_PERCENTAGE_OF_LAUNCHES,
+  LAUNCH_EXECUTION_AND_ISSUE_STATISTICS,
+  LAUNCH_STATISTICS,
+  NON_PASSED_TEST_CASES_TREND,
+  PASSING_RATE_PER_LAUNCH,
+  PASSING_RATE_SUMMARY,
+]);
+
+const getMinWidgetHeight = (widgetType, widgetOptions) => {
+  // the panel view of overall statistics has no legend
+  const hasLegend =
+    widgetType === OVERALL_STATISTICS
+      ? widgetOptions?.viewMode === MODES_VALUES[CHART_MODES.DONUT_VIEW]
+      : WIDGETS_WITH_LEGEND.has(widgetType);
+
+  return hasLegend ? MIN_WIDGET_WITH_LEGEND_HEIGHT : MIN_WIDGET_HEIGHT;
+};
+
 const breakpoints = { lg: 1200, md: 996, sm: 768, xs: 480, xxs: 0 };
 const cols = { lg: 12, md: 12, sm: 4, xs: 4, xxs: 4 };
 const messages = defineMessages({
@@ -109,6 +148,7 @@ export class WidgetsGrid extends Component {
           widgetType: oldWidgets[index].widgetType,
           widgetPosition: { positionX: oldWidgets[index].widgetPosition.positionX, positionY: y },
           widgetSize: { width: oldWidgets[index].widgetSize.width, height: h },
+          widgetOptions: oldWidgets[index].widgetOptions,
         }));
       } else {
         newWidgets = newLayout.map(({ i, x, y, w, h }, index) => ({
@@ -116,6 +156,7 @@ export class WidgetsGrid extends Component {
           widgetType: oldWidgets[index].widgetType,
           widgetPosition: { positionX: x, positionY: y },
           widgetSize: { width: w, height: h },
+          widgetOptions: oldWidgets[index].widgetOptions,
         }));
       }
 
@@ -213,6 +254,7 @@ export class WidgetsGrid extends Component {
           widgetSize: { width: w, height: h },
           widgetId,
           widgetType,
+          widgetOptions,
         }) => (
           <div
             key={widgetId}
@@ -222,8 +264,8 @@ export class WidgetsGrid extends Component {
               y,
               w,
               h,
-              minW: 4,
-              minH: 4,
+              minW: MIN_WIDGET_WIDTH,
+              minH: getMinWidgetHeight(widgetType, widgetOptions),
               i: String(widgetId),
             }}
           >

@@ -61,10 +61,20 @@ export class EntityDropdown extends Component {
     browserTooltipTitle: '',
   };
 
+  // a comma escaped with a backslash ("\,") is part of the value and not a separator
   formatActionTypes = ({ value }, actionToGroup = {}) =>
-    arrayRemoveDoubles(value.split(',').map((action) => actionToGroup[action] || action));
+    arrayRemoveDoubles(
+      value
+        .split(/(?<!\\),/)
+        .map((item) => item.replace(/\\,/g, ','))
+        .map((action) => actionToGroup[action] || action),
+    );
 
-  parseActionTypes = (value) => value.map((group) => GROUP_TO_ACTION_MAP[group] || group).join(',');
+  parseActionTypes = (value) =>
+    value
+      .map((group) => GROUP_TO_ACTION_MAP[group] || group)
+      .map((item) => (typeof item === 'string' ? item.replace(/,/g, String.raw`\,`) : item))
+      .join(',');
 
   getValue = () => {
     const {

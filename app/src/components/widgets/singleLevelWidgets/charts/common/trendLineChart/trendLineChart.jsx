@@ -72,7 +72,7 @@ export const TrendLineChart = ({
     () => ({
       showLegend: true,
       legendProps: {
-        className: cx('legend'),
+        markClassName: cx('legend-mark'),
         getColor: () => legendColor,
         items: [legendItem],
         disabled: true,
