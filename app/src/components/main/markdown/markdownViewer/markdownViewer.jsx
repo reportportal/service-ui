@@ -45,6 +45,10 @@ const escapeRawHtml = (text) =>
 // Tags kept open in the document. A closing tag is kept only for a kept opening tag, so the
 // closing tag of an opening tag shown as text is shown as text too.
 let openRawHtmlTags = [];
+// Opening tags are counted in document order. An opening tag that is not closed in the document
+// would take the rest of it (a key frame around the rest of the line), so it is shown as text.
+let openingRawHtmlTagCount = 0;
+let unclosedRawHtmlTags = new Set();
 
 const renderRawHtmlTag = (tag) => {
   const [, closing, name] = tag.match(ALLOWED_RAW_HTML_TAG) || [];
@@ -56,10 +60,15 @@ const renderRawHtmlTag = (tag) => {
     return tag;
   }
   if (!closing) {
-    openRawHtmlTags.push(tagName);
+    const index = openingRawHtmlTagCount;
+    openingRawHtmlTagCount += 1;
+    if (unclosedRawHtmlTags.has(index)) {
+      return escapeRawHtml(tag);
+    }
+    openRawHtmlTags.push({ tagName, index });
     return tag;
   }
-  const openIndex = openRawHtmlTags.lastIndexOf(tagName);
+  const openIndex = openRawHtmlTags.map((openTag) => openTag.tagName).lastIndexOf(tagName);
   if (openIndex === -1) {
     return escapeRawHtml(tag);
   }
@@ -95,6 +104,15 @@ userContentTokenizer.tag = function tag(src) {
   return token;
 };
 
+// A link found in plain text ends before a quote or an angle bracket: they cannot be in a URL, and
+// in "<a href="https://example.com">link</a>" shown as text the link is the address only.
+const NOT_URL_CHARACTER = /["<>]/;
+const parentUrlTokenizer = userContentTokenizer.url;
+userContentTokenizer.url = function url(src, mangle) {
+  const end = src.search(NOT_URL_CHARACTER);
+  return parentUrlTokenizer.call(this, end > 0 ? src.slice(0, end) : src, mangle);
+};
+
 // Per call options: the shared marked defaults used by the editor and the plugin registry stay as
 // they are. Line breaks as EasyMDE renders them.
 const MARKED_OPTIONS = {
@@ -103,9 +121,20 @@ const MARKED_OPTIONS = {
   tokenizer: userContentTokenizer,
 };
 
-const parseUserMarkdown = (value) => {
+const renderUserMarkdown = (value, unclosedTags) => {
   openRawHtmlTags = [];
+  openingRawHtmlTagCount = 0;
+  unclosedRawHtmlTags = unclosedTags;
   return marked.parse(value || '', MARKED_OPTIONS);
+};
+
+// The first pass finds the kept opening tags that are never closed, the second one shows them as text
+const parseUserMarkdown = (value) => {
+  const html = renderUserMarkdown(value, new Set());
+  if (!openRawHtmlTags.length) {
+    return html;
+  }
+  return renderUserMarkdown(value, new Set(openRawHtmlTags.map((openTag) => openTag.index)));
 };
 
 const LANGUAGE_CLASS_PREFIX = 'language-';
