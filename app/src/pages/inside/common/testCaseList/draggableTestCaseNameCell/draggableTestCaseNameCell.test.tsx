@@ -301,6 +301,25 @@ describe('DraggableTestCaseNameCell', () => {
     });
 
     test.each([
+      ['the item opens the side panel', '.name-section', 1],
+      ['the link does not open the side panel', '.name-section a', 0],
+      ['the "+N" toggle does not open the side panel', '.show-all', 0],
+    ])('Enter on %s', (_, selector, calls) => {
+      const item = container.querySelector('.name-section');
+
+      expect(item?.getAttribute('role')).toBe('button');
+      expect(item?.getAttribute('tabindex')).toBe('0');
+
+      act(() => {
+        container
+          .querySelector(selector)
+          ?.dispatchEvent(new window.KeyboardEvent('keydown', { bubbles: true, key: 'Enter' }));
+      });
+
+      expect(onOpen).toHaveBeenCalledTimes(calls);
+    });
+
+    test.each([
       ['the "+N" toggle', '.show-all'],
       ['the drag handle', '.drag-handle'],
     ])('does not open anything on a click on %s', (_, selector) => {

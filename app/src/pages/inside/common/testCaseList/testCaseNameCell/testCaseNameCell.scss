@@ -33,6 +33,16 @@ $name-line-gap: 8px;
     margin: 0 (-$cell-padding);
     padding: 0 $cell-padding 14px;
     cursor: pointer;
+
+    &:focus {
+      outline: none;
+    }
+
+    &:focus-visible {
+      // inset: the table cell clips anything drawn outside it
+      outline: 2px solid var(--rp-ui-base-topaz-focused);
+      outline-offset: -2px;
+    }
   }
 }
 

@@ -14,10 +14,11 @@
  * limitations under the License.
  */
 
-import { MouseEvent } from 'react';
+import { KeyboardEvent, MouseEvent } from 'react';
 import Link from 'redux-first-router-link';
 
 import { createClassnames, highlightText } from 'common/utils';
+import { isEnterOrSpaceKey } from 'common/utils/helperUtils/eventUtils';
 import { AdaptiveTagList } from 'pages/inside/productVersionPage/linkedTestCasesTab/tagList';
 import { PriorityIcon } from 'pages/inside/common/priorityIcon';
 import type { TestCasePriority } from 'types/testCase';
@@ -72,13 +73,29 @@ export const TestCaseNameCell = ({
     }
   };
 
+  // keys pressed on the link or the tag list controls do their own thing
+  const handleSectionKeyDown = (event: KeyboardEvent) => {
+    if (event.target === event.currentTarget && isEnterOrSpaceKey(event)) {
+      event.preventDefault();
+      onOpen();
+    }
+  };
+
+  const sectionProps = detailsLink
+    ? {
+        role: 'button' as const,
+        tabIndex: 0,
+        onClick: handleSectionClick,
+        onKeyDown: handleSectionKeyDown,
+      }
+    : {};
+
   return (
     <div
       className={cx('name-section', { 'name-section--with-link': !!detailsLink })}
-      onClick={detailsLink ? handleSectionClick : undefined}
+      {...sectionProps}
     >
       {detailsLink ? (
-        // the link is the only tab stop of the item
         <div className={cx('name-line', 'name-line--with-link')}>
           {priorityIcon}
           <Link
