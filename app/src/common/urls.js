@@ -307,6 +307,7 @@ export const URLS = {
   userInvitations: () => `${urlCommonBase}invitations`,
 
   generateDemoData: (projectKey) => `${urlBase}demo/${projectKey}/generate`,
+  deleteDemoData: (projectKey) => `${urlBase}demo/${projectKey}`,
   getFileById: (projectKey, dataId, loadThumbnail) =>
     `${urlBase}data/${projectKey}/${dataId}${getQueryParams({ loadThumbnail })}`,
 

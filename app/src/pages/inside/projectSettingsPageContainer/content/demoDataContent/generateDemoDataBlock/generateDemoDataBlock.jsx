@@ -55,7 +55,7 @@ const messages = defineMessages({
   },
 });
 
-export const GenerateDemoDataBlock = ({ className, onSuccess, onGenerate }) => {
+export const GenerateDemoDataBlock = ({ className, onSuccess, onGenerate, children }) => {
   const [isLoading, setIsLoading] = useState(false);
   const { formatMessage } = useIntl();
   const projectKey = useSelector(projectKeySelector);
@@ -91,6 +91,7 @@ export const GenerateDemoDataBlock = ({ className, onSuccess, onGenerate }) => {
       <Button onClick={generateDemoData} disabled={isLoading}>
         {formatMessage(messages.generateButtonTitle)}
       </Button>
+      {children && <div className={cx('extra-actions')}>{children}</div>}
       {isLoading && <LabeledPreloader text={formatMessage(messages.preloaderInfo)} />}
     </div>
   );
@@ -99,10 +100,12 @@ GenerateDemoDataBlock.propTypes = {
   className: PropTypes.string,
   onSuccess: PropTypes.func,
   onGenerate: PropTypes.func,
+  children: PropTypes.node,
 };
 
 GenerateDemoDataBlock.defaultProps = {
   className: '',
   onSuccess: () => {},
   onGenerate: () => {},
+  children: null,
 };
