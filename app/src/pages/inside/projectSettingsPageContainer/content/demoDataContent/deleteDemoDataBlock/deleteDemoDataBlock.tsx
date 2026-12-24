@@ -121,10 +121,21 @@ export interface DemoDataDeleteResult {
 
 interface DeleteDemoDataBlockProps {
   onDelete?: (kept: string[]) => void;
+  onBusyChange?: (isBusy: boolean) => void;
+  disabled?: boolean;
 }
 
-export const DeleteDemoDataBlock = ({ onDelete = () => {} }: DeleteDemoDataBlockProps) => {
-  const [isLoading, setIsLoading] = useState(false);
+export const DeleteDemoDataBlock = ({
+  onDelete = () => {},
+  onBusyChange = () => {},
+  disabled = false,
+}: DeleteDemoDataBlockProps) => {
+  const [isLoading, setIsLoadingState] = useState(false);
+
+  const setIsLoading = (value: boolean) => {
+    setIsLoadingState(value);
+    onBusyChange(value);
+  };
   const { formatMessage } = useIntl();
   const dispatch = useDispatch();
   const projectKey = useSelector(projectKeySelector);
@@ -195,7 +206,7 @@ export const DeleteDemoDataBlock = ({ onDelete = () => {} }: DeleteDemoDataBlock
     <Button
       variant="ghost"
       onClick={confirmDelete}
-      disabled={isLoading}
+      disabled={isLoading || disabled}
       data-automation-id="deleteDemoDataButton"
     >
       {formatMessage(messages.deleteButtonTitle)}

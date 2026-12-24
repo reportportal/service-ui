@@ -866,6 +866,7 @@
   "DemoDataTab.generatedOnceNote": "Demo data is generated once. To generate it again, delete it first.",
   "DemoDataTab.keptHeader": "These objects were kept, because other data still uses them:",
   "DemoDataTab.launchesItem": "Launches with test results",
+  "DemoDataTab.patternAnalysisItem": "A pattern rule, with pattern analysis turned on for the project",
   "DemoDataTab.testManagementItem": "Test management data: test cases, a milestone, a test plan and runs",
   "DemoDataTabForm.demoDataPostfixHint": "Postfix should have size from 1 to 90",
   "DisplayFilter.display": "Отобразить на запусках:",

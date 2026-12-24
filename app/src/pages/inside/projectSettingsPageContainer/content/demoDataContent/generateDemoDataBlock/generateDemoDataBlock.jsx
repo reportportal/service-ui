@@ -25,6 +25,7 @@ import { Button } from '@reportportal/ui-kit';
 import {
   NOTIFICATION_TYPES,
   showDefaultErrorNotification,
+  showErrorNotification,
   showNotification,
 } from 'controllers/notification';
 import { useTracking } from 'react-tracking';
@@ -55,12 +56,24 @@ const messages = defineMessages({
   },
 });
 
-export const GenerateDemoDataBlock = ({ className, onSuccess, onGenerate, children }) => {
-  const [isLoading, setIsLoading] = useState(false);
+export const GenerateDemoDataBlock = ({
+  className,
+  onSuccess,
+  onGenerate,
+  onBusyChange,
+  disabled,
+  children,
+}) => {
+  const [isLoading, setIsLoadingState] = useState(false);
   const { formatMessage } = useIntl();
   const projectKey = useSelector(projectKeySelector);
   const dispatch = useDispatch();
   const { trackEvent } = useTracking();
+
+  const setIsLoading = (value) => {
+    setIsLoadingState(value);
+    onBusyChange(value);
+  };
 
   const generateDemoData = () => {
     setIsLoading(true);
@@ -81,14 +94,19 @@ export const GenerateDemoDataBlock = ({ className, onSuccess, onGenerate, childr
         setIsLoading(false);
       })
       .catch((error) => {
-        dispatch(showDefaultErrorNotification(error));
+        // 409: the demo data is in the project already, and the server's message says what to do
+        if (error?.status === 409 && error.message) {
+          dispatch(showErrorNotification({ message: error.message }));
+        } else {
+          dispatch(showDefaultErrorNotification(error));
+        }
 
         setIsLoading(false);
       });
   };
   return (
     <div className={cx('generate-data-block', className)}>
-      <Button onClick={generateDemoData} disabled={isLoading}>
+      <Button onClick={generateDemoData} disabled={isLoading || disabled}>
         {formatMessage(messages.generateButtonTitle)}
       </Button>
       {children && <div className={cx('extra-actions')}>{children}</div>}
@@ -100,6 +118,8 @@ GenerateDemoDataBlock.propTypes = {
   className: PropTypes.string,
   onSuccess: PropTypes.func,
   onGenerate: PropTypes.func,
+  onBusyChange: PropTypes.func,
+  disabled: PropTypes.bool,
   children: PropTypes.node,
 };
 
@@ -107,5 +127,7 @@ GenerateDemoDataBlock.defaultProps = {
   className: '',
   onSuccess: () => {},
   onGenerate: () => {},
+  onBusyChange: () => {},
+  disabled: false,
   children: null,
 };

@@ -42,6 +42,10 @@ const messages = defineMessages({
     id: 'DemoDataTab.dashboardItem',
     defaultMessage: 'A dashboard with widgets and a filter',
   },
+  patternAnalysisItem: {
+    id: 'DemoDataTab.patternAnalysisItem',
+    defaultMessage: 'A pattern rule, with pattern analysis turned on for the project',
+  },
   testManagementItem: {
     id: 'DemoDataTab.testManagementItem',
     defaultMessage: 'Test management data: test cases, a milestone, a test plan and runs',
@@ -59,6 +63,8 @@ const messages = defineMessages({
 export const DemoDataTab = () => {
   const { formatMessage } = useIntl();
   const [keptItems, setKeptItems] = useState([]);
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   return (
     <Layout description={formatMessage(messages.description)}>
@@ -66,13 +72,22 @@ export const DemoDataTab = () => {
       <ul className={cx('description-list')}>
         <li>{formatMessage(messages.launchesItem)}</li>
         <li>{formatMessage(messages.dashboardItem)}</li>
+        <li>{formatMessage(messages.patternAnalysisItem)}</li>
         <li>{formatMessage(messages.testManagementItem)}</li>
       </ul>
       <p className={cx('warning-message-description')}>
         {formatMessage(messages.generatedOnceNote)}
       </p>
-      <GenerateDemoDataBlock onSuccess={() => setKeptItems([])}>
-        <DeleteDemoDataBlock onDelete={setKeptItems} />
+      <GenerateDemoDataBlock
+        onSuccess={() => setKeptItems([])}
+        onBusyChange={setIsGenerating}
+        disabled={isDeleting}
+      >
+        <DeleteDemoDataBlock
+          onDelete={setKeptItems}
+          onBusyChange={setIsDeleting}
+          disabled={isGenerating}
+        />
       </GenerateDemoDataBlock>
       {keptItems.length > 0 && (
         <div className={cx('kept-block')} data-automation-id="keptDemoData">

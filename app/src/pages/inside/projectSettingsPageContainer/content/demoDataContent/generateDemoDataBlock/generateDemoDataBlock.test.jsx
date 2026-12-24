@@ -19,6 +19,7 @@ import { mount } from 'enzyme';
 import { IntlProvider } from 'react-intl';
 import { fetch } from 'common/utils';
 import {
+  NOTIFICATION_TYPES,
   SHOW_DEFAULT_ERROR_NOTIFICATION,
   SHOW_NOTIFICATION,
 } from 'controllers/notification/constants';
@@ -57,16 +58,27 @@ describe('GenerateDemoDataBlock', () => {
     fetch.mockReset();
   });
 
-  test('shows the message of a 409 as the server sent it', async () => {
+  test('shows only the server message for a 409, without the default error wording', async () => {
     const message = 'Demo data is already in the project. Delete it to generate it again.';
     fetch.mockRejectedValue({ errorCode: 4091, message, status: 409 });
     const onSuccess = jest.fn();
 
     await generate({ onSuccess });
 
-    expect(dispatched(SHOW_DEFAULT_ERROR_NOTIFICATION)[0].payload.error).toBe(message);
-    expect(dispatched(SHOW_NOTIFICATION)).toHaveLength(0);
+    const [toast] = dispatched(SHOW_NOTIFICATION);
+    expect(toast.payload.type).toBe(NOTIFICATION_TYPES.ERROR);
+    expect(toast.payload.message).toBe(message);
+    expect(dispatched(SHOW_DEFAULT_ERROR_NOTIFICATION)).toHaveLength(0);
     expect(onSuccess).not.toHaveBeenCalled();
+  });
+
+  test('keeps the default error notification for other errors', async () => {
+    fetch.mockRejectedValue({ errorCode: 5000, message: 'Unclassified error', status: 500 });
+
+    await generate();
+
+    expect(dispatched(SHOW_DEFAULT_ERROR_NOTIFICATION)[0].payload.error).toBe('Unclassified error');
+    expect(dispatched(SHOW_NOTIFICATION)).toHaveLength(0);
   });
 
   test('reports success when the data is generated', async () => {
