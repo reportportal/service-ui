@@ -268,9 +268,8 @@ export function* addApiKey({ payload = {} }) {
 }
 
 function* fetchApiKeys() {
-  const user = yield select(userInfoSelector);
   try {
-    const response = yield call(fetch, URLS.apiKeys(user.id));
+    const response = yield call(fetch, URLS.currentUserApiKeys());
     yield put(setApiKeysAction(response.items));
   } catch ({ message }) {
     yield put(
