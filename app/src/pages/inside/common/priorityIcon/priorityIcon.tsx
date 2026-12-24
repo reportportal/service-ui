@@ -83,6 +83,10 @@ const PriorityIconWithTooltip = ({
       content={priorityName}
       placement="top"
       zIndex={TOOLTIP_Z_INDEX}
+      // the priority name is one short word: the tooltip takes the width of the text, centered over the icon
+      dynamicWidth
+      minWidth={0}
+      contentClassName={cx('priority-icon__tooltip')}
       wrapperClassName={cx('priority-icon', 'priority-icon--with-tooltip', className)}
       // the icon is not a tab stop: it may sit inside a button or a link
       wrapperTabIndex={-1}

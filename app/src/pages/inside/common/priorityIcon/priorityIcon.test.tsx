@@ -96,6 +96,18 @@ describe('PriorityIcon', () => {
     expect(Number(tooltip?.style.zIndex)).toBeGreaterThan(OVERLAY_PANEL_Z_INDEX);
   });
 
+  test('fits the tooltip to the priority name, without the default minimum width', () => {
+    renderIcon('low', true);
+
+    hoverIcon();
+
+    const tooltip = tooltipRoot.querySelector<HTMLElement>('[role="tooltip"]');
+
+    expect(parseFloat(tooltip?.style.minWidth ?? '')).toBe(0);
+    expect(tooltip?.style.width).toBe('');
+    expect(tooltip?.querySelector('.priority-icon__tooltip')?.textContent).toBe('Low');
+  });
+
   test('gives the icon the priority name for screen readers', () => {
     renderIcon('critical', true);
 
