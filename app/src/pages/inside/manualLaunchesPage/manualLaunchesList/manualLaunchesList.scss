@@ -110,8 +110,8 @@ $name-focus-room: 4px;
             font-family: var(--rp-ui-base-font-family);
             font-weight: var(--rp-ui-base-fw-medium);
             text-align: left;
-            padding-left: $name-focus-room;
-            // the right padding is inside the name cell content, so a click there opens the side panel
+            // the padding is inside the name cell content, so a click there opens the side panel
+            padding-left: 0;
             padding-right: 0;
           }
 
@@ -160,6 +160,7 @@ $name-focus-room: 4px;
     &__name-cell {
       box-sizing: border-box;
       gap: 8px;
+      padding-left: $name-focus-room;
       padding-right: 16px;
     }
 
@@ -244,6 +245,11 @@ $name-focus-room: 4px;
 
   &:focus {
     outline: none;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--rp-ui-base-topaz-focused);
+    outline-offset: -2px;
   }
 }
 
