@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import React, { Component, createRef } from 'react';
+import React, { Component, createRef, isValidElement } from 'react';
 import PropTypes from 'prop-types';
 import classNames from 'classnames/bind';
 import { fetch, ERROR_CANCELED } from 'common/utils/fetch';
@@ -33,7 +33,8 @@ export class Image extends Component {
     src: PropTypes.string.isRequired,
     alt: PropTypes.string,
     isStatic: PropTypes.bool,
-    fallback: PropTypes.string,
+    // an image URL, or an element to render instead of the image
+    fallback: PropTypes.oneOfType([PropTypes.string, PropTypes.element]),
     preloaderColor: PropTypes.string,
     requestParams: PropTypes.object,
     requestGroup: PropTypes.string,
@@ -288,7 +289,11 @@ export class Image extends Component {
       cached,
       ...rest
     } = this.props;
-    const { loading } = this.state;
+    const { loading, error } = this.state;
+
+    if (error && !loading && !isStatic && isValidElement(fallback)) {
+      return fallback;
+    }
 
     return loading && !isStatic ? (
       <div className={cx('loader')} ref={this.loaderRef}>

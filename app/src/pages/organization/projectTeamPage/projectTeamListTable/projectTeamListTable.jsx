@@ -84,7 +84,14 @@ const ProjectTeamListTableWrapped = ({
             id,
             fullName: {
               content: fullName,
-              component: <UserNameCell userId={id} fullName={fullName} badges={memberBadges} />,
+              component: (
+                <UserNameCell
+                  userId={id}
+                  fullName={fullName}
+                  fallbackName={userId}
+                  badges={memberBadges}
+                />
+              ),
             },
             email,
             lastLogin: {

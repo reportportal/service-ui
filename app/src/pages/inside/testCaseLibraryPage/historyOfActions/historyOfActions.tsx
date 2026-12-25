@@ -177,8 +177,7 @@ export const HistoryOfActions = () => {
           subject_id: subjectId,
           event_name: eventName,
         } = item;
-        const userIdNumeric = Number(subjectId);
-        const hasNumericUserId = subjectId !== '' && !Number.isNaN(userIdNumeric);
+        const userId = Number(subjectId) || undefined;
 
         const oldRaw = historyEntry?.oldValue;
         const newRaw = historyEntry?.newValue;
@@ -200,17 +199,7 @@ export const HistoryOfActions = () => {
           user: {
             component: (
               <div className={cx('history-of-actions__table-cell-user')}>
-                {hasNumericUserId ? (
-                  <UserAvatar
-                    className={cx('history-of-actions__table-cell-user-avatar')}
-                    userId={userIdNumeric}
-                    thumbnail
-                  />
-                ) : (
-                  <div className={cx('history-of-actions__table-cell-user-avatar--template')}>
-                    {subjectName?.[0] ?? '?'}
-                  </div>
-                )}
+                <UserAvatar userId={userId} userName={subjectName} thumbnail />
                 <span>{subjectName}</span>
               </div>
             ),

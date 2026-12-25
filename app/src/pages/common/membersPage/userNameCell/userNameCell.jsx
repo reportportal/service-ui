@@ -26,15 +26,15 @@ import styles from './userNameCell.scss';
 
 const cx = classNames.bind(styles);
 
-export const UserNameCell = ({ userId, fullName, badges }) => {
+export const UserNameCell = ({ userId, fullName, fallbackName, badges }) => {
   const { formatMessage } = useIntl();
   const { ref: fullNameRef, title: fullNameTitle } = useEllipsisTitle(fullName);
 
   return (
     <div className={cx('user-name-cell')}>
       <UserAvatar
-        className={cx('user-avatar')}
         userId={userId}
+        userName={fullName || fallbackName}
         thumbnail
         requestGroup={IMAGE_REQUEST_GROUP.MEMBERS_LIST_AVATARS}
         lazy
@@ -72,7 +72,9 @@ export const UserNameCell = ({ userId, fullName, badges }) => {
 
 UserNameCell.propTypes = {
   userId: PropTypes.number.isRequired,
-  fullName: PropTypes.string.isRequired,
+  fullName: PropTypes.string,
+  // login or email, gives the avatar letter when there is no full name
+  fallbackName: PropTypes.string,
   badges: PropTypes.arrayOf(
     PropTypes.shape({
       title: PropTypes.object.isRequired,
@@ -82,5 +84,7 @@ UserNameCell.propTypes = {
 };
 
 UserNameCell.defaultProps = {
+  fullName: '',
+  fallbackName: '',
   badges: [],
 };

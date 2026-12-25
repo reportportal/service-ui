@@ -19,7 +19,6 @@ import { useSelector } from 'react-redux';
 
 import { createClassnames } from 'common/utils';
 import { URLS } from 'common/urls';
-import DefaultUserImage from 'common/img/default-user-avatar.png';
 import { Image } from 'components/main/image';
 import { idSelector, photoTimeStampSelector } from 'controllers/user';
 
@@ -27,10 +26,26 @@ import styles from './userAvatar.scss';
 
 const cx = createClassnames(styles);
 
+// DS Userpic palette
+const LETTER_COLORS = Array.from(
+  { length: 10 },
+  (_, index) => `var(--rp-ui-icon-userpic-${index + 1})`,
+);
+const NEUTRAL_LETTER_COLOR = 'var(--rp-ui-base-e-300)';
+const UNKNOWN_USER_LETTER = '?';
+
+const getLetter = (userName?: string): string =>
+  Array.from(userName?.trim() ?? '')[0]?.toUpperCase() ?? UNKNOWN_USER_LETTER;
+
+// the same user always gets the same color
+const getLetterColor = (userId?: string | number): string =>
+  LETTER_COLORS[Number(userId) % LETTER_COLORS.length] ?? NEUTRAL_LETTER_COLOR;
+
 interface UserAvatarProps {
-  userId: string | number;
+  // without it only the letter is shown, and no avatar is requested
+  userId?: string | number;
+  userName?: string;
   className?: string;
-  imageClassName?: string;
   thumbnail?: boolean;
   timestamp?: number;
   requestGroup?: string;
@@ -39,8 +54,8 @@ interface UserAvatarProps {
 
 export const UserAvatar = ({
   userId,
+  userName,
   className = '',
-  imageClassName = '',
   thumbnail = false,
   timestamp,
   requestGroup,
@@ -50,19 +65,27 @@ export const UserAvatar = ({
   const photoTimeStamp = useSelector(photoTimeStampSelector);
   const isCurrentUser = currentUserId === userId;
   const cacheBustTimestamp = timestamp ?? (thumbnail && isCurrentUser ? photoTimeStamp : undefined);
-  const src = URLS.userAvatar(userId, thumbnail, cacheBustTimestamp);
+  const letter = (
+    <div className={cx('letter')} style={{ backgroundColor: getLetterColor(userId) }} aria-hidden>
+      {getLetter(userName)}
+    </div>
+  );
 
   return (
     <div className={cx('user-avatar', className)}>
-      <Image
-        className={cx('avatar', imageClassName)}
-        src={src}
-        alt="avatar"
-        fallback={DefaultUserImage}
-        preloaderColor="charcoal"
-        requestGroup={requestGroup}
-        lazy={lazy}
-      />
+      {userId ? (
+        <Image
+          className={cx('avatar')}
+          src={URLS.userAvatar(userId, thumbnail, cacheBustTimestamp)}
+          alt="avatar"
+          fallback={letter}
+          preloaderColor="charcoal"
+          requestGroup={requestGroup}
+          lazy={lazy}
+        />
+      ) : (
+        letter
+      )}
     </div>
   );
 };
