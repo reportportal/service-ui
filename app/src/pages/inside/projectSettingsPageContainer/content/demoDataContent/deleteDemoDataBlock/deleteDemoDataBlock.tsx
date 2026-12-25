@@ -14,9 +14,8 @@
  * limitations under the License.
  */
 
-import { useState } from 'react';
 import { defineMessages, MessageDescriptor, useIntl } from 'react-intl';
-import { useDispatch, useSelector } from 'react-redux';
+import { useDispatch, useSelector, useStore } from 'react-redux';
 import { Button } from '@reportportal/ui-kit';
 import { fetch } from 'common/utils';
 import { URLS } from 'common/urls';
@@ -28,6 +27,13 @@ import {
   showSuccessNotification,
 } from 'controllers/notification';
 import { projectKeySelector } from 'controllers/project';
+import {
+  DEMO_DATA_DELETE,
+  demoDataOperationSelector,
+  finishDemoDataOperationAction,
+  setDemoDataKeptAction,
+  startDemoDataOperation,
+} from 'controllers/demoData';
 
 const messages = defineMessages({
   deleteButtonTitle: {
@@ -119,26 +125,21 @@ export interface DemoDataDeleteResult {
   kept: string[];
 }
 
-interface DeleteDemoDataBlockProps {
-  onDelete?: (kept: string[]) => void;
-  onBusyChange?: (isBusy: boolean) => void;
-  disabled?: boolean;
+// The running generate or delete request of the project, from controllers/demoData
+interface DemoDataOperation {
+  type: string;
+  id: string;
 }
 
-export const DeleteDemoDataBlock = ({
-  onDelete = () => {},
-  onBusyChange = () => {},
-  disabled = false,
-}: DeleteDemoDataBlockProps) => {
-  const [isLoading, setIsLoadingState] = useState(false);
-
-  const setIsLoading = (value: boolean) => {
-    setIsLoadingState(value);
-    onBusyChange(value);
-  };
+export const DeleteDemoDataBlock = () => {
   const { formatMessage } = useIntl();
   const dispatch = useDispatch();
+  const store = useStore();
   const projectKey = useSelector(projectKeySelector);
+  // the request lives in the store, so it is still known after the page is left and opened again
+  const operation = useSelector(
+    (state) => demoDataOperationSelector(state, projectKey) as DemoDataOperation | null,
+  );
 
   // the deleted objects as "5 launches, 1 dashboard, ...", leaving out the types with nothing deleted
   const describeDeleted = (result: Partial<DemoDataDeleteResult>) => {
@@ -161,10 +162,16 @@ export const DeleteDemoDataBlock = ({
       .join(', ');
   };
 
+  // runs on confirm, so it is checked again here: a generate may have started while the modal was open
   const deleteDemoData = () => {
-    setIsLoading(true);
+    // the project of the request, also when another project is open by the time it ends
+    const requestProjectKey = projectKey;
+    const id = startDemoDataOperation(store, requestProjectKey, DEMO_DATA_DELETE);
+    if (!id) {
+      return;
+    }
 
-    fetch<DemoDataDeleteResult>(URLS.deleteDemoData(projectKey), { method: 'DELETE' })
+    fetch<DemoDataDeleteResult>(URLS.deleteDemoData(requestProjectKey), { method: 'DELETE' })
       .then((result) => {
         const kept = result?.kept ?? [];
         const items = describeDeleted(result ?? {});
@@ -178,13 +185,14 @@ export const DeleteDemoDataBlock = ({
             kept.length ? messages.nothingDeletedWithKept : messages.nothingDeleted,
           );
         }
-        onDelete(kept);
+        dispatch(setDemoDataKeptAction({ projectKey: requestProjectKey, kept }));
         dispatch(items ? showSuccessNotification({ message }) : showInfoNotification({ message }));
-        setIsLoading(false);
       })
       .catch((error: { message: string }) => {
         dispatch(showDefaultErrorNotification(error));
-        setIsLoading(false);
+      })
+      .finally(() => {
+        dispatch(finishDemoDataOperationAction({ projectKey: requestProjectKey, id }));
       });
   };
 
@@ -206,7 +214,7 @@ export const DeleteDemoDataBlock = ({
     <Button
       variant="ghost"
       onClick={confirmDelete}
-      disabled={isLoading || disabled}
+      disabled={!!operation}
       data-automation-id="deleteDemoDataButton"
     >
       {formatMessage(messages.deleteButtonTitle)}

@@ -15,11 +15,14 @@
  */
 
 import classNames from 'classnames/bind';
-import React, { useState } from 'react';
+import React from 'react';
+import { useSelector } from 'react-redux';
 import { defineMessages, useIntl } from 'react-intl';
 import { GenerateDemoDataBlock } from './generateDemoDataBlock';
 import { DeleteDemoDataBlock } from './deleteDemoDataBlock';
 import styles from './demoDataTab.scss';
+import { projectKeySelector } from 'controllers/project';
+import { demoDataKeptSelector } from 'controllers/demoData';
 import { Layout } from '../layout';
 
 const cx = classNames.bind(styles);
@@ -62,9 +65,8 @@ const messages = defineMessages({
 
 export const DemoDataTab = () => {
   const { formatMessage } = useIntl();
-  const [keptItems, setKeptItems] = useState([]);
-  const [isGenerating, setIsGenerating] = useState(false);
-  const [isDeleting, setIsDeleting] = useState(false);
+  const projectKey = useSelector(projectKeySelector);
+  const keptItems = useSelector((state) => demoDataKeptSelector(state, projectKey));
 
   return (
     <Layout description={formatMessage(messages.description)}>
@@ -78,16 +80,8 @@ export const DemoDataTab = () => {
       <p className={cx('warning-message-description')}>
         {formatMessage(messages.generatedOnceNote)}
       </p>
-      <GenerateDemoDataBlock
-        onSuccess={() => setKeptItems([])}
-        onBusyChange={setIsGenerating}
-        disabled={isDeleting}
-      >
-        <DeleteDemoDataBlock
-          onDelete={setKeptItems}
-          onBusyChange={setIsDeleting}
-          disabled={isGenerating}
-        />
+      <GenerateDemoDataBlock>
+        <DeleteDemoDataBlock />
       </GenerateDemoDataBlock>
       {keptItems.length > 0 && (
         <div className={cx('kept-block')} data-automation-id="keptDemoData">

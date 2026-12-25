@@ -17,35 +17,34 @@
 import { act } from 'react';
 import { mount } from 'enzyme';
 import { IntlProvider } from 'react-intl';
+import { Provider } from 'react-redux';
 import { fetch } from 'common/utils';
 import {
   NOTIFICATION_TYPES,
   SHOW_DEFAULT_ERROR_NOTIFICATION,
   SHOW_NOTIFICATION,
 } from 'controllers/notification/constants';
+import { demoDataOperationSelector } from 'controllers/demoData';
 import { GenerateDemoDataBlock } from './generateDemoDataBlock';
+import { createDemoDataTestStore } from '../testStore';
 
-const mockDispatch = jest.fn();
+let testStore;
 
 jest.mock('common/utils', () => ({
   ...jest.requireActual('common/utils'),
   fetch: jest.fn(),
 }));
-jest.mock('react-redux', () => ({
-  ...jest.requireActual('react-redux'),
-  useDispatch: () => mockDispatch,
-  useSelector: () => 'demo_project',
-}));
 jest.mock('react-tracking', () => ({ useTracking: () => ({ trackEvent: jest.fn() }) }));
 
-const dispatched = (type) =>
-  mockDispatch.mock.calls.map(([action]) => action).filter((action) => action.type === type);
+const dispatched = (type) => testStore.dispatched(type);
 
 const generate = async (props = {}) => {
   const wrapper = mount(
-    <IntlProvider locale="en" onError={() => {}}>
-      <GenerateDemoDataBlock {...props} />
-    </IntlProvider>,
+    <Provider store={testStore.store}>
+      <IntlProvider locale="en" onError={() => {}}>
+        <GenerateDemoDataBlock {...props} />
+      </IntlProvider>
+    </Provider>,
   );
   await act(async () => {
     wrapper.find('button').first().simulate('click');
@@ -54,7 +53,7 @@ const generate = async (props = {}) => {
 
 describe('GenerateDemoDataBlock', () => {
   beforeEach(() => {
-    mockDispatch.mockReset();
+    testStore = createDemoDataTestStore();
     fetch.mockReset();
   });
 
@@ -93,5 +92,13 @@ describe('GenerateDemoDataBlock', () => {
     });
     expect(onSuccess).toHaveBeenCalled();
     expect(dispatched(SHOW_NOTIFICATION)[0].payload.message).toBe('Demo data has been generated');
+  });
+
+  test('ends the request in the store also when it fails', async () => {
+    fetch.mockRejectedValue({ message: 'Unclassified error', status: 500 });
+
+    await generate();
+
+    expect(demoDataOperationSelector(testStore.store.getState(), 'demo_project')).toBeNull();
   });
 });

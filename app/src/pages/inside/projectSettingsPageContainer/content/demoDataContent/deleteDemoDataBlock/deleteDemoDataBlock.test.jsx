@@ -17,6 +17,7 @@
 import { act } from 'react';
 import { mount } from 'enzyme';
 import { IntlProvider } from 'react-intl';
+import { Provider } from 'react-redux';
 import { fetch } from 'common/utils';
 import { DeleteConfirmationModal } from 'components/deleteConfirmationModal';
 import { SHOW_MODAL } from 'controllers/modal';
@@ -25,18 +26,15 @@ import {
   SHOW_DEFAULT_ERROR_NOTIFICATION,
   SHOW_NOTIFICATION,
 } from 'controllers/notification/constants';
+import { demoDataKeptSelector, demoDataOperationSelector } from 'controllers/demoData';
 import { DeleteDemoDataBlock } from './deleteDemoDataBlock';
+import { createDemoDataTestStore } from '../testStore';
 
-const mockDispatch = jest.fn();
+let testStore;
 
 jest.mock('common/utils', () => ({
   ...jest.requireActual('common/utils'),
   fetch: jest.fn(),
-}));
-jest.mock('react-redux', () => ({
-  ...jest.requireActual('react-redux'),
-  useDispatch: () => mockDispatch,
-  useSelector: () => 'demo_project',
 }));
 
 const emptyResult = {
@@ -59,23 +57,25 @@ const fullResult = {
   kept: [],
 };
 
-const render = (props = {}) =>
+const render = () =>
   mount(
-    <IntlProvider locale="en" onError={() => {}}>
-      <DeleteDemoDataBlock {...props} />
-    </IntlProvider>,
+    <Provider store={testStore.store}>
+      <IntlProvider locale="en" onError={() => {}}>
+        <DeleteDemoDataBlock />
+      </IntlProvider>
+    </Provider>,
   );
 
-const dispatched = (type) =>
-  mockDispatch.mock.calls.map(([action]) => action).filter((action) => action.type === type);
+const dispatched = (type) => testStore.dispatched(type);
+const kept = () => demoDataKeptSelector(testStore.store.getState(), 'demo_project');
 
-const openDialog = (props) => {
-  render(props).find('button[data-automation-id="deleteDemoDataButton"]').simulate('click');
+const openDialog = () => {
+  render().find('button[data-automation-id="deleteDemoDataButton"]').simulate('click');
   return dispatched(SHOW_MODAL)[0].payload.activeModal.component;
 };
 
-const confirm = async (props) => {
-  const dialog = openDialog(props);
+const confirm = async () => {
+  const dialog = openDialog();
   await act(async () => {
     dialog.props.onConfirm();
   });
@@ -85,7 +85,7 @@ const notification = () => dispatched(SHOW_NOTIFICATION)[0].payload;
 
 describe('DeleteDemoDataBlock', () => {
   beforeEach(() => {
-    mockDispatch.mockReset();
+    testStore = createDemoDataTestStore();
     fetch.mockReset();
   });
 
@@ -107,26 +107,23 @@ describe('DeleteDemoDataBlock', () => {
 
   test('tells what was deleted', async () => {
     fetch.mockResolvedValue(fullResult);
-    const onDelete = jest.fn();
-
-    await confirm({ onDelete });
+    await confirm();
 
     expect(notification().type).toBe(NOTIFICATION_TYPES.SUCCESS);
     expect(notification().message).toBe(
       'Demo data has been deleted: 5 launches, 1 dashboard, 1 filter, 1 pattern rule, 4 folders,' +
         ' 25 test cases, 1 milestone, 1 test plan, 3 runs',
     );
-    expect(onDelete).toHaveBeenCalledWith([]);
+    expect(kept()).toEqual([]);
   });
 
-  test('passes the kept objects with their reasons on, and says some were kept', async () => {
-    const kept = ["filter 'Demo filter': used by a widget outside the pack"];
-    fetch.mockResolvedValue({ ...fullResult, filters: 0, kept });
-    const onDelete = jest.fn();
+  test('stores the kept objects with their reasons for the project, and says some were kept', async () => {
+    const keptObjects = ["filter 'Demo filter': used by a widget outside the pack"];
+    fetch.mockResolvedValue({ ...fullResult, filters: 0, kept: keptObjects });
 
-    await confirm({ onDelete });
+    await confirm();
 
-    expect(onDelete).toHaveBeenCalledWith(kept);
+    expect(kept()).toEqual(keptObjects);
     expect(notification().message).toContain('Some objects were kept');
     expect(notification().message).not.toContain('filter');
   });
@@ -147,5 +144,6 @@ describe('DeleteDemoDataBlock', () => {
 
     expect(dispatched(SHOW_DEFAULT_ERROR_NOTIFICATION)[0].payload.error).toBe('Forbidden');
     expect(dispatched(SHOW_NOTIFICATION)).toHaveLength(0);
+    expect(demoDataOperationSelector(testStore.store.getState(), 'demo_project')).toBeNull();
   });
 });
