@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { act } from 'react';
+import { act, type MouseEvent, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { IntlProvider } from 'react-intl';
 
@@ -64,6 +64,42 @@ jest.mock('pages/inside/productVersionPage/linkedTestCasesTab/tagList', () => ({
   ),
 }));
 
+// stands in for the router link: an anchor with its route
+jest.mock('redux-first-router-link', () => ({
+  __esModule: true,
+  default: ({
+    to,
+    onClick,
+    className,
+    draggable,
+    children,
+  }: {
+    to: unknown;
+    onClick?: (event: MouseEvent) => void;
+    className?: string;
+    draggable?: boolean;
+    children?: ReactNode;
+  }) => (
+    <a
+      href="#test-case"
+      data-to={JSON.stringify(to)}
+      onClick={(event) => {
+        event.preventDefault();
+        onClick?.(event);
+      }}
+      className={className}
+      draggable={draggable}
+    >
+      {children}
+    </a>
+  ),
+}));
+
+const DETAILS_LINK = {
+  type: 'TEST_CASE_LIBRARY_PAGE',
+  payload: { organizationSlug: 'org', projectSlug: 'project', testCasePageRoute: 'test-cases/7' },
+};
+
 const TEST_CASE = {
   id: 7,
   displayId: 'TC-7',
@@ -78,7 +114,7 @@ const onOpen = jest.fn();
 let container: HTMLDivElement;
 let root: Root;
 
-const renderCell = (reorder?: TestCaseRowReorder) => {
+const renderCell = (reorder?: TestCaseRowReorder, detailsLink?: object) => {
   act(() => {
     root.render(
       <IntlProvider locale="en">
@@ -89,6 +125,7 @@ const renderCell = (reorder?: TestCaseRowReorder) => {
             name={TEST_CASE.name}
             tags={['smoke', 'login']}
             onOpen={onOpen}
+            detailsLink={detailsLink}
             reorder={reorder}
           />
         </div>
@@ -216,5 +253,81 @@ describe('DraggableTestCaseNameCell', () => {
 
   test('does not make the row a drop target without reordering', () => {
     expect(mockDropRef).toHaveBeenLastCalledWith(null);
+  });
+
+  describe('with a link to the test case page (Test Case Library)', () => {
+    const TABBABLE_SELECTOR = 'a[href], button, [tabindex]:not([tabindex="-1"])';
+
+    beforeEach(() => {
+      renderCell(undefined, DETAILS_LINK);
+    });
+
+    test('renders the ID and the name as one link and the only tab stop of the name line', () => {
+      const nameLine = container.querySelector('.name-line');
+      const link = nameLine?.querySelector('a');
+
+      expect(JSON.parse(link?.getAttribute('data-to') ?? '')).toEqual(DETAILS_LINK);
+      expect(link?.textContent).toBe('TC-7Login with a valid password');
+      expect(link?.querySelector('.business-id')).not.toBeNull();
+      expect(link?.querySelector('.test-name')).not.toBeNull();
+      expect(link?.querySelector('.priority-icon')).toBeNull();
+      expect(link?.getAttribute('draggable')).toBe('false');
+      expect(Array.from(nameLine?.querySelectorAll(TABBABLE_SELECTOR) ?? [])).toEqual([link]);
+      expect(container.querySelectorAll('a')).toHaveLength(1);
+    });
+
+    test.each([
+      ['the ID', '.business-id'],
+      ['the name', '.test-name'],
+    ])('opens the test case page, not the side panel, on a click on %s', (_, selector) => {
+      expect(container.querySelector(selector)?.closest('a')).not.toBeNull();
+
+      click(selector);
+
+      expect(onOpen).not.toHaveBeenCalled();
+    });
+
+    test.each([
+      ['the priority icon', '.priority-icon'],
+      ['the empty space of the name line', '.name-line'],
+      ['a tag', '.tag'],
+      ['the empty space of the item', '.name-section'],
+    ])('opens the side panel on a click on %s', (_, selector) => {
+      expect(container.querySelector(selector)?.closest('a')).toBeNull();
+
+      click(selector);
+
+      expect(onOpen).toHaveBeenCalledTimes(1);
+    });
+
+    test.each([
+      ['the item opens the side panel', '.name-section', 1],
+      ['the link does not open the side panel', '.name-section a', 0],
+      ['the "+N" toggle does not open the side panel', '.show-all', 0],
+    ])('Enter on %s', (_, selector, calls) => {
+      const item = container.querySelector('.name-section');
+
+      expect(item?.getAttribute('role')).toBe('button');
+      expect(item?.getAttribute('tabindex')).toBe('0');
+
+      act(() => {
+        container
+          .querySelector(selector)
+          ?.dispatchEvent(new window.KeyboardEvent('keydown', { bubbles: true, key: 'Enter' }));
+      });
+
+      expect(onOpen).toHaveBeenCalledTimes(calls);
+    });
+
+    test.each([
+      ['the "+N" toggle', '.show-all'],
+      ['the drag handle', '.drag-handle'],
+    ])('does not open anything on a click on %s', (_, selector) => {
+      expect(container.querySelector(selector)?.closest('a')).toBeNull();
+
+      click(selector);
+
+      expect(onOpen).not.toHaveBeenCalled();
+    });
   });
 });
