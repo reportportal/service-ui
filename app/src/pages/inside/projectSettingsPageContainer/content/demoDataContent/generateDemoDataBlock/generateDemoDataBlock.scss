@@ -17,12 +17,26 @@
 .generate-data-block {
   margin-top: 16px;
   display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+// the buttons keep their width and one line; the progress text goes in its own row below
+.actions {
+  display: flex;
   align-items: center;
-  width: auto;
-  max-width: max-content;
+  white-space: nowrap;
+
+  > * {
+    flex-shrink: 0;
+  }
 }
 
 .extra-actions {
   display: flex;
   margin-left: 16px;
+}
+
+.progress {
+  margin-top: 16px;
 }

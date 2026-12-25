@@ -106,11 +106,17 @@ export const GenerateDemoDataBlock = ({
   };
   return (
     <div className={cx('generate-data-block', className)}>
-      <Button onClick={generateDemoData} disabled={isLoading || disabled}>
-        {formatMessage(messages.generateButtonTitle)}
-      </Button>
-      {children && <div className={cx('extra-actions')}>{children}</div>}
-      {isLoading && <LabeledPreloader text={formatMessage(messages.preloaderInfo)} />}
+      <div className={cx('actions')}>
+        <Button onClick={generateDemoData} disabled={isLoading || disabled}>
+          {formatMessage(messages.generateButtonTitle)}
+        </Button>
+        {children && <div className={cx('extra-actions')}>{children}</div>}
+      </div>
+      {isLoading && (
+        <div className={cx('progress')}>
+          <LabeledPreloader text={formatMessage(messages.preloaderInfo)} />
+        </div>
+      )}
     </div>
   );
 };
