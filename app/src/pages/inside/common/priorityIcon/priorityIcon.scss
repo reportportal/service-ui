@@ -24,4 +24,9 @@
   &--with-tooltip {
     cursor: inherit;
   }
+
+  &__tooltip {
+    text-align: center;
+    white-space: nowrap;
+  }
 }
