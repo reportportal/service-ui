@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { GENERAL, INTEGRATIONS } from 'common/constants/settingsTabs';
+import { DEMO_DATA, GENERAL, INTEGRATIONS } from 'common/constants/settingsTabs';
 import {
   ORGANIZATION_SETTINGS_TAB_PAGE,
   querySelector,
@@ -39,6 +39,8 @@ import classNames from 'classnames/bind';
 import { messages } from './messages';
 import { GeneralTab } from './content/generalTab';
 import { IntegrationsTab } from './content/integrationsTab';
+import { OrganizationDemoDataTab } from './content/demoDataTab';
+import { isAdminSelector } from 'controllers/user';
 import { OrganizationSettingsAnalyticsWrapper } from './organizationSettingsAnalyticsWrapper';
 import styles from './organizationSettingsPage.scss';
 
@@ -54,6 +56,7 @@ export const OrganizationSettingsPage = () => {
   const extensionManifestsPending = useSelector(extensionManifestsLoadPendingSelector);
   const [headerNodes, setHeaderNodes] = useState({});
   const { subPage } = useSelector(querySelector);
+  const isAdmin = useSelector(isAdminSelector);
 
   const createTabLink = useCallback(
     (tabName, extendedParams = {}, page = ORGANIZATION_SETTINGS_TAB_PAGE) => ({
@@ -85,9 +88,18 @@ export const OrganizationSettingsPage = () => {
         mobileDisabled: true,
       },
     };
+    // the demo world creates people and projects: for instance administrators only
+    if (isAdmin) {
+      navConfig[DEMO_DATA] = {
+        name: formatMessage(messages.demoData),
+        link: createTabLink(DEMO_DATA),
+        component: <OrganizationDemoDataTab />,
+        mobileDisabled: true,
+      };
+    }
 
     return mergeConfig(navConfig);
-  }, [createTabLink, formatMessage, mergeConfig]);
+  }, [createTabLink, formatMessage, mergeConfig, isAdmin]);
 
   const navigation = useMemo(() => {
     const title = (

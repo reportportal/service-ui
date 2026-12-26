@@ -18,7 +18,7 @@ import classNames from 'classnames/bind';
 import React from 'react';
 import { useSelector } from 'react-redux';
 import { defineMessages, useIntl } from 'react-intl';
-import { GenerateDemoDataBlock } from './generateDemoDataBlock';
+import { DemoPackCards } from './demoPackCards';
 import { DeleteDemoDataBlock } from './deleteDemoDataBlock';
 import styles from './demoDataTab.scss';
 import { projectKeySelector } from 'controllers/project';
@@ -33,30 +33,6 @@ const messages = defineMessages({
     defaultMessage:
       'Demo data will help you to get familiar with the functionality of ReportPortal. Several entities will be created and will serve you as an example.',
   },
-  descriptionHeader: {
-    id: 'DemoDataTab.descriptionHeader',
-    defaultMessage: 'The system will generate the following data:',
-  },
-  launchesItem: {
-    id: 'DemoDataTab.launchesItem',
-    defaultMessage: 'Launches with test results',
-  },
-  dashboardItem: {
-    id: 'DemoDataTab.dashboardItem',
-    defaultMessage: 'A dashboard with widgets and a filter',
-  },
-  patternAnalysisItem: {
-    id: 'DemoDataTab.patternAnalysisItem',
-    defaultMessage: 'A pattern rule, with pattern analysis turned on for the project',
-  },
-  testManagementItem: {
-    id: 'DemoDataTab.testManagementItem',
-    defaultMessage: 'Test management data: test cases, a milestone, a test plan and runs',
-  },
-  generatedOnceNote: {
-    id: 'DemoDataTab.generatedOnceNote',
-    defaultMessage: 'Demo data is generated once. To generate it again, delete it first.',
-  },
   keptHeader: {
     id: 'DemoDataTab.keptHeader',
     defaultMessage: 'These objects were kept, because other data still uses them:',
@@ -70,19 +46,10 @@ export const DemoDataTab = () => {
 
   return (
     <Layout description={formatMessage(messages.description)}>
-      <h5 className={cx('description-header')}>{formatMessage(messages.descriptionHeader)}</h5>
-      <ul className={cx('description-list')}>
-        <li>{formatMessage(messages.launchesItem)}</li>
-        <li>{formatMessage(messages.dashboardItem)}</li>
-        <li>{formatMessage(messages.patternAnalysisItem)}</li>
-        <li>{formatMessage(messages.testManagementItem)}</li>
-      </ul>
-      <p className={cx('warning-message-description')}>
-        {formatMessage(messages.generatedOnceNote)}
-      </p>
-      <GenerateDemoDataBlock>
+      <DemoPackCards />
+      <div className={cx('delete-block')}>
         <DeleteDemoDataBlock />
-      </GenerateDemoDataBlock>
+      </div>
       {keptItems.length > 0 && (
         <div className={cx('kept-block')} data-automation-id="keptDemoData">
           <p className={cx('kept-header')}>{formatMessage(messages.keptHeader)}</p>

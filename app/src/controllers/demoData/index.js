@@ -17,8 +17,27 @@ export {
   startDemoDataOperationAction,
   finishDemoDataOperationAction,
   setDemoDataKeptAction,
+  setDemoDataJobAction,
+  setDemoDataStatusAction,
+  fetchDemoDataStatusAction,
+  setDemoWorldStatusAction,
+  fetchDemoWorldStatusAction,
+  runDemoDataJobAction,
 } from './actionCreators';
-export { DEMO_DATA_GENERATE, DEMO_DATA_DELETE } from './constants';
-export { demoDataOperationSelector, demoDataKeptSelector } from './selectors';
+export {
+  DEMO_DATA_GENERATE,
+  DEMO_DATA_DELETE,
+  DEMO_PACK_START,
+  DEMO_PACK_HERO,
+  DEMO_JOB_FINAL_STATES,
+  demoWorldKey,
+} from './constants';
+export {
+  demoDataOperationSelector,
+  demoDataKeptSelector,
+  demoDataJobSelector,
+  demoDataStatusSelector,
+  demoWorldStatusSelector,
+} from './selectors';
 export { demoDataReducer } from './reducer';
 export { startDemoDataOperation } from './utils';

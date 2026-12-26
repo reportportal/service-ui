@@ -18,6 +18,9 @@ import {
   START_DEMO_DATA_OPERATION,
   FINISH_DEMO_DATA_OPERATION,
   SET_DEMO_DATA_KEPT,
+  SET_DEMO_DATA_JOB,
+  SET_DEMO_DATA_STATUS,
+  SET_DEMO_WORLD_STATUS,
 } from './constants';
 
 // The running generate or delete request of each project: { [projectKey]: { type, id } }
@@ -48,7 +51,40 @@ const kept = (state = {}, { type, payload }) => {
   }
 };
 
+// The last known state of the job of each project or world, running or ended: { [key]: DemoJobStatus }
+const jobs = (state = {}, { type, payload }) => {
+  switch (type) {
+    case SET_DEMO_DATA_JOB:
+      return { ...state, [payload.projectKey]: payload.job };
+    default:
+      return state;
+  }
+};
+
+// What GET /v1/demo/{projectKey} said about each project: { [projectKey]: { pack, job, packs } }
+const status = (state = {}, { type, payload }) => {
+  switch (type) {
+    case SET_DEMO_DATA_STATUS:
+      return { ...state, [payload.projectKey]: payload.status };
+    default:
+      return state;
+  }
+};
+
+// What GET /v1/demo/world said about each organization: { [orgId]: { generated, projects, people, blockers, job } }
+const world = (state = {}, { type, payload }) => {
+  switch (type) {
+    case SET_DEMO_WORLD_STATUS:
+      return { ...state, [payload.orgId]: payload.status };
+    default:
+      return state;
+  }
+};
+
 export const demoDataReducer = combineReducers({
   operations,
   kept,
+  jobs,
+  status,
+  world,
 });

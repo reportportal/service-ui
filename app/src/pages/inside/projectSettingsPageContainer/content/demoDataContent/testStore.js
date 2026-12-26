@@ -14,10 +14,16 @@
  * limitations under the License.
  */
 import { applyMiddleware, combineReducers, createStore } from 'redux';
+import createSagaMiddleware from 'redux-saga';
 import { demoDataReducer } from 'controllers/demoData/reducer';
+import { demoDataSagas } from 'controllers/demoData/sagas';
 
-// A store with the demo data state and an open project, which records every action dispatched to it
-export const createDemoDataTestStore = (projectKey = 'demo_project') => {
+// A store with the demo data state, an open project, a user and an organization, which records every action
+// dispatched to it; with sagas, the demo data sagas run in it
+export const createDemoDataTestStore = (
+  projectKey = 'demo_project',
+  { sagas = false, userRole = 'USER', orgId = 1 } = {},
+) => {
   const actions = [];
   const record = () => (next) => (action) => {
     actions.push(action);
@@ -26,10 +32,16 @@ export const createDemoDataTestStore = (projectKey = 'demo_project') => {
   const setProject = 'TEST_SET_PROJECT';
   const project = (state = { info: { projectKey } }, action) =>
     action.type === setProject ? { info: { projectKey: action.payload } } : state;
+  const user = (state = { info: { userRole } }) => state;
+  const organizations = (state = { organization: { activeOrganization: { id: orgId } } }) => state;
+  const sagaMiddleware = createSagaMiddleware();
   const store = createStore(
-    combineReducers({ demoData: demoDataReducer, project }),
-    applyMiddleware(record),
+    combineReducers({ demoData: demoDataReducer, project, user, organizations }),
+    applyMiddleware(record, sagaMiddleware),
   );
+  if (sagas) {
+    sagaMiddleware.run(demoDataSagas);
+  }
   return {
     store,
     dispatched: (type) => actions.filter((action) => action.type === type),

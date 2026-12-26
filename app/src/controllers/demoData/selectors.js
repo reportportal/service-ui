@@ -20,3 +20,10 @@ export const demoDataOperationSelector = (state, projectKey) =>
 
 export const demoDataKeptSelector = (state, projectKey) =>
   state.demoData?.kept?.[projectKey] ?? EMPTY_LIST;
+
+export const demoDataJobSelector = (state, key) => state.demoData?.jobs?.[key] ?? null;
+
+export const demoDataStatusSelector = (state, projectKey) =>
+  state.demoData?.status?.[projectKey] ?? null;
+
+export const demoWorldStatusSelector = (state, orgId) => state.demoData?.world?.[orgId] ?? null;

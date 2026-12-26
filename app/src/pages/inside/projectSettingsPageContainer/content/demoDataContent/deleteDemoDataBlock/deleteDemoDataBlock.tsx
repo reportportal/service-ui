@@ -29,7 +29,10 @@ import {
 import { projectKeySelector } from 'controllers/project';
 import {
   DEMO_DATA_DELETE,
+  DEMO_PACK_HERO,
   demoDataOperationSelector,
+  demoDataStatusSelector,
+  fetchDemoDataStatusAction,
   finishDemoDataOperationAction,
   setDemoDataKeptAction,
   startDemoDataOperation,
@@ -131,6 +134,12 @@ interface DemoDataOperation {
   id: string;
 }
 
+// What the server said about the project's demo data, from controllers/demoData
+interface DemoDataStatus {
+  pack: string | null;
+  packs?: { name: string; allowed: boolean }[];
+}
+
 export const DeleteDemoDataBlock = () => {
   const { formatMessage } = useIntl();
   const dispatch = useDispatch();
@@ -140,6 +149,13 @@ export const DeleteDemoDataBlock = () => {
   const operation = useSelector(
     (state) => demoDataOperationSelector(state, projectKey) as DemoDataOperation | null,
   );
+  const status = useSelector(
+    (state) => demoDataStatusSelector(state, projectKey) as DemoDataStatus | null,
+  );
+  // deleting the full demo needs the same role as generating it
+  const notAllowed =
+    status?.pack === DEMO_PACK_HERO &&
+    status.packs?.some((pack) => pack.name === DEMO_PACK_HERO && !pack.allowed);
 
   // the deleted objects as "5 launches, 1 dashboard, ...", leaving out the types with nothing deleted
   const describeDeleted = (result: Partial<DemoDataDeleteResult>) => {
@@ -193,6 +209,7 @@ export const DeleteDemoDataBlock = () => {
       })
       .finally(() => {
         dispatch(finishDemoDataOperationAction({ projectKey: requestProjectKey, id }));
+        dispatch(fetchDemoDataStatusAction({ projectKey: requestProjectKey }));
       });
   };
 
@@ -214,7 +231,7 @@ export const DeleteDemoDataBlock = () => {
     <Button
       variant="ghost"
       onClick={confirmDelete}
-      disabled={!!operation}
+      disabled={!!operation || notAllowed}
       data-automation-id="deleteDemoDataButton"
     >
       {formatMessage(messages.deleteButtonTitle)}

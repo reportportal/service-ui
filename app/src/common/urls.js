@@ -308,6 +308,11 @@ export const URLS = {
 
   generateDemoData: (projectKey) => `${urlBase}demo/${projectKey}/generate`,
   deleteDemoData: (projectKey) => `${urlBase}demo/${projectKey}`,
+  demoDataStatus: (projectKey) => `${urlBase}demo/${projectKey}`,
+  generateDemoPack: (projectKey, pack, replace) =>
+    `${urlBase}demo/${projectKey}/packs/${pack}${getQueryParams({ replace: replace || undefined })}`,
+  demoDataJob: (id) => `${urlBase}demo/jobs/${id}`,
+  demoWorld: (orgId) => `${urlBase}demo/world${getQueryParams({ orgId })}`,
   getFileById: (projectKey, dataId, loadThumbnail) =>
     `${urlBase}data/${projectKey}/${dataId}${getQueryParams({ loadThumbnail })}`,
 
