@@ -16,55 +16,50 @@
 
 import classNames from 'classnames/bind';
 import React from 'react';
+import { useSelector } from 'react-redux';
 import { defineMessages, useIntl } from 'react-intl';
-import { GenerateDemoDataBlock } from './generateDemoDataBlock';
+import { DemoPackCards } from './demoPackCards';
+import { DeleteDemoDataBlock } from './deleteDemoDataBlock';
 import styles from './demoDataTab.scss';
+import { projectKeySelector } from 'controllers/project';
+import { demoDataKeptSelector } from 'controllers/demoData';
 import { Layout } from '../layout';
 
 const cx = classNames.bind(styles);
 
 const messages = defineMessages({
-  descriptionHeader: {
-    id: 'DemoDataTab.descriptionHeader',
-    defaultMessage: 'The system will generate the following data:',
+  description: {
+    id: 'DemoDataTab.description',
+    defaultMessage:
+      'Demo data will help you to get familiar with the functionality of ReportPortal. Several entities will be created and will serve you as an example.',
   },
-  descriptionListFirstItem: {
-    id: 'DemoDataTab.descriptionListFirstItem',
-    defaultMessage: '5 launches',
-  },
-  descriptionListSecItem: {
-    id: 'DemoDataTab.descriptionListSecItem',
-    defaultMessage: '1 dashboard with 12 widgets',
-  },
-  descriptionListThirdItem: {
-    id: 'DemoDataTab.descriptionListThirdItem',
-    defaultMessage: '1 filter',
-  },
-  descriptionDetails: {
-    id: 'DemoDataTab.descriptionDetails',
-    defaultMessage: `Demo data will help you to get familiar with the functionality of the ReportPortal. By generation of the Demo Data several entities will be created and will serve you as an example. Demo Dashboard and Filter will be generated only in case you haven't got them already.`,
-  },
-  descriptionDetailsWarningMessageContent: {
-    id: 'DemoDataTab.descriptionWarningMessageContent',
-    defaultMessage: 'If you generate Demo Data, you will have to remove it manually',
+  keptHeader: {
+    id: 'DemoDataTab.keptHeader',
+    defaultMessage: 'These objects were kept, because other data still uses them:',
   },
 });
 
 export const DemoDataTab = () => {
   const { formatMessage } = useIntl();
+  const projectKey = useSelector(projectKeySelector);
+  const keptItems = useSelector((state) => demoDataKeptSelector(state, projectKey));
 
   return (
-    <Layout description={formatMessage(messages.descriptionDetails)}>
-      <h5 className={cx('description-header')}>{formatMessage(messages.descriptionHeader)}</h5>
-      <ul className={cx('description-list')}>
-        <li>{formatMessage(messages.descriptionListFirstItem)}</li>
-        <li>{formatMessage(messages.descriptionListSecItem)}</li>
-        <li>{formatMessage(messages.descriptionListThirdItem)}</li>
-      </ul>
-      <p className={cx('warning-message-description')}>
-        {formatMessage(messages.descriptionDetailsWarningMessageContent)}
-      </p>
-      <GenerateDemoDataBlock />
+    <Layout description={formatMessage(messages.description)}>
+      <DemoPackCards />
+      <div className={cx('delete-block')}>
+        <DeleteDemoDataBlock />
+      </div>
+      {keptItems.length > 0 && (
+        <div className={cx('kept-block')} data-automation-id="keptDemoData">
+          <p className={cx('kept-header')}>{formatMessage(messages.keptHeader)}</p>
+          <ul className={cx('kept-list')}>
+            {keptItems.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+        </div>
+      )}
     </Layout>
   );
 };

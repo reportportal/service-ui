@@ -1,0 +1,295 @@
+/*
+ * Copyright 2026 EPAM Systems
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+import { useEffect } from 'react';
+import { defineMessages, useIntl } from 'react-intl';
+import classNames from 'classnames/bind';
+import { useDispatch, useSelector, useStore } from 'react-redux';
+import { useTracking } from 'react-tracking';
+import { Button } from '@reportportal/ui-kit';
+import { URLS } from 'common/urls';
+import { showModalAction } from 'controllers/modal';
+import { projectKeySelector } from 'controllers/project';
+import { PROJECT_SETTINGS_DEMO_DATA_EVENTS } from 'analyticsEvents/projectSettingsPageEvents';
+import {
+  DEMO_DATA_GENERATE,
+  DEMO_PACK_HERO,
+  DEMO_PACK_START,
+  demoDataJobSelector,
+  demoDataOperationSelector,
+  demoDataStatusSelector,
+  fetchDemoDataStatusAction,
+  runDemoDataJobAction,
+  startDemoDataOperation,
+} from 'controllers/demoData';
+import { DemoDataConfirmModal } from 'components/demoDataConfirmModal';
+import { DemoJobProgress } from 'components/demoJobProgress';
+import styles from './demoPackCards.scss';
+
+const cx = classNames.bind(styles);
+
+const messages = defineMessages({
+  startTitle: {
+    id: 'DemoPackCards.startTitle',
+    defaultMessage: 'Quick sample',
+  },
+  startTime: {
+    id: 'DemoPackCards.startTime',
+    defaultMessage: 'About 10 seconds',
+  },
+  launchesItem: {
+    id: 'DemoDataTab.launchesItem',
+    defaultMessage: 'Launches with test results',
+  },
+  dashboardItem: {
+    id: 'DemoDataTab.dashboardItem',
+    defaultMessage: 'A dashboard with widgets and a filter',
+  },
+  patternAnalysisItem: {
+    id: 'DemoDataTab.patternAnalysisItem',
+    defaultMessage: 'A pattern rule, with pattern analysis turned on for the project',
+  },
+  testManagementItem: {
+    id: 'DemoDataTab.testManagementItem',
+    defaultMessage: 'Test management data: test cases, a milestone, a test plan and runs',
+  },
+  heroTitle: {
+    id: 'DemoPackCards.heroTitle',
+    defaultMessage: 'Full demo',
+  },
+  heroTime: {
+    id: 'DemoPackCards.heroTime',
+    defaultMessage: 'About 1-2 minutes',
+  },
+  heroLaunchesItem: {
+    id: 'DemoPackCards.heroLaunchesItem',
+    defaultMessage:
+      'Several weeks of launches with logs, screenshots, defect decisions and links to tickets',
+  },
+  heroDashboardsItem: {
+    id: 'DemoPackCards.heroDashboardsItem',
+    defaultMessage: 'Dashboards with many widget types and filters',
+  },
+  heroTestManagementItem: {
+    id: 'DemoPackCards.heroTestManagementItem',
+    defaultMessage: 'Test management data: a test library, milestones, test plans and runs',
+  },
+  heroSettingsItem: {
+    id: 'DemoPackCards.heroSettingsItem',
+    defaultMessage:
+      'Changes the project settings: adds 6 defect types and 9 pattern rules, and turns pattern analysis on',
+  },
+  generate: {
+    id: 'DemoPackCards.generate',
+    defaultMessage: 'Generate',
+  },
+  inProject: {
+    id: 'DemoPackCards.inProject',
+    defaultMessage: 'In the project',
+  },
+  replaceWith: {
+    id: 'DemoPackCards.replaceWith',
+    defaultMessage: 'Replace with {name}',
+  },
+  heroNotAllowed: {
+    id: 'DemoPackCards.heroNotAllowed',
+    defaultMessage: 'Only organization managers and administrators can generate the full demo.',
+  },
+  oneAtATime: {
+    id: 'DemoPackCards.oneAtATime',
+    defaultMessage:
+      'A project holds one of them at a time. To generate the same one again, delete it first.',
+  },
+  generateTitle: {
+    id: 'DemoPackCards.generateTitle',
+    defaultMessage: 'Generate {name}',
+  },
+  replaceTitle: {
+    id: 'DemoPackCards.replaceTitle',
+    defaultMessage: 'Replace with {name}',
+  },
+  heroConfirm: {
+    id: 'DemoPackCards.heroConfirm',
+    defaultMessage:
+      'The full demo changes the project settings: 6 defect types and 9 pattern rules are added, and pattern analysis is turned on. The launches, dashboards and test management data that the project already has stay as they are.',
+  },
+  replaceConfirm: {
+    id: 'DemoPackCards.replaceConfirm',
+    defaultMessage: '{current} in the project is deleted first.',
+  },
+  generated: {
+    id: 'DemoPackCards.generated',
+    defaultMessage: 'Demo data has been generated',
+  },
+});
+
+const PACKS = [
+  {
+    name: DEMO_PACK_START,
+    title: messages.startTitle,
+    time: messages.startTime,
+    items: [
+      messages.launchesItem,
+      messages.dashboardItem,
+      messages.patternAnalysisItem,
+      messages.testManagementItem,
+    ],
+  },
+  {
+    name: DEMO_PACK_HERO,
+    title: messages.heroTitle,
+    time: messages.heroTime,
+    items: [
+      messages.heroLaunchesItem,
+      messages.heroDashboardsItem,
+      messages.heroTestManagementItem,
+      messages.heroSettingsItem,
+    ],
+  },
+];
+
+const packTitle = (name) => PACKS.find((pack) => pack.name === name)?.title;
+
+// Before the status is read, only the quick sample is offered: the role check for the full demo is the server's
+const isAllowed = (status, name) => {
+  const pack = status?.packs?.find((item) => item.name === name);
+  return pack ? Boolean(pack.allowed) : name === DEMO_PACK_START;
+};
+
+export const DemoPackCards = () => {
+  const { formatMessage } = useIntl();
+  const dispatch = useDispatch();
+  const store = useStore();
+  const { trackEvent } = useTracking();
+  const projectKey = useSelector(projectKeySelector);
+  // the request and its job live in the store, so they are still known after the page is left and opened again
+  const operation = useSelector((state) => demoDataOperationSelector(state, projectKey));
+  const job = useSelector((state) => demoDataJobSelector(state, projectKey));
+  const status = useSelector((state) => demoDataStatusSelector(state, projectKey));
+  const successMessage = formatMessage(messages.generated);
+  const written = status?.pack ?? null;
+
+  useEffect(() => {
+    dispatch(fetchDemoDataStatusAction({ projectKey, successMessage }));
+    // read once per project; the message is the same text on every render
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dispatch, projectKey]);
+
+  const generate = (name, replace) => {
+    // the project of the request, also when another project is open by the time it ends
+    const requestProjectKey = projectKey;
+    const id = startDemoDataOperation(store, requestProjectKey, DEMO_DATA_GENERATE);
+    if (!id) {
+      return;
+    }
+    trackEvent(PROJECT_SETTINGS_DEMO_DATA_EVENTS.CLICK_GENERATE_DATA_IN_DEMO_DATA_TAB);
+    dispatch(
+      runDemoDataJobAction({
+        key: requestProjectKey,
+        id,
+        url: URLS.generateDemoPack(requestProjectKey, name, replace),
+        method: 'POST',
+        successMessage,
+      }),
+    );
+  };
+
+  const onGenerate = (name) => {
+    const replace = Boolean(written) && written !== name;
+    if (name !== DEMO_PACK_HERO && !replace) {
+      generate(name, false);
+      return;
+    }
+    const nameText = formatMessage(packTitle(name));
+    const description = [
+      replace &&
+        formatMessage(messages.replaceConfirm, { current: formatMessage(packTitle(written)) }),
+      name === DEMO_PACK_HERO && formatMessage(messages.heroConfirm),
+    ]
+      .filter(Boolean)
+      .join(' ');
+    const title = formatMessage(replace ? messages.replaceTitle : messages.generateTitle, {
+      name: nameText,
+    });
+    dispatch(
+      showModalAction({
+        component: (
+          <DemoDataConfirmModal
+            title={title}
+            description={description}
+            confirmText={title}
+            // checked again on confirm: another request may have started while the modal was open
+            onConfirm={() => generate(name, replace)}
+          />
+        ),
+      }),
+    );
+  };
+
+  const buttonText = (name) => {
+    if (written === name) {
+      return formatMessage(messages.inProject);
+    }
+    if (written) {
+      return formatMessage(messages.replaceWith, { name: formatMessage(packTitle(name)) });
+    }
+    return formatMessage(messages.generate);
+  };
+
+  return (
+    <div className={cx('demo-pack-cards')}>
+      <div className={cx('cards')}>
+        {PACKS.map((pack) => {
+          const allowed = isAllowed(status, pack.name);
+          return (
+            <div
+              key={pack.name}
+              className={cx('card', { written: written === pack.name })}
+              data-automation-id={`demoPack-${pack.name}`}
+            >
+              <div className={cx('card-header')}>
+                <h5 className={cx('card-title')}>{formatMessage(pack.title)}</h5>
+                <span className={cx('card-time')}>{formatMessage(pack.time)}</span>
+              </div>
+              <ul className={cx('card-list')}>
+                {pack.items.map((item) => (
+                  <li key={item.id}>{formatMessage(item)}</li>
+                ))}
+              </ul>
+              <div className={cx('card-actions')}>
+                <Button
+                  onClick={() => onGenerate(pack.name)}
+                  disabled={!!operation || !allowed || written === pack.name}
+                  variant={pack.name === DEMO_PACK_START ? 'primary' : 'ghost'}
+                  data-automation-id={`generateDemoPack-${pack.name}`}
+                >
+                  {buttonText(pack.name)}
+                </Button>
+                {!allowed && status && (
+                  <span className={cx('card-hint')}>{formatMessage(messages.heroNotAllowed)}</span>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      <p className={cx('note')}>{formatMessage(messages.oneAtATime)}</p>
+      {operation?.type === DEMO_DATA_GENERATE && (
+        <DemoJobProgress job={job} className={cx('progress')} />
+      )}
+    </div>
+  );
+};

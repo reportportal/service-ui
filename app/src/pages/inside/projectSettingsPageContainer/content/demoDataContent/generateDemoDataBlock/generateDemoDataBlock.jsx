@@ -14,22 +14,30 @@
  * limitations under the License.
  */
 
-import React, { useState } from 'react';
+import React from 'react';
 import PropTypes from 'prop-types';
 import { defineMessages, useIntl } from 'react-intl';
 import classNames from 'classnames/bind';
-import { useDispatch, useSelector } from 'react-redux';
+import { useDispatch, useSelector, useStore } from 'react-redux';
 import { fetch } from 'common/utils';
 import { URLS } from 'common/urls';
 import { Button } from '@reportportal/ui-kit';
 import {
   NOTIFICATION_TYPES,
   showDefaultErrorNotification,
+  showErrorNotification,
   showNotification,
 } from 'controllers/notification';
 import { useTracking } from 'react-tracking';
 import { PROJECT_SETTINGS_DEMO_DATA_EVENTS } from 'analyticsEvents/projectSettingsPageEvents';
 import { projectKeySelector } from 'controllers/project';
+import {
+  DEMO_DATA_GENERATE,
+  demoDataOperationSelector,
+  finishDemoDataOperationAction,
+  setDemoDataKeptAction,
+  startDemoDataOperation,
+} from 'controllers/demoData';
 import styles from './generateDemoDataBlock.scss';
 import { LabeledPreloader } from '../../elements';
 
@@ -55,21 +63,30 @@ const messages = defineMessages({
   },
 });
 
-export const GenerateDemoDataBlock = ({ className, onSuccess, onGenerate }) => {
-  const [isLoading, setIsLoading] = useState(false);
+export const GenerateDemoDataBlock = ({ className, onSuccess, onGenerate, children }) => {
   const { formatMessage } = useIntl();
   const projectKey = useSelector(projectKeySelector);
+  // the request lives in the store, so it is still known after the page is left and opened again
+  const operation = useSelector((state) => demoDataOperationSelector(state, projectKey));
+  const store = useStore();
   const dispatch = useDispatch();
   const { trackEvent } = useTracking();
+  const isGenerating = operation?.type === DEMO_DATA_GENERATE;
 
   const generateDemoData = () => {
-    setIsLoading(true);
+    // the project of the request, also when another project is open by the time it ends
+    const requestProjectKey = projectKey;
+    const id = startDemoDataOperation(store, requestProjectKey, DEMO_DATA_GENERATE);
+    if (!id) {
+      return;
+    }
     onGenerate();
 
     trackEvent(PROJECT_SETTINGS_DEMO_DATA_EVENTS.CLICK_GENERATE_DATA_IN_DEMO_DATA_TAB);
 
-    fetch(URLS.generateDemoData(projectKey), { method: 'POST', data: {} })
+    fetch(URLS.generateDemoData(requestProjectKey), { method: 'POST', data: {} })
       .then(() => {
+        dispatch(setDemoDataKeptAction({ projectKey: requestProjectKey, kept: [] }));
         onSuccess();
         dispatch(
           showNotification({
@@ -77,21 +94,32 @@ export const GenerateDemoDataBlock = ({ className, onSuccess, onGenerate }) => {
             type: NOTIFICATION_TYPES.SUCCESS,
           }),
         );
-
-        setIsLoading(false);
       })
       .catch((error) => {
-        dispatch(showDefaultErrorNotification(error));
-
-        setIsLoading(false);
+        // 409: the demo data is in the project already, and the server's message says what to do
+        if (error?.status === 409 && error.message) {
+          dispatch(showErrorNotification({ message: error.message }));
+        } else {
+          dispatch(showDefaultErrorNotification(error));
+        }
+      })
+      .finally(() => {
+        dispatch(finishDemoDataOperationAction({ projectKey: requestProjectKey, id }));
       });
   };
   return (
     <div className={cx('generate-data-block', className)}>
-      <Button onClick={generateDemoData} disabled={isLoading}>
-        {formatMessage(messages.generateButtonTitle)}
-      </Button>
-      {isLoading && <LabeledPreloader text={formatMessage(messages.preloaderInfo)} />}
+      <div className={cx('actions')}>
+        <Button onClick={generateDemoData} disabled={!!operation}>
+          {formatMessage(messages.generateButtonTitle)}
+        </Button>
+        {children && <div className={cx('extra-actions')}>{children}</div>}
+      </div>
+      {isGenerating && (
+        <div className={cx('progress')}>
+          <LabeledPreloader text={formatMessage(messages.preloaderInfo)} />
+        </div>
+      )}
     </div>
   );
 };
@@ -99,10 +127,12 @@ GenerateDemoDataBlock.propTypes = {
   className: PropTypes.string,
   onSuccess: PropTypes.func,
   onGenerate: PropTypes.func,
+  children: PropTypes.node,
 };
 
 GenerateDemoDataBlock.defaultProps = {
   className: '',
   onSuccess: () => {},
   onGenerate: () => {},
+  children: null,
 };
