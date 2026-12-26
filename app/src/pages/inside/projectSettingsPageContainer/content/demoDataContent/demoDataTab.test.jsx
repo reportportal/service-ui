@@ -131,7 +131,7 @@ describe('DemoDataTab', () => {
 
     expect(button(wrapper, 'hero').prop('disabled')).toBe(true);
     expect(button(wrapper, 'start').prop('disabled')).toBe(false);
-    expect(wrapper.text()).toContain('Only project managers can generate the full demo.');
+    expect(wrapper.text()).toContain('Only organization managers and administrators can generate the full demo.');
   });
 
   test('offers to replace the pack that is in the project, after a confirmation', () => {

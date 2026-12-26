@@ -883,7 +883,7 @@
   "DemoPackCards.heroConfirm": "The full demo changes the project settings: 6 defect types and 9 pattern rules are added, and pattern analysis is turned on. The launches, dashboards and test management data that the project already has stay as they are.",
   "DemoPackCards.heroDashboardsItem": "Dashboards with many widget types and filters",
   "DemoPackCards.heroLaunchesItem": "Several weeks of launches with logs, screenshots, defect decisions and links to tickets",
-  "DemoPackCards.heroNotAllowed": "Only project managers can generate the full demo.",
+  "DemoPackCards.heroNotAllowed": "Only organization managers and administrators can generate the full demo.",
   "DemoPackCards.heroSettingsItem": "Changes the project settings: adds 6 defect types and 9 pattern rules, and turns pattern analysis on",
   "DemoPackCards.heroTestManagementItem": "Test management data: a test library, milestones, test plans and runs",
   "DemoPackCards.heroTime": "About 1-2 minutes",

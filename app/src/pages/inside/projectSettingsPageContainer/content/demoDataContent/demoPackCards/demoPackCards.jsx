@@ -106,7 +106,7 @@ const messages = defineMessages({
   },
   heroNotAllowed: {
     id: 'DemoPackCards.heroNotAllowed',
-    defaultMessage: 'Only project managers can generate the full demo.',
+    defaultMessage: 'Only organization managers and administrators can generate the full demo.',
   },
   oneAtATime: {
     id: 'DemoPackCards.oneAtATime',
