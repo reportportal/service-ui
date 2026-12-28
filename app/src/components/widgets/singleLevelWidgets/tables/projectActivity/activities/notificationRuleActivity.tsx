@@ -91,7 +91,7 @@ export const RuleNotificationActivity = ({ activity }: NotificationRuleActivityP
 
   return formatMessage(actionMessage, {
     actor: activity.user,
-    name: activity.objectName,
+    name: <span className={cx('activity-name')}>{activity.objectName}</span>,
     user: renderUser,
     ruleState: ruleState ? formatMessage(ruleState) : '',
   });
