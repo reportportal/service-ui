@@ -23,4 +23,4 @@ export const HistoryOfActionsPageDefaultValues = {
   offset: 0,
 };
 
-export const HISTORY_ACTIVITY_DETAILS_FILTER_KEY = 'filter.cnt.details' as const;
+export const HISTORY_ACTIVITY_SEARCH_FILTER_KEY = 'predefinedFilter.testCaseActivities' as const;
