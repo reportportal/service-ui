@@ -109,7 +109,7 @@ export class Launch extends Component {
         {activity.actionType === DELETE_LAUNCH && (
           <Fragment>
             {` ${formatMessage(messages.launch)} `}
-            {activity.objectName}.
+            <span className={cx('activity-name')}>{activity.objectName}</span>.
           </Fragment>
         )}
         {isRetentionType && (
