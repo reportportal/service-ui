@@ -26,7 +26,12 @@ import {
   SHOW_DEFAULT_ERROR_NOTIFICATION,
   SHOW_NOTIFICATION,
 } from 'controllers/notification/constants';
-import { demoDataKeptSelector, demoDataOperationSelector } from 'controllers/demoData';
+import {
+  demoDataKeptSelector,
+  demoDataOperationSelector,
+  setDemoDataStatusAction,
+} from 'controllers/demoData';
+import { PROJECT_SETTINGS_DEMO_DATA_EVENTS } from 'analyticsEvents/projectSettingsPageEvents';
 import { DeleteDemoDataBlock } from './deleteDemoDataBlock';
 import { createDemoDataTestStore } from '../testStore';
 
@@ -36,6 +41,8 @@ jest.mock('common/utils', () => ({
   ...jest.requireActual('common/utils'),
   fetch: jest.fn(),
 }));
+const mockTrackEvent = jest.fn();
+jest.mock('react-tracking', () => ({ useTracking: () => ({ trackEvent: mockTrackEvent }) }));
 
 const emptyResult = {
   launches: 0,
@@ -69,8 +76,24 @@ const render = () =>
 const dispatched = (type) => testStore.dispatched(type);
 const kept = () => demoDataKeptSelector(testStore.store.getState(), 'demo_project');
 
+const setPack = (pack) =>
+  act(() => {
+    testStore.store.dispatch(
+      setDemoDataStatusAction({
+        projectKey: 'demo_project',
+        status: { pack, packs: [{ name: 'start', allowed: true }] },
+      }),
+    );
+  });
+
+const deleteButton = (wrapper) => {
+  wrapper.update();
+  return wrapper.find('button[data-automation-id="deleteDemoDataButton"]');
+};
+
 const openDialog = () => {
-  render().find('button[data-automation-id="deleteDemoDataButton"]').simulate('click');
+  setPack('start');
+  deleteButton(render()).simulate('click');
   return dispatched(SHOW_MODAL)[0].payload.activeModal.component;
 };
 
@@ -87,6 +110,41 @@ describe('DeleteDemoDataBlock', () => {
   beforeEach(() => {
     testStore = createDemoDataTestStore();
     fetch.mockReset();
+    mockTrackEvent.mockReset();
+  });
+
+  test('is disabled while the project has no demo data, or while its state is not known', () => {
+    const wrapper = render();
+
+    expect(deleteButton(wrapper).prop('disabled')).toBe(true);
+
+    setPack(null);
+    expect(deleteButton(wrapper).prop('disabled')).toBe(true);
+
+    setPack('start');
+    expect(deleteButton(wrapper).prop('disabled')).toBe(false);
+  });
+
+  test('sends GA4 event 76 on the click, before the confirmation', () => {
+    openDialog();
+
+    expect(mockTrackEvent).toHaveBeenCalledTimes(1);
+    expect(mockTrackEvent).toHaveBeenCalledWith(
+      PROJECT_SETTINGS_DEMO_DATA_EVENTS.CLICK_DELETE_DATA_IN_DEMO_DATA_TAB,
+    );
+    expect(PROJECT_SETTINGS_DEMO_DATA_EVENTS.CLICK_DELETE_DATA_IN_DEMO_DATA_TAB).toEqual({
+      action: 'click',
+      category: 'project_settings',
+      place: 'demo_data',
+      element_name: 'button_delete_demo_data',
+    });
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  test('the dialog says that Auto Pattern-Analysis stays on', () => {
+    expect(openDialog().props.description).toContain(
+      'Auto Pattern-Analysis stays turned on in the project.',
+    );
   });
 
   test('asks for confirmation before anything is deleted', () => {

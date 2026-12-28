@@ -16,10 +16,12 @@
 
 import { defineMessages, MessageDescriptor, useIntl } from 'react-intl';
 import { useDispatch, useSelector, useStore } from 'react-redux';
+import { useTracking } from 'react-tracking';
 import { Button } from '@reportportal/ui-kit';
 import { fetch } from 'common/utils';
 import { URLS } from 'common/urls';
 import { DeleteConfirmationModal } from 'components/deleteConfirmationModal';
+import { PROJECT_SETTINGS_DEMO_DATA_EVENTS } from 'analyticsEvents/projectSettingsPageEvents';
 import { showModalAction } from 'controllers/modal';
 import {
   showDefaultErrorNotification,
@@ -50,7 +52,7 @@ const messages = defineMessages({
   modalDescription: {
     id: 'DeleteDemoDataBlock.modalDescription',
     defaultMessage:
-      'Are you sure you want to delete the demo data? Its launches, dashboard, filter and test management data will be deleted. Objects that your own data still uses will be kept.',
+      'Are you sure you want to delete the demo data? Its launches, dashboard, filter and test management data will be deleted. Objects that your own data still uses will be kept. Auto Pattern-Analysis stays turned on in the project.',
   },
   deleted: {
     id: 'DeleteDemoDataBlock.deleted',
@@ -144,6 +146,7 @@ export const DeleteDemoDataBlock = () => {
   const { formatMessage } = useIntl();
   const dispatch = useDispatch();
   const store = useStore();
+  const { trackEvent } = useTracking();
   const projectKey = useSelector(projectKeySelector);
   // the request lives in the store, so it is still known after the page is left and opened again
   const operation = useSelector(
@@ -153,6 +156,8 @@ export const DeleteDemoDataBlock = () => {
     (state) => demoDataStatusSelector(state, projectKey) as DemoDataStatus | null,
   );
   // deleting the full demo needs the same role as generating it
+  // nothing to delete while the project has no demo data (or its state is not known yet)
+  const noDemoData = !status?.pack;
   const notAllowed =
     status?.pack === DEMO_PACK_HERO &&
     status.packs?.some((pack) => pack.name === DEMO_PACK_HERO && !pack.allowed);
@@ -214,6 +219,8 @@ export const DeleteDemoDataBlock = () => {
   };
 
   const confirmDelete = () => {
+    // GA4 event 76: on the click of the button, not on the confirmation
+    trackEvent(PROJECT_SETTINGS_DEMO_DATA_EVENTS.CLICK_DELETE_DATA_IN_DEMO_DATA_TAB);
     dispatch(
       showModalAction({
         component: (
@@ -231,7 +238,7 @@ export const DeleteDemoDataBlock = () => {
     <Button
       variant="ghost"
       onClick={confirmDelete}
-      disabled={!!operation || notAllowed}
+      disabled={!!operation || noDemoData || notAllowed}
       data-automation-id="deleteDemoDataButton"
     >
       {formatMessage(messages.deleteButtonTitle)}

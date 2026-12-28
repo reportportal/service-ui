@@ -31,7 +31,7 @@ const messages = defineMessages({
   description: {
     id: 'DemoDataTab.description',
     defaultMessage:
-      'Demo data will help you to get familiar with the functionality of ReportPortal. Several entities will be created and will serve you as an example.',
+      'Demo data will help you to get familiar with the functionality of ReportPortal. Several entities will be created and will serve you as an example. Names of demo entities start with "Demo".',
   },
   keptHeader: {
     id: 'DemoDataTab.keptHeader',

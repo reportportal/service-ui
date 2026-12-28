@@ -41,6 +41,7 @@ import { GeneralTab } from './content/generalTab';
 import { IntegrationsTab } from './content/integrationsTab';
 import { OrganizationDemoDataTab } from './content/demoDataTab';
 import { isAdminSelector } from 'controllers/user';
+import { DEMO_FULL_PACKS_ENABLED } from 'controllers/demoData';
 import { OrganizationSettingsAnalyticsWrapper } from './organizationSettingsAnalyticsWrapper';
 import styles from './organizationSettingsPage.scss';
 
@@ -88,8 +89,8 @@ export const OrganizationSettingsPage = () => {
         mobileDisabled: true,
       },
     };
-    // the demo world creates people and projects: for instance administrators only
-    if (isAdmin) {
+    // the demo world creates people and projects: for instance administrators only, and hidden in the release
+    if (isAdmin && DEMO_FULL_PACKS_ENABLED) {
       navConfig[DEMO_DATA] = {
         name: formatMessage(messages.demoData),
         link: createTabLink(DEMO_DATA),

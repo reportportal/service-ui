@@ -80,7 +80,7 @@ describe('GenerateDemoDataBlock', () => {
     expect(dispatched(SHOW_NOTIFICATION)).toHaveLength(0);
   });
 
-  test('reports success when the data is generated', async () => {
+  test('reports success when the data is generated, then that Auto Pattern-Analysis is on', async () => {
     fetch.mockResolvedValue({ launchIds: [1], dashboardId: 2 });
     const onSuccess = jest.fn();
 
@@ -91,7 +91,10 @@ describe('GenerateDemoDataBlock', () => {
       data: {},
     });
     expect(onSuccess).toHaveBeenCalled();
-    expect(dispatched(SHOW_NOTIFICATION)[0].payload.message).toBe('Demo data has been generated');
+    expect(dispatched(SHOW_NOTIFICATION).map((action) => action.payload.message)).toEqual([
+      'Demo data has been successfully generated',
+      'Auto Pattern-Analysis has been turned on in the project',
+    ]);
   });
 
   test('ends the request in the store also when it fails', async () => {

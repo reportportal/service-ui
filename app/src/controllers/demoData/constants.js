@@ -31,6 +31,10 @@ export const RUN_DEMO_DATA_JOB = 'RUN_DEMO_DATA_JOB';
 export const DEMO_PACK_START = 'start';
 export const DEMO_PACK_HERO = 'hero';
 
+// The Full demo (its card and "Replace with" in a project) and the demo world tab of an organization. Hidden in the
+// release: the project tab offers only the Quick sample. The server side stays as it is.
+export const DEMO_FULL_PACKS_ENABLED = false;
+
 // job states that a job does not leave
 export const DEMO_JOB_FINAL_STATES = ['DONE', 'FAILED', 'ROLLED_BACK'];
 export const DEMO_JOB_DONE = 'DONE';

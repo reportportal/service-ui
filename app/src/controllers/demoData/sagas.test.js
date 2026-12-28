@@ -116,6 +116,57 @@ describe('demo data sagas', () => {
     );
   });
 
+  test('shows the info message after the success message of a job that is done', async () => {
+    answer({
+      [PACK_URL]: job('QUEUED'),
+      [JOB_URL]: job('DONE'),
+      [STATUS_URL]: { pack: 'start', job: null, packs: [] },
+    });
+    const id = startDemoDataOperation(testStore.store, PROJECT, DEMO_DATA_GENERATE);
+    testStore.store.dispatch(
+      runDemoDataJobAction({
+        key: PROJECT,
+        id,
+        url: PACK_URL,
+        method: 'POST',
+        successMessage: 'Generated',
+        infoMessage: 'Pattern analysis is on',
+      }),
+    );
+    await settle();
+
+    const shown = testStore.dispatched(SHOW_NOTIFICATION).map((action) => action.payload);
+    expect(shown.map((payload) => payload.message)).toEqual([
+      'Generated',
+      'Pattern analysis is on',
+    ]);
+    expect(shown[1].type).toBe('info');
+  });
+
+  test('shows no info message for a job that failed', async () => {
+    answer({
+      [PACK_URL]: job('QUEUED'),
+      [JOB_URL]: job('ROLLED_BACK', { message: 'It failed' }),
+      [STATUS_URL]: { pack: null, job: null, packs: [] },
+    });
+    const id = startDemoDataOperation(testStore.store, PROJECT, DEMO_DATA_GENERATE);
+    testStore.store.dispatch(
+      runDemoDataJobAction({
+        key: PROJECT,
+        id,
+        url: PACK_URL,
+        method: 'POST',
+        successMessage: 'Generated',
+        infoMessage: 'Pattern analysis is on',
+      }),
+    );
+    await settle();
+
+    expect(testStore.dispatched(SHOW_NOTIFICATION).map((action) => action.payload.message)).toEqual(
+      ['It failed'],
+    );
+  });
+
   test('keeps the project busy while the job runs', async () => {
     answer({ [PACK_URL]: job('RUNNING'), [JOB_URL]: job('RUNNING') });
 
@@ -230,7 +281,11 @@ describe('demo data sagas', () => {
     });
 
     testStore.store.dispatch(
-      fetchDemoDataStatusAction({ projectKey: PROJECT, successMessage: 'Generated' }),
+      fetchDemoDataStatusAction({
+        projectKey: PROJECT,
+        successMessage: 'Generated',
+        infoMessage: 'Pattern analysis is on',
+      }),
     );
     await new Promise((resolve) => setTimeout(resolve, 0));
 
@@ -241,6 +296,9 @@ describe('demo data sagas', () => {
     expect(demoDataOperationSelector(state(), PROJECT)).toBeNull();
     expect(demoDataStatusSelector(state(), PROJECT).pack).toBe('start');
     expect(testStore.dispatched(SHOW_NOTIFICATION)[0].payload.message).toBe('Generated');
+    expect(testStore.dispatched(SHOW_NOTIFICATION)[1].payload.message).toBe(
+      'Pattern analysis is on',
+    );
   });
 
   test('does not follow a job twice', async () => {

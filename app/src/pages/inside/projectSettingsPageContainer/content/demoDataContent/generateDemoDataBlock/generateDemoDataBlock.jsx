@@ -59,7 +59,11 @@ const messages = defineMessages({
   },
   generateDemoDataSuccess: {
     id: 'GenerateDemoDataBlock.generateDemoDataSuccess',
-    defaultMessage: 'Demo data has been generated',
+    defaultMessage: 'Demo data has been successfully generated',
+  },
+  patternAnalysisOn: {
+    id: 'GenerateDemoDataBlock.patternAnalysisOn',
+    defaultMessage: 'Auto Pattern-Analysis has been turned on in the project',
   },
 });
 
@@ -92,6 +96,13 @@ export const GenerateDemoDataBlock = ({ className, onSuccess, onGenerate, childr
           showNotification({
             message: formatMessage(messages.generateDemoDataSuccess),
             type: NOTIFICATION_TYPES.SUCCESS,
+          }),
+        );
+        // generation turns Auto Pattern-Analysis on in the project
+        dispatch(
+          showNotification({
+            message: formatMessage(messages.patternAnalysisOn),
+            type: NOTIFICATION_TYPES.INFO,
           }),
         );
       })

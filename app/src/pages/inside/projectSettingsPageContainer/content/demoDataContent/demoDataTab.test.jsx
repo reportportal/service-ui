@@ -37,6 +37,17 @@ jest.mock('common/utils', () => ({
   fetch: jest.fn(),
 }));
 jest.mock('react-tracking', () => ({ useTracking: () => ({ trackEvent: jest.fn() }) }));
+// the Full demo is hidden in the release; the tests switch it on and off
+let mockFullPacks = true;
+jest.mock('controllers/demoData/constants', () => {
+  const actual = jest.requireActual('controllers/demoData/constants');
+  return {
+    ...actual,
+    get DEMO_FULL_PACKS_ENABLED() {
+      return mockFullPacks;
+    },
+  };
+});
 
 const PROJECT = 'demo_project';
 let testStore;
@@ -74,8 +85,9 @@ const lastModal = () => {
 };
 const jobs = () => testStore.dispatched(RUN_DEMO_DATA_JOB).map((action) => action.payload);
 
-describe('DemoDataTab', () => {
+describe('DemoDataTab with the Full demo switched on', () => {
   beforeEach(() => {
+    mockFullPacks = true;
     testStore = createDemoDataTestStore(PROJECT);
     fetch.mockReset();
   });
@@ -296,5 +308,113 @@ describe('DemoDataTab', () => {
     expect(testStore.dispatched(FETCH_DEMO_DATA_STATUS)).toHaveLength(2);
     wrapper.update();
     expect(wrapper.find('[data-automation-id="demoDataStatusFailed"]')).toHaveLength(0);
+  });
+});
+
+describe('DemoDataTab as in the release, with the Full demo hidden', () => {
+  beforeEach(() => {
+    mockFullPacks = false;
+    testStore = createDemoDataTestStore(PROJECT);
+    fetch.mockReset();
+  });
+
+  test('offers only the Quick sample, without a time hint, and says how demo names start', () => {
+    const wrapper = render();
+    const text = wrapper.text();
+
+    expect(text).toContain('Quick sample');
+    expect(text).not.toContain('Full demo');
+    expect(text).not.toContain('About 10 seconds');
+    expect(text).not.toContain('A project holds one of them at a time');
+    expect(text).toContain('A pattern rule that marks known failures');
+    expect(text).toContain('Names of demo entities start with "Demo".');
+    expect(button(wrapper, 'hero')).toHaveLength(0);
+  });
+
+  test('without demo data, Generate is on and Delete is off', () => {
+    const wrapper = render();
+    setStatus({ packs: packs() });
+
+    expect(button(wrapper, 'start').prop('disabled')).toBe(false);
+    expect(button(wrapper, 'start').text()).toBe('Generate');
+    expect(deleteButton(wrapper).prop('disabled')).toBe(true);
+  });
+
+  test('with demo data in the project, Generate is off and says so, and Delete is on', () => {
+    const wrapper = render();
+    setStatus({ pack: 'start', packs: packs() });
+
+    expect(button(wrapper, 'start').prop('disabled')).toBe(true);
+    expect(button(wrapper, 'start').text()).toBe('In the project');
+    expect(deleteButton(wrapper).prop('disabled')).toBe(false);
+  });
+
+  test('a Full demo in the project also turns Generate off, with nothing to replace', () => {
+    const wrapper = render();
+    setStatus({ pack: 'hero', packs: packs() });
+
+    expect(button(wrapper, 'start').prop('disabled')).toBe(true);
+    expect(button(wrapper, 'start').text()).toBe('In the project');
+    expect(wrapper.text()).not.toContain('Replace with');
+    expect(deleteButton(wrapper).prop('disabled')).toBe(false);
+  });
+
+  test('generates without asking, and tells about Auto Pattern-Analysis after the success', () => {
+    const wrapper = render();
+    setStatus({ packs: packs() });
+
+    button(wrapper, 'start').simulate('click');
+
+    expect(testStore.dispatched(SHOW_MODAL)).toHaveLength(0);
+    expect(jobs()[0]).toMatchObject({
+      url: `../api/v1/demo/${PROJECT}/packs/start`,
+      successMessage: 'Demo data has been successfully generated',
+      infoMessage: 'Auto Pattern-Analysis has been turned on in the project',
+    });
+  });
+
+  test('while a generation runs, both buttons are off and the progress is shown', () => {
+    const wrapper = render();
+    setStatus({ packs: packs() });
+    button(wrapper, 'start').simulate('click');
+    act(() => {
+      testStore.store.dispatch(
+        setDemoDataJobAction({
+          projectKey: PROJECT,
+          job: { id: 'j', state: 'RUNNING', step: 'library' },
+        }),
+      );
+    });
+
+    expect(button(wrapper, 'start').prop('disabled')).toBe(true);
+    expect(deleteButton(wrapper).prop('disabled')).toBe(true);
+    expect(wrapper.find('[data-automation-id="demoJobProgress"]')).not.toHaveLength(0);
+  });
+
+  test('while a delete runs, both buttons are off', async () => {
+    fetch.mockReturnValueOnce(new Promise(() => {}));
+    const wrapper = render();
+    setStatus({ pack: 'start', packs: packs() });
+
+    deleteButton(wrapper).simulate('click');
+    await act(async () => {
+      lastModal().props.onConfirm();
+    });
+
+    expect(button(wrapper, 'start').prop('disabled')).toBe(true);
+    expect(deleteButton(wrapper).prop('disabled')).toBe(true);
+  });
+
+  test('a failed status read does not mention the Full demo', () => {
+    const wrapper = render();
+    act(() => {
+      testStore.store.dispatch(setDemoDataStatusFailedAction({ key: PROJECT }));
+    });
+    wrapper.update();
+
+    expect(wrapper.find('[data-automation-id="demoDataStatusFailed"]').first().text()).toContain(
+      'The demo data of the project could not be read.',
+    );
+    expect(wrapper.text()).not.toContain('full demo');
   });
 });

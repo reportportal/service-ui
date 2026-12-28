@@ -27,6 +27,7 @@ import { PROJECT_SETTINGS_DEMO_DATA_EVENTS } from 'analyticsEvents/projectSettin
 import {
   DEMO_DATA_DELETE,
   DEMO_DATA_GENERATE,
+  DEMO_FULL_PACKS_ENABLED,
   DEMO_PACK_HERO,
   DEMO_PACK_START,
   demoDataJobSelector,
@@ -48,10 +49,6 @@ const messages = defineMessages({
     id: 'DemoPackCards.startTitle',
     defaultMessage: 'Quick sample',
   },
-  startTime: {
-    id: 'DemoPackCards.startTime',
-    defaultMessage: 'About 10 seconds',
-  },
   launchesItem: {
     id: 'DemoDataTab.launchesItem',
     defaultMessage: 'Launches with test results',
@@ -62,7 +59,7 @@ const messages = defineMessages({
   },
   patternAnalysisItem: {
     id: 'DemoDataTab.patternAnalysisItem',
-    defaultMessage: 'A pattern rule, with pattern analysis turned on for the project',
+    defaultMessage: 'A pattern rule that marks known failures',
   },
   testManagementItem: {
     id: 'DemoDataTab.testManagementItem',
@@ -134,12 +131,20 @@ const messages = defineMessages({
   },
   generated: {
     id: 'DemoPackCards.generated',
-    defaultMessage: 'Demo data has been generated',
+    defaultMessage: 'Demo data has been successfully generated',
+  },
+  patternAnalysisOn: {
+    id: 'DemoPackCards.patternAnalysisOn',
+    defaultMessage: 'Auto Pattern-Analysis has been turned on in the project',
   },
   statusFailed: {
     id: 'DemoPackCards.statusFailed',
     defaultMessage:
       'The demo data of the project could not be read, so the full demo is not offered yet.',
+  },
+  statusReadFailed: {
+    id: 'DemoPackCards.statusReadFailed',
+    defaultMessage: 'The demo data of the project could not be read.',
   },
   retry: {
     id: 'DemoPackCards.retry',
@@ -154,7 +159,6 @@ const PACKS = [
   {
     name: DEMO_PACK_START,
     title: messages.startTitle,
-    time: messages.startTime,
     items: [
       messages.launchesItem,
       messages.dashboardItem,
@@ -174,6 +178,10 @@ const PACKS = [
     ],
   },
 ];
+
+// the packs the tab shows: the Quick sample only, while the Full demo is hidden
+const visiblePacks = () =>
+  DEMO_FULL_PACKS_ENABLED ? PACKS : PACKS.filter((pack) => pack.name === DEMO_PACK_START);
 
 const packTitle = (name) => PACKS.find((pack) => pack.name === name)?.title;
 
@@ -195,10 +203,12 @@ export const DemoPackCards = () => {
   const status = useSelector((state) => demoDataStatusSelector(state, projectKey));
   const statusFailed = useSelector((state) => demoDataStatusFailedSelector(state, projectKey));
   const successMessage = formatMessage(messages.generated);
+  // generation turns Auto Pattern-Analysis on in the project, and a delete leaves it on
+  const infoMessage = formatMessage(messages.patternAnalysisOn);
   const written = status?.pack ?? null;
 
   useEffect(() => {
-    dispatch(fetchDemoDataStatusAction({ projectKey, successMessage }));
+    dispatch(fetchDemoDataStatusAction({ projectKey, successMessage, infoMessage }));
     // read once per project; the message is the same text on every render
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dispatch, projectKey]);
@@ -218,12 +228,14 @@ export const DemoPackCards = () => {
         url: URLS.generateDemoPack(requestProjectKey, name, replace),
         method: 'POST',
         successMessage,
+        infoMessage,
       }),
     );
   };
 
   const onGenerate = (name) => {
-    const replace = Boolean(written) && written !== name;
+    // without the Full demo there is nothing to replace: the button is off while demo data is in the project
+    const replace = DEMO_FULL_PACKS_ENABLED && Boolean(written) && written !== name;
     if (name !== DEMO_PACK_HERO && !replace) {
       generate(name, false);
       return;
@@ -255,7 +267,7 @@ export const DemoPackCards = () => {
   };
 
   const buttonText = (name) => {
-    if (written === name) {
+    if (written === name || (written && !DEMO_FULL_PACKS_ENABLED)) {
       return formatMessage(messages.inProject);
     }
     if (written) {
@@ -267,7 +279,7 @@ export const DemoPackCards = () => {
   return (
     <div className={cx('demo-pack-cards')}>
       <div className={cx('cards')}>
-        {PACKS.map((pack) => {
+        {visiblePacks().map((pack) => {
           const allowed = isAllowed(status, pack.name);
           return (
             <div
@@ -277,7 +289,7 @@ export const DemoPackCards = () => {
             >
               <div className={cx('card-header')}>
                 <h5 className={cx('card-title')}>{formatMessage(pack.title)}</h5>
-                <span className={cx('card-time')}>{formatMessage(pack.time)}</span>
+                {pack.time && <span className={cx('card-time')}>{formatMessage(pack.time)}</span>}
               </div>
               <ul className={cx('card-list')}>
                 {pack.items.map((item) => (
@@ -287,7 +299,12 @@ export const DemoPackCards = () => {
               <div className={cx('card-actions')}>
                 <Button
                   onClick={() => onGenerate(pack.name)}
-                  disabled={!!operation || !allowed || written === pack.name}
+                  disabled={
+                    !!operation ||
+                    !allowed ||
+                    written === pack.name ||
+                    (Boolean(written) && !DEMO_FULL_PACKS_ENABLED)
+                  }
                   variant={pack.name === DEMO_PACK_START ? 'primary' : 'ghost'}
                   data-automation-id={`generateDemoPack-${pack.name}`}
                 >
@@ -301,13 +318,21 @@ export const DemoPackCards = () => {
           );
         })}
       </div>
-      <p className={cx('note')}>{formatMessage(messages.oneAtATime)}</p>
+      {DEMO_FULL_PACKS_ENABLED && (
+        <p className={cx('note')}>{formatMessage(messages.oneAtATime)}</p>
+      )}
       {statusFailed && !operation && (
         <div className={cx('status-failed')} data-automation-id="demoDataStatusFailed">
-          <span>{formatMessage(messages.statusFailed)}</span>
+          <span>
+            {formatMessage(
+              DEMO_FULL_PACKS_ENABLED ? messages.statusFailed : messages.statusReadFailed,
+            )}
+          </span>
           <Button
             variant="text"
-            onClick={() => dispatch(fetchDemoDataStatusAction({ projectKey, successMessage }))}
+            onClick={() =>
+              dispatch(fetchDemoDataStatusAction({ projectKey, successMessage, infoMessage }))
+            }
             data-automation-id="demoDataStatusRetry"
           >
             {formatMessage(messages.retry)}

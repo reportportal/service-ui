@@ -43,6 +43,17 @@ jest.mock('./organizationSettingsAnalyticsWrapper', () => ({
 jest.mock('./content/generalTab', () => ({ GeneralTab: () => null }));
 jest.mock('./content/integrationsTab', () => ({ IntegrationsTab: () => null }));
 jest.mock('./content/demoDataTab', () => ({ OrganizationDemoDataTab: () => null }));
+// the Demo data tab is hidden in the release; the tests switch it on and off
+let mockFullPacks = false;
+jest.mock('controllers/demoData/constants', () => {
+  const actual = jest.requireActual('controllers/demoData/constants');
+  return {
+    ...actual,
+    get DEMO_FULL_PACKS_ENABLED() {
+      return mockFullPacks;
+    },
+  };
+});
 jest.mock('controllers/plugins', () => ({
   uiExtensionOrganizationSettingsTabsSelector: () => [],
   pluginsLoadingSelector: () => false,
@@ -65,11 +76,27 @@ const render = (userRole) =>
   );
 
 describe('OrganizationSettingsPage', () => {
-  test('shows the Demo data tab to an instance administrator', () => {
-    expect(render('ADMINISTRATOR').find('[data-automation-id="tab-demoData"]')).toHaveLength(1);
+  describe('with the demo world switched on', () => {
+    beforeEach(() => {
+      mockFullPacks = true;
+    });
+
+    test('shows the Demo data tab to an instance administrator', () => {
+      expect(render('ADMINISTRATOR').find('[data-automation-id="tab-demoData"]')).toHaveLength(1);
+    });
+
+    test('does not show the Demo data tab to other users', () => {
+      expect(render('USER').find('[data-automation-id="tab-demoData"]')).toHaveLength(0);
+    });
   });
 
-  test('does not show the Demo data tab to other users', () => {
-    expect(render('USER').find('[data-automation-id="tab-demoData"]')).toHaveLength(0);
+  describe('with the demo world hidden, as in the release', () => {
+    beforeEach(() => {
+      mockFullPacks = false;
+    });
+
+    test('does not show the Demo data tab, also to an instance administrator', () => {
+      expect(render('ADMINISTRATOR').find('[data-automation-id="tab-demoData"]')).toHaveLength(0);
+    });
   });
 });

@@ -22,6 +22,7 @@ import { LOGOUT } from 'controllers/auth/constants';
 import {
   showDefaultErrorNotification,
   showErrorNotification,
+  showInfoNotification,
   showSuccessNotification,
 } from 'controllers/notification';
 import {
@@ -110,10 +111,11 @@ function* pollDemoDataJob({ key, job }) {
 
 /**
  * Follows a queued or running job until it ends, then tells the user and frees the operation.
+ * A job that is done shows the success message, then the info message, when they are given.
  * Polls that fail several times in a row stop the following; the job itself goes on on the server.
  * A logout stops the following at any moment, also while a poll is on the way.
  */
-export function* followDemoDataJob({ key, id, job, successMessage, orgId }) {
+export function* followDemoDataJob({ key, id, job, successMessage, infoMessage, orgId }) {
   const { polled, loggedOut } = yield race({
     polled: call(pollDemoDataJob, { key, job }),
     loggedOut: take(LOGOUT),
@@ -135,6 +137,9 @@ export function* followDemoDataJob({ key, id, job, successMessage, orgId }) {
     if (successMessage) {
       yield put(showSuccessNotification({ message: successMessage }));
     }
+    if (infoMessage) {
+      yield put(showInfoNotification({ message: infoMessage }));
+    }
   } else if (current.message) {
     // a failed or rolled back job says what went wrong in a sentence
     yield put(showErrorNotification({ message: current.message }));
@@ -145,7 +150,9 @@ export function* followDemoDataJob({ key, id, job, successMessage, orgId }) {
   yield call(refreshStatus, { key, orgId });
 }
 
-export function* runDemoDataJob({ payload: { key, id, url, method, successMessage, orgId } }) {
+export function* runDemoDataJob({
+  payload: { key, id, url, method, successMessage, infoMessage, orgId },
+}) {
   let job;
   try {
     job = yield call(fetch, url, method === 'DELETE' ? { method } : { method, data: {} });
@@ -156,11 +163,11 @@ export function* runDemoDataJob({ payload: { key, id, url, method, successMessag
     return;
   }
   yield put(setDemoDataJobAction({ projectKey: key, job }));
-  yield call(followDemoDataJob, { key, id, job, successMessage, orgId });
+  yield call(followDemoDataJob, { key, id, job, successMessage, infoMessage, orgId });
 }
 
 // a job that runs while nothing in this page follows it (after a reload, or started in another tab) is followed again
-function* followRunningJob({ key, job, successMessage, orgId }) {
+function* followRunningJob({ key, job, successMessage, infoMessage, orgId }) {
   if (!job || isFinal(job)) {
     return;
   }
@@ -175,12 +182,12 @@ function* followRunningJob({ key, job, successMessage, orgId }) {
       : DEMO_DATA_GENERATE;
   yield put(startDemoDataOperationAction({ projectKey: key, type, id }));
   yield put(setDemoDataJobAction({ projectKey: key, job }));
-  yield fork(followDemoDataJob, { key, id, job, successMessage, orgId });
+  yield fork(followDemoDataJob, { key, id, job, successMessage, infoMessage, orgId });
 }
 
-function* fetchStatusAndFollow({ payload: { projectKey, successMessage } }) {
+function* fetchStatusAndFollow({ payload: { projectKey, successMessage, infoMessage } }) {
   const status = yield call(fetchDemoDataStatus, projectKey);
-  yield call(followRunningJob, { key: projectKey, job: status?.job, successMessage });
+  yield call(followRunningJob, { key: projectKey, job: status?.job, successMessage, infoMessage });
 }
 
 function* fetchWorldStatusAndFollow({ payload: { orgId, successMessage } }) {

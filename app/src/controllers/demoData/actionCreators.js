@@ -57,9 +57,13 @@ export const setDemoDataStatusAction = ({ projectKey, status }) => ({
  * @param projectKey the project
  * @param successMessage the notification for a followed job that ends well
  */
-export const fetchDemoDataStatusAction = ({ projectKey, successMessage = '' }) => ({
+export const fetchDemoDataStatusAction = ({
+  projectKey,
+  successMessage = '',
+  infoMessage = '',
+}) => ({
   type: FETCH_DEMO_DATA_STATUS,
-  payload: { projectKey, successMessage },
+  payload: { projectKey, successMessage, infoMessage },
 });
 
 export const setDemoWorldStatusAction = ({ orgId, status }) => ({
@@ -82,9 +86,17 @@ export const fetchDemoWorldStatusAction = ({ orgId, successMessage = '' }) => ({
  * @param successMessage the notification when the job is done
  * @param orgId for the world: the organization, to read its status again at the end
  */
-export const runDemoDataJobAction = ({ key, id, url, method, successMessage, orgId }) => ({
+export const runDemoDataJobAction = ({
+  key,
+  id,
+  url,
+  method,
+  successMessage,
+  infoMessage,
+  orgId,
+}) => ({
   type: RUN_DEMO_DATA_JOB,
-  payload: { key, id, url, method, successMessage, orgId },
+  payload: { key, id, url, method, successMessage, infoMessage, orgId },
 });
 
 // the status of a project or the world (by its key) could not be read

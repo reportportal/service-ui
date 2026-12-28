@@ -30,6 +30,7 @@ export {
   DEMO_DATA_DELETE,
   DEMO_PACK_START,
   DEMO_PACK_HERO,
+  DEMO_FULL_PACKS_ENABLED,
   DEMO_JOB_FINAL_STATES,
   demoWorldKey,
 } from './constants';
