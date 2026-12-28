@@ -888,6 +888,7 @@
   "DemoPackCards.heroTestManagementItem": "Test management data: a test library, milestones, test plans and runs",
   "DemoPackCards.heroTime": "About 1-2 minutes",
   "DemoPackCards.heroTitle": "Full demo",
+  "DemoPackCards.demoInProject": "Demo data is in the project",
   "DemoPackCards.inProject": "In the project",
   "DemoPackCards.oneAtATime": "A project holds one of them at a time. To generate the same one again, delete it first.",
   "DemoPackCards.patternAnalysisOn": "Auto Pattern-Analysis has been turned on in the project",

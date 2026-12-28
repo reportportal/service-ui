@@ -198,13 +198,19 @@ function* followRunningJob({ key, job, successMessage, infoMessage, orgId }) {
   yield fork(followDemoDataJob, { key, id, job, successMessage, infoMessage, orgId });
 }
 
+// the status read races a logout, so a late answer restores no following after it
+function* readStatusUntilLogout(read, arg) {
+  const { status } = yield race({ status: call(read, arg), loggedOut: take(LOGOUT) });
+  return status ?? null;
+}
+
 function* fetchStatusAndFollow({ payload: { projectKey, successMessage, infoMessage } }) {
-  const status = yield call(fetchDemoDataStatus, projectKey);
+  const status = yield call(readStatusUntilLogout, fetchDemoDataStatus, projectKey);
   yield call(followRunningJob, { key: projectKey, job: status?.job, successMessage, infoMessage });
 }
 
 function* fetchWorldStatusAndFollow({ payload: { orgId, successMessage } }) {
-  const status = yield call(fetchDemoWorldStatus, orgId);
+  const status = yield call(readStatusUntilLogout, fetchDemoWorldStatus, orgId);
   yield call(followRunningJob, {
     key: demoWorldKey(orgId),
     job: status?.job,

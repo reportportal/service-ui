@@ -99,6 +99,10 @@ const messages = defineMessages({
     id: 'DemoPackCards.inProject',
     defaultMessage: 'In the project',
   },
+  demoInProject: {
+    id: 'DemoPackCards.demoInProject',
+    defaultMessage: 'Demo data is in the project',
+  },
   replaceWith: {
     id: 'DemoPackCards.replaceWith',
     defaultMessage: 'Replace with {name}',
@@ -267,8 +271,12 @@ export const DemoPackCards = () => {
   };
 
   const buttonText = (name) => {
-    if (written === name || (written && !DEMO_FULL_PACKS_ENABLED)) {
+    if (written === name) {
       return formatMessage(messages.inProject);
+    }
+    if (written && !DEMO_FULL_PACKS_ENABLED) {
+      // the pack in the project is not shown, so the button names no pack
+      return formatMessage(messages.demoInProject);
     }
     if (written) {
       return formatMessage(messages.replaceWith, { name: formatMessage(packTitle(name)) });

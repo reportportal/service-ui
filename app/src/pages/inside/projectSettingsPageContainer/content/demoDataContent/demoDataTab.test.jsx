@@ -367,7 +367,8 @@ describe('DemoDataTab as in the release, with the Full demo hidden', () => {
     setStatus({ pack: 'hero', packs: packs() });
 
     expect(button(wrapper, 'start').prop('disabled')).toBe(true);
-    expect(button(wrapper, 'start').text()).toBe('In the project');
+    // the Quick sample is not what is in the project, so the button names no pack
+    expect(button(wrapper, 'start').text()).toBe('Demo data is in the project');
     expect(wrapper.text()).not.toContain('Replace with');
     expect(deleteButton(wrapper).prop('disabled')).toBe(false);
   });

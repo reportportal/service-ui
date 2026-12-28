@@ -275,6 +275,26 @@ describe('demo data sagas', () => {
     expect(fetch.mock.calls.filter(([url]) => url !== PACK_URL)).toHaveLength(0);
   });
 
+  test('a logout while the status is read restores no following', async () => {
+    let answerStatus;
+    fetch.mockImplementation((url) =>
+      url === STATUS_URL
+        ? new Promise((resolve) => {
+            answerStatus = resolve;
+          })
+        : Promise.resolve(job('RUNNING')),
+    );
+
+    testStore.store.dispatch(fetchDemoDataStatusAction({ projectKey: PROJECT }));
+    await settle();
+    testStore.store.dispatch({ type: LOGOUT });
+    answerStatus({ pack: null, job: job('RUNNING'), packs: [] });
+    await settle();
+
+    expect(demoDataOperationSelector(state(), PROJECT)).toBeNull();
+    expect(fetch.mock.calls.filter(([url]) => url !== STATUS_URL)).toHaveLength(0);
+  });
+
   test('remembers a failed status read of a project and of a world', async () => {
     answer({
       [STATUS_URL]: { reject: { message: 'Network error' } },
