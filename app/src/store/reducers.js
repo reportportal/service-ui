@@ -45,6 +45,7 @@ import { initialDataReadyReducer, serviceAvailabilityReducer } from 'controllers
 import { uniqueErrorsReducer } from 'controllers/uniqueErrors';
 import { organizationsReducer } from 'controllers/instance/organizations';
 import { exportsReducer } from 'controllers/exports/reducer';
+import { demoDataReducer } from 'controllers/demoData/reducer';
 import { testCaseReducer } from 'controllers/testCase';
 import { testPlanReducer } from 'controllers/testPlan';
 import { milestoneReducer } from 'controllers/milestone';
@@ -80,6 +81,7 @@ export default {
   initialDataReady: initialDataReadyReducer,
   serviceAvailability: serviceAvailabilityReducer,
   exports: exportsReducer,
+  demoData: demoDataReducer,
   testCase: testCaseReducer,
   testPlan: testPlanReducer,
   milestone: milestoneReducer,

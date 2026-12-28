@@ -14,44 +14,23 @@
  * limitations under the License.
  */
 
-.description-header {
-  color: $COLOR--almost-black;
-  font-family: $FONT-ROBOTO-MEDIUM;
-  font-size: 13px;
-  text-align: left;
-  line-height: 20px;
+.delete-block {
+  margin-top: 24px;
 }
 
-.description-list {
+.kept-block {
+  margin-top: 24px;
   font-family: $FONT-ROBOTO-REGULAR;
   font-size: 13px;
-  margin: 16px 0 32px 24px;
-  list-style-type: none;
   line-height: 20px;
-
-  li {
-    position: relative;
-    margin-bottom: 4px;
-    padding-left: 9px;
-    color: $COLOR--almost-black;
-    &:last-child {
-      margin-bottom: 0;
-    }
-  }
-
-  li::before {
-    content: '\2022';
-    font-size: 18px;
-    position: absolute;
-    left: 0;
-    color: $COLOR--topaz-2;
-    width: 4px;
-  }
+  color: $COLOR--almost-black;
 }
 
-.warning-message-description {
-  font-family: $FONT-ROBOTO-REGULAR;
-  font-size: 11px;
-  line-height: 16px;
-  color: $COLOR--almost-black;
+.kept-header {
+  margin-bottom: 8px;
+}
+
+.kept-list {
+  margin: 0 0 0 24px;
+  list-style-type: disc;
 }
