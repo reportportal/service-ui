@@ -42,14 +42,17 @@ export const provideExtractedMessages = () => {
   if (conflicts.length) {
     const details = conflicts.flatMap(([id, usages]) => [
       id,
-      ...usages.map(({ path, defaultMessage }) => `    ${JSON.stringify(defaultMessage)} in ${path}`),
+      ...usages.map(
+        ({ path, defaultMessage }) => `    ${JSON.stringify(defaultMessage)} in ${path}`,
+      ),
     ]);
 
     throw new Error(`Message ids with different defaultMessage values:\n${details.join('\n')}`);
   }
 
   const descriptors = [...usagesById.keys()]
-    .sort()
+    // Not localeCompare: its order depends on the machine's locale. Ids are unique, so never equal
+    .sort((a, b) => (a < b ? -1 : 1))
     .map((id) => ({ id, defaultMessage: usagesById.get(id)[0].defaultMessage }));
 
   return [{ path: config.messagesDirectory, descriptors }];
