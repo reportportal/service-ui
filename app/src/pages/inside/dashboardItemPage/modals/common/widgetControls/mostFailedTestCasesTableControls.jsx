@@ -52,7 +52,7 @@ const messages = defineMessages({
   },
   ItemsValidationError: {
     id: 'MostFailedTestCasesTableControls.ItemsValidationError',
-    defaultMessage: 'Items count should have value from 2 to 100',
+    defaultMessage: 'Launches count should have value from 2 to 100',
   },
 });
 const validators = {
