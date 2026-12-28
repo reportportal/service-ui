@@ -255,6 +255,26 @@ describe('demo data sagas', () => {
     expect(testStore.dispatched(SHOW_DEFAULT_ERROR_NOTIFICATION)).toHaveLength(0);
   });
 
+  test('a logout while the first request is on the way starts no following', async () => {
+    let answerStart;
+    fetch.mockImplementation((url) =>
+      url === PACK_URL
+        ? new Promise((resolve) => {
+            answerStart = resolve;
+          })
+        : Promise.resolve(job('RUNNING')),
+    );
+
+    startJob();
+    await settle();
+    testStore.store.dispatch({ type: LOGOUT });
+    answerStart(job('RUNNING'));
+    await settle();
+
+    expect(demoDataOperationSelector(state(), PROJECT)).toBeNull();
+    expect(fetch.mock.calls.filter(([url]) => url !== PACK_URL)).toHaveLength(0);
+  });
+
   test('remembers a failed status read of a project and of a world', async () => {
     answer({
       [STATUS_URL]: { reject: { message: 'Network error' } },

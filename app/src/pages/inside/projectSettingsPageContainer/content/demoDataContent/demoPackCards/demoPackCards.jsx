@@ -325,7 +325,10 @@ export const DemoPackCards = () => {
         <div className={cx('status-failed')} data-automation-id="demoDataStatusFailed">
           <span>
             {formatMessage(
-              DEMO_FULL_PACKS_ENABLED ? messages.statusFailed : messages.statusReadFailed,
+              // the full demo waits for a status only when none was read before
+              DEMO_FULL_PACKS_ENABLED && !status
+                ? messages.statusFailed
+                : messages.statusReadFailed,
             )}
           </span>
           <Button

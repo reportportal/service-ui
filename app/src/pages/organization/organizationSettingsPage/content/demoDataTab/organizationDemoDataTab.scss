@@ -41,6 +41,12 @@
   color: var(--rp-ui-base-almost-black);
 }
 
+// above the lists of an earlier read, not instead of them
+.stale {
+  padding: 0;
+  margin: -16px 0 24px;
+}
+
 .description {
   margin: 0 0 24px;
 }

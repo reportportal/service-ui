@@ -203,6 +203,15 @@ export const OrganizationDemoDataTab = () => {
   return (
     <div className={cx('demo-world-tab')}>
       <p className={cx('description')}>{formatMessage(messages.description)}</p>
+      {statusFailed && (
+        // the lists below are from the last read that worked and may be out of date
+        <div className={cx('status-failed', 'stale')} data-automation-id="demoWorldStatusFailed">
+          <span>{formatMessage(messages.statusFailed)}</span>
+          <Button variant="text" onClick={readStatus} data-automation-id="demoWorldStatusRetry">
+            {formatMessage(messages.retry)}
+          </Button>
+        </div>
+      )}
       <div className={cx('lists')}>
         <div className={cx('list')} data-automation-id="demoWorldProjects">
           <h5 className={cx('list-header')}>{formatMessage(messages.projects)}</h5>

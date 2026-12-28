@@ -109,21 +109,9 @@ function* pollDemoDataJob({ key, job }) {
   return { job: current };
 }
 
-/**
- * Follows a queued or running job until it ends, then tells the user and frees the operation.
- * A job that is done shows the success message, then the info message, when they are given.
- * Polls that fail several times in a row stop the following; the job itself goes on on the server.
- * A logout stops the following at any moment, also while a poll is on the way.
- */
-export function* followDemoDataJob({ key, id, job, successMessage, infoMessage, orgId }) {
-  const { polled, loggedOut } = yield race({
-    polled: call(pollDemoDataJob, { key, job }),
-    loggedOut: take(LOGOUT),
-  });
-  if (loggedOut) {
-    yield put(finishDemoDataOperationAction({ projectKey: key, id }));
-    return;
-  }
+// Polls the job to its end, tells the user, frees the operation and reads the status again
+function* followJobToEnd({ key, id, job, successMessage, infoMessage, orgId }) {
+  const polled = yield call(pollDemoDataJob, { key, job });
   if (polled.error) {
     yield put(showDefaultErrorNotification(polled.error));
     yield put(finishDemoDataOperationAction({ projectKey: key, id }));
@@ -150,9 +138,8 @@ export function* followDemoDataJob({ key, id, job, successMessage, infoMessage, 
   yield call(refreshStatus, { key, orgId });
 }
 
-export function* runDemoDataJob({
-  payload: { key, id, url, method, successMessage, infoMessage, orgId },
-}) {
+// Sends the generate or delete request and follows its job to the end
+function* startAndFollowJob({ key, id, url, method, successMessage, infoMessage, orgId }) {
   let job;
   try {
     job = yield call(fetch, url, method === 'DELETE' ? { method } : { method, data: {} });
@@ -163,7 +150,33 @@ export function* runDemoDataJob({
     return;
   }
   yield put(setDemoDataJobAction({ projectKey: key, job }));
-  yield call(followDemoDataJob, { key, id, job, successMessage, infoMessage, orgId });
+  yield call(followJobToEnd, { key, id, job, successMessage, infoMessage, orgId });
+}
+
+// Runs a step of an operation until it ends or the user logs out; a logout frees the operation
+function* untilLogout(step, args) {
+  const { loggedOut } = yield race({
+    done: call(step, args),
+    loggedOut: take(LOGOUT),
+  });
+  if (loggedOut) {
+    yield put(finishDemoDataOperationAction({ projectKey: args.key, id: args.id }));
+  }
+}
+
+/**
+ * Follows a queued or running job until it ends, then tells the user and frees the operation.
+ * A job that is done shows the success message, then the info message, when they are given.
+ * Polls that fail several times in a row stop the following; the job itself goes on on the server.
+ * A logout stops the following at any moment, also while a poll or the status read is on the way.
+ */
+export function* followDemoDataJob(args) {
+  yield call(untilLogout, followJobToEnd, args);
+}
+
+// A logout stops the operation also while its first request is on the way, so no following starts after it
+export function* runDemoDataJob({ payload }) {
+  yield call(untilLogout, startAndFollowJob, payload);
 }
 
 // a job that runs while nothing in this page follows it (after a reload, or started in another tab) is followed again

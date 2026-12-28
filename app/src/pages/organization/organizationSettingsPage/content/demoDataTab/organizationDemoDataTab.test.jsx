@@ -237,4 +237,22 @@ describe('OrganizationDemoDataTab', () => {
       'Waiting for the server to start',
     );
   });
+
+  test('offers to read the world again also when the lists of an earlier read are shown', () => {
+    const wrapper = render();
+    setWorld(world());
+    act(() => {
+      testStore.store.dispatch(setDemoDataStatusFailedAction({ key: demoWorldKey(ORG_ID) }));
+    });
+    wrapper.update();
+
+    expect(wrapper.find('[data-automation-id="demoWorldProjects"]').exists()).toBe(true);
+    expect(wrapper.find('[data-automation-id="demoWorldStatusFailed"]').first().text()).toContain(
+      'could not be read',
+    );
+
+    button(wrapper, 'demoWorldStatusRetry').simulate('click');
+
+    expect(testStore.dispatched(FETCH_DEMO_WORLD_STATUS)).toHaveLength(2);
+  });
 });

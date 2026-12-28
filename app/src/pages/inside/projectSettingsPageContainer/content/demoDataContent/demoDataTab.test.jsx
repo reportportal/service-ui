@@ -309,6 +309,19 @@ describe('DemoDataTab with the Full demo switched on', () => {
     wrapper.update();
     expect(wrapper.find('[data-automation-id="demoDataStatusFailed"]')).toHaveLength(0);
   });
+  test('a failed read after a good one does not say the full demo is not offered', () => {
+    const wrapper = render();
+    setStatus({ pack: null, job: null, packs: packs() });
+    act(() => {
+      testStore.store.dispatch(setDemoDataStatusFailedAction({ key: PROJECT }));
+    });
+    wrapper.update();
+    const text = wrapper.find('[data-automation-id="demoDataStatusFailed"]').first().text();
+
+    expect(text).toContain('The demo data of the project could not be read.');
+    expect(text).not.toContain('full demo');
+    expect(button(wrapper, 'hero').prop('disabled')).toBe(false);
+  });
 });
 
 describe('DemoDataTab as in the release, with the Full demo hidden', () => {
