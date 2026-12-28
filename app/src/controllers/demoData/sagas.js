@@ -42,6 +42,7 @@ import {
   setDemoDataJobAction,
   setDemoDataKeptAction,
   setDemoDataStatusAction,
+  setDemoDataStatusFailedAction,
   setDemoWorldStatusAction,
   startDemoDataOperationAction,
 } from './actionCreators';
@@ -61,7 +62,8 @@ export function* fetchDemoDataStatus(projectKey) {
     yield put(setDemoDataStatusAction({ projectKey, status }));
     return status;
   } catch {
-    // the cards stay as they are; the next generate or delete answers with the real state
+    // the cards stay as they are and the tab offers to read the status again
+    yield put(setDemoDataStatusFailedAction({ key: projectKey }));
     return null;
   }
 }
@@ -73,6 +75,7 @@ export function* fetchDemoWorldStatus(orgId) {
     return status;
   } catch (error) {
     yield put(showDefaultErrorNotification(error));
+    yield put(setDemoDataStatusFailedAction({ key: demoWorldKey(orgId) }));
     return null;
   }
 }
@@ -85,22 +88,12 @@ function* refreshStatus({ key, orgId }) {
   }
 }
 
-/**
- * Follows a queued or running job until it ends, then tells the user and frees the operation.
- * Polls that fail several times in a row stop the following; the job itself goes on on the server.
- */
-export function* followDemoDataJob({ key, id, job, successMessage, orgId }) {
+// Polls a queued or running job until it ends. Polls that fail several times in a row stop the polling.
+function* pollDemoDataJob({ key, job }) {
   let current = job;
   let failedPolls = 0;
   while (!isFinal(current)) {
-    const { loggedOut } = yield race({
-      wait: call(delay, DEMO_JOB_POLL_INTERVAL),
-      loggedOut: take(LOGOUT),
-    });
-    if (loggedOut) {
-      yield put(finishDemoDataOperationAction({ projectKey: key, id }));
-      return;
-    }
+    yield call(delay, DEMO_JOB_POLL_INTERVAL);
     try {
       current = yield call(fetch, URLS.demoDataJob(current.id));
       failedPolls = 0;
@@ -108,12 +101,33 @@ export function* followDemoDataJob({ key, id, job, successMessage, orgId }) {
     } catch (error) {
       failedPolls += 1;
       if (failedPolls >= DEMO_JOB_POLL_ATTEMPTS) {
-        yield put(showDefaultErrorNotification(error));
-        yield put(finishDemoDataOperationAction({ projectKey: key, id }));
-        return;
+        return { error };
       }
     }
   }
+  return { job: current };
+}
+
+/**
+ * Follows a queued or running job until it ends, then tells the user and frees the operation.
+ * Polls that fail several times in a row stop the following; the job itself goes on on the server.
+ * A logout stops the following at any moment, also while a poll is on the way.
+ */
+export function* followDemoDataJob({ key, id, job, successMessage, orgId }) {
+  const { polled, loggedOut } = yield race({
+    polled: call(pollDemoDataJob, { key, job }),
+    loggedOut: take(LOGOUT),
+  });
+  if (loggedOut) {
+    yield put(finishDemoDataOperationAction({ projectKey: key, id }));
+    return;
+  }
+  if (polled.error) {
+    yield put(showDefaultErrorNotification(polled.error));
+    yield put(finishDemoDataOperationAction({ projectKey: key, id }));
+    return;
+  }
+  const current = polled.job;
   if (current.state === DEMO_JOB_DONE) {
     if (orgId === undefined || orgId === null) {
       yield put(setDemoDataKeptAction({ projectKey: key, kept: [] }));

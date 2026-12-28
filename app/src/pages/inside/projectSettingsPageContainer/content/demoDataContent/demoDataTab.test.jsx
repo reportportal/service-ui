@@ -26,6 +26,7 @@ import {
   setDemoDataJobAction,
   setDemoDataKeptAction,
   setDemoDataStatusAction,
+  setDemoDataStatusFailedAction,
   startDemoDataOperation,
 } from 'controllers/demoData';
 import { DemoDataTab } from './demoDataTab';
@@ -131,7 +132,9 @@ describe('DemoDataTab', () => {
 
     expect(button(wrapper, 'hero').prop('disabled')).toBe(true);
     expect(button(wrapper, 'start').prop('disabled')).toBe(false);
-    expect(wrapper.text()).toContain('Only organization managers and administrators can generate the full demo.');
+    expect(wrapper.text()).toContain(
+      'Only organization managers and administrators can generate the full demo.',
+    );
   });
 
   test('offers to replace the pack that is in the project, after a confirmation', () => {
@@ -246,5 +249,52 @@ describe('DemoDataTab', () => {
     });
 
     expect(testStore.dispatched(FETCH_DEMO_DATA_STATUS)).toHaveLength(2);
+  });
+
+  test('shows the progress of a delete while it runs', async () => {
+    let answerDelete;
+    fetch.mockReturnValueOnce(
+      new Promise((resolve) => {
+        answerDelete = resolve;
+      }),
+    );
+    const wrapper = render();
+    setStatus({ pack: 'start', job: null, packs: packs() });
+
+    deleteButton(wrapper).simulate('click');
+    await act(async () => {
+      lastModal().props.onConfirm();
+    });
+    wrapper.update();
+
+    expect(wrapper.find('[data-automation-id="demoJobProgress"]').first().text()).toContain(
+      'Deleting the demo data that is in the project',
+    );
+
+    await act(async () => {
+      answerDelete({ launches: 1, tms: {}, kept: [] });
+    });
+    wrapper.update();
+
+    expect(wrapper.find('[data-automation-id="demoJobProgress"]')).toHaveLength(0);
+  });
+
+  test('offers to read the status again when it could not be read', () => {
+    const wrapper = render();
+    act(() => {
+      testStore.store.dispatch(setDemoDataStatusFailedAction({ key: PROJECT }));
+    });
+    wrapper.update();
+
+    expect(wrapper.find('[data-automation-id="demoDataStatusFailed"]').first().text()).toContain(
+      'could not be read',
+    );
+
+    button(wrapper, 'start');
+    wrapper.find('button[data-automation-id="demoDataStatusRetry"]').simulate('click');
+
+    expect(testStore.dispatched(FETCH_DEMO_DATA_STATUS)).toHaveLength(2);
+    wrapper.update();
+    expect(wrapper.find('[data-automation-id="demoDataStatusFailed"]')).toHaveLength(0);
   });
 });

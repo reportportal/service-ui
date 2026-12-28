@@ -104,6 +104,16 @@
   color: $COLOR--almost-black;
 }
 
+.status-failed {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  font-size: 13px;
+  line-height: 20px;
+  color: $COLOR--almost-black;
+}
+
 .progress {
   margin-top: 16px;
 }

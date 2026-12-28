@@ -14,10 +14,22 @@
  * limitations under the License.
  */
 
-import { finishDemoDataOperationAction, setDemoDataKeptAction } from './actionCreators';
+import {
+  fetchDemoDataStatusAction,
+  finishDemoDataOperationAction,
+  setDemoDataJobAction,
+  setDemoDataKeptAction,
+  setDemoDataStatusAction,
+  setDemoDataStatusFailedAction,
+} from './actionCreators';
 import { DEMO_DATA_DELETE, DEMO_DATA_GENERATE } from './constants';
 import { demoDataReducer } from './reducer';
-import { demoDataKeptSelector, demoDataOperationSelector } from './selectors';
+import {
+  demoDataJobSelector,
+  demoDataKeptSelector,
+  demoDataOperationSelector,
+  demoDataStatusFailedSelector,
+} from './selectors';
 import { startDemoDataOperation } from './utils';
 
 const createStore = () => {
@@ -81,5 +93,32 @@ describe('demo data operations', () => {
 
     expect(demoDataKeptSelector(store.getState(), 'first')).toEqual(['a filter']);
     expect(demoDataKeptSelector(store.getState(), 'second')).toEqual([]);
+  });
+
+  test('a new request forgets the job of the earlier one of its project only', () => {
+    const store = createStore();
+    const job = { id: 'old', state: 'DONE', step: 'tms' };
+    store.dispatch(setDemoDataJobAction({ projectKey: 'first', job }));
+    store.dispatch(setDemoDataJobAction({ projectKey: 'second', job }));
+
+    startDemoDataOperation(store, 'first', DEMO_DATA_DELETE);
+
+    expect(demoDataJobSelector(store.getState(), 'first')).toBeNull();
+    expect(demoDataJobSelector(store.getState(), 'second')).toEqual(job);
+  });
+
+  test('a failed status read is remembered until the next read or answer', () => {
+    const store = createStore();
+
+    store.dispatch(setDemoDataStatusFailedAction({ key: 'first' }));
+    expect(demoDataStatusFailedSelector(store.getState(), 'first')).toBe(true);
+    expect(demoDataStatusFailedSelector(store.getState(), 'second')).toBe(false);
+
+    store.dispatch(fetchDemoDataStatusAction({ projectKey: 'first' }));
+    expect(demoDataStatusFailedSelector(store.getState(), 'first')).toBe(false);
+
+    store.dispatch(setDemoDataStatusFailedAction({ key: 'first' }));
+    store.dispatch(setDemoDataStatusAction({ projectKey: 'first', status: { pack: null } }));
+    expect(demoDataStatusFailedSelector(store.getState(), 'first')).toBe(false);
   });
 });

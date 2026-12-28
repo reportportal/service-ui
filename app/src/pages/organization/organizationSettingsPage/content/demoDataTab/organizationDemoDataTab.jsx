@@ -28,6 +28,7 @@ import {
   DEMO_JOB_FINAL_STATES,
   demoDataJobSelector,
   demoDataOperationSelector,
+  demoDataStatusFailedSelector,
   demoWorldKey,
   demoWorldStatusSelector,
   fetchDemoWorldStatusAction,
@@ -100,6 +101,14 @@ const messages = defineMessages({
     id: 'OrganizationDemoDataTab.notesHeader',
     defaultMessage: 'Notes of the last run:',
   },
+  statusFailed: {
+    id: 'OrganizationDemoDataTab.statusFailed',
+    defaultMessage: 'The demo world of the organization could not be read.',
+  },
+  retry: {
+    id: 'OrganizationDemoDataTab.retry',
+    defaultMessage: 'Try again',
+  },
 });
 
 const stateOf = (item) => {
@@ -118,12 +127,30 @@ export const OrganizationDemoDataTab = () => {
   const status = useSelector((state) => demoWorldStatusSelector(state, orgId));
   const operation = useSelector((state) => demoDataOperationSelector(state, key));
   const job = useSelector((state) => demoDataJobSelector(state, key));
+  const statusFailed = useSelector((state) => demoDataStatusFailedSelector(state, key));
 
-  useEffect(() => {
+  const readStatus = () => {
     if (orgId !== undefined && orgId !== null) {
       dispatch(fetchDemoWorldStatusAction({ orgId }));
     }
+  };
+
+  useEffect(() => {
+    readStatus();
+    // read once per organization
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dispatch, orgId]);
+
+  if (!status && statusFailed) {
+    return (
+      <div className={cx('status-failed')} data-automation-id="demoWorldStatusFailed">
+        <span>{formatMessage(messages.statusFailed)}</span>
+        <Button variant="text" onClick={readStatus} data-automation-id="demoWorldStatusRetry">
+          {formatMessage(messages.retry)}
+        </Button>
+      </div>
+    );
+  }
 
   if (!status) {
     return (

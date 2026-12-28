@@ -21,6 +21,10 @@ import {
   SET_DEMO_DATA_JOB,
   SET_DEMO_DATA_STATUS,
   SET_DEMO_WORLD_STATUS,
+  SET_DEMO_DATA_STATUS_FAILED,
+  FETCH_DEMO_DATA_STATUS,
+  FETCH_DEMO_WORLD_STATUS,
+  demoWorldKey,
 } from './constants';
 
 // The running generate or delete request of each project: { [projectKey]: { type, id } }
@@ -56,6 +60,11 @@ const jobs = (state = {}, { type, payload }) => {
   switch (type) {
     case SET_DEMO_DATA_JOB:
       return { ...state, [payload.projectKey]: payload.job };
+    case START_DEMO_DATA_OPERATION: {
+      // the job of an earlier operation is not the progress of the new one
+      const { [payload.projectKey]: previous, ...rest } = state;
+      return rest;
+    }
     default:
       return state;
   }
@@ -81,10 +90,35 @@ const world = (state = {}, { type, payload }) => {
   }
 };
 
+const withoutKey = (state, key) => {
+  if (!state[key]) {
+    return state;
+  }
+  const { [key]: removed, ...rest } = state;
+  return rest;
+};
+
+// The projects and worlds whose last status read failed: { [key]: true }. A new read or an answer clears it.
+const statusFailed = (state = {}, { type, payload }) => {
+  switch (type) {
+    case SET_DEMO_DATA_STATUS_FAILED:
+      return { ...state, [payload.key]: true };
+    case FETCH_DEMO_DATA_STATUS:
+    case SET_DEMO_DATA_STATUS:
+      return withoutKey(state, payload.projectKey);
+    case FETCH_DEMO_WORLD_STATUS:
+    case SET_DEMO_WORLD_STATUS:
+      return withoutKey(state, demoWorldKey(payload.orgId));
+    default:
+      return state;
+  }
+};
+
 export const demoDataReducer = combineReducers({
   operations,
   kept,
   jobs,
   status,
   world,
+  statusFailed,
 });

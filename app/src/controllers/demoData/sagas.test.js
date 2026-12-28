@@ -31,6 +31,7 @@ import {
   demoDataJobSelector,
   demoDataKeptSelector,
   demoDataOperationSelector,
+  demoDataStatusFailedSelector,
   demoDataStatusSelector,
   demoWorldStatusSelector,
 } from './selectors';
@@ -180,6 +181,43 @@ describe('demo data sagas', () => {
     await settle();
 
     expect(demoDataOperationSelector(state(), PROJECT)).toBeNull();
+  });
+
+  test('stops following on a logout that comes while a poll is on the way', async () => {
+    let releasePoll;
+    fetch.mockImplementation((url) =>
+      url === PACK_URL
+        ? Promise.resolve(job('RUNNING'))
+        : new Promise((resolve, reject) => {
+            releasePoll = () => reject(new Error('aborted'));
+          }),
+    );
+
+    startJob();
+    await settle();
+    testStore.store.dispatch({ type: LOGOUT });
+    releasePoll();
+    await settle();
+
+    expect(demoDataOperationSelector(state(), PROJECT)).toBeNull();
+    expect(fetch.mock.calls.filter(([url]) => url === JOB_URL)).toHaveLength(1);
+    expect(testStore.dispatched(SHOW_DEFAULT_ERROR_NOTIFICATION)).toHaveLength(0);
+  });
+
+  test('remembers a failed status read of a project and of a world', async () => {
+    answer({
+      [STATUS_URL]: { reject: { message: 'Network error' } },
+      '../api/v1/demo/world': {
+        reject: { message: 'Network error' },
+      },
+    });
+
+    testStore.store.dispatch(fetchDemoDataStatusAction({ projectKey: PROJECT }));
+    testStore.store.dispatch(fetchDemoWorldStatusAction({ orgId: 1 }));
+    await settle();
+
+    expect(demoDataStatusFailedSelector(state(), PROJECT)).toBe(true);
+    expect(demoDataStatusFailedSelector(state(), demoWorldKey(1))).toBe(true);
   });
 
   test('follows again a job that runs when the page reads the status, e.g. after a reload', async () => {

@@ -27,3 +27,6 @@ export const demoDataStatusSelector = (state, projectKey) =>
   state.demoData?.status?.[projectKey] ?? null;
 
 export const demoWorldStatusSelector = (state, orgId) => state.demoData?.world?.[orgId] ?? null;
+
+export const demoDataStatusFailedSelector = (state, key) =>
+  Boolean(state.demoData?.statusFailed?.[key]);

@@ -21,6 +21,7 @@ import {
   SET_DEMO_DATA_STATUS,
   FETCH_DEMO_DATA_STATUS,
   SET_DEMO_WORLD_STATUS,
+  SET_DEMO_DATA_STATUS_FAILED,
   FETCH_DEMO_WORLD_STATUS,
   RUN_DEMO_DATA_JOB,
 } from './constants';
@@ -84,4 +85,10 @@ export const fetchDemoWorldStatusAction = ({ orgId, successMessage = '' }) => ({
 export const runDemoDataJobAction = ({ key, id, url, method, successMessage, orgId }) => ({
   type: RUN_DEMO_DATA_JOB,
   payload: { key, id, url, method, successMessage, orgId },
+});
+
+// the status of a project or the world (by its key) could not be read
+export const setDemoDataStatusFailedAction = ({ key }) => ({
+  type: SET_DEMO_DATA_STATUS_FAILED,
+  payload: { key },
 });

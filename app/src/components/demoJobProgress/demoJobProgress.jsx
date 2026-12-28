@@ -61,7 +61,7 @@ const messages = defineMessages({
   },
   hint: {
     id: 'DemoJobProgress.hint',
-    defaultMessage: 'You can leave the page, the generation goes on.',
+    defaultMessage: 'You can leave the page, the work goes on.',
   },
 });
 

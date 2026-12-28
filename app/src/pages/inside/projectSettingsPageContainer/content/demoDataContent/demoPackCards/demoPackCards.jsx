@@ -25,11 +25,13 @@ import { showModalAction } from 'controllers/modal';
 import { projectKeySelector } from 'controllers/project';
 import { PROJECT_SETTINGS_DEMO_DATA_EVENTS } from 'analyticsEvents/projectSettingsPageEvents';
 import {
+  DEMO_DATA_DELETE,
   DEMO_DATA_GENERATE,
   DEMO_PACK_HERO,
   DEMO_PACK_START,
   demoDataJobSelector,
   demoDataOperationSelector,
+  demoDataStatusFailedSelector,
   demoDataStatusSelector,
   fetchDemoDataStatusAction,
   runDemoDataJobAction,
@@ -134,7 +136,19 @@ const messages = defineMessages({
     id: 'DemoPackCards.generated',
     defaultMessage: 'Demo data has been generated',
   },
+  statusFailed: {
+    id: 'DemoPackCards.statusFailed',
+    defaultMessage:
+      'The demo data of the project could not be read, so the full demo is not offered yet.',
+  },
+  retry: {
+    id: 'DemoPackCards.retry',
+    defaultMessage: 'Try again',
+  },
 });
+
+// a delete answers only when it ends, so its progress is the delete step until a job says more
+const DELETING_JOB = { state: 'RUNNING', step: 'delete' };
 
 const PACKS = [
   {
@@ -179,6 +193,7 @@ export const DemoPackCards = () => {
   const operation = useSelector((state) => demoDataOperationSelector(state, projectKey));
   const job = useSelector((state) => demoDataJobSelector(state, projectKey));
   const status = useSelector((state) => demoDataStatusSelector(state, projectKey));
+  const statusFailed = useSelector((state) => demoDataStatusFailedSelector(state, projectKey));
   const successMessage = formatMessage(messages.generated);
   const written = status?.pack ?? null;
 
@@ -287,8 +302,23 @@ export const DemoPackCards = () => {
         })}
       </div>
       <p className={cx('note')}>{formatMessage(messages.oneAtATime)}</p>
+      {statusFailed && !operation && (
+        <div className={cx('status-failed')} data-automation-id="demoDataStatusFailed">
+          <span>{formatMessage(messages.statusFailed)}</span>
+          <Button
+            variant="text"
+            onClick={() => dispatch(fetchDemoDataStatusAction({ projectKey, successMessage }))}
+            data-automation-id="demoDataStatusRetry"
+          >
+            {formatMessage(messages.retry)}
+          </Button>
+        </div>
+      )}
       {operation?.type === DEMO_DATA_GENERATE && (
         <DemoJobProgress job={job} className={cx('progress')} />
+      )}
+      {operation?.type === DEMO_DATA_DELETE && (
+        <DemoJobProgress job={job ?? DELETING_JOB} className={cx('progress')} />
       )}
     </div>
   );

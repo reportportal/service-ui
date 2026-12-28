@@ -23,6 +23,7 @@ export {
   setDemoWorldStatusAction,
   fetchDemoWorldStatusAction,
   runDemoDataJobAction,
+  setDemoDataStatusFailedAction,
 } from './actionCreators';
 export {
   DEMO_DATA_GENERATE,
@@ -38,6 +39,7 @@ export {
   demoDataJobSelector,
   demoDataStatusSelector,
   demoWorldStatusSelector,
+  demoDataStatusFailedSelector,
 } from './selectors';
 export { demoDataReducer } from './reducer';
 export { startDemoDataOperation } from './utils';

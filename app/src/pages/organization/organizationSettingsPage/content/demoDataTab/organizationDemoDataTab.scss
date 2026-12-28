@@ -30,6 +30,17 @@
   padding: 32px 0;
 }
 
+.status-failed {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 32px 0;
+  font-family: var(--rp-ui-base-font-family);
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--rp-ui-base-almost-black);
+}
+
 .description {
   margin: 0 0 24px;
 }

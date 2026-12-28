@@ -24,6 +24,7 @@ import {
   DEMO_DATA_GENERATE,
   demoWorldKey,
   setDemoDataJobAction,
+  setDemoDataStatusFailedAction,
   setDemoWorldStatusAction,
   startDemoDataOperation,
 } from 'controllers/demoData';
@@ -202,6 +203,38 @@ describe('OrganizationDemoDataTab', () => {
 
     expect(wrapper.find('[data-automation-id="demoWorldNotes"]').first().text()).toContain(
       'keeps its other data',
+    );
+  });
+
+  test('offers to read the world again when it could not be read', () => {
+    const wrapper = render();
+    act(() => {
+      testStore.store.dispatch(setDemoDataStatusFailedAction({ key: demoWorldKey(ORG_ID) }));
+    });
+
+    button(wrapper, 'demoWorldStatusRetry').simulate('click');
+
+    expect(testStore.dispatched(FETCH_DEMO_WORLD_STATUS)).toHaveLength(2);
+    wrapper.update();
+    expect(wrapper.find('[data-automation-id="demoWorldStatusFailed"]')).toHaveLength(0);
+  });
+
+  test('a world job that starts does not show the job of the earlier one', () => {
+    const wrapper = render();
+    setWorld(world());
+    act(() => {
+      testStore.store.dispatch(
+        setDemoDataJobAction({
+          projectKey: demoWorldKey(ORG_ID),
+          job: { id: 'w', state: 'DONE', step: 'people' },
+        }),
+      );
+      startDemoDataOperation(testStore.store, demoWorldKey(ORG_ID), DEMO_DATA_GENERATE);
+    });
+    wrapper.update();
+
+    expect(wrapper.find('[data-automation-id="demoJobProgress"]').first().text()).toContain(
+      'Waiting for the server to start',
     );
   });
 });
