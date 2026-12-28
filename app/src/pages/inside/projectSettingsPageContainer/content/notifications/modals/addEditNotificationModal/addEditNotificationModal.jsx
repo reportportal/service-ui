@@ -88,7 +88,7 @@ const messages = defineMessages({
     defaultMessage: 'Active Rule',
   },
   recipientsLabel: {
-    id: 'AddEditNotificationCaseModal.recipientsLabel',
+    id: 'AddEditNotificationCaseModal.emailLabel',
     defaultMessage: 'Email',
   },
   nameLabel: {
@@ -162,26 +162,6 @@ const messages = defineMessages({
   controlPanelName: {
     id: 'AddEditNotificationCaseModal.controlPanelName',
     defaultMessage: 'Rule',
-  },
-  noItemsMessage: {
-    id: 'NoCasesBlock.noItemsMessage',
-    defaultMessage: 'No Email Notification Rules',
-  },
-  notificationsInfo: {
-    id: 'NoCasesBlock.notificationsInfo',
-    defaultMessage: 'Once a launch is finished system will notify selected people by email',
-  },
-  create: {
-    id: 'AddNewCaseButton.addNewRuleButton',
-    defaultMessage: 'Create Rule',
-  },
-  toggleLabel: {
-    id: 'NotificationsEnableForm.toggleNotificationsLabel',
-    defaultMessage: 'E-mail notification',
-  },
-  toggleNote: {
-    id: 'NotificationsEnableForm.toggleNotificationsNote',
-    defaultMessage: 'Send email notifications on launch finish',
   },
   attributes: {
     id: 'NotificationsEnableForm.attributes',

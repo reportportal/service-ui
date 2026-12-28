@@ -44,7 +44,7 @@ export const messages = defineMessages({
     defaultMessage: 'Add Test Case',
   },
   createFolder: {
-    id: 'TestCaseLibraryPage.createFolder',
+    id: 'TestCaseLibraryPage.createFolderDescription',
     defaultMessage:
       '<strong>Create a folder</strong><br />Begin by creating a folder to organize your test cases. These folders can correspond to features, user stories, or any other entities that relate to your test cases.',
   },

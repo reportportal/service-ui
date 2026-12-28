@@ -88,10 +88,10 @@ export class InputBigSwitcher extends Component {
       >
         <div className={classes} title={title}>
           <div className={cx('on')}>
-            <FormattedMessage id={'Common.on'} defaultMessage={'ON'} />
+            <FormattedMessage id={'InputBigSwitcher.on'} defaultMessage={'ON'} />
           </div>
           <div className={cx('off')}>
-            <FormattedMessage id={'Common.off'} defaultMessage={'OFF'} />
+            <FormattedMessage id={'InputBigSwitcher.off'} defaultMessage={'OFF'} />
           </div>
           <input
             className={cx('input')}

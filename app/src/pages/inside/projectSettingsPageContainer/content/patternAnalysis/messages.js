@@ -83,12 +83,4 @@ export const messages = defineMessages({
     id: 'PatternAnalysis.duplicatePattern',
     defaultMessage: 'Duplicate Pattern Rule',
   },
-  deletePattern: {
-    id: 'PatternAnalysis.deletePattern',
-    defaultMessage: 'Delete Pattern',
-  },
-  deletePatternMsg: {
-    id: 'PatternAnalysis.deletePatternMsg',
-    defaultMessage: 'Are you sure you want to delete this pattern?',
-  },
 });

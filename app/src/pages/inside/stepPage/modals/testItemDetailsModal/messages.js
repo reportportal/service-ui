@@ -54,7 +54,7 @@ export const messages = defineMessages({
     defaultMessage: 'Parameters:',
   },
   descriptionPlaceholder: {
-    id: 'EditItemModal.descriptionPlaceholder',
+    id: 'TestItemDetailsModal.descriptionPlaceholder',
     defaultMessage: 'Enter test item description',
   },
   launchWarning: {
@@ -75,7 +75,7 @@ export const messages = defineMessages({
     defaultMessage: 'Stack trace',
   },
   descriptionHint: {
-    id: 'EditItemModal.descriptionHint',
+    id: 'EditItemModal.descriptionAdviceHint',
     defaultMessage: 'You used {length} of 2048 symbols',
   },
 });

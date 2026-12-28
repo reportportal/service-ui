@@ -206,10 +206,7 @@ export const LinkedToBTSSection: FC<LinkedToBTSSectionProps> = ({
       {!hasBtsTickets && (
         <div className={cx('linked-to-bts-section__empty-content')}>
           <span className={cx('linked-to-bts-section__empty-text')}>
-            {formatMessage({
-              id: 'ManualLaunchExecutionPage.noLinkedIssuesYet',
-              defaultMessage: 'No linked issues yet',
-            })}
+            {formatMessage(executionPageMessages.noLinkedIssuesYet)}
           </span>
           {execution.executionStatus === ExecutionStatus.FAILED && canPostOrLinkIssues && (
             <Button

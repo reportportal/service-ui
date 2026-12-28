@@ -16,5 +16,6 @@
 
 import manageTranslations from 'react-intl-translations-manager';
 import { config } from './config';
+import { provideExtractedMessages } from './provideExtractedMessages';
 
-manageTranslations({ ...config });
+manageTranslations({ ...config, overrideCoreMethods: { provideExtractedMessages } });

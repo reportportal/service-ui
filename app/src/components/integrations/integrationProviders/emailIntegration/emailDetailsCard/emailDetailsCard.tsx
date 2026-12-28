@@ -52,7 +52,7 @@ const messages = defineMessages({
     defaultMessage: 'From name',
   },
   fromEmailLabel: {
-    id: 'EmailFormFields.fromEmailLabel',
+    id: 'EmailDetailsCard.fromEmailLabel',
     defaultMessage: 'From Email',
   },
   portLabel: {

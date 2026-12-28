@@ -86,7 +86,7 @@ const messages = defineMessages({
     defaultMessage: 'Downgrade',
   },
   currentVersion: {
-    id: 'PluginMarketplaceBlocks.installedVersion',
+    id: 'VersionsTable.currentVersion',
     defaultMessage: 'Current version',
   },
   blocked: {

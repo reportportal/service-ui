@@ -69,4 +69,12 @@ export const messages = defineMessages({
     id: 'expandedOptions.collapseAll',
     defaultMessage: 'Collapse All',
   },
+  dropPlaceholder: {
+    id: 'expandedOptions.dropPlaceholder',
+    defaultMessage: 'Drop items here to move them into a folder',
+  },
+  duplicate: {
+    id: 'expandedOptions.duplicate',
+    defaultMessage: 'Duplicate',
+  },
 });

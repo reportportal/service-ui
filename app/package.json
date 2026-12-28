@@ -21,8 +21,10 @@
     "test": "jest --notify",
     "test:watch": "jest --watch",
     "test:coverage": "jest --coverage",
-    "manage:translations": "webpack --env NODE_ENV=development --no-stats && npx babel-node ./localization/translatorRunner.js",
-    "manage:translations:test": "webpack --env NODE_ENV=development --no-stats && babel-node ./localization/translatorRunnerCheck.js"
+    "clean:messages": "node -e \"require('fs').rmSync('localization/messages', { recursive: true, force: true })\"",
+    "extract:messages": "npm run clean:messages && webpack --env NODE_ENV=development --no-stats",
+    "manage:translations": "npm run extract:messages && babel-node ./localization/translatorRunner.js",
+    "manage:translations:test": "npm run extract:messages && babel-node ./localization/translatorRunnerCheck.js"
   },
   "dependencies": {
     "@formatjs/intl-pluralrules": "1.3.9",

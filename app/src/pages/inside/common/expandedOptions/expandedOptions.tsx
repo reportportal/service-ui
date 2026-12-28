@@ -377,10 +377,7 @@ export const ExpandedOptions = ({
                       {Parser(FolderDropIcon)}
                     </i>
                     <span className={cx('expanded-options__drop-placeholder-text')}>
-                      {formatMessage({
-                        id: 'expandedOptions.dropPlaceholder',
-                        defaultMessage: 'Drop items here to move them into a folder',
-                      })}
+                      {formatMessage(messages.dropPlaceholder)}
                     </span>
                   </div>
                 </div>
@@ -445,7 +442,7 @@ export const ExpandedOptions = ({
       showDropConfirmation
       confirmationLabels={{
         move: formatMessage(COMMON_LOCALE_KEYS.MOVE),
-        duplicate: formatMessage({ id: 'expandedOptions.duplicate', defaultMessage: 'Duplicate' }),
+        duplicate: formatMessage(messages.duplicate),
         cancel: formatMessage(COMMON_LOCALE_KEYS.CANCEL),
       }}
       onMove={handleMoveFolder}
