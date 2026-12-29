@@ -39,6 +39,7 @@ export const DEMO_FULL_PACKS_ENABLED = false;
 export const DEMO_JOB_FINAL_STATES = ['DONE', 'FAILED', 'ROLLED_BACK'];
 export const DEMO_JOB_DONE = 'DONE';
 export const DEMO_JOB_KIND_WORLD_DELETE = 'world-delete';
+export const DEMO_JOB_KIND_START_PACK = 'start-pack';
 
 export const DEMO_JOB_POLL_INTERVAL = 2000;
 // polls of a job that may fail in a row (a short network problem) before the page stops following it

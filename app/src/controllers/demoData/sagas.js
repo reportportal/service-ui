@@ -31,6 +31,7 @@ import {
   DEMO_JOB_DONE,
   DEMO_JOB_FINAL_STATES,
   DEMO_JOB_KIND_WORLD_DELETE,
+  DEMO_JOB_KIND_START_PACK,
   DEMO_JOB_POLL_ATTEMPTS,
   DEMO_JOB_POLL_INTERVAL,
   FETCH_DEMO_DATA_STATUS,
@@ -51,9 +52,12 @@ import { demoDataOperationSelector } from './selectors';
 
 const isFinal = (job) => DEMO_JOB_FINAL_STATES.includes(job?.state);
 
+// refusals of the demo endpoints that carry a sentence for the user: 409 (state of the project or organization)
+// and 503 (the queue of demo jobs on the server is full)
+const REFUSALS_WITH_SENTENCE = [409, 503];
+
 const notifyRequestError = (error) =>
-  // 409 and the other refusals of the demo endpoints carry a sentence for the user
-  error?.status === 409 && error.message
+  REFUSALS_WITH_SENTENCE.includes(error?.status) && error.message
     ? showErrorNotification({ message: error.message })
     : showDefaultErrorNotification(error);
 
@@ -206,7 +210,14 @@ function* readStatusUntilLogout(read, arg) {
 
 function* fetchStatusAndFollow({ payload: { projectKey, successMessage, infoMessage } }) {
   const status = yield call(readStatusUntilLogout, fetchDemoDataStatus, projectKey);
-  yield call(followRunningJob, { key: projectKey, job: status?.job, successMessage, infoMessage });
+  const job = status?.job;
+  yield call(followRunningJob, {
+    key: projectKey,
+    job,
+    successMessage,
+    // only the Quick sample tells about Auto Pattern-Analysis after the job, the Full demo says it in its dialog
+    infoMessage: job?.kind === DEMO_JOB_KIND_START_PACK ? infoMessage : '',
+  });
 }
 
 function* fetchWorldStatusAndFollow({ payload: { orgId, successMessage } }) {

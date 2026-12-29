@@ -107,10 +107,6 @@ const messages = defineMessages({
     id: 'DemoPackCards.replaceWith',
     defaultMessage: 'Replace with {name}',
   },
-  heroNotAllowed: {
-    id: 'DemoPackCards.heroNotAllowed',
-    defaultMessage: 'Only organization managers and administrators can generate the full demo.',
-  },
   oneAtATime: {
     id: 'DemoPackCards.oneAtATime',
     defaultMessage:
@@ -189,11 +185,9 @@ const visiblePacks = () =>
 
 const packTitle = (name) => PACKS.find((pack) => pack.name === name)?.title;
 
-// Before the status is read, only the quick sample is offered: the role check for the full demo is the server's
-const isAllowed = (status, name) => {
-  const pack = status?.packs?.find((item) => item.name === name);
-  return pack ? Boolean(pack.allowed) : name === DEMO_PACK_START;
-};
+// Before the status is read, only the quick sample is offered: the full demo always needs to know what is written.
+// Every role that sees the tab (Admin, Manager, Editor) may use both packs, so no role is checked here.
+const isOffered = (status, name) => name === DEMO_PACK_START || Boolean(status);
 
 export const DemoPackCards = () => {
   const { formatMessage } = useIntl();
@@ -207,7 +201,8 @@ export const DemoPackCards = () => {
   const status = useSelector((state) => demoDataStatusSelector(state, projectKey));
   const statusFailed = useSelector((state) => demoDataStatusFailedSelector(state, projectKey));
   const successMessage = formatMessage(messages.generated);
-  // generation turns Auto Pattern-Analysis on in the project, and a delete leaves it on
+  // the Quick sample turns Auto Pattern-Analysis on without a dialog, so it is told after the generation;
+  // the Full demo and a replacement say it in their confirmation and end with the success message only
   const infoMessage = formatMessage(messages.patternAnalysisOn);
   const written = status?.pack ?? null;
 
@@ -224,7 +219,10 @@ export const DemoPackCards = () => {
     if (!id) {
       return;
     }
-    trackEvent(PROJECT_SETTINGS_DEMO_DATA_EVENTS.CLICK_GENERATE_DATA_IN_DEMO_DATA_TAB);
+    // the GA4 event is the Quick sample's; the Full demo and Replace get theirs once analytics defines them
+    if (name === DEMO_PACK_START && !replace) {
+      trackEvent(PROJECT_SETTINGS_DEMO_DATA_EVENTS.CLICK_GENERATE_DATA_IN_DEMO_DATA_TAB);
+    }
     dispatch(
       runDemoDataJobAction({
         key: requestProjectKey,
@@ -232,7 +230,7 @@ export const DemoPackCards = () => {
         url: URLS.generateDemoPack(requestProjectKey, name, replace),
         method: 'POST',
         successMessage,
-        infoMessage,
+        infoMessage: name === DEMO_PACK_START && !replace ? infoMessage : '',
       }),
     );
   };
@@ -288,7 +286,7 @@ export const DemoPackCards = () => {
     <div className={cx('demo-pack-cards')}>
       <div className={cx('cards')}>
         {visiblePacks().map((pack) => {
-          const allowed = isAllowed(status, pack.name);
+          const offered = isOffered(status, pack.name);
           return (
             <div
               key={pack.name}
@@ -309,7 +307,7 @@ export const DemoPackCards = () => {
                   onClick={() => onGenerate(pack.name)}
                   disabled={
                     !!operation ||
-                    !allowed ||
+                    !offered ||
                     written === pack.name ||
                     (Boolean(written) && !DEMO_FULL_PACKS_ENABLED)
                   }
@@ -318,9 +316,6 @@ export const DemoPackCards = () => {
                 >
                   {buttonText(pack.name)}
                 </Button>
-                {!allowed && status && (
-                  <span className={cx('card-hint')}>{formatMessage(messages.heroNotAllowed)}</span>
-                )}
               </div>
             </div>
           );

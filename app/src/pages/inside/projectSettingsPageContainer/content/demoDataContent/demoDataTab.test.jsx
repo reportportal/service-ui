@@ -36,7 +36,8 @@ jest.mock('common/utils', () => ({
   ...jest.requireActual('common/utils'),
   fetch: jest.fn(),
 }));
-jest.mock('react-tracking', () => ({ useTracking: () => ({ trackEvent: jest.fn() }) }));
+const mockTrackEvent = jest.fn();
+jest.mock('react-tracking', () => ({ useTracking: () => ({ trackEvent: mockTrackEvent }) }));
 // the Full demo is hidden in the release; the tests switch it on and off
 let mockFullPacks = true;
 jest.mock('controllers/demoData/constants', () => {
@@ -66,10 +67,7 @@ const setStatus = (status) =>
     testStore.store.dispatch(setDemoDataStatusAction({ projectKey: PROJECT, status }));
   });
 
-const packs = (heroAllowed = true) => [
-  { name: 'start', allowed: true },
-  { name: 'hero', allowed: heroAllowed },
-];
+const packs = () => [{ name: 'start' }, { name: 'hero' }];
 
 const button = (wrapper, pack) => {
   wrapper.update();
@@ -138,15 +136,87 @@ describe('DemoDataTab with the Full demo switched on', () => {
     expect(jobs()[0].url).toBe(`../api/v1/demo/${PROJECT}/packs/hero`);
   });
 
-  test('the full demo is disabled, with a hint, when the role does not allow it', () => {
+  test('the full demo is offered once the state of the project is read, with no role hint', () => {
     const wrapper = render();
-    setStatus({ pack: null, job: null, packs: packs(false) });
 
+    // what is in the project is not known yet: only the quick sample can be generated
     expect(button(wrapper, 'hero').prop('disabled')).toBe(true);
     expect(button(wrapper, 'start').prop('disabled')).toBe(false);
-    expect(wrapper.text()).toContain(
-      'Only organization managers and administrators can generate the full demo.',
-    );
+
+    // an older server still says who may write the full demo; every role that sees the tab may
+    setStatus({
+      pack: null,
+      job: null,
+      packs: [{ name: 'start' }, { name: 'hero', allowed: false }],
+    });
+
+    expect(button(wrapper, 'hero').prop('disabled')).toBe(false);
+    expect(wrapper.text()).not.toContain('Only organization managers');
+  });
+
+  test('sends the GA4 event for the quick sample only, not for the full demo or a replacement', () => {
+    mockTrackEvent.mockReset();
+    const wrapper = render();
+    setStatus({ pack: null, job: null, packs: packs() });
+
+    button(wrapper, 'hero').simulate('click');
+    act(() => {
+      lastModal().props.onConfirm();
+    });
+    expect(mockTrackEvent).not.toHaveBeenCalled();
+  });
+
+  test('sends the GA4 event when the quick sample is generated', () => {
+    mockTrackEvent.mockReset();
+    const wrapper = render();
+    setStatus({ pack: null, job: null, packs: packs() });
+
+    button(wrapper, 'start').simulate('click');
+    expect(mockTrackEvent).toHaveBeenCalledTimes(1);
+  });
+
+  test('a replacement sends no GA4 event', () => {
+    mockTrackEvent.mockReset();
+    const wrapper = render();
+    setStatus({ pack: 'hero', job: null, packs: packs() });
+
+    button(wrapper, 'start').simulate('click');
+    act(() => {
+      lastModal().props.onConfirm();
+    });
+    expect(jobs()[0].url).toBe(`../api/v1/demo/${PROJECT}/packs/start?replace=true`);
+    expect(mockTrackEvent).not.toHaveBeenCalled();
+  });
+
+  test('the full demo ends with the success message only', () => {
+    const wrapper = render();
+    setStatus({ pack: null, job: null, packs: packs() });
+
+    button(wrapper, 'hero').simulate('click');
+    act(() => {
+      lastModal().props.onConfirm();
+    });
+
+    expect(jobs()[0]).toMatchObject({
+      successMessage: 'Demo data has been successfully generated',
+      infoMessage: '',
+    });
+  });
+
+  test('a replacement ends with the success message only', () => {
+    const wrapper = render();
+    setStatus({ pack: 'hero', job: null, packs: packs() });
+
+    button(wrapper, 'start').simulate('click');
+    act(() => {
+      lastModal().props.onConfirm();
+    });
+
+    expect(jobs()[0]).toMatchObject({
+      url: `../api/v1/demo/${PROJECT}/packs/start?replace=true`,
+      successMessage: 'Demo data has been successfully generated',
+      infoMessage: '',
+    });
   });
 
   test('offers to replace the pack that is in the project, after a confirmation', () => {
@@ -231,11 +301,11 @@ describe('DemoDataTab with the Full demo switched on', () => {
     expect(wrapper.find('[data-automation-id="demoJobProgress"]')).toHaveLength(0);
   });
 
-  test('deleting the full demo is disabled when the role does not allow it', () => {
+  test('the full demo can be deleted by every role that sees the tab', () => {
     const wrapper = render();
-    setStatus({ pack: 'hero', job: null, packs: packs(false) });
+    setStatus({ pack: 'hero', job: null, packs: packs() });
 
-    expect(deleteButton(wrapper).prop('disabled')).toBe(true);
+    expect(deleteButton(wrapper).prop('disabled')).toBe(false);
   });
 
   test('lists the kept objects of the project after a delete', () => {

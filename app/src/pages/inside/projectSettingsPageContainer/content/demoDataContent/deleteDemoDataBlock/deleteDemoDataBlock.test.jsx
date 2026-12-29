@@ -81,7 +81,7 @@ const setPack = (pack) =>
     testStore.store.dispatch(
       setDemoDataStatusAction({
         projectKey: 'demo_project',
-        status: { pack, packs: [{ name: 'start', allowed: true }] },
+        status: { pack, packs: [{ name: 'start' }, { name: 'hero' }] },
       }),
     );
   });
@@ -122,6 +122,22 @@ describe('DeleteDemoDataBlock', () => {
     expect(deleteButton(wrapper).prop('disabled')).toBe(true);
 
     setPack('start');
+    expect(deleteButton(wrapper).prop('disabled')).toBe(false);
+  });
+
+  test('deletes the full demo for every role that sees the tab', () => {
+    const wrapper = render();
+
+    // an older server still says who may write the full demo; the button does not look at it
+    act(() => {
+      testStore.store.dispatch(
+        setDemoDataStatusAction({
+          projectKey: 'demo_project',
+          status: { pack: 'hero', packs: [{ name: 'hero', allowed: false }] },
+        }),
+      );
+    });
+
     expect(deleteButton(wrapper).prop('disabled')).toBe(false);
   });
 

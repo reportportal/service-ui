@@ -958,7 +958,6 @@
   "DemoPackCards.heroConfirm": "完整演示会更改项目设置：添加 6 个缺陷类型和 9 个模板规则，并开启模板分析。项目中已有的测试任务、仪表板和测试管理数据保持不变。",
   "DemoPackCards.heroDashboardsItem": "包含多种小部件类型的仪表板和过滤器",
   "DemoPackCards.heroLaunchesItem": "数周的测试任务，包含日志、截图、缺陷判定和工单链接",
-  "DemoPackCards.heroNotAllowed": "只有组织经理和管理员可以生成完整演示。",
   "DemoPackCards.heroSettingsItem": "更改项目设置：添加 6 个缺陷类型和 9 个模板规则，并开启模板分析",
   "DemoPackCards.heroTestManagementItem": "测试管理数据：测试库、里程碑、测试计划和测试运行",
   "DemoPackCards.heroTime": "约 1-2 分钟",

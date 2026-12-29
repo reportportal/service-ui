@@ -193,6 +193,23 @@ describe('demo data sagas', () => {
     expect(demoDataOperationSelector(state(), PROJECT)).toBeNull();
   });
 
+  test('shows the sentence of a full queue of demo jobs (503)', async () => {
+    const message =
+      'Demo data is being generated elsewhere on this server. Try again in a few minutes.';
+    answer({
+      [PACK_URL]: { reject: { status: 503, message } },
+      [STATUS_URL]: { pack: null, job: null, packs: [] },
+    });
+
+    startJob();
+    await settle();
+
+    const shown = testStore.dispatched(SHOW_NOTIFICATION)[0].payload;
+    expect(shown.message).toBe(message);
+    expect(shown.type).toBe('error');
+    expect(demoDataOperationSelector(state(), PROJECT)).toBeNull();
+  });
+
   test('shows the message of a job that failed', async () => {
     answer({
       [PACK_URL]: job('RUNNING'),
@@ -315,7 +332,7 @@ describe('demo data sagas', () => {
     answer({
       [STATUS_URL]: (n) =>
         n === 1
-          ? { pack: null, job: job('RUNNING', { step: 'settings' }), packs: [] }
+          ? { pack: null, job: job('RUNNING', { step: 'settings', kind: 'start-pack' }), packs: [] }
           : { pack: 'start', job: null, packs: [] },
       [JOB_URL]: job('DONE'),
     });
@@ -338,6 +355,29 @@ describe('demo data sagas', () => {
     expect(testStore.dispatched(SHOW_NOTIFICATION)[0].payload.message).toBe('Generated');
     expect(testStore.dispatched(SHOW_NOTIFICATION)[1].payload.message).toBe(
       'Pattern analysis is on',
+    );
+  });
+
+  test('a restored full demo job ends with the success message only', async () => {
+    answer({
+      [STATUS_URL]: (n) =>
+        n === 1
+          ? { pack: null, job: job('RUNNING', { step: 'launches', kind: 'hero-pack' }), packs: [] }
+          : { pack: 'hero', job: null, packs: [] },
+      [JOB_URL]: job('DONE', { kind: 'hero-pack' }),
+    });
+
+    testStore.store.dispatch(
+      fetchDemoDataStatusAction({
+        projectKey: PROJECT,
+        successMessage: 'Generated',
+        infoMessage: 'Pattern analysis is on',
+      }),
+    );
+    await settle();
+
+    expect(testStore.dispatched(SHOW_NOTIFICATION).map((action) => action.payload.message)).toEqual(
+      ['Generated'],
     );
   });
 

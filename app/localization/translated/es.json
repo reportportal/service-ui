@@ -958,7 +958,6 @@
   "DemoPackCards.heroConfirm": "La demostración completa cambia la configuración del proyecto: se añaden 6 tipos de defectos y 9 reglas de patrones, y se activa el análisis de patrones. Las ejecuciones, los paneles de control y los datos de gestión de pruebas que ya tiene el proyecto no cambian.",
   "DemoPackCards.heroDashboardsItem": "Paneles de control con muchos tipos de widgets y filtros",
   "DemoPackCards.heroLaunchesItem": "Varias semanas de ejecuciones con registros, capturas de pantalla, decisiones sobre defectos y enlaces a tickets",
-  "DemoPackCards.heroNotAllowed": "Solo los gestores de la organización y los administradores pueden generar la demostración completa.",
   "DemoPackCards.heroSettingsItem": "Cambia la configuración del proyecto: añade 6 tipos de defectos y 9 reglas de patrones, y activa el análisis de patrones",
   "DemoPackCards.heroTestManagementItem": "Datos de gestión de pruebas: una biblioteca de pruebas, hitos, planes de pruebas y ejecuciones de pruebas",
   "DemoPackCards.heroTime": "Aproximadamente 1-2 minutos",
