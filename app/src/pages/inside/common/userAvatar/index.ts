@@ -15,3 +15,4 @@
  */
 
 export { UserAvatar } from './userAvatar';
+export { avatarCache } from './avatarCache';

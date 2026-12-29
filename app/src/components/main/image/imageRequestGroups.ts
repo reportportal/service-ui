@@ -16,6 +16,7 @@
 
 export const IMAGE_REQUEST_GROUP = {
   MEMBERS_LIST_AVATARS: 'members-list-avatars',
+  PROJECT_ACTIVITY_AVATARS: 'project-activity-avatars',
 } as const;
 
 type CancelHandler = () => void;

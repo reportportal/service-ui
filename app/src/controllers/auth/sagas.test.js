@@ -39,7 +39,7 @@ import { userIdSelector } from 'controllers/user/selectors';
 import { fetchSuccessAction } from 'controllers/fetch';
 import { APP_INFO_NAMESPACE, FETCH_APP_INFO } from 'controllers/appInfo/constants';
 import { getRedirectRoute } from 'routes/routesMap';
-import { cacheImage, getCachedImage } from 'components/main/image/imageBlobCache';
+import { createImageCache } from 'components/main/image/imageBlobCache';
 import {
   logoutAction,
   logoutCompleteAction,
@@ -110,13 +110,16 @@ describe('auth sagas: multi-tab token handling', () => {
       expect(getStorageItem(getTicketsStorageKey(`${USER_ID}2`, 'proj'))).toEqual({ a: {} });
     });
 
-    it('clears the cached attachment images', () => {
+    it('clears the cached images', () => {
       setStorageItem(TOKEN_KEY, OLD_TOKEN);
-      cacheImage('/api/v1/data/proj/1?loadThumbnail=true', new Blob(['x']));
+      URL.createObjectURL = jest.fn(() => 'blob:image');
+      URL.revokeObjectURL = jest.fn();
+      const cache = createImageCache({ maxItems: 1, maxBytes: 10 });
+      cache.set('image', new Blob(['x']));
       const gen = runLogoutUntilReset();
       gen.next();
 
-      expect(getCachedImage('/api/v1/data/proj/1?loadThumbnail=true')).toBeUndefined();
+      expect(cache.get('image')).toBeUndefined();
     });
 
     it('keeps the activity timestamp of a newer session stored by another tab', () => {

@@ -25,7 +25,7 @@ import {
   updateStorageItem,
 } from 'common/utils/storageUtils';
 import { clearUserTicketsCache } from 'common/utils/ticketsCache';
-import { clearImageCache } from 'components/main/image/imageBlobCache';
+import { clearImageCaches } from 'components/main/image/imageBlobCache';
 import { URLS } from 'common/urls';
 import { APPLICATION_SETTINGS } from 'common/constants/localStorageKeys';
 import { showNotification, NOTIFICATION_TYPES } from 'controllers/notification';
@@ -137,8 +137,8 @@ export function* handleLogout({ payload, meta }) {
   // a session another tab has opened in the meantime
   const userId = yield select(userIdSelector);
   clearUserTicketsCache(userId);
-  // the attachment images cached for the logs grid belong to the finished session too
-  clearImageCache();
+  // the cached images belong to the finished session too
+  clearImageCaches();
   if (isStoredToken(token)) {
     removeStorageItem(ACTIVITY_TIMESTAMP);
   }

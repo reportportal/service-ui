@@ -17,6 +17,7 @@
 import { act, type ComponentProps } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { fetch } from 'common/utils/fetch';
+import { avatarCache } from './avatarCache';
 import { UserAvatar } from './userAvatar';
 
 jest.mock('react-redux', () => ({ useSelector: () => null }));
@@ -47,6 +48,7 @@ describe('UserAvatar', () => {
   });
 
   beforeEach(() => {
+    avatarCache.clear();
     container = document.createElement('div');
     root = createRoot(container);
     fetchMock.mockReset();
@@ -96,6 +98,18 @@ describe('UserAvatar', () => {
     await renderAvatar({ userId: 3 });
 
     expect(getLetter()?.textContent).toBe('?');
+  });
+
+  test('shows the letter again without a request when the missing photo is cached', async () => {
+    const props = { userId: 3, userName: 'Olena Koval', cache: avatarCache };
+    await renderAvatar(props);
+    act(() => root.unmount());
+    root = createRoot(container);
+
+    await renderAvatar(props);
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(getLetter()?.textContent).toBe('O');
   });
 
   test('replaces the letter once the user uploads a photo', async () => {

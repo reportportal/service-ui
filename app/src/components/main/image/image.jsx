@@ -21,7 +21,8 @@ import { fetch, ERROR_CANCELED } from 'common/utils/fetch';
 import { DottedPreloader } from 'components/preloaders/dottedPreloader';
 import { registerImageRequest } from './imageRequestGroups';
 import { enqueueImageRequest, runImageRequestImmediately } from './imageRequestQueue';
-import { cacheImage, getCachedImage } from './imageBlobCache';
+import { deduplicateImageRequest } from './imageRequestDeduplication';
+import { normalizeFileTypeForSvg } from './imageBlobCache';
 import styles from './image.scss';
 
 const cx = classNames.bind(styles);
@@ -35,23 +36,29 @@ export class Image extends Component {
     isStatic: PropTypes.bool,
     // an image URL, or an element to render instead of the image
     fallback: PropTypes.oneOfType([PropTypes.string, PropTypes.element]),
+    // a static element to show instead of the animated preloader while the image is loading
+    placeholder: PropTypes.element,
     preloaderColor: PropTypes.string,
     requestParams: PropTypes.object,
     requestGroup: PropTypes.string,
     lazy: PropTypes.bool,
-    // keep the loaded image to show it without a request when it is mounted again
-    cached: PropTypes.bool,
+    // keeps the loaded images to show them again without a request, see createImageCache()
+    cache: PropTypes.shape({
+      get: PropTypes.func.isRequired,
+      set: PropTypes.func.isRequired,
+    }),
   };
 
   static defaultProps = {
     alt: '',
     isStatic: false,
     fallback: null,
+    placeholder: null,
     preloaderColor: '',
     requestParams: {},
     requestGroup: '',
     lazy: false,
-    cached: false,
+    cache: null,
   };
 
   constructor(props) {
@@ -67,6 +74,7 @@ export class Image extends Component {
     this.isVisible = false;
     this.isRequested = false;
     this.isObservationPending = false;
+    this.ownsFileURL = false;
   }
 
   componentDidMount() {
@@ -120,14 +128,23 @@ export class Image extends Component {
   }
 
   loadFromCache = () => {
-    const file = this.props.cached && !this.props.isStatic && getCachedImage(this.props.src);
-    if (!file) {
+    const { cache, isStatic, src } = this.props;
+    const cachedURL = isStatic ? undefined : cache?.get(src);
+    if (cachedURL === undefined) {
       return false;
     }
-    this.disconnectObserver();
     this.isRequested = true;
-    this.createURL(file);
+    if (cachedURL === null) {
+      this.showError();
+    } else {
+      this.showImage(cachedURL);
+    }
     return true;
+  };
+
+  showError = () => {
+    this.disconnectObserver();
+    this.setState({ error: true, loading: false });
   };
 
   shouldLoadLazily = () =>
@@ -199,23 +216,31 @@ export class Image extends Component {
   fetchImage = () => {
     if (!this.props.isStatic) {
       this.cancelPendingRequest();
+      // the image may have been cached by another component after this one was mounted
+      if (this.loadFromCache()) {
+        return;
+      }
       this.isRequested = true;
 
       this.setState({
         loading: true,
       });
 
+      // a queued request starts later and may be shared, so it must not depend on the current props
+      const { src, cache, requestParams } = this.props;
       const requestFile = (registerCancel) =>
-        fetch(this.props.src, {
+        fetch(src, {
           responseType: 'blob',
-          ...this.props.requestParams,
+          ...requestParams,
           abort: (cancel) => {
             registerCancel(cancel);
           },
         });
 
       const task = this.props.requestGroup
-        ? enqueueImageRequest(requestFile)
+        ? deduplicateImageRequest(`${this.props.requestGroup}:${src}`, () =>
+            enqueueImageRequest(requestFile),
+          )
         : runImageRequestImmediately(requestFile);
 
       this.cancelRequest = task.cancel;
@@ -226,8 +251,10 @@ export class Image extends Component {
       task.promise
         .then((file) => {
           this.releaseRequest(task.cancel);
-          this.props.cached && cacheImage(this.props.src, file);
-          this.createURL(file);
+          // another image with the same src may have already cached the shared response
+          const cachedURL = cache?.get(src) ?? cache?.set(src, file);
+          const url = cachedURL ?? URL.createObjectURL(normalizeFileTypeForSvg(file));
+          this.showImage(url, !cachedURL);
         })
         .catch((error) => {
           if (error?.message === ERROR_CANCELED) {
@@ -238,8 +265,10 @@ export class Image extends Component {
             return;
           }
           this.releaseRequest(task.cancel);
-          this.disconnectObserver();
-          this.setState({ error: true, loading: false });
+          if (error?.status === 404) {
+            cache?.set(src, null);
+          }
+          this.showError();
         });
     }
   };
@@ -255,25 +284,19 @@ export class Image extends Component {
     this.cancelRequest = null;
   };
 
-  normalizeFileTypeForSvg = (file) => {
-    if (file.type.includes('text/xml')) {
-      return new Blob([file], { type: 'image/svg+xml' });
-    }
-
-    return file;
-  };
-
-  createURL = (file) => {
+  showImage = (url, isOwnURL = false) => {
     this.disconnectObserver();
-    const normalizedFile = this.normalizeFileTypeForSvg(file);
-    this.setState({ loading: false, fileURL: URL.createObjectURL(normalizedFile), error: false });
+    this.revokeURL();
+    this.ownsFileURL = isOwnURL;
+    this.setState({ loading: false, fileURL: url, error: false });
   };
 
+  // the cache shares its URLs between images and revokes them itself
   revokeURL = () => {
-    if (!this.state.fileURL) {
-      return;
+    if (this.ownsFileURL) {
+      URL.revokeObjectURL(this.state.fileURL);
+      this.ownsFileURL = false;
     }
-    URL.revokeObjectURL(this.state.fileURL);
   };
 
   render() {
@@ -282,11 +305,12 @@ export class Image extends Component {
       alt,
       fallback,
       isStatic,
+      placeholder,
       preloaderColor,
       requestParams,
       requestGroup,
       lazy,
-      cached,
+      cache,
       ...rest
     } = this.props;
     const { loading, error } = this.state;
@@ -296,8 +320,8 @@ export class Image extends Component {
     }
 
     return loading && !isStatic ? (
-      <div className={cx('loader')} ref={this.loaderRef}>
-        <DottedPreloader color={preloaderColor} />
+      <div className={cx('loader', { 'with-placeholder': placeholder })} ref={this.loaderRef}>
+        {placeholder || <DottedPreloader color={preloaderColor} />}
       </div>
     ) : (
       <img src={this.getURL()} onLoad={this.revokeURL} alt={alt} {...rest} />

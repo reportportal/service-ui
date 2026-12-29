@@ -36,6 +36,7 @@ import {
 import { AttachmentActions } from 'pages/inside/logsPage/attachmentActions';
 import { LOGS_SIZE, DEFAULT_LOGS_SIZE } from 'common/constants/logsSettings';
 import { IMAGE } from 'common/constants/fileTypes';
+import { attachmentImageCache } from './attachmentImageCache';
 import styles from './attachmentBlock.scss';
 
 const cx = classNames.bind(styles);
@@ -111,7 +112,7 @@ export class AttachmentBlock extends Component {
                 alt={value.contentType}
                 isStatic={!isImage}
                 lazy
-                cached
+                cache={attachmentImageCache}
                 onClick={isValidToOpenInModal ? this.openAttachmentInModal : null}
               />
             )}
