@@ -34,7 +34,7 @@ export const messages = defineMessages({
       '<b>Create a list of parameter variables</b>{br}Compile a comprehensive list of variables to standardize testing conditions across different Environments',
   },
   createDataset: {
-    id: 'TestData.createDataset',
+    id: 'TestData.createDatasetDescription',
     defaultMessage:
       '<b>Create dataset and specify values</b>{br}Create a dataset by defining variables with their values, organised by columns that can be linked to various Environments',
   },

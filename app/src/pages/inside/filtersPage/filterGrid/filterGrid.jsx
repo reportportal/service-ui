@@ -36,7 +36,7 @@ import styles from './filterGrid.scss';
 
 const cx = classNames.bind(styles);
 const messages = defineMessages({
-  nameCol: { id: 'MembersGrid.nameCol', defaultMessage: 'Filter name' },
+  nameCol: { id: 'FilterGrid.nameCol', defaultMessage: 'Filter name' },
   optionsCol: { id: 'MembersGrid.optionsCol', defaultMessage: 'Options' },
   ownerCol: { id: 'MembersGrid.ownerCol', defaultMessage: 'Owner' },
   displayCol: { id: 'MembersGrid.displayCol', defaultMessage: 'Display on launches' },

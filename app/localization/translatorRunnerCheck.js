@@ -16,18 +16,25 @@
 
 import manageTranslations from 'react-intl-translations-manager';
 import { config } from './config';
+import { provideExtractedMessages } from './provideExtractedMessages';
+
+const problems = [];
 
 manageTranslations({
-  overridePrinters: {
-    printLanguageReport: (report) => {
-      if (
-        report.report.added.length ||
-        report.report.untranslated.length ||
-        report.report.deleted.length
-      ) {
-        throw new Error('Localization is in an unstable state');
-      }
+  ...config,
+  overrideCoreMethods: {
+    provideExtractedMessages,
+    // Replaces the default reporter, which also rewrites the locale files: a check must not
+    reportLanguage: ({ languageFilename, report }) => {
+      ['added', 'untranslated', 'deleted'].forEach((type) => {
+        report[type].forEach(({ key }) => problems.push(`${languageFilename}: ${type} ${key}`));
+      });
     },
   },
-  ...config,
 });
+
+if (problems.length) {
+  throw new Error(
+    `Localization is in an unstable state, run "npm run manage:translations":\n${problems.join('\n')}`,
+  );
+}

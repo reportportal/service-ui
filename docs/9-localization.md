@@ -14,9 +14,15 @@ If you can't find some keys required for you developing component please contact
 Localization workflow is:
 
 1. Develop component and define default (English) translations using `intl.formatMessage` function (preferrable) or `<FormattedMessage>` component.
-2. Execute npm script `manage:translations`.
-3. Find keys, related to developing component, in `be.json`, `ru.json` and `uk.json` files placed in `/localization/translated/` folder, and define translations for corresponding languages.
-4. **IMPORTANT!** Make sure that only related to your component keys have been changed, and there is no deleted lines related to other existing components.
+   The descriptor must be inside `defineMessages` or `<FormattedMessage>`: a literal passed straight to `formatMessage({ id, defaultMessage })` is not extracted.
+   Do not reuse an id for a different text: the script stops with an error if one id has two different `defaultMessage` values.
+2. Execute npm script `manage:translations` (it runs a development webpack build, so `PROXY_PATH` must be set in `app/.env`).
+   It extracts the messages from scratch, adds new keys to all locale files with the English text and removes the keys that are no longer used.
+   Do not add or remove keys in the locale files by hand.
+3. Find the added keys in `be.json`, `es.json`, `ru.json`, `uk.json` and `zh.json` files placed in `/localization/translated/` folder, and replace the English text with translations.
+   If a text must stay the same as in English (a brand name, an abbreviation, a format), add its key to `whitelist_<lang>.json` in the same folder.
+4. Execute npm script `manage:translations:test`. It does not change the locale files and fails if any key is missing, unused, or neither translated nor whitelisted.
+5. **IMPORTANT!** Make sure that only related to your component keys have been changed, and there is no deleted lines related to other existing components.
    If you see such case, please discuss it with UI Team Lead.
 
 ## Plugin localization (runtime merge)
@@ -76,9 +82,8 @@ The host merges them into the root `IntlProvider` at runtime.
    `localization/translated/*.json` (never host-only keys or other plugins' keys), in the
    same release window as the host/plugin rollout.
 
-Until migration completes it is acceptable to edit `localization/translated/*.json`
-manually and **not** run `manage:translations` in `service-ui`, so plugin keys are not
-pruned as "unused".
+`manage:translations` removes every key that `service-ui` itself does not use, so plugin
+keys cannot be kept in `localization/translated/*.json`: a plugin has to ship its own.
 
 ### Potential improvement (not implemented)
 

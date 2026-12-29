@@ -28,7 +28,7 @@ const cx = classNames.bind(styles);
 
 const messages = defineMessages({
   filterNotFound: {
-    id: 'FiltersControl.notFoundOnProject',
+    id: 'LockedActiveFilter.filterNotFound',
     defaultMessage: 'Filter is not found',
   },
 });
