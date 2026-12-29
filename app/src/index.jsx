@@ -33,7 +33,7 @@ import { initPluginRegistration } from 'controllers/plugins/uiExtensions/registe
 import App from './app';
 import { configureStore } from './store';
 
-if (!process.env.production) {
+if (process.env.NODE_ENV !== 'production') {
   const query = parse(location.search, { ignoreQueryPrefix: true });
   const whyDidYouUpdateComponent =
     'whyDidYouUpdateComponent' in query && (query.whyDidYouUpdateComponent || '.*');
