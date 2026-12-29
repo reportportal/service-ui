@@ -33,11 +33,15 @@ export const LocalizationContainer = ({ children }) => {
 
   useEffect(() => {
     let isSelected = true;
-    Promise.all([loadCoreMessages(selectedLang), localesReadyPromise]).then(([messages]) => {
+    const showMessages = (messages) => {
       if (isSelected) {
         setLocale({ lang: selectedLang, coreMessages: messages });
       }
-    });
+    };
+    Promise.all([loadCoreMessages(selectedLang), localesReadyPromise])
+      .then(([messages]) => showMessages(messages))
+      // the page is shown with the default messages
+      .catch(() => showMessages({}));
 
     return () => {
       isSelected = false;
