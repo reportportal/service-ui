@@ -29,14 +29,15 @@ interface MockLinkProps {
   onClick?: (event: MouseEvent) => void;
   children?: ReactNode;
   className?: string;
+  title?: string;
 }
 
 const mockTrackEvent = jest.fn();
 const mockDispatch = jest.fn();
-const mockLink = jest.fn(({ to, onClick, children, className }: MockLinkProps) =>
+const mockLink = jest.fn(({ to, onClick, children, className, title }: MockLinkProps) =>
   createElement(
     'a',
-    { 'data-to': JSON.stringify(to), href: '#launch', onClick, className },
+    { 'data-to': JSON.stringify(to), href: '#launch', onClick, className, title },
     children,
   ),
 );
@@ -215,22 +216,24 @@ describe('useManualLaunchesTableData', () => {
     });
   });
 
-  test('renders the whole name cell as a link to the launch page', () => {
+  test('renders only the launch name as a link to the launch page', () => {
     renderCells();
     const nameCell = container.querySelector('#name');
     const link = nameCell?.querySelector('a');
 
-    expect(nameCell?.firstElementChild).toBe(link);
+    expect(nameCell?.firstElementChild).not.toBe(link);
+    expect(nameCell?.firstElementChild?.contains(link ?? null)).toBe(true);
     expect(JSON.parse(link?.getAttribute('data-to') ?? '')).toEqual({
       type: 'MANUAL_LAUNCH_DETAILS_PAGE',
       payload: { organizationSlug: 'org', projectSlug: 'project', launchId: '42' },
     });
     expect(link?.textContent).toBe('Regression launch');
-    expect(link?.querySelector('[title="Regression launch"]')).not.toBeNull();
+    expect(link?.getAttribute('title')).toBe('Regression launch');
+    expect(link?.className).toBe('manual-launches-list-table__name-link');
     expect(nameCell?.querySelector('button')).toBeNull();
   });
 
-  test('tracks the click on the name cell and does not open the side panel', () => {
+  test('tracks the click on the launch name and does not open the side panel', () => {
     renderCells();
 
     click(container.querySelector('#name a'));
@@ -241,6 +244,20 @@ describe('useManualLaunchesTableData', () => {
     );
     expect(setSelectedLaunchId).not.toHaveBeenCalled();
     expect(mockDispatch).not.toHaveBeenCalled();
+  });
+
+  test('opens the side panel, not the launch, on a click in the name cell outside the name', () => {
+    renderCells();
+
+    click(container.querySelector('#name')?.firstElementChild ?? null);
+
+    expect(setSelectedLaunchId).toHaveBeenCalledWith(42);
+    expect(mockTrackEvent).toHaveBeenCalledWith(
+      MANUAL_LAUNCHES_PAGE_EVENTS.CLICK_OPEN_LAUNCH_SIDEBAR,
+    );
+    expect(mockTrackEvent).not.toHaveBeenCalledWith(
+      MANUAL_LAUNCHES_PAGE_EVENTS.CLICK_OPEN_LAUNCH_DETAILS,
+    );
   });
 
   test('keeps opening the side panel from other cells', () => {
@@ -254,16 +271,44 @@ describe('useManualLaunchesTableData', () => {
     );
   });
 
-  test('keeps one tab stop in the name cell of an IMPORTANT launch and its label in the link', () => {
+  test.each([
+    ['Enter on the cell opens the side panel', true],
+    ['Enter on the launch name link does not open the side panel', false],
+  ])('%s', (_, onCell) => {
+    renderCells();
+    const cell = container.querySelector('#name')?.firstElementChild;
+    const target = onCell ? cell : cell?.querySelector('a');
+
+    act(() => {
+      target?.dispatchEvent(new window.KeyboardEvent('keydown', { bubbles: true, key: 'Enter' }));
+    });
+
+    if (onCell) {
+      expect(setSelectedLaunchId).toHaveBeenCalledWith(42);
+    } else {
+      expect(setSelectedLaunchId).not.toHaveBeenCalled();
+    }
+  });
+
+  test('keeps the star of an IMPORTANT launch outside the link and adds no tab stop for it', () => {
     renderCells(IMPORTANT_LAUNCH);
     const nameCell = container.querySelector('#name');
+    const cell = nameCell?.firstElementChild;
     const link = nameCell?.querySelector('a');
+    const star = nameCell?.querySelector('.manual-launches-list-table-cell-star-icon');
 
-    expect(Array.from(nameCell?.querySelectorAll(TABBABLE_SELECTOR) ?? [])).toEqual([link]);
-    const label = link?.querySelector('.manual-launches-list-table-cell-star-label');
+    expect(cell?.getAttribute('role')).toBe('button');
+    // the cell (side panel) and the link (launch page), like the other cells of the row
+    expect(Array.from(nameCell?.querySelectorAll(TABBABLE_SELECTOR) ?? [])).toEqual([cell, link]);
+    expect(link?.textContent).toBe('Regression launch');
+    expect(link?.contains(star ?? null)).toBe(false);
 
-    expect(label?.textContent).toBe('ManualLaunchRetentionPolicyModal.importantLaunchLabel');
-    expect(label?.closest('[aria-hidden="true"]')).toBeNull();
+    click(star ?? null);
+
+    expect(setSelectedLaunchId).toHaveBeenCalledWith(42);
+    expect(mockTrackEvent).not.toHaveBeenCalledWith(
+      MANUAL_LAUNCHES_PAGE_EVENTS.CLICK_OPEN_LAUNCH_DETAILS,
+    );
   });
 
   describe('progress bar tooltip', () => {

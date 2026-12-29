@@ -25,4 +25,8 @@ export const messages = defineMessages({
     id: 'OrganizationSettingsPage.integrations',
     defaultMessage: 'Integrations',
   },
+  demoData: {
+    id: 'OrganizationSettingsPage.demoData',
+    defaultMessage: 'Demo data',
+  },
 });

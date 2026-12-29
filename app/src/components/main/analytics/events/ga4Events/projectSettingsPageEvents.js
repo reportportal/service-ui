@@ -125,6 +125,13 @@ export const PROJECT_SETTINGS_DEMO_DATA_EVENTS = {
     element_name: 'button_generate_demo_data',
     place: 'demo_data',
   },
+  // event 76; kind, organization_id, auto_analysis, pattern_analysis, project_id and the others are added to every
+  // project event by the analytics wrapper
+  CLICK_DELETE_DATA_IN_DEMO_DATA_TAB: {
+    ...getBasicClickEventParameters(PROJECT_SETTINGS),
+    element_name: 'button_delete_demo_data',
+    place: 'demo_data',
+  },
 };
 
 export const PROJECT_SETTINGS_NOTIFICATIONS_EVENTS = {

@@ -40,6 +40,7 @@ import { organizationsSagas } from 'controllers/instance/organizations';
 import { organizationSagas } from 'controllers/organization';
 import { serverSettingsSagas } from 'controllers/appInfo';
 import { exportsSagas } from 'controllers/exports/sagas';
+import { demoDataSagas } from 'controllers/demoData/sagas';
 import { testCaseSagas } from 'controllers/testCase';
 import { testPlanSagas } from 'controllers/testPlan';
 import { milestoneSagas } from 'controllers/milestone';
@@ -72,6 +73,7 @@ const sagas = [
   pluginSagas,
   uniqueErrorsSagas,
   exportsSagas,
+  demoDataSagas,
   testCaseSagas,
   testPlanSagas,
   milestoneSagas,
