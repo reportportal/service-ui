@@ -23,7 +23,7 @@ import isEqual from 'fast-deep-equal';
 import LazyLoad from 'react-lazyload';
 import { connect } from 'react-redux';
 import { DragNDropIcon } from '@reportportal/ui-kit';
-import { fetch, isEmptyObject } from 'common/utils';
+import { fetch, isEmptyObject, runWhenPageVisible } from 'common/utils';
 import { URLS } from 'common/urls';
 import { projectKeySelector, fetchProjectAction } from 'controllers/project';
 import {
@@ -346,6 +346,7 @@ export class SimpleWidget extends Component {
     if (this.silentUpdaterId) {
       clearTimeout(this.silentUpdaterId);
     }
+    this.cancelDelayedUpdate?.();
   };
 
   fetchWidget = (params = {}, silent = true, shouldClearQueryParams = true) => {
@@ -401,7 +402,10 @@ export class SimpleWidget extends Component {
     }
     this.clearSilentUpdater();
     this.silentUpdaterId = setTimeout(
-      this.fetchWidget,
+      () => {
+        // in a hidden tab the update waits until the user returns
+        this.cancelDelayedUpdate = runWhenPageVisible(() => this.fetchWidget());
+      },
       this.props.isFullscreen ? SILENT_UPDATE_TIMEOUT_FULLSCREEN : SILENT_UPDATE_TIMEOUT,
     );
   };
