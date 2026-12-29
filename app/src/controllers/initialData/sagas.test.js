@@ -21,8 +21,9 @@ import { fetchAppInfoAndWait } from 'controllers/appInfo';
 import { APP_INFO_NAMESPACE, FETCH_APP_INFO } from 'controllers/appInfo/constants';
 import { FETCH_USER, FETCH_USER_SUCCESS, FETCH_USER_ERROR } from 'controllers/user/constants';
 import { fetchUserErrorAction } from 'controllers/user/actionCreators';
-import { AUTH_SUCCESS } from 'controllers/auth/constants';
+import { AUTH_SUCCESS, SET_TOKEN } from 'controllers/auth/constants';
 import { resetTokenAction } from 'controllers/auth';
+import { getStorageItem } from 'common/utils';
 import { ERROR_UNAUTHORIZED } from 'common/utils/fetch';
 import { setInitialDataReadyAction, setServiceAvailabilityAction } from './actionCreators';
 import { fetchInitialData } from './sagas';
@@ -40,7 +41,13 @@ jest.mock('common/utils', () => ({
 }));
 
 // Emulates the sagas and the server the initial data flow talks to: the fetch sagas are not running here.
-const run = async ({ userFetchFails = false, appInfoFails = false, fullAppInfoFails = false } = {}) => {
+const run = async ({
+  storedToken = null,
+  userFetchFails = false,
+  appInfoFails = false,
+  fullAppInfoFails = false,
+} = {}) => {
+  getStorageItem.mockReturnValue(storedToken);
   const dispatched = [];
   const listeners = [];
   let appInfoRequests = 0;
@@ -132,7 +139,38 @@ describe('initialData/sagas fetchInitialData', () => {
   });
 });
 
+describe('fetchInitialData with a stored token', () => {
+  const storedToken = { type: 'bearer', value: 'token' };
+
+  test('requests the user together with the anonymous info', async () => {
+    const types = typesOf(await run({ storedToken }));
+
+    expect(types.indexOf(FETCH_USER)).toBeGreaterThan(types.indexOf(SET_TOKEN));
+    expect(types.indexOf(FETCH_USER)).toBeLessThan(types.indexOf(FETCH_APP_INFO));
+    expect(types.filter((type) => type === FETCH_USER)).toHaveLength(1);
+    expect(types.lastIndexOf(FETCH_APP_INFO)).toBeGreaterThan(types.indexOf(AUTH_SUCCESS));
+    expect(types[types.length - 1]).toBe(SET_INITIAL_DATA_READY);
+  });
+
+  test('resets a stale token after the anonymous info is loaded', async () => {
+    const types = typesOf(await run({ storedToken, userFetchFails: true }));
+
+    expect(types.filter((type) => type === FETCH_APP_INFO)).toHaveLength(1);
+    expect(types.filter((type) => type === SET_TOKEN)).toHaveLength(2);
+    expect(types).not.toContain(AUTH_SUCCESS);
+    expect(types[types.length - 1]).toBe(SET_INITIAL_DATA_READY);
+  });
+
+  test('does not open a session when the API is not available', async () => {
+    const types = typesOf(await run({ storedToken, appInfoFails: true }));
+
+    expect(types).not.toContain(AUTH_SUCCESS);
+    expect(types[types.length - 1]).toBe(SET_INITIAL_DATA_READY);
+  });
+});
+
 const advanceToUserResult = () => {
+  getStorageItem.mockReturnValue(null);
   const gen = fetchInitialData();
   // setToken, availability, anonymous app info
   gen.next();

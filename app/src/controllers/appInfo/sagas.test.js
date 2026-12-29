@@ -29,12 +29,12 @@ jest.mock('common/utils', () => ({
 const ANONYMOUS_INFO = { build: { name: 'API Service', version: '26.1.0' } };
 const UI_INFO = { build: { name: 'UI Service', version: '26.1.0' } };
 
-const runFetchAppInfo = async (authorized) => {
+const runFetchAppInfo = async (authorized, appInfo) => {
   const dispatched = [];
   await runSaga(
     {
       dispatch: (action) => dispatched.push(action),
-      getState: () => ({ auth: { authorized } }),
+      getState: () => ({ auth: { authorized }, appInfo }),
     },
     fetchAppInfo,
   ).done;
@@ -74,6 +74,19 @@ describe('appInfo/sagas', () => {
       expect(fetch).toHaveBeenCalledWith(URLS.appInfoUi(), {
         headers: { Authorization: undefined },
       });
+    });
+
+    test('does not request the UI info again when it is loaded', async () => {
+      const dispatched = await runFetchAppInfo(true, { api: {}, ui: UI_INFO });
+
+      expect(fetch).toHaveBeenCalledTimes(1);
+      expect(dispatched[dispatched.length - 1].payload.ui).toEqual(UI_INFO);
+    });
+
+    test('requests the UI info again when it was not loaded', async () => {
+      await runFetchAppInfo(true, { api: {}, ui: {} });
+
+      expect(fetch).toHaveBeenCalledWith(URLS.appInfoUi(), expect.anything());
     });
 
     test('reports an error when the API info request fails', async () => {

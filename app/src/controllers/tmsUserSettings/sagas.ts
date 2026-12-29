@@ -133,6 +133,34 @@ export function* syncTmsUserSettingsWithinTimeLimit(projectKey: string): Generat
   });
 }
 
+let pendingSync: Promise<void> | null = null;
+
+/** The running sync of TMS list settings: resolved when it ends in any way, null when none runs. */
+export const getPendingTmsUserSettingsSync = (): Promise<void> | null => pendingSync;
+
+/**
+ * syncTmsUserSettingsWithinTimeLimit for a project that loads. Local storage holds the values of
+ * the project after it, so the TMS pages are not opened while it runs; other pages do not wait.
+ */
+export function* syncTmsUserSettingsInBackground(projectKey: string): Generator {
+  let finish: () => void = () => {};
+  const currentSync = new Promise<void>((resolve) => {
+    finish = resolve;
+  });
+
+  pendingSync = currentSync;
+
+  try {
+    yield call(syncTmsUserSettingsWithinTimeLimit, projectKey);
+  } finally {
+    // a newer project may have started its own sync
+    if (pendingSync === currentSync) {
+      pendingSync = null;
+    }
+    finish();
+  }
+}
+
 export function* updateTmsUserSettings({ payload }: UpdateTmsUserSettingsAction): Generator {
   try {
     yield call(fetch, URLS.tmsUserSettings(payload.projectKey), {

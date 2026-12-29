@@ -5,7 +5,7 @@ import { redirect } from 'redux-first-router';
 import { fetch } from 'common/utils';
 import { ERROR_CANCELED, ERROR_UNAUTHORIZED } from 'common/utils/fetch';
 import { setActiveProjectAction } from 'controllers/user';
-import { fetchErrorAction } from 'controllers/fetch';
+import { fetchErrorAction, fetchSuccessAction } from 'controllers/fetch';
 import { ORGANIZATIONS_PAGE } from 'controllers/pages';
 import { FETCH_ORGANIZATION_BY_SLUG } from 'controllers/organization/constants';
 import { showDefaultErrorNotification } from 'controllers/notification';
@@ -34,6 +34,14 @@ jest.mock('common/utils', () => ({
 jest.mock('controllers/pages', () => ({
   ...jest.requireActual('controllers/pages'),
   userRolesSelector: () => ({}),
+}));
+
+// the settings request never ends
+const mockSyncTmsUserSettings = jest.fn(() => new Promise(() => {}));
+jest.mock('controllers/tmsUserSettings/sagas', () => ({
+  *syncTmsUserSettingsInBackground(projectKey) {
+    yield mockSyncTmsUserSettings(projectKey);
+  },
 }));
 
 const ROUTE_TYPE = 'PROJECT_DASHBOARD_PAGE';
@@ -146,6 +154,19 @@ describe('controllers/project/sagas', () => {
   });
 
   describe('prepareActiveProject', () => {
+    test('does not hold the route action until the TMS list settings are loaded', async () => {
+      const store = createProjectNavigationStore();
+      fetch.mockResolvedValue({ projectKey: 'A', integrations: [] });
+      const task = runSaga(store, projectNavigationSaga);
+
+      store.navigate('a');
+      await flushPromises();
+      task.cancel();
+
+      expect(store.dispatched.filter(({ type }) => type === ROUTE_TYPE)).toHaveLength(1);
+      expect(mockSyncTmsUserSettings).toHaveBeenCalledWith('A');
+    });
+
     test('puts only the route action of the latest project when an earlier fetch resolves last', async () => {
       const pending = {};
       fetch.mockImplementation(
@@ -203,6 +224,29 @@ describe('controllers/project/sagas', () => {
   });
 
   describe('prepareActiveProject in another organization', () => {
+    test('requests the project at once and opens the page when both are loaded', async () => {
+      fetch.mockResolvedValue({ projectKey: 'A', integrations: [] });
+      const store = createProjectNavigationStore();
+      const task = runSaga(store, projectNavigationSaga);
+      const getRouteActions = () => store.dispatched.filter(({ type }) => type === ROUTE_TYPE);
+
+      store.navigate('a', 'other');
+      await flushPromises();
+      expect(fetch).toHaveBeenCalledWith(URLS.projectByName('A'));
+      expect(getRouteActions()).toEqual([]);
+
+      const organization = { id: 2, slug: 'other' };
+      store.getState().organizations.organization.activeOrganization = organization;
+      store.dispatch(fetchSuccessAction(FETCH_ORGANIZATION_BY_SLUG, { items: [organization] }));
+      await flushPromises();
+      task.cancel();
+
+      expect(getRouteActions()).toEqual([
+        { type: ROUTE_TYPE, payload: { organizationSlug: 'other', projectSlug: 'a' } },
+      ]);
+      expect(fetch).toHaveBeenCalledTimes(1);
+    });
+
     test('redirects to the organizations list when the organization request fails', () => {
       const store = createProjectNavigationStore();
       const task = runSaga(store, projectNavigationSaga);

@@ -14,7 +14,18 @@
  * limitations under the License.
  */
 
-import { takeEvery, take, all, put, select, call, race } from 'redux-saga/effects';
+import {
+  takeEvery,
+  take,
+  all,
+  put,
+  select,
+  call,
+  race,
+  fork,
+  join,
+  cancel,
+} from 'redux-saga/effects';
 import { redirect } from 'redux-first-router';
 import { URLS } from 'common/urls';
 import {
@@ -38,7 +49,7 @@ import {
 import { userRolesSelector, ORGANIZATION_PROJECTS_PAGE } from 'controllers/pages';
 import { canWorkWithFilters } from 'common/utils/permissions';
 import { fetchDataAction } from 'controllers/fetch';
-import { syncTmsUserSettingsWithinTimeLimit } from 'controllers/tmsUserSettings/sagas';
+import { syncTmsUserSettingsInBackground } from 'controllers/tmsUserSettings/sagas';
 import {
   UPDATE_DEFECT_TYPE,
   ADD_DEFECT_TYPE,
@@ -144,6 +155,20 @@ export function* withActiveProject(
     );
   };
 
+  const loadProject = function* loadProject(key) {
+    yield put(setActiveProjectKeyAction(key));
+    yield put(fetchProjectAction(key));
+
+    const { result } = yield race({
+      result: take(isProjectResultFor(key)),
+      superseded: take(PREPARE_ACTIVE_PROJECT),
+    });
+    return result;
+  };
+
+  // the project does not wait for its organization when its key is known
+  const projectRequest = projectKey ? yield fork(loadProject, projectKey) : null;
+
   const onActiveOrgReady = function* onActiveOrgReady(organizationId) {
     try {
       let resolvedKey = projectKey;
@@ -165,13 +190,9 @@ export function* withActiveProject(
         return;
       }
 
-      yield put(setActiveProjectKeyAction(resolvedKey));
-      yield put(fetchProjectAction(resolvedKey));
-
-      const { result } = yield race({
-        result: take(isProjectResultFor(resolvedKey)),
-        superseded: take(PREPARE_ACTIVE_PROJECT),
-      });
+      const result = projectRequest
+        ? yield join(projectRequest)
+        : yield call(loadProject, resolvedKey);
       if (!result || (yield* isSuperseded())) {
         return;
       }
@@ -558,15 +579,16 @@ export function* fetchProject({ payload: { projectKey, fetchInfoOnly } }) {
     );
   };
 
+  let tmsUserSettingsSync = null;
   try {
     let project = null;
     if (projectKey) {
-      // TMS list settings are loaded together with the project, so local storage holds the
-      // values of this project before its pages read them.
-      [project] = yield all([
-        call(fetch, URLS.projectByName(projectKey)),
-        ...(fetchInfoOnly ? [] : [call(syncTmsUserSettingsWithinTimeLimit, projectKey)]),
-      ]);
+      // TMS list settings are loaded together with the project, but only the TMS pages wait for them
+      // (tmsUserSettingsRouteMiddleware)
+      if (!fetchInfoOnly) {
+        tmsUserSettingsSync = yield fork(syncTmsUserSettingsInBackground, projectKey);
+      }
+      project = yield call(fetch, URLS.projectByName(projectKey));
       if (yield* isStale()) {
         return;
       }
@@ -584,6 +606,9 @@ export function* fetchProject({ payload: { projectKey, fetchInfoOnly } }) {
       yield put(fetchLogTypesAction(project.projectKey));
     }
   } catch (error) {
+    if (tmsUserSettingsSync) {
+      yield cancel(tmsUserSettingsSync);
+    }
     if (yield* isStale()) {
       return;
     }
