@@ -21,9 +21,9 @@ import styles from './configExamplesBlock.scss';
 const cx = classNames.bind(styles);
 
 const CONFIG_EXAMPLES_NOTE =
-  'NOTE: <API_KEY> should be replaced with corresponding apiKey from API KEYS tab. <projectKey> should be replaced with the corresponding project key which you can find on Project settings > General tab.';
+  'NOTE: <API_KEY> should be replaced with corresponding apiKey from API KEYS tab.';
 
-const javaConfig = () => ({
+const javaConfig = (projectKey) => ({
   name: 'Java',
   content: (
     <div className={cx('content-wrapper')}>
@@ -33,7 +33,7 @@ const javaConfig = () => ({
         <p>rp.endpoint = {window.location.origin}</p>
         <p>{`rp.api.key = <API_KEY>`}</p>
         <p>rp.launch = Java launch</p>
-        <p>{`rp.project = <projectKey>`}</p>
+        <p>{`rp.project = ${projectKey}`}</p>
       </div>
       <h1 className={cx('h1')}>NOT REQUIRED</h1>
       <div className={cx('options')}>
@@ -51,7 +51,7 @@ const javaConfig = () => ({
     </div>
   ),
 });
-const rubyConfig = () => ({
+const rubyConfig = (projectKey) => ({
   name: 'Ruby',
   content: (
     <div className={cx('content-wrapper')}>
@@ -59,7 +59,7 @@ const rubyConfig = () => ({
       <div className={cx('options')}>
         <p>{`uuid: <API_KEY>`}</p>
         <p>endpoint: {window.location.origin}/api/v1</p>
-        <p>{`project: <projectKey>`}</p>
+        <p>{`project: ${projectKey}`}</p>
         <p>launch: Ruby_launch</p>
         <p>attributes: [key:value, value]</p>
       </div>
@@ -67,7 +67,7 @@ const rubyConfig = () => ({
     </div>
   ),
 });
-const pythonConfig = () => ({
+const pythonConfig = (projectKey) => ({
   name: 'Python',
   content: (
     <div className={cx('content-wrapper')}>
@@ -79,7 +79,7 @@ const pythonConfig = () => ({
       <p>[pytest]</p>
       <p>{`rp_endpoint = ${window.location.origin}`}</p>
       <p>{`rp_api_key = <API_KEY>`}</p>
-      <p>{`rp_project = <projectKey>`}</p>
+      <p>{`rp_project = ${projectKey}`}</p>
       <h1 className={cx('h1')}>NOT REQUIRED</h1>
       <p>rp_launch = Pytest Launch</p>
       <p>rp_launch_description = My awesome launch</p>
@@ -106,7 +106,7 @@ const pythonConfig = () => ({
       <div className={cx('options')}>
         <p>{`--variable RP_ENDPOINT:"${window.location.origin}" \\`}</p>
         <p>{`--variable RP_API_KEY:"<API_KEY>" \\`}</p>
-        <p>{`--variable RP_PROJECT:"<projectKey>" \\`}</p>
+        <p>{`--variable RP_PROJECT:"${projectKey}" \\`}</p>
         <p>--variable RP_LAUNCH:"Robot Framework Launch" \</p>
         <p>./tests</p>
       </div>
@@ -128,7 +128,7 @@ const pythonConfig = () => ({
       <p>[report_portal]</p>
       <p>{`endpoint = ${window.location.origin}`}</p>
       <p>{`api_key = <API_KEY>`}</p>
-      <p>{`project = <projectKey>`}</p>
+      <p>{`project = ${projectKey}`}</p>
       <h1 className={cx('h1')}>NOT REQUIRED</h1>
       <p>launch_name = Behave Launch</p>
       <p>launch_description = 'My awesome launch'</p>
@@ -146,7 +146,7 @@ const pythonConfig = () => ({
     </div>
   ),
 });
-const dotNetConfig = () => ({
+const dotNetConfig = (projectKey) => ({
   name: '.net',
   content: (
     <div className={cx('content-wrapper')}>
@@ -160,7 +160,7 @@ const dotNetConfig = () => ({
         <p>{`"server": {`}</p>
         <div className={cx('options')}>
           <p>{`"url": "${window.location.origin}",`}</p>
-          <p>{`"project": "<projectKey>",`}</p>
+          <p>{`"project": "${projectKey}",`}</p>
           <p>{`"apiKey": "<API_KEY>"`}</p>
         </div>
         <p>{`},`}</p>
@@ -178,7 +178,7 @@ const dotNetConfig = () => ({
     </div>
   ),
 });
-const nodejsConfig = () => ({
+const nodejsConfig = (projectKey) => ({
   name: 'NodeJS',
   content: (
     <div className={cx('content-wrapper')}>
@@ -199,7 +199,7 @@ const nodejsConfig = () => ({
       <div className={cx('options')}>
         <p>{`endpoint: "${window.location.origin}/api/v1",`}</p>
         <p>{`apiKey: "<API_KEY>",`}</p>
-        <p>{`project: "<projectKey>",`}</p>
+        <p>{`project: "${projectKey}",`}</p>
         <p>launch: "Launch name",</p>
         <p>description: "My awesome launch",</p>
         <p>attributes: [</p>

@@ -14,8 +14,10 @@
  * limitations under the License.
  */
 import classNames from 'classnames/bind';
-import React, { Component } from 'react';
+import { useSelector } from 'react-redux';
 import { ContainerWithTabs } from 'components/main/containerWithTabs';
+import { urlProjectSlugSelector } from 'controllers/pages';
+import { projectKeySelector } from 'controllers/project';
 import styles from './configExamplesBlock.scss';
 import { BlockContainerBody } from '../blockContainer';
 
@@ -23,24 +25,29 @@ import { TabsConfig } from './tabsConfig';
 
 const cx = classNames.bind(styles);
 
-export class ConfigExamplesBlock extends Component {
-  render() {
-    return (
-      <div className={cx('config-example-block')}>
-        <BlockContainerBody>
-          <div className={cx('content-container')}>
-            <ContainerWithTabs
-              data={[
-                TabsConfig.javaConfig(),
-                TabsConfig.pythonConfig(),
-                TabsConfig.dotNetConfig(),
-                TabsConfig.nodejsConfig(),
-                TabsConfig.rubyConfig(),
-              ]}
-            />
-          </div>
-        </BlockContainerBody>
-      </div>
-    );
-  }
-}
+const PROJECT_KEY_PLACEHOLDER = '<projectKey from Project settings > General>';
+
+export const ConfigExamplesBlock = () => {
+  const projectSlug = useSelector(urlProjectSlugSelector);
+  const currentProjectKey = useSelector(projectKeySelector);
+  // the store keeps the last opened project, so outside a project its key must not be shown
+  const projectKey = (projectSlug && currentProjectKey) || PROJECT_KEY_PLACEHOLDER;
+
+  return (
+    <div className={cx('config-example-block')}>
+      <BlockContainerBody>
+        <div className={cx('content-container')}>
+          <ContainerWithTabs
+            data={[
+              TabsConfig.javaConfig(projectKey),
+              TabsConfig.pythonConfig(projectKey),
+              TabsConfig.dotNetConfig(projectKey),
+              TabsConfig.nodejsConfig(projectKey),
+              TabsConfig.rubyConfig(projectKey),
+            ]}
+          />
+        </div>
+      </BlockContainerBody>
+    </div>
+  );
+};
