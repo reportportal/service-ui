@@ -17,6 +17,7 @@
 import { mount } from 'enzyme';
 import atomOneLight from 'react-syntax-highlighter/dist/cjs/styles/hljs/atom-one-light';
 import lowlight from 'lowlight/lib/core';
+import { marked } from 'marked';
 import { MarkdownViewer } from './markdownViewer';
 import { MAX_HIGHLIGHTED_LENGTH } from './codeHighlight';
 
@@ -404,5 +405,19 @@ describe('MarkdownViewer', () => {
       expect(keyword.prop('style')).toEqual(atomOneLight['hljs-keyword']);
       expect(highlightSpy).toHaveBeenCalledTimes(1);
     });
+  });
+
+  test('parses the value only once while it stays the same', () => {
+    const parse = jest.spyOn(marked, 'parse');
+    const wrapper = mount(<MarkdownViewer value={boldMock} />);
+    const parsedTimes = parse.mock.calls.length;
+
+    wrapper.setProps({ className: 'updated' });
+    expect(parse).toHaveBeenCalledTimes(parsedTimes);
+
+    wrapper.setProps({ value: italicMock });
+    expect(parse.mock.calls.length).toBeGreaterThan(parsedTimes);
+    expect(wrapper.find('em').exists()).toBe(true);
+    parse.mockRestore();
   });
 });

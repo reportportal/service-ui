@@ -16,7 +16,8 @@
 
 import React, { Component } from 'react';
 import PropTypes from 'prop-types';
-import { connect } from 'react-redux';
+import { connect, shallowEqual } from 'react-redux';
+import { defaultMemoize } from 'reselect';
 import classNames from 'classnames/bind';
 import { injectIntl, defineMessages } from 'react-intl';
 import Parser from 'html-react-parser';
@@ -250,15 +251,17 @@ export class LogsGrid extends Component {
     logLevels: [],
   };
 
-  getConsoleViewColumns = () => {
-    const { logsSize, onJumpToLog, logLevels } = this.props;
+  // The rows are memoised: the columns and the row mappers get a new identity only when something
+  // they are built from changes, otherwise every loaded row is rendered again.
+  getConsoleViewColumns = defaultMemoize((columnsConfig) => {
+    const { logsSize, onJumpToLog, logLevels, rawHeaderCellStylesConfig } = columnsConfig;
     return [
       {
         id: 'attachment',
         component: AttachmentColumn,
         customProps: {
           consoleView: true,
-          rawHeaderCellStylesConfig: this.props.rawHeaderCellStylesConfig,
+          rawHeaderCellStylesConfig,
           logsSize,
           gridHeaderCellStyles: cx(
             'header',
@@ -276,7 +279,7 @@ export class LogsGrid extends Component {
         },
         customProps: {
           consoleView: true,
-          rawHeaderCellStylesConfig: this.props.rawHeaderCellStylesConfig,
+          rawHeaderCellStylesConfig,
           logsSize,
           gridHeaderCellStyles: cx('header', `column-size-${logsSize}`),
           onJumpToLog,
@@ -289,30 +292,36 @@ export class LogsGrid extends Component {
         component: TimeColumn,
         customProps: {
           mobile: true,
-          rawHeaderCellStylesConfig: this.props.rawHeaderCellStylesConfig,
+          rawHeaderCellStylesConfig,
           logsSize,
           gridHeaderCellStyles: cx('header', 'mobile', `column-size-${logsSize}`),
         },
       },
     ];
-  };
+  }, shallowEqual);
 
-  getDefaultViewColumns = () => {
+  getDefaultViewColumns = defaultMemoize((columnsConfig) => {
     const {
+      intl,
       isNestedStepView,
       rawHeaderCellStylesConfig,
       logsSize,
       onJumpToLog,
       logLevels,
-    } = this.props;
+      markdownMode,
+      filter,
+      onFilterChange,
+      logStatus,
+      onChangeLogStatusFilter,
+    } = columnsConfig;
     const statusColumn = {
       id: STATUS_COLUMN_ID,
       title: {
-        full: this.props.intl.formatMessage(messages.statusColumnTitle),
+        full: intl.formatMessage(messages.statusColumnTitle),
         component: LogStatusCell,
         componentProps: {
-          logStatus: this.props.logStatus,
-          onChangeLogStatusFilter: this.props.onChangeLogStatusFilter,
+          logStatus,
+          onChangeLogStatusFilter,
           rawStylesConfig: rawHeaderCellStylesConfig,
         },
       },
@@ -329,8 +338,8 @@ export class LogsGrid extends Component {
         title: {
           component: LogMessageSearchCell,
           componentProps: {
-            filter: this.props.filter,
-            onFilterChange: this.props.onFilterChange,
+            filter,
+            onFilterChange,
             rawStylesConfig: rawHeaderCellStylesConfig,
           },
         },
@@ -338,7 +347,7 @@ export class LogsGrid extends Component {
         maxHeight: 200,
         component: MessageColumn,
         customProps: {
-          markdownMode: this.props.markdownMode,
+          markdownMode,
           logsSize,
           gridHeaderCellStyles: cx('header', `column-size-${logsSize}`),
           onJumpToLog,
@@ -357,7 +366,7 @@ export class LogsGrid extends Component {
       {
         id: TIME_COLUMN_ID,
         title: {
-          full: this.props.intl.formatMessage(messages.timeColumnTitle),
+          full: intl.formatMessage(messages.timeColumnTitle),
         },
         sortable: true,
         component: TimeColumn,
@@ -374,28 +383,48 @@ export class LogsGrid extends Component {
       columns.splice(2, 0, statusColumn);
     }
     return columns;
+  }, shallowEqual);
+
+  getColumns = () => {
+    const { consoleView, logsSize, onJumpToLog, logLevels, rawHeaderCellStylesConfig } = this.props;
+    const commonConfig = { logsSize, onJumpToLog, logLevels, rawHeaderCellStylesConfig };
+    if (consoleView) {
+      return this.getConsoleViewColumns(commonConfig);
+    }
+
+    const {
+      intl,
+      isNestedStepView,
+      markdownMode,
+      filter,
+      onFilterChange,
+      logStatus,
+      onChangeLogStatusFilter,
+    } = this.props;
+    return this.getDefaultViewColumns({
+      ...commonConfig,
+      intl,
+      isNestedStepView,
+      markdownMode,
+      filter,
+      onFilterChange,
+      logStatus,
+      onChangeLogStatusFilter,
+    });
   };
 
-  getColumns = () =>
-    this.props.consoleView ? this.getConsoleViewColumns() : this.getDefaultViewColumns();
+  createRowClassMapper = defaultMemoize((consoleView, logsSize) => () => ({
+    log: true,
+    'row-console': consoleView,
+    [`log-size-${logsSize}`]: logsSize,
+  }));
 
-  getLogRowClasses = () => {
-    const { consoleView, logsSize } = this.props;
-
-    return {
-      log: true,
-      'row-console': consoleView,
-      [`log-size-${logsSize}`]: logsSize,
-    };
-  };
-
-  getLogRowStyles = (value) => {
-    const { logLevels, logsColorizedBackground } = this.props;
+  createRowStylesMapper = defaultMemoize((logLevels, logsColorizedBackground) => (value) => {
     const { backgroundColor } = getLogLevelStyles(value?.level, logLevels);
     return {
       backgroundColor: logsColorizedBackground && backgroundColor,
     };
-  };
+  });
 
   renderConsoleViewHeader = (cellProps) => {
     const { className, style: cellClassName } = cellProps;
@@ -445,6 +474,10 @@ export class LogsGrid extends Component {
     const {
       intl,
       noLogsCollapsing,
+      consoleView,
+      logsSize,
+      logLevels,
+      logsColorizedBackground,
       logItems,
       loading,
       sortingColumn,
@@ -461,7 +494,7 @@ export class LogsGrid extends Component {
         <Grid
           columns={this.getColumns()}
           data={logItems}
-          rowClassMapper={this.getLogRowClasses}
+          rowClassMapper={this.createRowClassMapper(consoleView, logsSize)}
           changeOnlyMobileLayout
           loading={loading}
           sortingColumn={sortingColumn}
@@ -475,7 +508,8 @@ export class LogsGrid extends Component {
           loadNext={loadNext}
           loadPrevious={loadPrevious}
           loadingDirection={loadingDirection}
-          rowStylesMapper={this.getLogRowStyles}
+          rowStylesMapper={this.createRowStylesMapper(logLevels, logsColorizedBackground)}
+          highlightOnMount
           {...(LOGS_VIRTUALIZATION_ENABLED && {
             renderBody: this.renderBody,
             className: cx('virtual-grid'),

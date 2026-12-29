@@ -55,6 +55,7 @@ export {
   createParentItemsSelector,
   breadcrumbsSelector,
   nameLinkSelector,
+  createNameLinkSelector,
   statisticsLinkSelector,
   defectLinkSelector,
   pageLoadingSelector,

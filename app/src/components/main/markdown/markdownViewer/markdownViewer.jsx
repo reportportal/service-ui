@@ -17,6 +17,7 @@
 import React, { Component } from 'react';
 import Parser from 'html-react-parser';
 import PropTypes from 'prop-types';
+import { defaultMemoize } from 'reselect';
 import classNames from 'classnames/bind';
 import SyntaxHighlighter from 'react-syntax-highlighter/dist/cjs/light';
 import atomOneLight from 'react-syntax-highlighter/dist/cjs/styles/hljs/atom-one-light';
@@ -227,6 +228,12 @@ export class MarkdownViewer extends Component {
     }
   }
 
+  // The value is parsed, sanitised and highlighted again only when it changes. The same elements are
+  // returned otherwise, so React skips them too.
+  getContent = defaultMemoize((value) =>
+    Parser(sanitizeUserHtml(parseUserMarkdown(value)).trim(), { replace: highlightCodeBlock }),
+  );
+
   updateElements = () => {
     if (!this.container.current) {
       return;
@@ -254,9 +261,7 @@ export class MarkdownViewer extends Component {
           ref={this.container}
           className={cx('markdown-viewer', { [`mode-${mode}`]: mode }, this.props.className)}
         >
-          {Parser(sanitizeUserHtml(parseUserMarkdown(value)).trim(), {
-            replace: highlightCodeBlock,
-          })}
+          {this.getContent(value)}
         </div>
       </div>
     );

@@ -14,13 +14,19 @@
  * limitations under the License.
  */
 
+import { LEVEL_STEP } from 'common/constants/launchLevels';
 import {
   PROJECT_USERDEBUG_LOG_PAGE,
   PROJECT_LOG_PAGE,
   TEST_ITEM_PAGE,
   PROJECT_USERDEBUG_TEST_ITEM_PAGE,
 } from 'controllers/pages';
-import { logViewLinkSelector, listViewLinkSelector, nameLinkSelector } from './selectors';
+import {
+  logViewLinkSelector,
+  listViewLinkSelector,
+  nameLinkSelector,
+  createNameLinkSelector,
+} from './selectors';
 
 describe('testItem/log/selectors', () => {
   describe('logViewLinkSelector', () => {
@@ -174,6 +180,42 @@ describe('testItem/log/selectors', () => {
 
       expect(link.payload.filterId).toBe('all');
       expect(payload.filterId).toBeUndefined();
+    });
+  });
+
+  describe('createNameLinkSelector', () => {
+    const state = {
+      launches: { debugMode: false },
+      testItem: { level: LEVEL_STEP },
+      step: { steps: [{ id: 7, launchId: 1, path: '2.7', hasChildren: true }] },
+      location: {
+        type: TEST_ITEM_PAGE,
+        payload: { projectSlug: 'p', organizationSlug: 'o', filterId: 'all', testItemIds: '1/2' },
+        query: { item1Params: 'page=1' },
+      },
+    };
+    const props = { itemId: 7, ownLinkParams: {} };
+
+    test('builds the same link as nameLinkSelector', () => {
+      const link = createNameLinkSelector()(state, props);
+
+      expect(link).toEqual(nameLinkSelector(state, props));
+      expect(link).toMatchObject({
+        type: TEST_ITEM_PAGE,
+        payload: { testItemIds: '1/2/7' },
+        meta: { query: state.location.query },
+      });
+    });
+
+    test('keeps the link until the item or the location changes', () => {
+      const selector = createNameLinkSelector();
+      const link = selector(state, props);
+
+      expect(selector({ ...state, notifications: ['new'] }, { ...props })).toBe(link);
+      expect(
+        selector({ ...state, location: { ...state.location, query: {} } }, props).meta.query,
+      ).toEqual({});
+      expect(selector({ ...state, step: { steps: [] } }, props)).not.toBe(link);
     });
   });
 });

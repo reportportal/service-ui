@@ -139,37 +139,57 @@ export const namedOrganizationIntegrationsSelector = createIntegrationsMapSelect
   organizationIntegrationsSelector,
 );
 
+const createAvailableIntegrationsSelector = (pluginName) =>
+  createSelector(
+    pageLevelSelector,
+    (state) => namedProjectIntegrationsSelector(state)[pluginName],
+    (state) => namedOrganizationIntegrationsSelector(state)[pluginName],
+    (state) => namedGlobalIntegrationsSelector(state)[pluginName],
+    (
+      pageLevel,
+      projectIntegrations = [],
+      organizationIntegrations = [],
+      globalIntegrations = [],
+    ) => {
+      let availableIntegrations = globalIntegrations;
+
+      if (pageLevel === APP_LEVEL.ORGANIZATION) {
+        availableIntegrations = organizationIntegrations.length
+          ? organizationIntegrations
+          : globalIntegrations;
+      }
+
+      if (pageLevel === APP_LEVEL.PROJECT) {
+        if (projectIntegrations.length) {
+          availableIntegrations = projectIntegrations;
+        } else if (organizationIntegrations.length) {
+          availableIntegrations = organizationIntegrations;
+        } else {
+          availableIntegrations = globalIntegrations;
+        }
+      }
+
+      return availableIntegrations.filter((item) => item.enabled);
+    },
+  );
+
+// The list keeps its identity between the calls: it is read for each row of the item lists, a new
+// array would re-render all of them on every store change.
+const NO_INTEGRATIONS = [];
+const availableIntegrationsSelectors = new Map();
+
 export const availableIntegrationsByPluginNameSelector = (state, pluginName) => {
-  const availablePlugins = availablePluginsSelector(state);
-  const selectedPlugin = availablePlugins.find((item) => item.name === pluginName);
-  if (!selectedPlugin) {
-    return [];
+  const isPluginAvailable = availablePluginsSelector(state).some(
+    (item) => item.name === pluginName,
+  );
+  if (!isPluginAvailable) {
+    return NO_INTEGRATIONS;
+  }
+  if (!availableIntegrationsSelectors.has(pluginName)) {
+    availableIntegrationsSelectors.set(pluginName, createAvailableIntegrationsSelector(pluginName));
   }
 
-  const pageLevel = pageLevelSelector(state);
-  const projectIntegrations = namedProjectIntegrationsSelector(state)[pluginName] || [];
-  const organizationIntegrations = namedOrganizationIntegrationsSelector(state)[pluginName] || [];
-  const globalIntegrations = namedGlobalIntegrationsSelector(state)[pluginName] || [];
-
-  let availableIntegrations = globalIntegrations;
-
-  if (pageLevel === APP_LEVEL.ORGANIZATION) {
-    availableIntegrations = organizationIntegrations.length
-      ? organizationIntegrations
-      : globalIntegrations;
-  }
-
-  if (pageLevel === APP_LEVEL.PROJECT) {
-    if (projectIntegrations.length) {
-      availableIntegrations = projectIntegrations;
-    } else if (organizationIntegrations.length) {
-      availableIntegrations = organizationIntegrations;
-    } else {
-      availableIntegrations = globalIntegrations;
-    }
-  }
-
-  return availableIntegrations.filter((item) => item.enabled);
+  return availableIntegrationsSelectors.get(pluginName)(state);
 };
 
 const namedAvailableIntegrationsByGroupTypeSelector = (groupType) => (state) => {

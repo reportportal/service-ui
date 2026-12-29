@@ -15,6 +15,7 @@
  */
 
 import { connect } from 'react-redux';
+import { defaultMemoize } from 'reselect';
 import { pagePropertiesSelector, updatePagePropertiesAction } from 'controllers/pages';
 import {
   createNamespacedQuery,
@@ -25,45 +26,54 @@ import { omit } from './omit';
 
 const takeAll = (x) => ({ ...x });
 
+const createUpdaters = (queryUpdaters, dispatch) =>
+  Object.keys(queryUpdaters).reduce(
+    (acc, key) => ({
+      ...acc,
+      // the updater changes only together with the query, so it does not re-render the component
+      [key]: defaultMemoize((namespace, oldQuery) => (...args) => {
+        dispatch(
+          updatePagePropertiesAction(
+            createNamespacedQuery(
+              mergeNamespacedQuery(oldQuery, queryUpdaters[key](...args), namespace),
+              namespace,
+            ),
+          ),
+        );
+      }),
+    }),
+    {},
+  );
+
 export const connectRouter =
   (mapURLParamsToProps = takeAll, queryUpdaters = {}, options = {}) =>
   (WrappedComponent) =>
     connect(
-      (state, ownProps) => {
-        const pageProperties = pagePropertiesSelector(state);
-        let namespace = options.namespace || ownProps.namespace;
-        const namespaceSelector = options.namespaceSelector || ownProps.namespaceSelector;
-        const offset = options.offset;
-        if (!options.namespace && namespaceSelector) {
-          namespace = namespaceSelector(state, offset);
-        }
-        const namespacedQuery = namespace
-          ? extractNamespacedQuery(pageProperties, namespace)
-          : pageProperties;
-        return {
-          namespace,
-          ...mapURLParamsToProps(namespacedQuery),
-          namespacedQuery,
+      // a factory: every component instance keeps its own parsed query
+      () => {
+        // The query is parsed once per location change. A new object on each call would re-render
+        // the component on every store change.
+        const getQueryProps = defaultMemoize((pageProperties, namespace) => {
+          const namespacedQuery = namespace
+            ? extractNamespacedQuery(pageProperties, namespace)
+            : pageProperties;
+          return {
+            namespace,
+            ...mapURLParamsToProps(namespacedQuery),
+            namespacedQuery,
+          };
+        });
+
+        return (state, ownProps) => {
+          let namespace = options.namespace || ownProps.namespace;
+          const namespaceSelector = options.namespaceSelector || ownProps.namespaceSelector;
+          if (!options.namespace && namespaceSelector) {
+            namespace = namespaceSelector(state, options.offset);
+          }
+          return getQueryProps(pagePropertiesSelector(state), namespace);
         };
       },
-      (dispatch) => {
-        const mappedUpdaters = {};
-        Object.keys(queryUpdaters).forEach((key) => {
-          mappedUpdaters[key] =
-            (namespace, oldQuery) =>
-            (...args) => {
-              dispatch(
-                updatePagePropertiesAction(
-                  createNamespacedQuery(
-                    mergeNamespacedQuery(oldQuery, queryUpdaters[key](...args), namespace),
-                    namespace,
-                  ),
-                ),
-              );
-            };
-        });
-        return mappedUpdaters;
-      },
+      (dispatch) => createUpdaters(queryUpdaters, dispatch),
       (stateProps, dispatchProps, ownProps) => ({
         ...omit(stateProps, ['namespace', 'namespacedQuery', 'namespaceSelector']),
         ...ownProps,

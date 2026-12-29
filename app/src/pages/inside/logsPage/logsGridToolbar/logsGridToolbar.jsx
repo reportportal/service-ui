@@ -133,9 +133,27 @@ export class LogsGridToolbar extends Component {
 
   state = {
     logViewMode: getLogViewMode(this.props.userId),
+    // kept in the state: a new object on each render would re-render all the log rows
+    rawHeaderCellStylesConfig: { top: '0px' },
   };
 
+  componentDidMount() {
+    this.updateStickyOffsetTop();
+  }
+
+  componentDidUpdate() {
+    this.updateStickyOffsetTop();
+  }
+
   panelRef = createRef();
+
+  // the panel height is known only when the panel is in the document
+  updateStickyOffsetTop = () => {
+    const top = `${this.panelRef.current?.clientHeight ?? 0}px`;
+    if (top !== this.state.rawHeaderCellStylesConfig.top) {
+      this.setState({ rawHeaderCellStylesConfig: { top } });
+    }
+  };
 
   toggleLogViewMode = (targetViewMode) => {
     const { logViewMode } = this.state;
@@ -209,8 +227,7 @@ export class LogsGridToolbar extends Component {
       logLevels,
       onChangeLogLevel,
     } = this.props;
-    const { logViewMode } = this.state;
-    const stickyOffsetTop = this.panelRef.current ? this.panelRef.current.clientHeight : 0;
+    const { logViewMode, rawHeaderCellStylesConfig } = this.state;
 
     return (
       <div className={cx('container')}>
@@ -294,7 +311,7 @@ export class LogsGridToolbar extends Component {
           {children({
             markdownMode: logViewMode === MARKDOWN,
             consoleView: this.isConsoleViewMode(),
-            rawHeaderCellStylesConfig: { top: `${stickyOffsetTop}px` },
+            rawHeaderCellStylesConfig,
           })}
         </div>
       </div>

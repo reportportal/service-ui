@@ -18,6 +18,7 @@ import catalogue from './__fixtures__/catalogue.json';
 import catalogueOffline from './__fixtures__/catalogue-offline.json';
 import { MARKETPLACE_CATALOGUE_STATE } from './constants';
 import {
+  availableIntegrationsByPluginNameSelector,
   marketplaceCatalogueStateSelector,
   marketplaceInstalledPluginsSelector,
   marketplaceAvailablePluginsSelector,
@@ -180,5 +181,53 @@ describe('controllers/plugins/marketplace selectors', () => {
     ).toEqual({ q: 'ji', category: 'BTS' });
     expect(marketplaceCatalogueQuerySelector({})).toEqual({ q: null, category: null });
   });
+});
 
+describe('availableIntegrationsByPluginNameSelector', () => {
+  const PLUGIN = 'Sauce Labs';
+  const createIntegration = (id, enabled = true) => ({
+    id,
+    enabled,
+    integrationType: { name: PLUGIN },
+  });
+  const createState = ({ projectIntegrations = [], enabled = true, payload } = {}) => ({
+    location: { payload: payload || { organizationSlug: 'org', projectSlug: 'project' } },
+    plugins: {
+      plugins: [{ name: PLUGIN, enabled, details: { metadata: { embedded: true } } }],
+      integrations: {
+        projectIntegrations,
+        organizationIntegrations: [createIntegration(2)],
+        globalIntegrations: [createIntegration(3), createIntegration(4, false)],
+      },
+    },
+  });
+  const getIds = (state) =>
+    availableIntegrationsByPluginNameSelector(state, PLUGIN).map(({ id }) => id);
+
+  test('returns the enabled integrations of the closest level', () => {
+    expect(getIds(createState({ projectIntegrations: [createIntegration(1)] }))).toEqual([1]);
+    expect(getIds(createState())).toEqual([2]);
+    expect(getIds(createState({ payload: {} }))).toEqual([3]);
+  });
+
+  test('keeps the list until the plugins or the integrations change', () => {
+    const state = createState();
+    const integrations = availableIntegrationsByPluginNameSelector(state, PLUGIN);
+
+    // another plugin asked in between does not drop the list
+    availableIntegrationsByPluginNameSelector(state, 'another plugin');
+
+    expect(
+      availableIntegrationsByPluginNameSelector({ ...state, notifications: ['new'] }, PLUGIN),
+    ).toBe(integrations);
+  });
+
+  test('returns the same empty list while the plugin is not available', () => {
+    const state = createState({ enabled: false });
+
+    expect(availableIntegrationsByPluginNameSelector(state, PLUGIN)).toEqual([]);
+    expect(availableIntegrationsByPluginNameSelector({ ...state }, PLUGIN)).toBe(
+      availableIntegrationsByPluginNameSelector(state, PLUGIN),
+    );
+  });
 });
