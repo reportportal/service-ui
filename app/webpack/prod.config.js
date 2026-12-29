@@ -22,6 +22,16 @@ const { SubresourceIntegrityPlugin } = require('@sowtame/webpack-subresource-int
 const TerserPlugin = require('terser-webpack-plugin');
 const CssMinimizerPlugin = require('css-minimizer-webpack-plugin');
 
+// the styles of the libraries loaded on demand stay in the chunks of these libraries
+const LAZY_LIBRARIES_REGEXP =
+  /[\\/]node_modules[\\/](swagger-ui-react|video\.js|perf-cascade)[\\/]/;
+
+const isSharedStyle = (module) => {
+  const resource = module.nameForCondition?.() || '';
+
+  return resource.endsWith('.css') && !LAZY_LIBRARIES_REGEXP.test(resource);
+};
+
 module.exports = {
   mode: 'production',
   output: {
@@ -105,7 +115,7 @@ module.exports = {
       cacheGroups: {
         styles: {
           name: 'styles',
-          test: /\.css$/,
+          test: isSharedStyle,
           chunks: 'all',
           enforce: true,
         },

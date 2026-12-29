@@ -17,11 +17,11 @@
 import React from 'react';
 import track from 'react-tracking';
 import ReactDOMServer from 'react-dom/server';
-import EasyMDE from 'easymde';
 import { injectIntl, defineMessages } from 'react-intl';
 import PropTypes from 'prop-types';
 import classNames from 'classnames/bind';
 import 'easymde/dist/easymde.min.css';
+import { getTextareaSelection, restoreEditorSelection } from 'common/utils/editorSelection';
 import { MarkdownViewer } from '../markdownViewer/markdownViewer';
 import { MODE_DEFAULT, MODE_DARK } from '../constants';
 import { drawMarkdownLink, handleMarkdownUrlPaste } from './markdownLinkUtils';
@@ -129,9 +129,22 @@ export class MarkdownEditor extends React.Component {
 
   state = {
     isPreview: false,
+    // the text of the textarea which is shown until the editor is loaded
+    text: this.props.value,
   };
 
   componentDidUpdate(prevProps) {
+    if (!this.easyMDE) {
+      // the same rule as for the editor: the typed text is replaced only in the controlled mode
+      if (
+        (this.props.controlled || !this.isTextTyped) &&
+        prevProps.value !== this.props.value &&
+        this.props.value !== this.state.text
+      ) {
+        this.setState({ text: this.props.value });
+      }
+      return;
+    }
     if (this.props.controlled) {
       if (this.easyMDE.value() !== this.props.value && prevProps.value !== this.props.value) {
         this.easyMDE.value(this.props.value);
@@ -140,14 +153,29 @@ export class MarkdownEditor extends React.Component {
   }
 
   componentDidMount() {
+    // the textarea stays usable while the editor is loading and when it is not loaded
+    import('easymde').then(
+      ({ default: EasyMDE }) => {
+        this.EasyMDE = EasyMDE;
+        this.initEditor();
+      },
+      () => {},
+    );
+  }
+
+  initEditor = () => {
+    // the text of an unfinished composition (IME) is not in the textarea yet
+    if (!this.EasyMDE || this.isUnmounted || this.isComposing || this.easyMDE) {
+      return;
+    }
+    const { EasyMDE } = this;
     const {
       intl: { formatMessage },
-      value,
       mode,
       manipulateEditorOutside,
       eventsInfo,
     } = this.props;
-    this.holder.value = value;
+    const selection = getTextareaSelection(this.holder);
 
     const toolbarActionWrapper =
       (action) =>
@@ -284,12 +312,34 @@ export class MarkdownEditor extends React.Component {
     });
     this.easyMDE.codemirror.on('change', this.onChangeHandler);
     this.easyMDE.codemirror.on('paste', handleMarkdownUrlPaste);
+    restoreEditorSelection(this.easyMDE.codemirror, selection);
     manipulateEditorOutside(this.easyMDE.codemirror);
-  }
+  };
+
   componentWillUnmount() {
-    this.easyMDE.codemirror.off('change', this.onChangeHandler);
-    this.easyMDE.codemirror.off('paste', handleMarkdownUrlPaste);
+    this.isUnmounted = true;
+    this.easyMDE?.codemirror.off('change', this.onChangeHandler);
+    this.easyMDE?.codemirror.off('paste', handleMarkdownUrlPaste);
   }
+
+  onTextareaChange = ({ target: { value } }) => {
+    this.isTextTyped = true;
+    this.setState({ text: value });
+    this.props.onChange(value);
+    this.props.eventsInfo.onChange &&
+      this.props.tracking.trackEvent(this.props.eventsInfo.onChange);
+  };
+
+  onCompositionStart = () => {
+    this.isComposing = true;
+  };
+
+  onCompositionEnd = () => {
+    this.isComposing = false;
+    // after the change event of the composition
+    setTimeout(this.initEditor);
+  };
+
   onChangeHandler = () => {
     this.props.onChange(this.easyMDE.value());
     this.props.eventsInfo.onChange &&
@@ -299,17 +349,17 @@ export class MarkdownEditor extends React.Component {
 
   render() {
     const {
-      value,
-      onChange,
       mode,
       active,
       error,
       touched,
+      placeholder,
       provideErrorHint,
       hint: { hintText, hintCondition },
     } = this.props;
 
-    const editorValue = this.easyMDE ? this.easyMDE.value() : value;
+    const { text } = this.state;
+    const editorValue = this.easyMDE ? this.easyMDE.value() : text;
 
     return (
       <>
@@ -325,8 +375,12 @@ export class MarkdownEditor extends React.Component {
             ref={(holder) => {
               this.holder = holder;
             }}
-            value={value}
-            onChange={onChange}
+            className={cx('plain-text')}
+            value={text ?? ''}
+            placeholder={placeholder}
+            onChange={this.onTextareaChange}
+            onCompositionStart={this.onCompositionStart}
+            onCompositionEnd={this.onCompositionEnd}
           />
         </div>
         {provideErrorHint && error && (touched || active) ? (

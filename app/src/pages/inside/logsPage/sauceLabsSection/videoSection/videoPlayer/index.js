@@ -14,4 +14,9 @@
  * limitations under the License.
  */
 
-export { VideoPlayer } from './videoPlayer';
+import { createLazyComponent } from 'components/containers/lazyComponent';
+
+// loaded together with video.js, when a video is shown
+export const VideoPlayer = createLazyComponent(() =>
+  import('./videoPlayer').then(({ VideoPlayer: Player }) => Player),
+);
