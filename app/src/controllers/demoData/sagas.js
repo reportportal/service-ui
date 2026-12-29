@@ -51,9 +51,11 @@ import { demoDataOperationSelector } from './selectors';
 
 const isFinal = (job) => DEMO_JOB_FINAL_STATES.includes(job?.state);
 
+// the refusals of the demo endpoints carry a sentence for the user: 409, and 503 when the job queue is full
+const STATUSES_WITH_MESSAGE = [409, 503];
+
 const notifyRequestError = (error) =>
-  // 409 and the other refusals of the demo endpoints carry a sentence for the user
-  error?.status === 409 && error.message
+  STATUSES_WITH_MESSAGE.includes(error?.status) && error.message
     ? showErrorNotification({ message: error.message })
     : showDefaultErrorNotification(error);
 

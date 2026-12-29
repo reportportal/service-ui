@@ -17,6 +17,7 @@
 import { useEffect } from 'react';
 import { defineMessages, useIntl } from 'react-intl';
 import { useDispatch, useSelector, useStore } from 'react-redux';
+import { useTracking } from 'react-tracking';
 import { BubblesLoader, Button } from '@reportportal/ui-kit';
 import { createClassnames } from 'common/utils';
 import { URLS } from 'common/urls';
@@ -37,6 +38,7 @@ import {
 } from 'controllers/demoData';
 import { DemoDataConfirmModal } from 'components/demoDataConfirmModal';
 import { DemoJobProgress } from 'components/demoJobProgress';
+import { ORGANIZATION_SETTINGS_DEMO_DATA_EVENTS } from 'components/main/analytics/events/ga4Events/organizationsPageEvents';
 import styles from './organizationDemoDataTab.scss';
 
 const cx = createClassnames(styles);
@@ -45,7 +47,7 @@ const messages = defineMessages({
   description: {
     id: 'OrganizationDemoDataTab.description',
     defaultMessage:
-      'The demo world adds projects with demo data to this organization: Quality Hub with the full demo, Getting Started with the quick sample, and Auto-Analyzer. Only administrators see this tab.',
+      'Demo data adds three projects with demo data to this organization: Demo Quality Hub with the full demo, Demo Getting Started with the quick sample, and Demo Auto-Analyzer. No users are created. It takes a few minutes; you can leave the page meanwhile.',
   },
   projects: {
     id: 'OrganizationDemoDataTab.projects',
@@ -65,33 +67,40 @@ const messages = defineMessages({
   },
   blockersHeader: {
     id: 'OrganizationDemoDataTab.blockersHeader',
-    defaultMessage: 'The demo world cannot be generated now:',
+    defaultMessage: 'Demo data cannot be generated now:',
   },
   generate: {
     id: 'OrganizationDemoDataTab.generate',
-    defaultMessage: 'Generate Demo World',
+    defaultMessage: 'Generate Demo Data',
   },
   delete: {
     id: 'OrganizationDemoDataTab.delete',
-    defaultMessage: 'Delete Demo World',
+    defaultMessage: 'Delete Demo Data',
   },
-  generateConfirm: {
-    id: 'OrganizationDemoDataTab.generateConfirm',
-    defaultMessage:
-      'The projects listed on the page are created in this organization, and each project gets its demo data. It takes a few minutes; you can leave the page meanwhile.',
+  deleteConfirmButton: {
+    id: 'OrganizationDemoDataTab.deleteConfirmButton',
+    defaultMessage: 'Delete',
   },
   deleteConfirm: {
     id: 'OrganizationDemoDataTab.deleteConfirm',
     defaultMessage:
-      'The demo projects are deleted. Projects that hold other data than demo data stop the delete, and nothing is deleted then. This cannot be undone.',
+      'The demo projects that the generator created are deleted with all their data. If a demo project holds data that is not demo data, the delete stops and nothing is deleted. This cannot be undone.',
   },
   generatedNotification: {
     id: 'OrganizationDemoDataTab.generatedNotification',
-    defaultMessage: 'The demo world has been generated',
+    defaultMessage: 'Demo data has been successfully generated',
   },
   deletedNotification: {
     id: 'OrganizationDemoDataTab.deletedNotification',
-    defaultMessage: 'The demo world has been deleted',
+    defaultMessage: 'Demo data has been deleted successfully',
+  },
+  creatingProjects: {
+    id: 'OrganizationDemoDataTab.creatingProjects',
+    defaultMessage: 'Creating demo projects',
+  },
+  deletingProjects: {
+    id: 'OrganizationDemoDataTab.deletingProjects',
+    defaultMessage: 'Deleting demo projects',
   },
   notesHeader: {
     id: 'OrganizationDemoDataTab.notesHeader',
@@ -99,13 +108,22 @@ const messages = defineMessages({
   },
   statusFailed: {
     id: 'OrganizationDemoDataTab.statusFailed',
-    defaultMessage: 'The demo world of the organization could not be read.',
+    defaultMessage: 'The demo data of the organization could not be read.',
   },
   retry: {
     id: 'OrganizationDemoDataTab.retry',
     defaultMessage: 'Try again',
   },
 });
+
+// the server steps of an organization job, shown with one label per job type
+const GENERATE_STEP_MESSAGES = {
+  projects: messages.creatingProjects,
+};
+const DELETE_STEP_MESSAGES = {
+  'existing projects': messages.deletingProjects,
+  projects: messages.deletingProjects,
+};
 
 const stateOf = (item) => {
   if (!item.exists) {
@@ -118,6 +136,7 @@ export const OrganizationDemoDataTab = () => {
   const { formatMessage } = useIntl();
   const dispatch = useDispatch();
   const store = useStore();
+  const { trackEvent } = useTracking();
   const orgId = useSelector(activeOrganizationIdSelector);
   const key = demoWorldKey(orgId);
   const status = useSelector((state) => demoWorldStatusSelector(state, orgId));
@@ -158,6 +177,7 @@ export const OrganizationDemoDataTab = () => {
 
   const projects = status.projects ?? [];
   const blockers = status.blockers ?? [];
+  // a demo project is a project with the name and slug of the specification
   const hasDemo = projects.some((item) => item.exists && item.demo);
   const finishedJob = job && DEMO_JOB_FINAL_STATES.includes(job.state) ? job : null;
 
@@ -178,16 +198,25 @@ export const OrganizationDemoDataTab = () => {
     );
   };
 
-  const confirm = (title, description, onConfirm, danger) =>
+  const generate = () => {
+    // no confirmation: the generation only creates new projects
+    trackEvent(ORGANIZATION_SETTINGS_DEMO_DATA_EVENTS.CLICK_GENERATE_DEMO_DATA);
+    run(DEMO_DATA_GENERATE, 'POST', messages.generatedNotification);
+  };
+
+  const confirmDelete = () =>
     dispatch(
       showModalAction({
         component: (
           <DemoDataConfirmModal
-            title={formatMessage(title)}
-            description={formatMessage(description)}
-            confirmText={formatMessage(title)}
-            onConfirm={onConfirm}
-            danger={danger}
+            title={formatMessage(messages.delete)}
+            description={formatMessage(messages.deleteConfirm)}
+            confirmText={formatMessage(messages.deleteConfirmButton)}
+            onConfirm={() => {
+              trackEvent(ORGANIZATION_SETTINGS_DEMO_DATA_EVENTS.CLICK_DELETE_DEMO_DATA_IN_MODAL);
+              run(DEMO_DATA_DELETE, 'DELETE', messages.deletedNotification);
+            }}
+            danger
           />
         ),
       }),
@@ -230,12 +259,8 @@ export const OrganizationDemoDataTab = () => {
       )}
       <div className={cx('actions')}>
         <Button
-          disabled={!!operation || status.generated || blockers.length > 0}
-          onClick={() =>
-            confirm(messages.generate, messages.generateConfirm, () =>
-              run(DEMO_DATA_GENERATE, 'POST', messages.generatedNotification),
-            )
-          }
+          disabled={!!operation || status.generated || hasDemo || blockers.length > 0}
+          onClick={generate}
           data-automation-id="generateDemoWorld"
         >
           {formatMessage(messages.generate)}
@@ -243,20 +268,21 @@ export const OrganizationDemoDataTab = () => {
         <Button
           variant="ghost"
           disabled={!!operation || !hasDemo}
-          onClick={() =>
-            confirm(
-              messages.delete,
-              messages.deleteConfirm,
-              () => run(DEMO_DATA_DELETE, 'DELETE', messages.deletedNotification),
-              true,
-            )
-          }
+          onClick={confirmDelete}
           data-automation-id="deleteDemoWorld"
         >
           {formatMessage(messages.delete)}
         </Button>
       </div>
-      {operation && <DemoJobProgress job={job} className={cx('progress')} />}
+      {operation && (
+        <DemoJobProgress
+          job={job}
+          className={cx('progress')}
+          stepMessages={
+            operation.type === DEMO_DATA_DELETE ? DELETE_STEP_MESSAGES : GENERATE_STEP_MESSAGES
+          }
+        />
+      )}
       {!operation && finishedJob?.notes?.length > 0 && (
         <div className={cx('notes')} data-automation-id="demoWorldNotes">
           <p>{formatMessage(messages.notesHeader)}</p>

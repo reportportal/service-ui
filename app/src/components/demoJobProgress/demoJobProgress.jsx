@@ -74,7 +74,8 @@ const STEP_MESSAGES = {
   tms: messages.tms,
 };
 
-export const describeDemoJob = (formatMessage, job) => {
+// stepMessages: messages that replace the default label of a step, by step name
+export const describeDemoJob = (formatMessage, job, stepMessages = {}) => {
   if (!job || job.state === 'QUEUED') {
     return formatMessage(messages.queued);
   }
@@ -87,18 +88,18 @@ export const describeDemoJob = (formatMessage, job) => {
       total: job.launchesTotal,
     });
   }
-  const message = STEP_MESSAGES[job.step];
+  const message = stepMessages[job.step] ?? STEP_MESSAGES[job.step];
   return message ? formatMessage(message) : formatMessage(messages.other, { step: job.step });
 };
 
 // The progress of a running demo data job: a loader with the current step
-export const DemoJobProgress = ({ job, className }) => {
+export const DemoJobProgress = ({ job, className, stepMessages }) => {
   const { formatMessage } = useIntl();
   return (
     <div className={cx('demo-job-progress', className)} data-automation-id="demoJobProgress">
       <BubblesLoader className={cx('loader')} />
       <div>
-        <div className={cx('step')}>{describeDemoJob(formatMessage, job)}</div>
+        <div className={cx('step')}>{describeDemoJob(formatMessage, job, stepMessages)}</div>
         <div className={cx('hint')}>{formatMessage(messages.hint)}</div>
       </div>
     </div>
@@ -112,8 +113,12 @@ DemoJobProgress.propTypes = {
     launchesTotal: PropTypes.number,
   }),
   className: PropTypes.string,
+  stepMessages: PropTypes.objectOf(
+    PropTypes.shape({ id: PropTypes.string, defaultMessage: PropTypes.string }),
+  ),
 };
 DemoJobProgress.defaultProps = {
   job: null,
   className: '',
+  stepMessages: {},
 };

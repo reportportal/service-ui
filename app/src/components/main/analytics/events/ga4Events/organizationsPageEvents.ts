@@ -34,13 +34,40 @@ const BASIC_EVENT_PARAMETERS_INTEGRATIONS = {
   place: INTEGRATIONS,
 };
 
+// the name of a settings tab in the events, where it differs from the tab name in lower case
+const SETTINGS_TAB_EVENT_NAMES: Record<string, string> = {
+  demoData: 'demo_data',
+};
+
+const settingsTabEventName = (settingsTab: string) =>
+  SETTINGS_TAB_EVENT_NAMES[settingsTab] ?? settingsTab.toLowerCase();
+
 export const ORGANIZATION_SETTINGS_VIEWS = {
   getOrganizationSettingsPageView: (settingsTab: string, subTab?: string) => ({
     action: 'page_view',
     place: subTab
-      ? `${SETTINGS_PAGE}_${settingsTab.toLowerCase()}_${normalizeEventParameter(subTab)}`
-      : `${SETTINGS_PAGE}_${settingsTab.toLowerCase()}`,
+      ? `${SETTINGS_PAGE}_${settingsTabEventName(settingsTab)}_${normalizeEventParameter(subTab)}`
+      : `${SETTINGS_PAGE}_${settingsTabEventName(settingsTab)}`,
   }),
+};
+
+const DEMO_DATA_EVENT_PARAMETERS = {
+  ...SETTINGS_EVENT_PARAMETERS,
+  place: 'demo_data',
+};
+
+// events #18 and #19 of "GA4 – Organization Settings"; #17 is the page view of the tab
+export const ORGANIZATION_SETTINGS_DEMO_DATA_EVENTS = {
+  CLICK_GENERATE_DEMO_DATA: {
+    ...DEMO_DATA_EVENT_PARAMETERS,
+    element_name: 'generate_org_demo_data',
+  },
+  // sent on the confirmation in the dialog, not on the Delete Demo Data button
+  CLICK_DELETE_DEMO_DATA_IN_MODAL: {
+    ...DEMO_DATA_EVENT_PARAMETERS,
+    modal: 'delete_org_demo_data',
+    element_name: 'delete_org_demo_data',
+  },
 };
 
 export const ORGANIZATION_SETTINGS_INTEGRATION = {
