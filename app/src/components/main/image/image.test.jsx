@@ -18,7 +18,7 @@ import { act } from 'react';
 import { mount } from 'enzyme';
 import { fetch } from 'common/utils/fetch';
 import { Image } from './image';
-import { clearImageCache } from './imageBlobCache';
+import { createImageCache } from './imageBlobCache';
 
 jest.mock('common/utils/fetch', () => ({
   ...jest.requireActual('common/utils/fetch'),
@@ -37,21 +37,25 @@ const mountImage = async (props = {}) => {
 };
 
 describe('Image', () => {
+  let cache;
+
   beforeAll(() => {
     URL.createObjectURL = jest.fn(() => 'blob:image');
     URL.revokeObjectURL = jest.fn();
   });
 
   beforeEach(() => {
-    clearImageCache();
+    cache = createImageCache({ maxItems: 10, maxBytes: 1024, cacheNotFound: true });
+    URL.createObjectURL.mockClear();
+    URL.revokeObjectURL.mockClear();
     fetch.mockReset();
     fetch.mockResolvedValue(new Blob(['image'], { type: 'image/png' }));
   });
 
   test('shows a cached image mounted again without requesting it again', async () => {
-    (await mountImage({ cached: true })).unmount();
+    (await mountImage({ cache })).unmount();
 
-    const wrapper = await mountImage({ cached: true });
+    const wrapper = await mountImage({ cache });
 
     expect(fetch).toHaveBeenCalledTimes(1);
     expect(wrapper.find('img').prop('src')).toBe('blob:image');
@@ -65,10 +69,68 @@ describe('Image', () => {
     expect(fetch).toHaveBeenCalledTimes(2);
   });
 
-  test('shows a cached lazy image without waiting for it to become visible', async () => {
-    (await mountImage({ cached: true })).unmount();
+  test('revokes its own URL of an image that does not fit into the cache', async () => {
+    const smallCache = createImageCache({ maxItems: 1, maxBytes: 1 });
+    const wrapper = await mountImage({ cache: smallCache });
+    wrapper.find('img').simulate('load');
+    wrapper.unmount();
 
-    const wrapper = await mountImage({ cached: true, lazy: true });
+    expect(URL.revokeObjectURL).toHaveBeenCalledTimes(1);
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:image');
+  });
+
+  test('sends one request for the same images of a group loading at the same time', async () => {
+    let wrapper;
+    await act(async () => {
+      wrapper = mount(
+        <div>
+          <Image src={SRC} requestGroup="group" />
+          <Image src={SRC} requestGroup="group" />
+        </div>,
+      );
+    });
+    wrapper.update();
+
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(wrapper.find('img')).toHaveLength(2);
+  });
+
+  test('shares one URL between the cached images loading at the same time', async () => {
+    let wrapper;
+    await act(async () => {
+      wrapper = mount(
+        <div>
+          <Image src={SRC} requestGroup="group" cache={cache} />
+          <Image src={SRC} requestGroup="group" cache={cache} />
+        </div>,
+      );
+    });
+    wrapper.update();
+    wrapper.find('img').forEach((img) => img.simulate('load'));
+    wrapper.unmount();
+
+    expect(URL.createObjectURL).toHaveBeenCalledTimes(1);
+    expect(URL.revokeObjectURL).not.toHaveBeenCalled();
+  });
+
+  test('revokes its own URL without the cache once the image is loaded', async () => {
+    const wrapper = await mountImage();
+    wrapper.find('img').simulate('load');
+
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:image');
+  });
+
+  test('revokes its own URL when it is unmounted before the image is loaded', async () => {
+    (await mountImage()).unmount();
+
+    expect(URL.revokeObjectURL).toHaveBeenCalledTimes(1);
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:image');
+  });
+
+  test('shows a cached lazy image without waiting for it to become visible', async () => {
+    (await mountImage({ cache })).unmount();
+
+    const wrapper = await mountImage({ cache, lazy: true });
 
     expect(fetch).toHaveBeenCalledTimes(1);
     expect(wrapper.find('img').exists()).toBe(true);
@@ -89,6 +151,19 @@ describe('Image', () => {
 
     expect(wrapper.find('.fallback').text()).toBe('A');
     expect(wrapper.find('img').exists()).toBe(false);
+  });
+
+  test.each([
+    [404, 1],
+    [500, 2],
+  ])('after the error %i sends %i request(s) for two mounts', async (status, requestsCount) => {
+    fetch.mockRejectedValue({ status });
+    (await mountImage({ cache, fallback: 'default.png' })).unmount();
+
+    const wrapper = await mountImage({ cache, fallback: 'default.png' });
+
+    expect(fetch).toHaveBeenCalledTimes(requestsCount);
+    expect(wrapper.find('img').prop('src')).toBe('default.png');
   });
 
   describe('lazy', () => {
@@ -120,7 +195,7 @@ describe('Image', () => {
     };
 
     test('requests the image only once it becomes visible', async () => {
-      const wrapper = await mountImage({ lazy: true, cached: true });
+      const wrapper = await mountImage({ lazy: true, cache });
 
       expect(fetch).not.toHaveBeenCalled();
 
@@ -131,12 +206,31 @@ describe('Image', () => {
       expect(wrapper.find('img').prop('src')).toBe('blob:image');
     });
 
+    test('does not request an image cached after the mount once it becomes visible', async () => {
+      const wrapper = await mountImage({ lazy: true, cache });
+      cache.set(SRC, new Blob(['image'], { type: 'image/png' }));
+
+      await setVisible(true);
+      wrapper.update();
+
+      expect(fetch).not.toHaveBeenCalled();
+      expect(wrapper.find('img').prop('src')).toBe('blob:image');
+    });
+
     test('does not request an image that has not become visible', async () => {
       await mountImage({ lazy: true });
       await setVisible(false);
 
       expect(fetch).not.toHaveBeenCalled();
     });
+  });
+
+  test('renders the placeholder instead of the preloader while loading', () => {
+    fetch.mockImplementation(() => new Promise(() => {}));
+    const wrapper = mount(<Image src={SRC} placeholder={<span className="placeholder" />} />);
+
+    expect(wrapper.find('.placeholder')).toHaveLength(1);
+    expect(wrapper.find('DottedPreloader')).toHaveLength(0);
   });
 
   test('renders the src once a pending URL request becomes static', () => {

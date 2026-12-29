@@ -49,11 +49,18 @@
     padding: 8px 0 12px;
     font-size: 13px;
     line-height: 20px;
+    content-visibility: auto;
+    contain-intrinsic-size: auto 36px;
   }
 
   .avatar-wrapper {
     position: relative;
     top: 2px;
+  }
+
+  .avatar-placeholder {
+    width: 100%;
+    height: 100%;
   }
 
   .activity-wrapper {

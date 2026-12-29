@@ -18,8 +18,9 @@ import type { ReactNode } from 'react';
 
 import { createClassnames } from 'common/utils';
 import { AbsRelTime } from 'components/main/absRelTime';
+import { IMAGE_REQUEST_GROUP } from 'components/main/image/imageRequestGroups';
 import { useProjectUsersFullNames } from 'hooks/useProjectUsersFullNames';
-import { UserAvatar } from 'pages/inside/common/userAvatar';
+import { UserAvatar, avatarCache } from 'pages/inside/common/userAvatar';
 
 import styles from './projectActivity.scss';
 
@@ -67,6 +68,9 @@ export const ActivityDays = <T extends Activity>({ days, renderAction }: Activit
                     userName={(userId && fullNames[userId]) || user}
                     thumbnail
                     lazy
+                    requestGroup={IMAGE_REQUEST_GROUP.PROJECT_ACTIVITY_AVATARS}
+                    cache={avatarCache}
+                    placeholder={<div className={cx('avatar-placeholder')} />}
                   />
                   <div className={cx('activity-wrapper')}>
                     <div className={cx('activity-line')}>{action}</div>

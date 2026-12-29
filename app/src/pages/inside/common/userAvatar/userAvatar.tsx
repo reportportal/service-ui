@@ -20,6 +20,7 @@ import { useSelector } from 'react-redux';
 import { createClassnames } from 'common/utils';
 import { URLS } from 'common/urls';
 import { Image } from 'components/main/image';
+import type { ImageCache } from 'components/main/image/imageBlobCache';
 import { idSelector, photoTimeStampSelector } from 'controllers/user';
 
 import styles from './userAvatar.scss';
@@ -50,6 +51,9 @@ interface UserAvatarProps {
   timestamp?: number;
   requestGroup?: string;
   lazy?: boolean;
+  // shown instead of the animated preloader, keep it static in long lists
+  placeholder?: ReactElement;
+  cache?: ImageCache;
 }
 
 export const UserAvatar = ({
@@ -60,6 +64,8 @@ export const UserAvatar = ({
   timestamp,
   requestGroup,
   lazy = false,
+  placeholder,
+  cache,
 }: UserAvatarProps): ReactElement => {
   const currentUserId = useSelector(idSelector);
   const photoTimeStamp = useSelector(photoTimeStampSelector);
@@ -79,9 +85,11 @@ export const UserAvatar = ({
           src={URLS.userAvatar(userId, thumbnail, cacheBustTimestamp)}
           alt="avatar"
           fallback={letter}
+          placeholder={placeholder}
           preloaderColor="charcoal"
           requestGroup={requestGroup}
           lazy={lazy}
+          cache={cache}
         />
       ) : (
         letter
