@@ -22,7 +22,7 @@ import { fetch } from 'common/utils';
 
 import type { Page } from 'types/common';
 
-import { HISTORY_ACTIVITY_DETAILS_FILTER_KEY } from './constants';
+import { HISTORY_ACTIVITY_SEARCH_FILTER_KEY } from './constants';
 import type { TestCaseActivityItem, TestCaseActivityResponse } from './types';
 
 type UseTestCaseActivityHistoryResult = {
@@ -42,7 +42,7 @@ export const useTestCaseActivityHistory = (
   testCaseId: string,
   offset: number,
   limit: number,
-  detailsContains: string,
+  searchTerm: string,
 ): UseTestCaseActivityHistoryResult => {
   const { showErrorNotification } = useNotification();
   const enabled = Boolean(projectKey && testCaseId);
@@ -66,9 +66,7 @@ export const useTestCaseActivityHistory = (
     const url = URLS.testCaseActivity(projectKey, testCaseId, {
       offset: safeOffset,
       limit: safeLimit,
-      ...(detailsContains
-        ? { [HISTORY_ACTIVITY_DETAILS_FILTER_KEY]: detailsContains }
-        : {}),
+      ...(searchTerm ? { [HISTORY_ACTIVITY_SEARCH_FILTER_KEY]: searchTerm } : {}),
     }) as string;
 
     void fetch<TestCaseActivityResponse>(url)
@@ -91,7 +89,7 @@ export const useTestCaseActivityHistory = (
     return () => {
       cancelled = true;
     };
-  }, [enabled, projectKey, testCaseId, offset, limit, detailsContains, showErrorNotification]);
+  }, [enabled, projectKey, testCaseId, offset, limit, searchTerm, showErrorNotification]);
 
   if (!enabled) {
     return emptyResult;
