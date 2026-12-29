@@ -35,8 +35,8 @@ export const useProjectUsersFullNames = (logins: (string | undefined)[]): UserFu
   const projectKey = String(useSelector(projectKeySelector) ?? '');
   const [fullNames, setFullNames] = useState<UserFullNames>(noNames);
   // a string, so that the request is repeated only when the set of users changes
-  const loginsFilter = Array.from(new Set(logins.filter(Boolean)))
-    .sort()
+  const loginsFilter = Array.from(new Set(logins.filter((login): login is string => !!login)))
+    .sort((first, second) => first.localeCompare(second))
     .join(',');
 
   useEffect(() => {
