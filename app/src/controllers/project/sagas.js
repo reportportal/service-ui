@@ -131,6 +131,17 @@ const isProjectResultFor = (projectKey) => (action) =>
   (action.type === FETCH_PROJECT_SUCCESS && action.payload?.projectKey === projectKey) ||
   (action.type === FETCH_PROJECT_ERROR && action.payload?.projectKey === projectKey);
 
+function* loadProject(key) {
+  yield put(setActiveProjectKeyAction(key));
+  yield put(fetchProjectAction(key));
+
+  const { result } = yield race({
+    result: take(isProjectResultFor(key)),
+    superseded: take(PREPARE_ACTIVE_PROJECT),
+  });
+  return result;
+}
+
 export function* withActiveProject(
   organizationSlug,
   projectSlug,
@@ -153,17 +164,6 @@ export function* withActiveProject(
       !stringEqual(activeProject.organizationSlug, organizationSlug) ||
       !stringEqual(activeProject.projectSlug, projectSlug)
     );
-  };
-
-  const loadProject = function* loadProject(key) {
-    yield put(setActiveProjectKeyAction(key));
-    yield put(fetchProjectAction(key));
-
-    const { result } = yield race({
-      result: take(isProjectResultFor(key)),
-      superseded: take(PREPARE_ACTIVE_PROJECT),
-    });
-    return result;
   };
 
   // the project does not wait for its organization when its key is known

@@ -36,7 +36,7 @@ export const tmsUserSettingsRouteMiddleware = ({ dispatch, getState }) => {
     latestRouteAction = action;
 
     const settingsSync = TMS_PAGES.has(action.type) ? getPendingTmsUserSettingsSync() : null;
-    if (!settingsSync) {
+    if (settingsSync === null) {
       return next(action);
     }
 
@@ -48,11 +48,13 @@ export const tmsUserSettingsRouteMiddleware = ({ dispatch, getState }) => {
       return next(action);
     }
 
-    settingsSync.then(() => {
+    const openPage = () => {
       if (latestRouteAction === action) {
         dispatch(action);
       }
-    });
+    };
+    // the page is opened also if the settings cannot be loaded
+    settingsSync.then(openPage, openPage);
 
     return undefined;
   };
