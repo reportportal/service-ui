@@ -14,8 +14,8 @@
  * limitations under the License.
  */
 
-import { GITHUB, LDAP, SAML } from 'common/constants/pluginNames';
-import { getAuthProviderLabel, isSoleLdapAuth } from './utils';
+import { EPAM, GITHUB, LDAP, SAML } from 'common/constants/pluginNames';
+import { getAuthProviderLabel, getSoleAuthProviderProductName, isSoleLdapAuth } from './utils';
 
 describe('getAuthProviderLabel', () => {
   test('returns mapped label for known auth plugins', () => {
@@ -31,6 +31,28 @@ describe('getAuthProviderLabel', () => {
 
   test('uppercases non-plugin provider names', () => {
     expect(getAuthProviderLabel('github')).toBe('GITHUB');
+  });
+});
+
+describe('getSoleAuthProviderProductName', () => {
+  test.each([
+    [GITHUB, 'GitHub'],
+    [EPAM, 'EPAM'],
+    [SAML, 'SAML'],
+    ['github', 'GitHub'],
+    [GITHUB.toUpperCase(), 'GitHub'],
+  ])('returns the product name for sole provider %s', (authType, expected) => {
+    expect(getSoleAuthProviderProductName({ [authType]: { path: '/path' } })).toBe(expected);
+  });
+
+  test('returns null when the provider has no product name', () => {
+    expect(getSoleAuthProviderProductName({ 'plugin-auth-okta': { path: '/okta' } })).toBeNull();
+  });
+
+  test('returns null when there is not exactly one provider', () => {
+    expect(getSoleAuthProviderProductName()).toBeNull();
+    expect(getSoleAuthProviderProductName({})).toBeNull();
+    expect(getSoleAuthProviderProductName({ [GITHUB]: {}, [SAML]: {} })).toBeNull();
   });
 });
 

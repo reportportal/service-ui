@@ -1286,6 +1286,7 @@
   "ExportsBanner.multipleExport": "Генерація <b>{count} звітів</b> розпочалася.",
   "ExportsBanner.singleExport": "Генерація звіту розпочалася.",
   "ExtensionError.message": "У плагіні стався збій. <br />Дочекайте відновлення з'єднання <br />або зверніться за допомогою до адміністратора.",
+  "ExternalLoginBlock.loginWithProvider": "Увійти через {provider}",
   "ExternalLoginBlock.loginWithSso": "Увійти через SSO",
   "ExternalSystems.createIntegration": "сконфигурировал",
   "ExternalSystems.deleteIntegration": "видалив",

@@ -52,6 +52,13 @@ export const AUTH_PROVIDER_LABELS: Record<string, string> = {
   [EPAM]: 'EPAM',
 };
 
+// Product names for the "Login with {provider}" button. LDAP is absent on purpose: it has no such button
+export const AUTH_PROVIDER_PRODUCT_NAMES: Record<string, string> = {
+  [SAML]: 'SAML',
+  [GITHUB]: 'GitHub',
+  [EPAM]: 'EPAM',
+};
+
 // TODO: calculate it dynamically
 export const PLUGIN_NAMES_BY_GROUP_TYPES_MAP = {
   [BTS_GROUP_TYPE]: [JIRA, RALLY],

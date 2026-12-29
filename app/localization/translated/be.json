@@ -1286,6 +1286,7 @@
   "ExportsBanner.multipleExport": "Генерацыя <b>{count} справаздач</b> пачалася.",
   "ExportsBanner.singleExport": "Генерацыя справаздачы пачалася.",
   "ExtensionError.message": "У плагіне адбыўся збой. <br />Дачакайцеся ўзнаўлення злучэння <br />або звярніцеся за дапамогай да адміністратара.",
+  "ExternalLoginBlock.loginWithProvider": "Увайсці праз {provider}",
   "ExternalLoginBlock.loginWithSso": "Увайсці праз SSO",
   "ExternalSystems.createIntegration": "сканфігураваў",
   "ExternalSystems.deleteIntegration": "выдаліў",
