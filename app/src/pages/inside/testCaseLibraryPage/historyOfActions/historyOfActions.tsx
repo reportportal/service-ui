@@ -39,6 +39,7 @@ import { payloadSelector, urlTestCaseSlugSelector } from 'controllers/pages';
 import { testCaseDetailsSelector } from 'controllers/testCase';
 import type { Page } from 'types/common';
 import { useProjectDetails } from 'hooks/useTypedSelector';
+import { useProjectUsersFullNames } from 'hooks/useProjectUsersFullNames';
 
 import { HistoryOfActionsHeader } from './historyOfActionsHeader';
 import {
@@ -136,16 +137,18 @@ export const HistoryOfActions = () => {
     resetToFirstPage();
   }, [cancelPendingHistorySearch, clearHistorySearchFields, resetToFirstPage]);
 
-  const { content: fetchedContent, page: fetchedPage, isLoading: isFetching } =
-    useTestCaseActivityHistory(projectKey, testCaseId, offset, pageSize, appliedDetailsFilter);
+  const {
+    content: fetchedContent,
+    page: fetchedPage,
+    isLoading: isFetching,
+  } = useTestCaseActivityHistory(projectKey, testCaseId, offset, pageSize, appliedDetailsFilter);
 
   useEffect(() => {
     cancelPendingHistorySearch();
     clearHistorySearchFields();
   }, [testCaseId, cancelPendingHistorySearch, clearHistorySearchFields]);
 
-  const isSearchFieldLoading =
-    isFetching || searchValue.trim() !== appliedDetailsFilter;
+  const isSearchFieldLoading = isFetching || searchValue.trim() !== appliedDetailsFilter;
 
   useEffect(() => {
     if (fetchedPage) {
@@ -154,6 +157,7 @@ export const HistoryOfActions = () => {
   }, [fetchedPage]);
 
   const tableRows = useMemo(() => flattenActivityContent(fetchedContent), [fetchedContent]);
+  const fullNames = useProjectUsersFullNames(fetchedContent.map((item) => item.subject_name));
 
   const testCaseIdNumber = Number(testCaseId);
   const testCaseName = useMemo(() => {
@@ -199,7 +203,11 @@ export const HistoryOfActions = () => {
           user: {
             component: (
               <div className={cx('history-of-actions__table-cell-user')}>
-                <UserAvatar userId={userId} userName={subjectName} thumbnail />
+                <UserAvatar
+                  userId={userId}
+                  userName={(userId && fullNames[userId]) || subjectName}
+                  thumbnail
+                />
                 <span>{subjectName}</span>
               </div>
             ),
@@ -219,7 +227,7 @@ export const HistoryOfActions = () => {
           },
         };
       }),
-    [tableRows, formatMessage],
+    [tableRows, fullNames, formatMessage],
   );
 
   const primaryColumn = {

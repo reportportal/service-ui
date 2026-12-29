@@ -20,7 +20,6 @@ import classNames from 'classnames/bind';
 import PropTypes from 'prop-types';
 import { injectIntl } from 'react-intl';
 import { ScrollWrapper } from 'components/main/scrollWrapper';
-import { START_TIME_FORMAT_ABSOLUTE } from 'controllers/user';
 import { langSelector } from 'controllers/lang';
 import {
   ACTION_TO_GROUP_MAP,
@@ -55,10 +54,8 @@ import {
   MARK_LAUNCH_AS_IMPORTANT,
   UNMARK_LAUNCH_AS_IMPORTANT,
 } from 'common/constants/actionTypes';
-import { AbsRelTime } from 'components/main/absRelTime';
 import { externalSystemSelector } from 'controllers/project';
 import { urlProjectSlugSelector, urlOrganizationSlugSelector } from 'controllers/pages';
-import { UserAvatar } from 'pages/inside/common/userAvatar';
 import { COMMON_LOCALE_KEYS, months, days } from 'common/constants/localization';
 import { DefaultProjectSettings } from './activities/defaultProjectSettings';
 import { AnalysisProperties } from './activities/analysisProperties';
@@ -81,6 +78,7 @@ import { UpdateAutoPatternAnalysis } from './activities/updatePatternAnalysis';
 import { LegacyNotificationActivity } from './activities/legacyNotificationActivity';
 import { RuleNotificationActivity } from './activities/notificationRuleActivity';
 import { NotificationSettingsActivity } from './activities/notificationSettingsActivity';
+import { ActivityDays } from './activityDays';
 
 const cx = classNames.bind(styles);
 
@@ -243,43 +241,15 @@ export class ProjectActivity extends Component {
     }
   };
 
-  renderDateActivity = (date) =>
-    date.items.map((activity) => {
-      const ActivityComponent = this.selectActivitiesComponent(activity);
-      return (
-        ActivityComponent && (
-          <div className={cx('row-content')} key={activity.id}>
-            <UserAvatar
-              className={cx('avatar-wrapper')}
-              userId={activity.userId}
-              userName={activity.user}
-              thumbnail
-              lazy
-            />
-            <div className={cx('activity-wrapper')}>
-              <div className={cx('activity-line')}>{ActivityComponent}</div>
-              <AbsRelTime
-                setStartTimeFormatAction={START_TIME_FORMAT_ABSOLUTE}
-                startTime={new Date(activity.lastModified).getTime()}
-                customClass={cx('time')}
-              />
-            </div>
-          </div>
-        )
-      );
-    });
   render() {
-    const dates = this.getActivities();
     return (
       <div className={cx('project-activity')}>
         <ScrollWrapper>
           <div className={cx('widget-wrapper')}>
-            {dates.map((date) => (
-              <div className={cx('day')} key={date.day}>
-                <p className={cx('day-title')}>{date.dayTitle}</p>
-                {this.renderDateActivity(date)}
-              </div>
-            ))}
+            <ActivityDays
+              days={this.getActivities()}
+              renderAction={this.selectActivitiesComponent}
+            />
           </div>
         </ScrollWrapper>
       </div>
