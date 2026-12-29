@@ -14,55 +14,55 @@
  * limitations under the License.
  */
 
-import React from 'react';
+import { cloneElement, useEffect, useMemo, useState } from 'react';
 import PropTypes from 'prop-types';
-import { connect } from 'react-redux';
+import { useSelector } from 'react-redux';
 import { IntlProvider } from 'react-intl';
 import { langSelector } from 'controllers/lang';
-import { mergedMessagesSelector } from 'controllers/plugins/uiExtensions/localization';
+import { flattenedExtensionMessagesSelector } from 'controllers/plugins/uiExtensions/localization';
+import { loadCoreMessages } from 'common/constants/coreMessages';
 import { polyfillLocales } from 'common/polyfills';
 
 const localesReadyPromise = polyfillLocales();
 
-@connect((state) => ({
-  lang: langSelector(state),
-  messages: mergedMessagesSelector(state),
-}))
-export class LocalizationContainer extends React.Component {
-  static propTypes = {
-    lang: PropTypes.string,
-    messages: PropTypes.object,
-    children: PropTypes.node,
-  };
+export const LocalizationContainer = ({ children }) => {
+  const selectedLang = useSelector(langSelector);
+  const extensionMessages = useSelector(flattenedExtensionMessagesSelector);
+  // the current language stays on the page until the messages of the selected one are loaded
+  const [{ lang, coreMessages }, setLocale] = useState({ lang: null, coreMessages: {} });
 
-  static defaultProps = {
-    lang: 'be',
-    messages: {},
-    children: null,
-  };
-
-  state = {
-    ready: false,
-  };
-
-  componentDidMount() {
-    localesReadyPromise.then(() => {
-      this.setState({ ready: true });
+  useEffect(() => {
+    let isSelected = true;
+    Promise.all([loadCoreMessages(selectedLang), localesReadyPromise]).then(([messages]) => {
+      if (isSelected) {
+        setLocale({ lang: selectedLang, coreMessages: messages });
+      }
     });
+
+    return () => {
+      isSelected = false;
+    };
+  }, [selectedLang]);
+
+  // Final catalog: core first, then extension messages on top.
+  const messages = useMemo(
+    () => ({ ...coreMessages, ...extensionMessages }),
+    [coreMessages, extensionMessages],
+  );
+
+  if (!lang) {
+    return <div />;
   }
 
-  render() {
-    if (!this.state.ready) {
-      return <div />;
-    }
-    return (
-      <IntlProvider
-        defaultLocale={this.props.lang === 'be' ? 'be' : 'en'}
-        locale={this.props.lang}
-        messages={this.props.messages}
-      >
-        {React.cloneElement(this.props.children, { key: this.props.lang })}
-      </IntlProvider>
-    );
-  }
-}
+  return (
+    <IntlProvider defaultLocale={lang === 'be' ? 'be' : 'en'} locale={lang} messages={messages}>
+      {cloneElement(children, { key: lang })}
+    </IntlProvider>
+  );
+};
+LocalizationContainer.propTypes = {
+  children: PropTypes.node,
+};
+LocalizationContainer.defaultProps = {
+  children: null,
+};

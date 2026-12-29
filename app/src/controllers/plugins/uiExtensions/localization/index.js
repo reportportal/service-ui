@@ -16,4 +16,4 @@
 
 export { extensionMessagesReducer } from './reducer';
 export { registerExtensionMessagesAction } from './actions';
-export { mergedMessagesSelector } from './selectors';
+export { flattenedExtensionMessagesSelector } from './selectors';
