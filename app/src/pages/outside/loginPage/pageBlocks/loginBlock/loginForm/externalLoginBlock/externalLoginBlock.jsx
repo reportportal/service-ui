@@ -26,6 +26,7 @@ import { LOGIN_PAGE } from 'controllers/pages';
 import { LOGIN_PAGE_EVENTS } from 'components/main/analytics/events/ga4Events/loginPageEvents';
 import { LoadingSubmitButton } from 'components/loadingSubmitButton';
 import {
+  getSoleAuthProviderProductName,
   isSoleLdapAuth,
   shouldTrackLoginButtonClick,
   startSsoAuthFlow,
@@ -38,6 +39,10 @@ const messages = defineMessages({
   loginWithSso: {
     id: 'ExternalLoginBlock.loginWithSso',
     defaultMessage: 'Login with SSO',
+  },
+  loginWithProvider: {
+    id: 'ExternalLoginBlock.loginWithProvider',
+    defaultMessage: 'Login with {provider}',
   },
 });
 
@@ -105,6 +110,8 @@ export const ExternalLoginBlock = ({ externalAuth = {}, inline = false }) => {
     return null;
   }
 
+  const provider = getSoleAuthProviderProductName(externalAuth);
+
   return (
     <div className={cx('external-login-block', { inline })}>
       <Button
@@ -113,7 +120,11 @@ export const ExternalLoginBlock = ({ externalAuth = {}, inline = false }) => {
         onClick={handleSsoClick}
       >
         <LoadingSubmitButton isLoading={authInProgress} loaderColor="topaz">
-          <FormattedMessage {...messages.loginWithSso} />
+          {provider ? (
+            <FormattedMessage {...messages.loginWithProvider} values={{ provider }} />
+          ) : (
+            <FormattedMessage {...messages.loginWithSso} />
+          )}
         </LoadingSubmitButton>
       </Button>
     </div>

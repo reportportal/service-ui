@@ -1286,6 +1286,7 @@
   "ExportsBanner.multipleExport": "La generación de <b>{count} informes</b> ha comenzado.",
   "ExportsBanner.singleExport": "La generación del informe ha comenzado.",
   "ExtensionError.message": "Ha ocurrido un error en el plugin. <br />Espera a que se restablezca la conexión <br />o contacta con el administrador.",
+  "ExternalLoginBlock.loginWithProvider": "Iniciar sesión con {provider}",
   "ExternalLoginBlock.loginWithSso": "Iniciar sesión con SSO",
   "ExternalSystems.createIntegration": "configuró",
   "ExternalSystems.deleteIntegration": "eliminó",

@@ -14,7 +14,11 @@
  * limitations under the License.
  */
 
-import { AUTH_PROVIDER_LABELS, LDAP } from 'common/constants/pluginNames';
+import {
+  AUTH_PROVIDER_LABELS,
+  AUTH_PROVIDER_PRODUCT_NAMES,
+  LDAP,
+} from 'common/constants/pluginNames';
 import { API_PATH } from 'common/urls';
 import { redirect } from 'redux-first-router';
 import { LOGIN_PAGE } from 'controllers/pages';
@@ -24,6 +28,23 @@ export const isLdapAuthType = (authType) => authType?.toLowerCase() === LDAP;
 export const getAuthProviderLabel = (authType = '') =>
   AUTH_PROVIDER_LABELS[authType.toLowerCase()] ??
   authType.replace(/^plugin-auth-/i, '').toUpperCase();
+
+// The API keys providers either by plugin id (plugin-auth-github) or by OAuth provider name (github)
+export const getSoleAuthProviderProductName = (externalAuth = {}) => {
+  const authTypes = Object.keys(externalAuth);
+
+  if (authTypes.length !== 1) {
+    return null;
+  }
+
+  const authType = authTypes[0].toLowerCase();
+
+  return (
+    AUTH_PROVIDER_PRODUCT_NAMES[authType] ??
+    AUTH_PROVIDER_PRODUCT_NAMES[`plugin-auth-${authType}`] ??
+    null
+  );
+};
 
 export const isSoleLdapAuth = (externalAuth = {}) => {
   const authTypes = Object.keys(externalAuth);

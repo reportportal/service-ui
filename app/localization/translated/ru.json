@@ -1286,6 +1286,7 @@
   "ExportsBanner.multipleExport": "Генерация <b>{count} отчетов</b> началась.",
   "ExportsBanner.singleExport": "Генерация отчета началась.",
   "ExtensionError.message": "В плагине произошел сбой. <br />Дождитесь восстановления соединения <br />или обратитесь за помощью к администратору.",
+  "ExternalLoginBlock.loginWithProvider": "Войти через {provider}",
   "ExternalLoginBlock.loginWithSso": "Войти через SSO",
   "ExternalSystems.createIntegration": "сконфигурировал",
   "ExternalSystems.deleteIntegration": "удалил",
