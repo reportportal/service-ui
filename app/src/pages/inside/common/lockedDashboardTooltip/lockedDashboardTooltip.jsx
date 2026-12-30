@@ -25,18 +25,20 @@ import styles from './lockedDashboardTooltip.scss';
 
 const cx = classNames.bind(styles);
 
-export const LockedDashboardTooltip = ({ children, locked, variant, owner }) => {
+export const LockedDashboardTooltip = ({ children, locked, variant, owner, placement }) => {
   const { formatMessage } = useIntl();
   const canOverrideLock = useCanOverrideDashboardLock(owner);
 
   if (!locked || canOverrideLock) return children;
 
-  const portalRoot = typeof document !== 'undefined' ? document.getElementById('tooltip-root') : null;
+  const portalRoot =
+    typeof document !== 'undefined' ? document.getElementById('tooltip-root') : null;
   const message = variant === 'widget' ? messages.lockedWidget : messages.lockedDashboard;
 
   return (
     <Tooltip
       content={formatMessage(message)}
+      placement={placement}
       wrapperClassName={cx('locked-tooltip-wrapper')}
       tooltipClassName={cx('locked-tooltip')}
       contentClassName={cx('locked-tooltip-content')}
@@ -52,6 +54,7 @@ LockedDashboardTooltip.propTypes = {
   locked: PropTypes.bool,
   variant: PropTypes.oneOf(['dashboard', 'widget']),
   owner: PropTypes.string,
+  placement: PropTypes.string,
 };
 
 LockedDashboardTooltip.defaultProps = {
@@ -59,4 +62,5 @@ LockedDashboardTooltip.defaultProps = {
   locked: false,
   variant: 'dashboard',
   owner: '',
+  placement: 'bottom',
 };
