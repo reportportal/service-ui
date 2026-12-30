@@ -28,11 +28,24 @@ import { RuleNotificationActivity } from './notificationRuleActivity';
 
 jest.mock('redux-first-router-link', () => ({
   __esModule: true,
-  default: () => null,
+  default: ({
+    children,
+    className,
+    target,
+  }: {
+    children?: ReactElement;
+    className?: string;
+    target?: string;
+  }) => (
+    <a href="/notifications" className={className} target={target}>
+      {children}
+    </a>
+  ),
 }));
 
 jest.mock('./utils', () => ({
   getTestItemPageLink: jest.fn(),
+  getProjectSettingTabPageLink: jest.fn(),
 }));
 
 jest.mock('controllers/pages', () => ({
@@ -59,15 +72,17 @@ describe('Project activity entity names', () => {
     [CREATE_NOTIFICATION_RULE, 'created'],
     [UPDATE_NOTIFICATION_RULE, 'updated'],
     [DELETE_NOTIFICATION_RULE, 'deleted'],
-  ] as const)('renders the notification rule name in bold for %s', (actionType, verb) => {
+  ] as const)('renders the notification rule name as a link for %s', (actionType, verb) => {
     const html = render(
       <RuleNotificationActivity activity={{ actionType, user: 'alice', objectName: 'My rule' }} />,
     );
 
-    expect(html).toContain(`${verb} Notification rule ${getBoldName('My rule')}.`);
+    expect(html).toContain(
+      `${verb} Notification rule <a href="/notifications" class="link" target="_blank">My rule</a>.`,
+    );
   });
 
-  test('keeps the rule state next to the bold rule name', () => {
+  test('keeps the rule state next to the rule name link', () => {
     const html = render(
       <RuleNotificationActivity
         activity={{
@@ -79,6 +94,8 @@ describe('Project activity entity names', () => {
       />,
     );
 
-    expect(html).toContain(`${getBoldName('My rule')}. Rule is enabled.`);
+    expect(html).toContain(
+      '<a href="/notifications" class="link" target="_blank">My rule</a>. Rule is enabled.',
+    );
   });
 });
