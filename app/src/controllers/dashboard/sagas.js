@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { all, call, put, select, takeEvery } from 'redux-saga/effects';
+import { all, call, put, race, select, take, takeEvery, takeLatest } from 'redux-saga/effects';
 import {
   showNotification,
   showDefaultErrorNotification,
@@ -72,7 +72,7 @@ import {
 } from './actionCreators';
 import { getDashboardNotificationAction, tryParseConfig } from './utils';
 
-export function* fetchDashboards({ payload: params }) {
+function* fetchDashboards({ payload: params }) {
   const projectKey = yield select(activeProjectKeySelector);
   const query = yield select(querySelector);
   const mergedParams = { ...query, ...params };
@@ -86,20 +86,25 @@ export function* fetchDashboards({ payload: params }) {
   }
 
   const isSearch = Boolean(mergedParams[DASHBOARD_NAME_FILTER_KEY]);
-  // keep the total known before the search, so it is not replaced by the number of matches
-  const knownTotal = isSearch ? (yield select(totalDashboardsSelector)) || null : null;
+  // during a search keep showing the last total until the actual one is loaded, 0 means unknown
+  const lastTotal = isSearch ? yield select(totalDashboardsSelector) : null;
 
-  yield put({ type: SET_UNFILTERED_TOTAL_DASHBOARDS, payload: knownTotal });
+  yield put({ type: SET_UNFILTERED_TOTAL_DASHBOARDS, payload: lastTotal });
   yield put(fetchDataAction(NAMESPACE)(URLS.dashboards(projectKey, mergedParams, queryOptions)));
 
-  // the page is opened with a search in the URL, so the total is not known yet
-  if (isSearch && !knownTotal) {
+  if (isSearch) {
     try {
-      const { page } = yield call(
-        fetch,
-        URLS.dashboards(projectKey, { [PAGE_KEY]: 1, [SIZE_KEY]: 1 }),
-      );
-      yield put({ type: SET_UNFILTERED_TOTAL_DASHBOARDS, payload: page.totalElements });
+      // the response is outdated if a dashboard is added or removed in the meantime
+      const { response } = yield race({
+        response: call(fetch, URLS.dashboards(projectKey, { [PAGE_KEY]: 1, [SIZE_KEY]: 1 })),
+        changed: take([INCREASE_TOTAL_DASHBOARDS_LOCALLY, DECREASE_TOTAL_DASHBOARDS_LOCALLY]),
+      });
+      if (response) {
+        yield put({
+          type: SET_UNFILTERED_TOTAL_DASHBOARDS,
+          payload: response.page.totalElements,
+        });
+      }
     } catch {
       // background request: the list itself is not affected
     }
@@ -342,7 +347,7 @@ function* updateDashboardLocked({ payload: { locked, dashboard } }) {
 
 export function* dashboardSagas() {
   yield all([
-    yield takeEvery(FETCH_DASHBOARDS, fetchDashboards),
+    yield takeLatest(FETCH_DASHBOARDS, fetchDashboards),
     yield takeEvery(FETCH_DASHBOARD, fetchDashboard),
     yield takeEvery(ADD_DASHBOARD, addDashboard),
     yield takeEvery(UPDATE_DASHBOARD, updateDashboard),

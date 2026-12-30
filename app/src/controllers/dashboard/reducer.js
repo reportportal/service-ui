@@ -119,9 +119,9 @@ const unfilteredTotalReducer = (
     case SET_UNFILTERED_TOTAL_DASHBOARDS:
       return payload;
     case INCREASE_TOTAL_DASHBOARDS_LOCALLY:
-      return state === null ? state : state + 1;
+      return state ? state + 1 : state;
     case DECREASE_TOTAL_DASHBOARDS_LOCALLY:
-      return state === null ? state : state - 1;
+      return state ? state - 1 : state;
     default:
       return state;
   }

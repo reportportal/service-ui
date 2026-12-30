@@ -14,64 +14,124 @@
  * limitations under the License.
  */
 
-import { runSaga } from 'redux-saga';
+import { applyMiddleware, combineReducers, createStore } from 'redux';
+import createSagaMiddleware from 'redux-saga';
 import { fetch } from 'common/utils/fetch';
+import { fetchSuccessAction } from 'controllers/fetch';
 import { fetchDashboardsAction } from './actionCreators';
-import { DASHBOARD_NAME_FILTER_KEY, SET_UNFILTERED_TOTAL_DASHBOARDS } from './constants';
-import { fetchDashboards } from './sagas';
+import {
+  DASHBOARD_NAME_FILTER_KEY,
+  DECREASE_TOTAL_DASHBOARDS_LOCALLY,
+  NAMESPACE,
+} from './constants';
+import { dashboardReducer } from './reducer';
+import { dashboardSagas } from './sagas';
+import { totalDashboardsSelector } from './selectors';
 
 jest.mock('common/utils/fetch', () => ({
   ...jest.requireActual('common/utils/fetch'),
   fetch: jest.fn(),
 }));
 
-describe('controllers/dashboard/sagas', () => {
-  const search = { [DASHBOARD_NAME_FILTER_KEY]: 'demo' };
+const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
-  // returns the values the unfiltered total was set to
-  const run = async (params, dashboards) => {
-    const dispatched = [];
-    const state = { location: { query: {} }, user: {}, dashboards };
-    await runSaga(
-      { dispatch: (action) => dispatched.push(action), getState: () => state },
-      fetchDashboards,
-      fetchDashboardsAction(params),
-    ).done;
-    return dispatched
-      .filter(({ type }) => type === SET_UNFILTERED_TOTAL_DASHBOARDS)
-      .map(({ payload }) => payload);
+describe('controllers/dashboard/sagas: total dashboards', () => {
+  let store;
+  let task;
+  let countRequests;
+
+  const getTotal = () => totalDashboardsSelector(store.getState());
+  const search = (name) =>
+    store.dispatch(fetchDashboardsAction({ [DASHBOARD_NAME_FILTER_KEY]: name }));
+  const clearSearch = () => store.dispatch(fetchDashboardsAction());
+  const receiveList = (totalElements) =>
+    store.dispatch(fetchSuccessAction(NAMESPACE, { content: [], page: { totalElements } }));
+  const receiveCount = (index, totalElements) => {
+    countRequests[index].resolve({ page: { totalElements } });
+    return flush();
+  };
+  const failCount = (index) => {
+    countRequests[index].reject(new Error('failed'));
+    return flush();
   };
 
   beforeEach(() => {
+    countRequests = [];
     fetch.mockReset();
+    fetch.mockImplementation(
+      (url) =>
+        new Promise((resolve, reject) => {
+          countRequests.push({ url, resolve, reject });
+        }),
+    );
+    const sagaMiddleware = createSagaMiddleware();
+    store = createStore(
+      combineReducers({
+        dashboards: dashboardReducer,
+        location: (state = { query: {} }) => state,
+        user: (state = {}) => state,
+      }),
+      applyMiddleware(sagaMiddleware),
+    );
+    task = sagaMiddleware.run(dashboardSagas);
   });
 
-  test('keeps the known total during a search without an extra request', async () => {
-    expect(await run(search, { pagination: { totalElements: 3000 } })).toEqual([3000]);
-    expect(
-      await run(search, { pagination: { totalElements: 5 }, unfilteredTotal: 3000 }),
-    ).toEqual([3000]);
-    expect(fetch).not.toHaveBeenCalled();
+  afterEach(() => {
+    task.cancel();
   });
 
-  test('requests the total when the page is opened with a search', async () => {
-    fetch.mockResolvedValue({ page: { totalElements: 3000 } });
+  test('keeps the total of all dashboards during a search', async () => {
+    clearSearch();
+    receiveList(3000);
+    expect(countRequests).toHaveLength(0);
 
-    expect(await run(search, { pagination: {} })).toEqual([null, 3000]);
-    expect(fetch).toHaveBeenCalledTimes(1);
-    expect(fetch.mock.calls[0][0]).not.toContain(DASHBOARD_NAME_FILTER_KEY);
+    search('demo');
+    receiveList(5);
+    expect(getTotal()).toBe(3000);
+    expect(countRequests[0].url).not.toContain(DASHBOARD_NAME_FILTER_KEY);
+
+    await receiveCount(0, 3000);
+    expect(getTotal()).toBe(3000);
   });
 
-  test('ignores a failed total request', async () => {
-    fetch.mockRejectedValue(new Error('failed'));
+  test('requests the total again after a failed request instead of using the matches', async () => {
+    search('demo');
+    receiveList(5);
+    await failCount(0);
 
-    expect(await run(search, { pagination: {} })).toEqual([null]);
+    search('demo 1');
+    expect(getTotal()).toBe(0);
+    await receiveCount(1, 3000);
+    expect(getTotal()).toBe(3000);
   });
 
-  test('resets the total when the search is cleared', async () => {
-    expect(
-      await run({}, { pagination: { totalElements: 5 }, unfilteredTotal: 3000 }),
-    ).toEqual([null]);
-    expect(fetch).not.toHaveBeenCalled();
+  test('replaces the total left from another project', async () => {
+    clearSearch();
+    receiveList(3000);
+
+    search('demo');
+    receiveList(2);
+    await receiveCount(0, 10);
+    expect(getTotal()).toBe(10);
+  });
+
+  test('ignores the total requested before a dashboard was removed', async () => {
+    clearSearch();
+    receiveList(3000);
+    search('demo');
+    receiveList(5);
+
+    store.dispatch({ type: DECREASE_TOTAL_DASHBOARDS_LOCALLY });
+    await receiveCount(0, 3000);
+    expect(getTotal()).toBe(2999);
+  });
+
+  test('ignores the total of a cleared search', async () => {
+    search('demo');
+    clearSearch();
+    receiveList(2999);
+
+    await receiveCount(0, 3000);
+    expect(getTotal()).toBe(2999);
   });
 });
