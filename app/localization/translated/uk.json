@@ -3030,6 +3030,7 @@
   "Project.deleteDefectTypeSuccess": "Тип Дефекту успішно видалено",
   "Project.updateDefectTypeSuccess": "Тип Дефекту успішно оновлено",
   "ProjectActivity.projectProps": "властивості проекту:",
+  "ProjectActivity.renamedProject": "перейменував проєкт з <name>{oldValue}</name> на <name>{newValue}</name>.",
   "ProjectActivity.updateProject": "оновлено",
   "ProjectActivityControls.CriteriaFieldLabel": "Критерії для віджету",
   "ProjectActivityControls.ItemsFieldLabel": "Елементи",

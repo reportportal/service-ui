@@ -39,7 +39,8 @@ import {
   FINISH_LAUNCH,
   DELETE_LAUNCH,
   UPDATE_ANALYZER,
-  UPDATE_PROJECT,
+  ACTIONS_WITH_PROJECT,
+  UPDATE_PROJECT_NAME,
   UPDATE_NOTIFICATIONS,
   CREATE_PATTERN,
   UPDATE_PATTERN,
@@ -74,6 +75,7 @@ import { UnassignUser } from './activities/unassignUser';
 import { ChangeRole } from './activities/changeRole';
 import { CreateInvitationLink } from './activities/createInvitationLink';
 import { CreateProject } from './activities/createProject';
+import { RenameProject } from './activities/renameProject';
 import { UpdateAutoPatternAnalysis } from './activities/updatePatternAnalysis';
 import { LegacyNotificationActivity } from './activities/legacyNotificationActivity';
 import { RuleNotificationActivity } from './activities/notificationRuleActivity';
@@ -211,7 +213,10 @@ export class ProjectActivity extends Component {
       case MARK_LAUNCH_AS_IMPORTANT:
       case UNMARK_LAUNCH_AS_IMPORTANT:
         return <Launch activity={activity} />;
-      case UPDATE_PROJECT:
+      case ACTIONS_WITH_PROJECT:
+        if (activity.actionType === UPDATE_PROJECT_NAME) {
+          return <RenameProject activity={activity} />;
+        }
         return activity.objectType === UPDATE_NOTIFICATIONS ? (
           <LegacyNotificationActivity activity={activity} />
         ) : (
