@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { all, call, put, select, takeEvery } from 'redux-saga/effects';
+import { all, call, put, race, select, take, takeEvery, takeLatest } from 'redux-saga/effects';
 import {
   showNotification,
   showDefaultErrorNotification,
@@ -42,8 +42,10 @@ import { provideEcGA } from 'components/main/analytics/utils';
 import { formatEcDashboardData } from 'components/main/analytics/events/common/widgetPages/utils';
 import { analyticsEnabledSelector, baseEventParametersSelector } from 'controllers/appInfo';
 import { SORTING_KEY } from 'controllers/sorting';
+import { PAGE_KEY, SIZE_KEY } from 'controllers/pagination';
 import {
   ADD_DASHBOARD,
+  DASHBOARD_NAME_FILTER_KEY,
   CHANGE_FULL_WIDTH_MODE,
   CHANGE_VISIBILITY_TYPE,
   DASHBOARDS_FULL_WIDTH_MODE_STORAGE_KEY,
@@ -59,8 +61,9 @@ import {
   DECREASE_TOTAL_DASHBOARDS_LOCALLY,
   DUPLICATE_DASHBOARD,
   UPDATE_DASHBOARD_LOCKED,
+  SET_UNFILTERED_TOTAL_DASHBOARDS,
 } from './constants';
-import { querySelector } from './selectors';
+import { querySelector, totalDashboardsSelector } from './selectors';
 import {
   addDashboardSuccessAction,
   deleteDashboardSuccessAction,
@@ -82,7 +85,30 @@ function* fetchDashboards({ payload: params }) {
     mergedParams[SORTING_KEY] = [lockedSorting, mergedParams[SORTING_KEY]].filter(Boolean);
   }
 
+  const isSearch = Boolean(mergedParams[DASHBOARD_NAME_FILTER_KEY]);
+  // during a search keep showing the last total until the actual one is loaded, 0 means unknown
+  const lastTotal = isSearch ? yield select(totalDashboardsSelector) : null;
+
+  yield put({ type: SET_UNFILTERED_TOTAL_DASHBOARDS, payload: lastTotal });
   yield put(fetchDataAction(NAMESPACE)(URLS.dashboards(projectKey, mergedParams, queryOptions)));
+
+  if (isSearch) {
+    try {
+      // the response is outdated if a dashboard is added or removed in the meantime
+      const { response } = yield race({
+        response: call(fetch, URLS.dashboards(projectKey, { [PAGE_KEY]: 1, [SIZE_KEY]: 1 })),
+        changed: take([INCREASE_TOTAL_DASHBOARDS_LOCALLY, DECREASE_TOTAL_DASHBOARDS_LOCALLY]),
+      });
+      if (response) {
+        yield put({
+          type: SET_UNFILTERED_TOTAL_DASHBOARDS,
+          payload: response.page.totalElements,
+        });
+      }
+    } catch {
+      // background request: the list itself is not affected
+    }
+  }
 }
 
 function* fetchDashboard() {
@@ -321,7 +347,7 @@ function* updateDashboardLocked({ payload: { locked, dashboard } }) {
 
 export function* dashboardSagas() {
   yield all([
-    yield takeEvery(FETCH_DASHBOARDS, fetchDashboards),
+    yield takeLatest(FETCH_DASHBOARDS, fetchDashboards),
     yield takeEvery(FETCH_DASHBOARD, fetchDashboard),
     yield takeEvery(ADD_DASHBOARD, addDashboard),
     yield takeEvery(UPDATE_DASHBOARD, updateDashboard),
