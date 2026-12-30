@@ -3030,6 +3030,7 @@
   "Project.deleteDefectTypeSuccess": "已删除缺陷类型",
   "Project.updateDefectTypeSuccess": "已更新缺陷类型",
   "ProjectActivity.projectProps": "项目属性：",
+  "ProjectActivity.renamedProject": "将项目名称从 <name>{oldValue}</name> 更改为 <name>{newValue}</name>。",
   "ProjectActivity.updateProject": "更新完成",
   "ProjectActivityControls.CriteriaFieldLabel": "小部件的标准",
   "ProjectActivityControls.ItemsFieldLabel": "测试项",

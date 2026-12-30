@@ -23,8 +23,10 @@ import {
   DELETE_NOTIFICATION_RULE,
   UPDATE_NOTIFICATION_RULE,
 } from 'common/constants/actionTypes';
+import { NOTIFICATIONS } from 'common/constants/settingsTabs';
 import { Launch } from './launch';
 import { RuleNotificationActivity } from './notificationRuleActivity';
+import { getProjectSettingTabPageLink } from './utils';
 
 jest.mock('redux-first-router-link', () => ({
   __esModule: true,
@@ -32,20 +34,31 @@ jest.mock('redux-first-router-link', () => ({
     children,
     className,
     target,
+    to,
   }: {
     children?: ReactElement;
     className?: string;
     target?: string;
-  }) => (
-    <a href="/notifications" className={className} target={target}>
-      {children}
-    </a>
-  ),
+    to?: { payload?: { organizationSlug?: string; projectSlug?: string; settingsTab?: string } };
+  }) => {
+    const { organizationSlug, projectSlug, settingsTab } = to?.payload ?? {};
+    const href = `/${organizationSlug}/${projectSlug}/${settingsTab}`;
+
+    return (
+      <a href={href} className={className} target={target}>
+        {children}
+      </a>
+    );
+  },
 }));
 
 jest.mock('./utils', () => ({
   getTestItemPageLink: jest.fn(),
-  getProjectSettingTabPageLink: jest.fn(),
+  getProjectSettingTabPageLink: jest.fn(
+    (organizationSlug: string, projectSlug: string, settingsTab: string) => ({
+      payload: { organizationSlug, projectSlug, settingsTab },
+    }),
+  ),
 }));
 
 jest.mock('controllers/pages', () => ({
@@ -74,11 +87,20 @@ describe('Project activity entity names', () => {
     [DELETE_NOTIFICATION_RULE, 'deleted'],
   ] as const)('renders the notification rule name as a link for %s', (actionType, verb) => {
     const html = render(
-      <RuleNotificationActivity activity={{ actionType, user: 'alice', objectName: 'My rule' }} />,
+      <RuleNotificationActivity
+        activity={{
+          actionType,
+          user: 'alice',
+          objectName: 'My rule',
+          organizationSlug: 'org',
+          projectSlug: 'project',
+        }}
+      />,
     );
 
+    expect(getProjectSettingTabPageLink).toHaveBeenCalledWith('org', 'project', NOTIFICATIONS);
     expect(html).toContain(
-      `${verb} Notification rule <a href="/notifications" class="link" target="_blank">My rule</a>.`,
+      `${verb} Notification rule <a href="/org/project/${NOTIFICATIONS}" class="link" target="_blank">My rule</a>.`,
     );
   });
 
@@ -89,13 +111,16 @@ describe('Project activity entity names', () => {
           actionType: UPDATE_NOTIFICATION_RULE,
           user: 'alice',
           objectName: 'My rule',
+          organizationSlug: 'org',
+          projectSlug: 'project',
           details: { history: [{ field: 'enabled', oldValue: 'false', newValue: 'true' }] },
         }}
       />,
     );
 
+    expect(getProjectSettingTabPageLink).toHaveBeenCalledWith('org', 'project', NOTIFICATIONS);
     expect(html).toContain(
-      '<a href="/notifications" class="link" target="_blank">My rule</a>. Rule is enabled.',
+      `<a href="/org/project/${NOTIFICATIONS}" class="link" target="_blank">My rule</a>. Rule is enabled.`,
     );
   });
 });

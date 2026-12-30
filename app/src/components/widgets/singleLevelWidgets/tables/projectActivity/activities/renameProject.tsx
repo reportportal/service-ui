@@ -33,6 +33,10 @@ const messages = defineMessages({
   },
 });
 
+const ActivityName = (chunks: ReactNode) => (
+  <span className={cx('activity-name')}>{chunks}</span>
+);
+
 interface RenameProjectProps {
   activity: RenameProjectActivityItem;
 }
@@ -51,7 +55,7 @@ export const RenameProject = ({ activity }: RenameProjectProps) => {
       {formatMessage(messages.renamedProject, {
         oldValue: historyItem.oldValue,
         newValue: historyItem.newValue,
-        name: (chunks: ReactNode) => <span className={cx('activity-name')}>{chunks}</span>,
+        name: ActivityName,
       })}
     </>
   );
