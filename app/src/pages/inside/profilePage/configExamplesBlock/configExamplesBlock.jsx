@@ -16,8 +16,9 @@
 import classNames from 'classnames/bind';
 import { useSelector } from 'react-redux';
 import { ContainerWithTabs } from 'components/main/containerWithTabs';
-import { urlProjectSlugSelector } from 'controllers/pages';
-import { projectKeySelector } from 'controllers/project';
+import { activeOrganizationSelector } from 'controllers/organization';
+import { urlOrganizationSlugSelector, urlProjectSlugSelector } from 'controllers/pages';
+import { projectInfoSelector } from 'controllers/project';
 import styles from './configExamplesBlock.scss';
 import { BlockContainerBody } from '../blockContainer';
 
@@ -28,10 +29,18 @@ const cx = classNames.bind(styles);
 const PROJECT_KEY_PLACEHOLDER = '<projectKey from Project settings > General>';
 
 export const ConfigExamplesBlock = () => {
-  const projectSlug = useSelector(urlProjectSlugSelector);
-  const currentProjectKey = useSelector(projectKeySelector);
-  // the store keeps the last opened project, so outside a project its key must not be shown
-  const projectKey = (projectSlug && currentProjectKey) || PROJECT_KEY_PLACEHOLDER;
+  const urlOrganizationSlug = useSelector(urlOrganizationSlugSelector);
+  const urlProjectSlug = useSelector(urlProjectSlugSelector);
+  const organization = useSelector(activeOrganizationSelector);
+  const project = useSelector(projectInfoSelector);
+  // the store keeps the last opened project, so its key is shown only when it is the project from
+  // the URL; project slugs are unique only within an organization
+  const isUrlProjectLoaded =
+    Boolean(urlProjectSlug) &&
+    project.projectSlug === urlProjectSlug &&
+    organization.slug === urlOrganizationSlug &&
+    organization.id === project.organizationId;
+  const projectKey = (isUrlProjectLoaded && project.projectKey) || PROJECT_KEY_PLACEHOLDER;
 
   return (
     <div className={cx('config-example-block')}>

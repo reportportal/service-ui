@@ -39,12 +39,15 @@ const getProjectLines = (projectKey) => [
 ];
 
 // the project stays in the store after leaving it, whatever level the profile is opened at
-const render = (payload) =>
+const render = (payload, activeOrganization = { id: 1, slug: 'my-org' }) =>
   mount(
     <Provider
       store={createStore((state) => state, {
         location: { payload },
-        project: { info: { projectKey: PROJECT_KEY } },
+        organizations: { organization: { activeOrganization } },
+        project: {
+          info: { projectKey: PROJECT_KEY, projectSlug: 'my-project', organizationId: 1 },
+        },
       })}
     >
       <ConfigExamplesBlock />
@@ -98,5 +101,27 @@ describe('ConfigExamplesBlock', () => {
 
     expectProjectLines(wrapper, PLACEHOLDER);
     expect(wrapper.text()).not.toContain(PROJECT_KEY);
+  });
+
+  test.each([
+    [
+      'another project of the same organization',
+      { organizationSlug: 'my-org', projectSlug: 'other-project' },
+      { id: 1, slug: 'my-org' },
+    ],
+    [
+      'a project with the same slug while its organization is loading',
+      { organizationSlug: 'other-org', projectSlug: 'my-project' },
+      { id: 1, slug: 'my-org' },
+    ],
+    [
+      'a project with the same slug after its organization is loaded',
+      { organizationSlug: 'other-org', projectSlug: 'my-project' },
+      { id: 2, slug: 'other-org' },
+    ],
+  ])('does not show the key of the previous project for %s', (name, payload, organization) => {
+    const wrapper = render(payload, organization);
+
+    expectProjectLines(wrapper, PLACEHOLDER);
   });
 });
