@@ -88,6 +88,7 @@ const EditTestCaseModal = ({
       title={formatMessage(messages.editTestCase)}
       okButton={okButton}
       cancelButton={cancelButton}
+      allowCloseOutside={pristine}
       onClose={hideModal}
       zIndex={MODAL_Z_INDEX}
     >

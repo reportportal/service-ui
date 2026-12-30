@@ -18,7 +18,7 @@ import { act, ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { Provider } from 'react-redux';
 import { combineReducers, createStore } from 'redux';
-import { reducer as formReducer } from 'redux-form';
+import { change, reducer as formReducer } from 'redux-form';
 
 import { MODAL_Z_INDEX } from 'common/constants/zIndex';
 import { mockReactIntl, mockReactTracking } from 'pages/inside/common/testUtils/sectionTestMocks';
@@ -90,5 +90,18 @@ describe('EditTestCaseModal', () => {
     await render();
 
     expect(mockModalProps.current?.zIndex).toBe(MODAL_Z_INDEX);
+  });
+
+  it('closes on a click outside only while there are no unsaved changes', async () => {
+    const store = await render();
+
+    expect(mockModalProps.current?.allowCloseOutside).toBe(true);
+
+    await act(async () => {
+      store.dispatch(change('edit-test-case-form', 'name', 'Login page'));
+      await Promise.resolve();
+    });
+
+    expect(mockModalProps.current?.allowCloseOutside).toBe(false);
   });
 });
