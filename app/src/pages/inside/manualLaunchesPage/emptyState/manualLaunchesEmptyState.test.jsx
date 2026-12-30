@@ -32,6 +32,20 @@ jest.mock('./hooks/useManualLaunchesEmptyStateButtons', () => ({
   ],
 }));
 
+const mockEmptyStateProps = jest.fn();
+
+jest.mock('pages/inside/common/emptyStatePage', () => {
+  const { EmptyStatePage } = jest.requireActual('pages/inside/common/emptyStatePage');
+
+  return {
+    EmptyStatePage: (props) => {
+      mockEmptyStateProps(props);
+
+      return EmptyStatePage(props);
+    },
+  };
+});
+
 const CTA_SELECTOR = '[data-automation-id="emptyStateCreateManualLaunchButton"]';
 
 describe('ManualLaunchesEmptyState', () => {
@@ -82,6 +96,14 @@ describe('ManualLaunchesEmptyState', () => {
     act(() => cta.click());
 
     expect(onCreateLaunch).toHaveBeenCalledTimes(1);
+  });
+
+  test('shows the browser window with the play icon', () => {
+    render({ onCreateLaunch: jest.fn() });
+
+    expect(mockEmptyStateProps).toHaveBeenLastCalledWith(
+      expect.objectContaining({ imageType: 'play' }),
+    );
   });
 
   test('keeps the links below the CTA', () => {
