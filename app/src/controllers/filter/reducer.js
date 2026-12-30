@@ -18,6 +18,7 @@ import { combineReducers } from 'redux';
 import { fetchReducer } from 'controllers/fetch';
 import { paginationReducer } from 'controllers/pagination';
 import { loadingReducer } from 'controllers/loading';
+import { FETCH_PROJECT_PREFERENCES_ERROR } from 'controllers/project/constants';
 import {
   NAMESPACE,
   FETCH_USER_FILTERS_SUCCESS,
@@ -81,7 +82,9 @@ export const launchesFiltersReducer = (
 
 export const launchesFiltersReadyReducer = (state = false, { type = '' }) => {
   switch (type) {
+    // a failed request also ends the wait, otherwise the pages waiting for the filters hang
     case FETCH_USER_FILTERS_SUCCESS:
+    case FETCH_PROJECT_PREFERENCES_ERROR:
       return true;
     default:
       return state;
