@@ -27,6 +27,7 @@ import { createClassnames } from 'common/utils';
 import { withModal } from 'controllers/modal';
 import { COMMON_LOCALE_KEYS } from 'common/constants/localization';
 import { commonValidators } from 'common/utils/validation';
+import { MODAL_Z_INDEX } from 'common/constants/zIndex';
 import { useModalButtons } from 'hooks/useModalButtons';
 
 import { FieldErrorHint, FieldProvider } from 'components/fields';
@@ -88,6 +89,7 @@ const EditTestCaseModal = ({
       okButton={okButton}
       cancelButton={cancelButton}
       onClose={hideModal}
+      zIndex={MODAL_Z_INDEX}
     >
       <form>
         <FieldProvider name="name" placeholder={formatMessage(messages.enterTestCaseName)}>
