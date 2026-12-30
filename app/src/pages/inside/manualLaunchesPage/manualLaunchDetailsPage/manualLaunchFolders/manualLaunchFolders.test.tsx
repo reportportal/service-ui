@@ -20,6 +20,7 @@ import { Provider } from 'react-redux';
 import { AnyAction, createStore } from 'redux';
 
 import { MANUAL_LAUNCH_DETAILS_PAGE } from 'controllers/pages';
+import { EXPAND_MANUAL_LAUNCH_FOLDERS_TO_LEVEL } from 'controllers/manualLaunch/constants';
 
 import { ManualLaunchFolders } from './manualLaunchFolders';
 
@@ -60,12 +61,23 @@ let container: HTMLDivElement;
 let root: Root;
 let dispatchedActions: AnyAction[];
 
-const renderFolders = (query: Record<string, string> = {}) => {
+const ROOT_FOLDERS = [{ id: 3, name: 'F3', countOfTestCases: 1, parentFolderId: null }];
+
+const renderFolders = (
+  query: Record<string, string> = {},
+  { folders = ROOT_FOLDERS, folderId }: { folders?: object[]; folderId?: number } = {},
+) => {
   const state = {
     user: { info: { userId: USER_ID } },
-    location: { payload: { launchId: '7' }, query },
+    location: {
+      payload: {
+        launchId: '7',
+        ...(folderId && { manualLaunchPageRoute: `folder/${folderId}` }),
+      },
+      query,
+    },
     manualLaunchFolders: {
-      data: { content: [{ id: 3, name: 'F3', countOfTestCases: 1, parentFolderId: null }] },
+      data: { content: folders },
     },
   };
   const store = createStore((currentState = state, action: AnyAction) => {
@@ -129,5 +141,40 @@ describe('ManualLaunchFolders page size on folder click (EPMRPP-121576)', () => 
     act(() => expandedOptionsProps.onFolderClick(3));
 
     expect(routeQueries()).toEqual([expect.objectContaining({ limit: 50 })]);
+  });
+});
+
+describe('ManualLaunchFolders expansion of the open folder (EPMRPP-123192)', () => {
+  const NESTED_FOLDERS = [
+    { id: 3, name: 'Parent', countOfTestCases: 1, parentFolderId: null },
+    { id: 4, name: 'Child', countOfTestCases: 1, parentFolderId: 3 },
+    { id: 5, name: 'Grandchild', countOfTestCases: 1, parentFolderId: 4 },
+  ];
+  const expandActions = () =>
+    dispatchedActions.filter(({ type }) => type === EXPAND_MANUAL_LAUNCH_FOLDERS_TO_LEVEL);
+
+  beforeEach(() => {
+    dispatchedActions = [];
+    container = document.createElement('div');
+    root = createRoot(container);
+  });
+
+  afterEach(() => {
+    act(() => root.unmount());
+    localStorage.clear();
+  });
+
+  test('does not expand an open root folder', () => {
+    renderFolders({}, { folders: NESTED_FOLDERS, folderId: 3 });
+
+    expect(expandActions()).toEqual([]);
+  });
+
+  test('expands the ancestors of an open nested folder, not the folder itself', () => {
+    renderFolders({}, { folders: NESTED_FOLDERS, folderId: 5 });
+
+    expect(expandActions()).toEqual([
+      expect.objectContaining({ payload: expect.objectContaining({ folderId: 4 }) }),
+    ]);
   });
 });
