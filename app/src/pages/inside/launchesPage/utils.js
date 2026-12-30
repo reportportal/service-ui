@@ -114,3 +114,12 @@ export const getLaunchesInProgressState = (launches, prevState) =>
           .map((item) => item.id),
       }
     : null;
+
+// Whether any filter condition has a value, so an empty list means "no results", not "no launches"
+export const hasFilterValues = (conditions = {}) =>
+  Object.values(conditions || {}).some(
+    (condition) =>
+      condition?.value !== undefined &&
+      condition?.value !== null &&
+      String(condition.value).trim() !== '',
+  );

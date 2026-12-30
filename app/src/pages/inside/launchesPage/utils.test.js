@@ -21,6 +21,7 @@ import {
   getFinishedLaunchesUpdate,
   applyFinishedLaunchesUpdate,
   getLaunchesInProgressState,
+  hasFilterValues,
 } from './utils';
 
 describe('getDeleteLaunchesResult', () => {
@@ -272,5 +273,25 @@ describe('applyFinishedLaunchesUpdate', () => {
       finishedLaunchesCount: null,
       deletedLaunchIds: [1, 2],
     });
+  });
+});
+
+describe('hasFilterValues', () => {
+  test('is false without conditions or with empty values', () => {
+    expect(hasFilterValues()).toBe(false);
+    expect(hasFilterValues(null)).toBe(false);
+    expect(hasFilterValues({})).toBe(false);
+    expect(
+      hasFilterValues({
+        name: { filteringField: 'name', condition: 'cnt', value: '' },
+        description: { filteringField: 'description', condition: 'cnt', value: '  ' },
+      }),
+    ).toBe(false);
+  });
+
+  test('is true when a condition has a value', () => {
+    expect(
+      hasFilterValues({ name: { filteringField: 'name', condition: 'cnt', value: 'smoke' } }),
+    ).toBe(true);
   });
 });

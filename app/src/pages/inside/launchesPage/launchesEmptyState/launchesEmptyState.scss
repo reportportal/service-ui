@@ -1,4 +1,4 @@
-/*!
+/*
  * Copyright 2020 EPAM Systems
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-.no-items-demo {
+.launches-empty-state {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -28,7 +28,7 @@
   font-family: $FONT-SEMIBOLD;
 }
 
-.generate-demo-description {
+.description {
   color: $COLOR--gray-47;
   font-size: 13px;
   text-align: center;
@@ -39,8 +39,13 @@
   }
 }
 
-.generate-demo-data-block {
+.generate {
   display: flex;
   flex-direction: column;
   align-items: center;
+  margin-top: 20px;
+}
+
+.progress {
+  margin-top: 16px;
 }
