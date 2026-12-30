@@ -23,7 +23,6 @@ import { useTracking } from 'react-tracking';
 import { Button, PlusIcon, Tooltip } from '@reportportal/ui-kit';
 
 import { createClassnames } from 'common/utils';
-import { validate } from 'common/utils/validation';
 import { SearchField } from 'components/fields/searchField';
 import { useUserPermissions } from 'hooks/useUserPermissions';
 import {
@@ -105,10 +104,8 @@ export const DashboardPageToolbar = ({
   const isLimitReached = totalDashboards >= DASHBOARDS_LIMIT;
 
   const handleFilterChange = (value: string) => {
-    if (validate.searchFilter(value)) {
-      sentFilterRef.current = value;
-      onFilterChange(value);
-    }
+    sentFilterRef.current = value;
+    onFilterChange(value);
   };
 
   const handleCreateClick = () => {
