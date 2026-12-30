@@ -111,4 +111,28 @@ describe('ManualLaunchesEmptyState', () => {
 
     expect(container.querySelector(CTA_SELECTOR)).toBeNull();
   });
+
+  test.each([
+    ['who can create launches', true],
+    ['who cannot create launches', false],
+  ])('shows the Documentation link below the links to a user %s', (_, canCreate) => {
+    mockPermissions.canCreateManualLaunch = canCreate;
+
+    render({ onCreateLaunch: jest.fn() });
+
+    const docsLink = container.querySelector('[data-automation-id="emptyStatePageDocsLink"]');
+    const lastLink = [...container.querySelectorAll('button')].find(
+      (button) => button.textContent === 'Open Test Library',
+    );
+
+    expect(docsLink).not.toBeNull();
+    expect(docsLink.textContent).toContain('Documentation');
+    expect(docsLink.getAttribute('href')).toBe(
+      'https://reportportal.io/docs/test-management-system/manual-launches/',
+    );
+    expect(docsLink.getAttribute('target')).toBe('_blank');
+    expect(
+      lastLink.compareDocumentPosition(docsLink) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
 });
