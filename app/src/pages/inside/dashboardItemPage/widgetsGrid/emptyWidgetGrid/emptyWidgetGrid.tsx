@@ -16,13 +16,14 @@
 
 import { useIntl } from 'react-intl';
 import { useSelector } from 'react-redux';
-import { PlusIcon } from '@reportportal/ui-kit';
+import { Button, PlusIcon } from '@reportportal/ui-kit';
 
 import { createClassnames } from 'common/utils';
 import { useCanOverrideDashboardLock } from 'common/hooks';
 import { useUserPermissions } from 'hooks/useUserPermissions';
 import { activeDashboardItemSelector } from 'controllers/dashboard';
 import { EmptyStatePage } from 'pages/inside/common/emptyStatePage';
+import { LockedDashboardTooltip } from 'pages/inside/common/lockedDashboardTooltip';
 
 import { ActiveDashboardItem } from '../../../dashboardPage/types';
 import { messages } from '../../messages';
@@ -43,18 +44,20 @@ export const EmptyWidgetGrid = ({ action, isDisable = false }: EmptyWidgetGridPr
   const canOverrideLock = useCanOverrideDashboardLock(dashboard?.owner);
   const isButtonDisabled = dashboard?.locked && !canOverrideLock;
 
-  const buttons = canWorkWithWidgets
-    ? [
-        {
-          name: formatMessage(messages.addNewWidget),
-          dataAutomationId: 'emptyStateAddWidgetButton',
-          isCompact: true,
-          isDisabled: isButtonDisabled,
-          icon: <PlusIcon />,
-          handleButton: action,
-        },
-      ]
-    : [];
+  const mainButton =
+    !isDisable && canWorkWithWidgets ? (
+      <LockedDashboardTooltip locked={dashboard?.locked} owner={dashboard?.owner} placement="top">
+        <Button
+          disabled={isButtonDisabled}
+          adjustWidthOn="content"
+          onClick={isButtonDisabled ? undefined : action}
+          data-automation-id="emptyStateAddWidgetButton"
+          icon={<PlusIcon />}
+        >
+          {formatMessage(messages.addNewWidget)}
+        </Button>
+      </LockedDashboardTooltip>
+    ) : null;
 
   const descriptionMessage = canWorkWithWidgets ? messages.emptyText : messages.emptyTextViewer;
   const description = isDisable ? '' : formatMessage(descriptionMessage);
@@ -65,7 +68,7 @@ export const EmptyWidgetGrid = ({ action, isDisable = false }: EmptyWidgetGridPr
         title={formatMessage(messages.emptyHeadline)}
         description={description}
         imageType="widgets"
-        buttons={isDisable ? [] : buttons}
+        mainButton={mainButton}
       />
     </div>
   );
