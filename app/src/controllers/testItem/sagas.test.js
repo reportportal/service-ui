@@ -15,6 +15,7 @@
  */
 
 import { runSaga } from 'redux-saga';
+import { LOGOUT } from 'controllers/auth';
 import { canWorkWithFilters } from 'common/utils/permissions';
 import { SHOW_DEFAULT_ERROR_NOTIFICATION } from 'controllers/notification/constants';
 import { getLoadedActiveFilter, loadMoreSearchedItemsFromWidget } from './sagas';
@@ -46,11 +47,14 @@ describe('controllers/testItem/sagas getLoadedActiveFilter', () => {
       },
       getLoadedActiveFilter,
     );
+    const emit = (action) => {
+      listeners.forEach((listener) => listener(action));
+    };
     const update = (newFilters) => {
       store.state = { ...store.state, filters: newFilters };
-      listeners.forEach((listener) => listener({ type: 'filtersUpdated' }));
+      emit({ type: 'filtersUpdated' });
     };
-    return { task, update };
+    return { task, update, emit };
   };
 
   test('waits for the user filters before looking for the active one', async () => {
@@ -60,14 +64,24 @@ describe('controllers/testItem/sagas getLoadedActiveFilter', () => {
 
     update({ launchesFilters: [filter], launchesFiltersReady: true });
 
-    await expect(task.done).resolves.toEqual(filter);
+    await expect(task.done).resolves.toEqual({ activeFilter: filter, loggedOut: false });
   });
 
   test('does not wait without the permission to work with filters', async () => {
     canWorkWithFilters.mockReturnValue(false);
     const { task } = run({ launchesFilters: [], launchesFiltersReady: false });
 
-    await expect(task.done).resolves.toBeUndefined();
+    await expect(task.done).resolves.toEqual({ activeFilter: undefined, loggedOut: false });
+  });
+
+  test('stops waiting on logout', async () => {
+    canWorkWithFilters.mockReturnValue(true);
+    const { task, emit } = run({ launchesFilters: [], launchesFiltersReady: false });
+    expect(task.isRunning()).toBe(true);
+
+    emit({ type: LOGOUT });
+
+    await expect(task.done).resolves.toEqual({ activeFilter: undefined, loggedOut: true });
   });
 });
 

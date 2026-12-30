@@ -15,7 +15,8 @@
  */
 
 import { redirect } from 'redux-first-router';
-import { put, select, all, takeEvery, take, call, takeLatest } from 'redux-saga/effects';
+import { put, select, all, takeEvery, take, call, takeLatest, race } from 'redux-saga/effects';
+import { LOGOUT } from 'controllers/auth';
 import {
   fetchDataAction,
   fetchSuccessAction,
@@ -159,10 +160,16 @@ export function* getLoadedActiveFilter() {
   const userRoles = yield select(userRolesSelector);
   // user filters are requested only with this permission, so there is nothing to wait for without it
   if (activeFilter || !canWorkWithFilters(userRoles)) {
-    return activeFilter;
+    return { activeFilter, loggedOut: false };
   }
-  yield call(waitForSelector, launchFiltersReadySelector);
-  return yield select(activeFilterSelector);
+  const { loggedOut } = yield race({
+    ready: call(waitForSelector, launchFiltersReadySelector),
+    loggedOut: take(LOGOUT),
+  });
+  if (loggedOut) {
+    return { activeFilter: undefined, loggedOut: true };
+  }
+  return { activeFilter: yield select(activeFilterSelector), loggedOut: false };
 }
 
 function* fetchTestItems({ payload = {} }) {
@@ -236,29 +243,35 @@ function* fetchTestItems({ payload = {} }) {
   }
 
   const isFilterNotReserved = !FILTER_TITLES[filterId];
-  if ((isTestItemsList || isFilterNotReserved) && !(yield call(getLoadedActiveFilter))) {
-    try {
-      const filter = yield call(fetch, URLS.filter(projectKey, filterId));
-      if (filter) {
-        yield put(showFilterOnLaunchesAction(filter));
+  if (isTestItemsList || isFilterNotReserved) {
+    const { activeFilter, loggedOut } = yield call(getLoadedActiveFilter);
+    if (loggedOut) {
+      return;
+    }
+    if (!activeFilter) {
+      try {
+        const filter = yield call(fetch, URLS.filter(projectKey, filterId));
+        if (filter) {
+          yield put(showFilterOnLaunchesAction(filter));
+        }
+      } catch {
+        const testItemIds = yield select(testItemIdsSelector);
+        const currentPage = yield select(pageSelector);
+        const { organizationSlug, projectSlug } = yield select(urlOrganizationAndProjectSelector);
+        const link = {
+          type: isTestItemsList ? LAUNCHES_PAGE : currentPage,
+          payload: {
+            projectSlug,
+            filterId: ALL,
+            testItemIds: isTestItemsList ? '' : testItemIds,
+            organizationSlug,
+          },
+          meta: {
+            query: pageQuery,
+          },
+        };
+        yield put(redirect(link));
       }
-    } catch {
-      const testItemIds = yield select(testItemIdsSelector);
-      const currentPage = yield select(pageSelector);
-      const { organizationSlug, projectSlug } = yield select(urlOrganizationAndProjectSelector);
-      const link = {
-        type: isTestItemsList ? LAUNCHES_PAGE : currentPage,
-        payload: {
-          projectSlug,
-          filterId: ALL,
-          testItemIds: isTestItemsList ? '' : testItemIds,
-          organizationSlug,
-        },
-        meta: {
-          query: pageQuery,
-        },
-      };
-      yield put(redirect(link));
     }
   }
   yield put(
