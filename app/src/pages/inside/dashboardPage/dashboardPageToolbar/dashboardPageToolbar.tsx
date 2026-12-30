@@ -159,7 +159,12 @@ export const DashboardPageToolbar = ({
       </div>
       {canWorkWithDashboard &&
         (isLimitReached ? (
-          <Tooltip content={formatMessage(messages.limitTooltip)}>{createButton}</Tooltip>
+          <Tooltip
+            content={formatMessage(messages.limitTooltip)}
+            wrapperClassName={cx('create-button-wrapper')}
+          >
+            {createButton}
+          </Tooltip>
         ) : (
           createButton
         ))}

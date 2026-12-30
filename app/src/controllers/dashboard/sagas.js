@@ -42,8 +42,10 @@ import { provideEcGA } from 'components/main/analytics/utils';
 import { formatEcDashboardData } from 'components/main/analytics/events/common/widgetPages/utils';
 import { analyticsEnabledSelector, baseEventParametersSelector } from 'controllers/appInfo';
 import { SORTING_KEY } from 'controllers/sorting';
+import { PAGE_KEY, SIZE_KEY } from 'controllers/pagination';
 import {
   ADD_DASHBOARD,
+  DASHBOARD_NAME_FILTER_KEY,
   CHANGE_FULL_WIDTH_MODE,
   CHANGE_VISIBILITY_TYPE,
   DASHBOARDS_FULL_WIDTH_MODE_STORAGE_KEY,
@@ -59,8 +61,9 @@ import {
   DECREASE_TOTAL_DASHBOARDS_LOCALLY,
   DUPLICATE_DASHBOARD,
   UPDATE_DASHBOARD_LOCKED,
+  SET_UNFILTERED_TOTAL_DASHBOARDS,
 } from './constants';
-import { querySelector } from './selectors';
+import { querySelector, totalDashboardsSelector } from './selectors';
 import {
   addDashboardSuccessAction,
   deleteDashboardSuccessAction,
@@ -69,7 +72,7 @@ import {
 } from './actionCreators';
 import { getDashboardNotificationAction, tryParseConfig } from './utils';
 
-function* fetchDashboards({ payload: params }) {
+export function* fetchDashboards({ payload: params }) {
   const projectKey = yield select(activeProjectKeySelector);
   const query = yield select(querySelector);
   const mergedParams = { ...query, ...params };
@@ -82,7 +85,25 @@ function* fetchDashboards({ payload: params }) {
     mergedParams[SORTING_KEY] = [lockedSorting, mergedParams[SORTING_KEY]].filter(Boolean);
   }
 
+  const isSearch = Boolean(mergedParams[DASHBOARD_NAME_FILTER_KEY]);
+  // keep the total known before the search, so it is not replaced by the number of matches
+  const knownTotal = isSearch ? (yield select(totalDashboardsSelector)) || null : null;
+
+  yield put({ type: SET_UNFILTERED_TOTAL_DASHBOARDS, payload: knownTotal });
   yield put(fetchDataAction(NAMESPACE)(URLS.dashboards(projectKey, mergedParams, queryOptions)));
+
+  // the page is opened with a search in the URL, so the total is not known yet
+  if (isSearch && !knownTotal) {
+    try {
+      const { page } = yield call(
+        fetch,
+        URLS.dashboards(projectKey, { [PAGE_KEY]: 1, [SIZE_KEY]: 1 }),
+      );
+      yield put({ type: SET_UNFILTERED_TOTAL_DASHBOARDS, payload: page.totalElements });
+    } catch {
+      // background request: the list itself is not affected
+    }
+  }
 }
 
 function* fetchDashboard() {

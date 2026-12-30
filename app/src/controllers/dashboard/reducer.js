@@ -35,6 +35,7 @@ import {
   INITIAL_STATE,
   NAMESPACE,
   REMOVE_DASHBOARD_SUCCESS,
+  SET_UNFILTERED_TOTAL_DASHBOARDS,
   TOGGLE_FULL_SCREEN_MODE,
   UPDATE_DASHBOARD_SUCCESS,
   UPDATE_DASHBOARD_LOCKED_SUCCESS,
@@ -110,7 +111,24 @@ const totalDashboardsReducer = (state = INITIAL_STATE.pagination, { type = '' })
   }
 };
 
+const unfilteredTotalReducer = (
+  state = INITIAL_STATE.unfilteredTotal,
+  { type = '', payload = null },
+) => {
+  switch (type) {
+    case SET_UNFILTERED_TOTAL_DASHBOARDS:
+      return payload;
+    case INCREASE_TOTAL_DASHBOARDS_LOCALLY:
+      return state === null ? state : state + 1;
+    case DECREASE_TOTAL_DASHBOARDS_LOCALLY:
+      return state === null ? state : state - 1;
+    default:
+      return state;
+  }
+};
+
 const reducer = combineReducers({
+  unfilteredTotal: unfilteredTotalReducer,
   dashboards: queueReducers(fetchReducer(NAMESPACE, { contentPath: 'content' }), dashboardsReducer),
   activeDashboardItem: activeDashboardReducer,
   gridType: gridTypeReducer,
