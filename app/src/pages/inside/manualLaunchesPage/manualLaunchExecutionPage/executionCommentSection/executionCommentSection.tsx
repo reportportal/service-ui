@@ -17,6 +17,7 @@
 import {
   FC,
   useCallback,
+  useEffect,
   useMemo,
   useRef,
   useState,
@@ -62,6 +63,7 @@ import {
   EXECUTION_COMMENT_MAX_LENGTH,
   EXECUTION_COMMENT_TEXTAREA_MIN_HEIGHT,
 } from './constants';
+import { fitTextareaHeight } from './utils';
 
 const cx = createClassnames(styles);
 
@@ -109,6 +111,36 @@ export const ExecutionCommentSection: FC<ExecutionCommentSectionProps> = ({ exec
     setPrevExecutionId(execution.id);
     setComment(savedComment);
   }
+
+  // The field is sized once on mount, when the page width can still change, and it was not resized
+  // when the text was set from outside (another execution, Clear). Then the text scrolled under the counter.
+  useEffect(() => {
+    if (textareaRef.current) {
+      fitTextareaHeight(textareaRef.current);
+    }
+  }, [comment]);
+
+  useEffect(() => {
+    const textarea = textareaRef.current;
+
+    if (!textarea) {
+      return undefined;
+    }
+
+    let width = textarea.clientWidth;
+    const resizeObserver = new ResizeObserver(() => {
+      if (textarea.clientWidth !== width) {
+        width = textarea.clientWidth;
+        fitTextareaHeight(textarea);
+      }
+    });
+
+    resizeObserver.observe(textarea);
+    // A late web font changes the line breaks without changing the width.
+    document.fonts?.ready.then(() => fitTextareaHeight(textarea)).catch(() => {});
+
+    return () => resizeObserver.disconnect();
+  }, []);
 
   const isDirty = useMemo(() => {
     const savedTrimmed = savedComment.trim();
