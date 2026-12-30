@@ -29,6 +29,7 @@ import {
   setDemoDataStatusFailedAction,
   startDemoDataOperation,
 } from 'controllers/demoData';
+import { PROJECT_SETTINGS_DEMO_DATA_EVENTS } from 'analyticsEvents/projectSettingsPageEvents';
 import { DemoDataTab } from './demoDataTab';
 import { createDemoDataTestStore } from './testStore';
 
@@ -154,16 +155,25 @@ describe('DemoDataTab with the Full demo switched on', () => {
     expect(wrapper.text()).not.toContain('Only organization managers');
   });
 
-  test('sends the GA4 event for the quick sample only, not for the full demo or a replacement', () => {
+  test('sends GA4 event 78 once, on the click of Generate on the full demo, and nothing on confirm', () => {
     mockTrackEvent.mockReset();
     const wrapper = render();
     setStatus({ pack: null, job: null, packs: packs() });
 
     button(wrapper, 'hero').simulate('click');
+    expect(mockTrackEvent).toHaveBeenCalledTimes(1);
+    expect(mockTrackEvent).toHaveBeenCalledWith({
+      action: 'click',
+      category: 'project_settings',
+      place: 'demo_data',
+      element_name: 'generate_full_demo_data',
+    });
+
     act(() => {
       lastModal().props.onConfirm();
     });
-    expect(mockTrackEvent).not.toHaveBeenCalled();
+    expect(jobs()).toHaveLength(1);
+    expect(mockTrackEvent).toHaveBeenCalledTimes(1);
   });
 
   test('sends the GA4 event when the quick sample is generated', () => {
@@ -173,20 +183,37 @@ describe('DemoDataTab with the Full demo switched on', () => {
 
     button(wrapper, 'start').simulate('click');
     expect(mockTrackEvent).toHaveBeenCalledTimes(1);
+    expect(mockTrackEvent).toHaveBeenCalledWith(
+      PROJECT_SETTINGS_DEMO_DATA_EVENTS.CLICK_GENERATE_DATA_IN_DEMO_DATA_TAB,
+    );
   });
 
-  test('a replacement sends no GA4 event', () => {
-    mockTrackEvent.mockReset();
-    const wrapper = render();
-    setStatus({ pack: 'hero', job: null, packs: packs() });
+  test.each([
+    ['hero', 'start', 'replace_quick_sample_demo_data'],
+    ['start', 'hero', 'replace_full_demo_data'],
+  ])(
+    'with the %s pack in the project, Replace with %s sends GA4 event 77 once, on the click',
+    (written, pack, elementName) => {
+      mockTrackEvent.mockReset();
+      const wrapper = render();
+      setStatus({ pack: written, job: null, packs: packs() });
 
-    button(wrapper, 'start').simulate('click');
-    act(() => {
-      lastModal().props.onConfirm();
-    });
-    expect(jobs()[0].url).toBe(`../api/v1/demo/${PROJECT}/packs/start?replace=true`);
-    expect(mockTrackEvent).not.toHaveBeenCalled();
-  });
+      button(wrapper, pack).simulate('click');
+      expect(mockTrackEvent).toHaveBeenCalledTimes(1);
+      expect(mockTrackEvent).toHaveBeenCalledWith({
+        action: 'click',
+        category: 'project_settings',
+        place: 'demo_data',
+        element_name: elementName,
+      });
+
+      act(() => {
+        lastModal().props.onConfirm();
+      });
+      expect(jobs()[0].url).toBe(`../api/v1/demo/${PROJECT}/packs/${pack}?replace=true`);
+      expect(mockTrackEvent).toHaveBeenCalledTimes(1);
+    },
+  );
 
   test('the full demo ends with the success message only', () => {
     const wrapper = render();

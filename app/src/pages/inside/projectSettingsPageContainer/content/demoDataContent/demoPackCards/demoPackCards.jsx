@@ -219,7 +219,8 @@ export const DemoPackCards = () => {
     if (!id) {
       return;
     }
-    // the GA4 event is the Quick sample's; the Full demo and Replace get theirs once analytics defines them
+    // the Quick sample has no dialog, so its GA4 event goes with the request; the Full demo and Replace send
+    // theirs (77, 78) on the click that opens the dialog
     if (name === DEMO_PACK_START && !replace) {
       trackEvent(PROJECT_SETTINGS_DEMO_DATA_EVENTS.CLICK_GENERATE_DATA_IN_DEMO_DATA_TAB);
     }
@@ -242,6 +243,12 @@ export const DemoPackCards = () => {
       generate(name, false);
       return;
     }
+    // GA4 events 77 (Replace) and 78 (Full demo): on the click that opens the dialog, not on the confirmation
+    trackEvent(
+      replace
+        ? PROJECT_SETTINGS_DEMO_DATA_EVENTS.clickReplaceInDemoDataTab(name)
+        : PROJECT_SETTINGS_DEMO_DATA_EVENTS.CLICK_GENERATE_FULL_DEMO_IN_DEMO_DATA_TAB,
+    );
     const nameText = formatMessage(packTitle(name));
     const description = [
       replace &&
