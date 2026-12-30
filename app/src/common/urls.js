@@ -306,7 +306,6 @@ export const URLS = {
   userUnassign: (projectKey) => `${urlBase}project/${projectKey}/unassign`,
   userInvitations: () => `${urlCommonBase}invitations`,
 
-  generateDemoData: (projectKey) => `${urlBase}demo/${projectKey}/generate`,
   deleteDemoData: (projectKey) => `${urlBase}demo/${projectKey}`,
   demoDataStatus: (projectKey) => `${urlBase}demo/${projectKey}`,
   generateDemoPack: (projectKey, pack, replace) =>
