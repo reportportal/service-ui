@@ -26,6 +26,7 @@ export const FETCH_PROJECT_ERROR = 'fetchProjectError';
 export const PREPARE_ACTIVE_PROJECT = 'prepareActiveProject';
 export const FETCH_PROJECT_PREFERENCES = 'fetchProjectPreferences';
 export const FETCH_PROJECT_PREFERENCES_SUCCESS = 'fetchProjectPreferencesSuccess';
+export const FETCH_PROJECT_PREFERENCES_ERROR = 'fetchProjectPreferencesError';
 export const FETCH_CONFIGURATION_ATTRIBUTES = 'fetchConfigurationAttributes';
 export const UPDATE_CONFIGURATION_ATTRIBUTES = 'updateConfigurationAttributes';
 export const UPDATE_DEFECT_TYPE = 'updateDefectType';
@@ -69,6 +70,10 @@ export const NAMESPACE = 'project';
 export const HIDE_FILTER_ON_LAUNCHES = 'hideFilterOnLaunches';
 export const SHOW_FILTER_ON_LAUNCHES = 'showFilterOnLaunches';
 export const UPDATE_PROJECT_FILTER_PREFERENCES = 'updateProjectFilterPreferences';
+
+export const ERROR_CODES = {
+  PREFERENCE_EXISTS: 4091,
+};
 
 export const LOG_TYPES_NAMESPACE = 'logTypes';
 export const FETCH_LOG_TYPES = 'fetchLogTypes';

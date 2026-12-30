@@ -23,7 +23,7 @@ import {
   createFetchPredicate,
 } from 'controllers/fetch';
 import { showFilterOnLaunchesAction, projectKeySelector } from 'controllers/project';
-import { activeFilterSelector } from 'controllers/filter';
+import { activeFilterSelector, launchFiltersReadySelector } from 'controllers/filter';
 import { activeProjectKeySelector } from 'controllers/user';
 import {
   urlOrganizationAndProjectSelector,
@@ -38,10 +38,13 @@ import {
   pageSelector,
   testItemIdsSelector,
   LAUNCHES_PAGE,
+  userRolesSelector,
 } from 'controllers/pages';
 import { PAGE_KEY } from 'controllers/pagination';
 import { URLS } from 'common/urls';
 import { fetch } from 'common/utils/fetch';
+import { waitForSelector } from 'common/utils/waitForSelector';
+import { canWorkWithFilters } from 'common/utils/permissions';
 import { createNamespacedQuery } from 'common/utils/routingUtils';
 import { LEVEL_NOT_FOUND } from 'common/constants/launchLevels';
 import { FILTER_TITLES } from 'common/constants/reservedFilterTitles';
@@ -151,6 +154,17 @@ export function* fetchParentLaunch({ payload = {} } = {}) {
   yield put(fetchParentLaunchSuccessAction(launch));
 }
 
+export function* getLoadedActiveFilter() {
+  const activeFilter = yield select(activeFilterSelector);
+  const userRoles = yield select(userRolesSelector);
+  // user filters are requested only with this permission, so there is nothing to wait for without it
+  if (activeFilter || !canWorkWithFilters(userRoles)) {
+    return activeFilter;
+  }
+  yield call(waitForSelector, launchFiltersReadySelector);
+  return yield select(activeFilterSelector);
+}
+
 function* fetchTestItems({ payload = {} }) {
   const { offset = 0, params: payloadParams = {} } = payload;
   const filterId = yield select(filterIdSelector);
@@ -193,7 +207,6 @@ function* fetchTestItems({ payload = {} }) {
   const namespace = yield select(namespaceSelector, offset);
   const query = yield select(queryParametersSelector, namespace);
   const pageQuery = yield select(pagePropertiesSelector);
-  const activeFilter = yield select(activeFilterSelector);
   const uniqueIdFilterKey = 'filter.eq.uniqueId';
   const noChildFilter = 'filter.eq.hasChildren' in query;
   const underPathItemsIds = itemIds.filter((item) => item !== launchId);
@@ -223,7 +236,7 @@ function* fetchTestItems({ payload = {} }) {
   }
 
   const isFilterNotReserved = !FILTER_TITLES[filterId];
-  if ((isTestItemsList || isFilterNotReserved) && !activeFilter) {
+  if ((isTestItemsList || isFilterNotReserved) && !(yield call(getLoadedActiveFilter))) {
     try {
       const filter = yield call(fetch, URLS.filter(projectKey, filterId));
       if (filter) {
