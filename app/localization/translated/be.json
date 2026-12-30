@@ -1940,7 +1940,7 @@
   "LaunchStatisticsControls.ZoomControlText": "Маштабаванне віджэта",
   "LaunchesDurationChart.hours": "гадзіны",
   "LaunchesEmptyState.confirmButton": "Згенераваць",
-  "LaunchesEmptyState.confirmText": "Quick sample дадае ў гэты праект 5 запускаў, бібліятэку TMS з 25 тэст-кейсаў і 3 тэставыя прагоны. Пазней іх можна выдаліць у Project Settings → Demo Data.",
+  "LaunchesEmptyState.confirmText": "Дэма-дадзеныя будуць дададзены ў гэты праект. Ствараюцца не толькі запускі: таксама дадаюцца фільтр, дашборд з віджэтамі, правіла патэрн-аналізу і дадзеныя кіравання тэсціраваннем (папкі, тэст-кейсы, майлстоун, тэст-план і тэставыя прагоны), а ў праекце ўключаецца Auto Pattern-Analysis. Назвы дэма-сутнасцей пачынаюцца з \"Demo\". Дадзеныя, якія ўжо ёсць у праекце, не мяняюцца.",
   "LaunchesEmptyState.description": "Каб пачаць, прачытайце <guide>Кіраўніцтва па хуткім старце</guide> або <integration>Наладзьце ўласную інтэграцыю</integration>",
   "LaunchesEmptyState.descriptionWithGenerate": "Каб пачаць, прачытайце <guide>Кіраўніцтва па хуткім старце</guide>, <integration>Наладзьце ўласную інтэграцыю</integration> або згенерыруйце дэма-дадзеныя",
   "LaunchesEmptyState.generateButton": "Згенераваць дэма-дадзеныя",

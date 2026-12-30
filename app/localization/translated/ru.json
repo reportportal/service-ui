@@ -1940,7 +1940,7 @@
   "LaunchStatisticsControls.ZoomControlText": "Масштабирование виджета",
   "LaunchesDurationChart.hours": "часы",
   "LaunchesEmptyState.confirmButton": "Сгенерировать",
-  "LaunchesEmptyState.confirmText": "Quick sample добавляет в этот проект 5 запусков, библиотеку TMS из 25 тест-кейсов и 3 тестовых прогона. Позже их можно удалить в Project Settings → Demo Data.",
+  "LaunchesEmptyState.confirmText": "Демо-данные будут добавлены в этот проект. Создаются не только запуски: также добавляются фильтр, дашборд с виджетами, правило паттерн-анализа и данные управления тестированием (папки, тест-кейсы, майлстоун, тест-план и тестовые прогоны), а в проекте включается Auto Pattern-Analysis. Названия демо-сущностей начинаются с \"Demo\". Данные, которые уже есть в проекте, не меняются.",
   "LaunchesEmptyState.description": "Чтобы начать, прочитайте <guide>Руководство по быстрому старту</guide> или <integration>Настройте собственную интеграцию</integration>",
   "LaunchesEmptyState.descriptionWithGenerate": "Чтобы начать, прочитайте <guide>Руководство по быстрому старту</guide>, <integration>Настройте собственную интеграцию</integration> или сгенерируйте демо-данные",
   "LaunchesEmptyState.generateButton": "Сгенерировать демо-данные",

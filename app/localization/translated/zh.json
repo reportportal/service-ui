@@ -1940,7 +1940,7 @@
   "LaunchStatisticsControls.ZoomControlText": "缩放小部件区域",
   "LaunchesDurationChart.hours": "小时",
   "LaunchesEmptyState.confirmButton": "生成",
-  "LaunchesEmptyState.confirmText": "Quick sample 会向此项目添加 5 个启动、包含 25 个测试用例的 TMS 库和 3 次测试运行。之后可以在 Project Settings → Demo Data 中删除它们。",
+  "LaunchesEmptyState.confirmText": "演示数据将添加到此项目中。创建的不仅是启动：还会添加一个过滤器、一个带小部件的仪表板、一条模式规则以及测试管理数据（文件夹、测试用例、一个里程碑、一个测试计划和测试运行），并在项目中开启 Auto Pattern-Analysis。演示实体的名称以 \"Demo\" 开头。项目中已有的数据不会更改。",
   "LaunchesEmptyState.description": "要开始使用，请阅读<guide>快速入门指南</guide>或<integration>设置自己的集成</integration>",
   "LaunchesEmptyState.descriptionWithGenerate": "要开始使用，请阅读<guide>快速入门指南</guide>、<integration>设置自己的集成</integration>或生成演示数据",
   "LaunchesEmptyState.generateButton": "生成演示数据",

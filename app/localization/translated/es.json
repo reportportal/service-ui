@@ -1940,7 +1940,7 @@
   "LaunchStatisticsControls.ZoomControlText": "Zoom del widget",
   "LaunchesDurationChart.hours": "horas",
   "LaunchesEmptyState.confirmButton": "Generar",
-  "LaunchesEmptyState.confirmText": "Quick sample añade a este proyecto 5 lanzamientos, una biblioteca TMS de 25 casos de prueba y 3 ejecuciones de prueba. Puede eliminarlos más tarde en Project Settings → Demo Data.",
+  "LaunchesEmptyState.confirmText": "Se añadirán datos de demostración a este proyecto. No solo se crean lanzamientos: también se añaden un filtro, un dashboard con widgets, una regla de patrón y datos de gestión de pruebas (carpetas, casos de prueba, un milestone, un plan de pruebas y ejecuciones de prueba), y se activa Auto Pattern-Analysis en el proyecto. Los nombres de las entidades de demostración empiezan por \"Demo\". Los datos que ya tiene el proyecto no se modifican.",
   "LaunchesEmptyState.description": "Para comenzar, lea la <guide>Guía de inicio rápido</guide> o <integration>configure su integración personalizada</integration>",
   "LaunchesEmptyState.descriptionWithGenerate": "Para comenzar, lea la <guide>Guía de inicio rápido</guide>, <integration>configure su integración personalizada</integration> o genere datos de demostración",
   "LaunchesEmptyState.generateButton": "Generar datos de demostración",

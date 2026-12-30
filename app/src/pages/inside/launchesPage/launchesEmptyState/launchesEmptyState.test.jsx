@@ -20,7 +20,12 @@ import { IntlProvider } from 'react-intl';
 import { Provider } from 'react-redux';
 import { SHOW_MODAL } from 'controllers/modal';
 import { RUN_DEMO_DATA_JOB } from 'controllers/demoData/constants';
-import { finishDemoDataOperationAction, setDemoDataJobAction } from 'controllers/demoData';
+import {
+  DEMO_DATA_GENERATE,
+  finishDemoDataOperationAction,
+  setDemoDataJobAction,
+  startDemoDataOperation,
+} from 'controllers/demoData';
 import { createDemoDataTestStore } from 'pages/inside/projectSettingsPageContainer/content/demoDataContent/testStore';
 import {
   LaunchesEmptyState,
@@ -138,7 +143,8 @@ describe('LaunchesEmptyState', () => {
 
     expect(modal.props.title).toBe('Generate Demo Data');
     expect(modal.props.confirmText).toBe('Generate');
-    expect(modal.props.description).toContain('Quick sample adds 5 launches');
+    expect(modal.props.description).toContain('Demo data will be added to this project.');
+    expect(modal.props.description).toContain('Auto Pattern-Analysis is turned on');
     expect(jobs()).toHaveLength(0);
   });
 
@@ -170,6 +176,22 @@ describe('LaunchesEmptyState', () => {
 
     expect(onGenerated).toHaveBeenCalledTimes(1);
     expect(generateButton(wrapper).prop('disabled')).toBe(false);
+  });
+
+  test('reloads the launches when a generation started before the page was opened ends', () => {
+    // started on the Demo Data tab, or on this page before the user left it
+    const id = startDemoDataOperation(testStore.store, PROJECT, DEMO_DATA_GENERATE);
+    const wrapper = render();
+
+    expect(generateButton(wrapper).prop('disabled')).toBe(true);
+    act(() => {
+      testStore.store.dispatch(
+        setDemoDataJobAction({ projectKey: PROJECT, job: { id: 'job-0', state: 'DONE' } }),
+      );
+      testStore.store.dispatch(finishDemoDataOperationAction({ projectKey: PROJECT, id }));
+    });
+
+    expect(onGenerated).toHaveBeenCalledTimes(1);
   });
 
   test('does not reload the launches when the job failed', () => {

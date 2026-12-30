@@ -64,11 +64,14 @@ const messages = defineMessages({
     id: 'LaunchesEmptyState.generateButton',
     defaultMessage: 'Generate Demo Data',
   },
-  // the dialog text waits for the product owner's approval (US-LAUN-ALV-007)
+  // draft text of US-LAUN-ALV-007, open point 5: waits for the product owner's approval
   confirmText: {
     id: 'LaunchesEmptyState.confirmText',
     defaultMessage:
-      'Quick sample adds 5 launches, a TMS library of 25 test cases and 3 test runs to this project. You can delete it later in Project Settings → Demo Data.',
+      'Demo data will be added to this project. Not only launches are created: a filter, a dashboard with widgets, ' +
+      'a pattern rule, and test management data (folders, test cases, a milestone, a test plan, and test runs) are ' +
+      'added too, and Auto Pattern-Analysis is turned on in the project. The names of the demo entities start with ' +
+      '"Demo". The data that the project already has is not changed.',
   },
   confirmButton: {
     id: 'LaunchesEmptyState.confirmButton',
@@ -92,7 +95,7 @@ export const LaunchesEmptyState = ({ onGenerated }) => {
   // the request and its job live in the store, as on the Demo Data tab
   const operation = useSelector((state) => demoDataOperationSelector(state, projectKey));
   const job = useSelector((state) => demoDataJobSelector(state, projectKey));
-  const startedId = useRef(null);
+  const previousOperation = useRef(operation);
   const viewTracked = useRef(false);
 
   useEffect(() => {
@@ -104,12 +107,16 @@ export const LaunchesEmptyState = ({ onGenerated }) => {
   }, [trackEvent]);
 
   useEffect(() => {
-    // the job started here has ended: the launches it wrote are shown when it is done
-    if (startedId.current && operation?.id !== startedId.current) {
-      startedId.current = null;
-      if (job?.state === DEMO_JOB_DONE) {
-        onGenerated();
-      }
+    // a generation of this project has ended, also one started before the page was opened again or on the Demo Data
+    // tab: the launches it wrote are shown when it is done
+    const previous = previousOperation.current;
+    previousOperation.current = operation;
+    if (
+      previous?.type === DEMO_DATA_GENERATE &&
+      operation?.id !== previous.id &&
+      job?.state === DEMO_JOB_DONE
+    ) {
+      onGenerated();
     }
   }, [operation, job, onGenerated]);
 
@@ -120,7 +127,6 @@ export const LaunchesEmptyState = ({ onGenerated }) => {
     if (!id) {
       return;
     }
-    startedId.current = id;
     dispatch(
       runDemoDataJobAction({
         key: requestProjectKey,
