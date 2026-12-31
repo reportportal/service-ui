@@ -125,8 +125,25 @@ describe('DeleteDemoDataBlock', () => {
     expect(deleteButton(wrapper).prop('disabled')).toBe(false);
   });
 
-  test('sends GA4 event 76 on the click, before the confirmation', () => {
+  test('sends no GA4 event 76 when the dialog opens', () => {
     openDialog();
+
+    expect(mockTrackEvent).not.toHaveBeenCalled();
+  });
+
+  test('sends GA4 event 76 once, on the click of Delete in the dialog', async () => {
+    fetch.mockResolvedValue(fullResult);
+    const dialog = mount(
+      <Provider store={testStore.store}>
+        <IntlProvider locale="en" onError={() => {}}>
+          {openDialog()}
+        </IntlProvider>
+      </Provider>,
+    );
+
+    await act(async () => {
+      dialog.find('button[data-automation-id="submitButton"]').simulate('click');
+    });
 
     expect(mockTrackEvent).toHaveBeenCalledTimes(1);
     expect(mockTrackEvent).toHaveBeenCalledWith(
@@ -138,6 +155,21 @@ describe('DeleteDemoDataBlock', () => {
       place: 'demo_data',
       element_name: 'button_delete_demo_data',
     });
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  test('sends no GA4 event 76 on Cancel', () => {
+    const dialog = mount(
+      <Provider store={testStore.store}>
+        <IntlProvider locale="en" onError={() => {}}>
+          {openDialog()}
+        </IntlProvider>
+      </Provider>,
+    );
+
+    dialog.find('button[data-automation-id="cancelButton"]').simulate('click');
+
+    expect(mockTrackEvent).not.toHaveBeenCalled();
     expect(fetch).not.toHaveBeenCalled();
   });
 

@@ -95,6 +95,11 @@ module.exports = {
       favicon: path.resolve(__dirname, '../src/common/img/favicon.ico'),
     }),
     new FontPreloadPlugin(),
+    // moment requires all its locales, only the languages of the application are used
+    new webpack.ContextReplacementPlugin(
+      /[\\/]moment[\\/]locale$/,
+      /^\.\/(be|es|ru|uk|zh-cn)(\.js)?$/,
+    ),
     new webpack.ProvidePlugin({
       React: 'react',
       Utils: 'common/utils',

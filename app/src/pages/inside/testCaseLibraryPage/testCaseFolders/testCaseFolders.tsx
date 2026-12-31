@@ -285,7 +285,10 @@ export const TestCaseFolders = () => {
         }),
       );
 
-      expandFoldersToLevel(urlFolderIdNumber);
+      // Expand only the ancestors so the folder is visible; the folder itself keeps its state.
+      if (activeFolder?.parentFolderId) {
+        expandFoldersToLevel(activeFolder.parentFolderId);
+      }
     } else if (!activeFolder && urlFolderId === '') {
       dispatch(getAllTestCasesAction(queryParams));
     }

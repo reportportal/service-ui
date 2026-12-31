@@ -3031,6 +3031,7 @@
   "Project.deleteDefectTypeSuccess": "Tipo de defecto eliminado exitosamente",
   "Project.updateDefectTypeSuccess": "Tipo de defecto actualizado exitosamente",
   "ProjectActivity.projectProps": "propiedades del proyecto:",
+  "ProjectActivity.renamedProject": "renombró el proyecto de <name>{oldValue}</name> a <name>{newValue}</name>.",
   "ProjectActivity.updateProject": "actualizado",
   "ProjectActivityControls.CriteriaFieldLabel": "Criterios para el widget",
   "ProjectActivityControls.ItemsFieldLabel": "Elementos",

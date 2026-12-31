@@ -3,7 +3,9 @@ import { all, takeEvery } from 'redux-saga/effects';
 import { URLS } from 'common/urls';
 import { redirect } from 'redux-first-router';
 import { fetch } from 'common/utils';
+import { canWorkWithFilters } from 'common/utils/permissions';
 import { ERROR_CANCELED, ERROR_UNAUTHORIZED } from 'common/utils/fetch';
+import { addFilterAction } from 'controllers/filter';
 import { setActiveProjectAction } from 'controllers/user';
 import { fetchErrorAction } from 'controllers/fetch';
 import { ORGANIZATIONS_PAGE } from 'controllers/pages';
@@ -15,6 +17,8 @@ import {
   fetchProjectNotificationsSuccessAction,
   fetchExistingLaunchNamesSuccessAction,
   prepareActiveProjectAction,
+  fetchProjectPreferencesErrorAction,
+  updateProjectFilterPreferencesAction,
 } from './actionCreators';
 import { FETCH_PROJECT, PREPARE_ACTIVE_PROJECT } from './constants';
 import {
@@ -24,11 +28,17 @@ import {
   prepareActiveProject,
   fetchProjectPreferences,
   fetchConfigurationAttributes,
+  showFilterOnLaunches,
   updateProjectFilterPreferences,
 } from './sagas';
 
 jest.mock('common/utils', () => ({
   fetch: jest.fn(),
+}));
+
+jest.mock('common/utils/permissions', () => ({
+  ...jest.requireActual('common/utils/permissions'),
+  canWorkWithFilters: jest.fn(),
 }));
 
 jest.mock('controllers/pages', () => ({
@@ -255,7 +265,39 @@ describe('controllers/project/sagas', () => {
         action,
       ).done;
 
-      expect(dispatched).toEqual([showDefaultErrorNotification(error)]);
+      expect(dispatched).toContainEqual(showDefaultErrorNotification(error));
+    });
+
+    test('fetchProjectPreferences reports the failure so that nothing waits for the filters', async () => {
+      const dispatched = [];
+      fetch.mockRejectedValue({ message: 'Bad gateway' });
+
+      await runSaga(
+        { dispatch: (action) => dispatched.push(action), getState: () => ({}) },
+        fetchProjectPreferences,
+        { payload: 'demo' },
+      ).done;
+
+      expect(dispatched).toContainEqual(fetchProjectPreferencesErrorAction());
+    });
+
+    test.each([
+      ['PUT', 0],
+      ['DELETE', 1],
+    ])('%s of an existing filter preference shows %i notifications', async (method, count) => {
+      const dispatched = [];
+      fetch.mockRejectedValue({ errorCode: 4091, message: 'already exists' });
+
+      await runSaga(
+        {
+          dispatch: (action) => dispatched.push(action),
+          getState: () => ({ project: { info: { projectKey: 'demo' } } }),
+        },
+        updateProjectFilterPreferences,
+        { payload: { filterId: 1, method } },
+      ).done;
+
+      expect(dispatched).toHaveLength(count);
     });
 
     test.each([
@@ -283,5 +325,42 @@ describe('controllers/project/sagas', () => {
         expect(dispatched).toEqual([]);
       },
     );
+  });
+
+  describe('showFilterOnLaunches', () => {
+    const filter = { id: 15800, name: 'Test filter' };
+    const state = {
+      location: { payload: { filterId: 15800 } },
+      filters: { launchesFilters: [] },
+    };
+
+    test('persists filter preference when the user can work with filters', async () => {
+      canWorkWithFilters.mockReturnValue(true);
+      const dispatched = [];
+
+      await runSaga(
+        { dispatch: (action) => dispatched.push(action), getState: () => state },
+        showFilterOnLaunches,
+        { payload: filter },
+      ).done;
+
+      expect(dispatched).toEqual([
+        addFilterAction(filter),
+        updateProjectFilterPreferencesAction(filter.id, 'PUT'),
+      ]);
+    });
+
+    test('adds filter only to local store when the user cannot work with filters', async () => {
+      canWorkWithFilters.mockReturnValue(false);
+      const dispatched = [];
+
+      await runSaga(
+        { dispatch: (action) => dispatched.push(action), getState: () => state },
+        showFilterOnLaunches,
+        { payload: filter },
+      ).done;
+
+      expect(dispatched).toEqual([addFilterAction(filter)]);
+    });
   });
 });

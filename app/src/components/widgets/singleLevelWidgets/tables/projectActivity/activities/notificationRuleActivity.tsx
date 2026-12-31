@@ -16,14 +16,17 @@
 
 import type { ReactNode } from 'react';
 import { defineMessages, useIntl } from 'react-intl';
+import Link from 'redux-first-router-link';
 import {
   CREATE_NOTIFICATION_RULE,
   UPDATE_NOTIFICATION_RULE,
   DELETE_NOTIFICATION_RULE,
 } from 'common/constants/actionTypes';
+import { NOTIFICATIONS } from 'common/constants/settingsTabs';
 import { createClassnames } from 'common/utils/createClassnames';
 import type { ProjectActivityItemBase } from './activityShape';
 import { getActivityHistory } from './activityShape';
+import { getProjectSettingTabPageLink } from './utils';
 import styles from './common.scss';
 
 const cx = createClassnames(styles);
@@ -33,11 +36,9 @@ type NotificationRuleActivityAction =
   | typeof UPDATE_NOTIFICATION_RULE
   | typeof DELETE_NOTIFICATION_RULE;
 
-type NotificationRuleActivityItem = ProjectActivityItemBase<
-  NotificationRuleActivityAction
-> & {
+type NotificationRuleActivityItem = ProjectActivityItemBase<NotificationRuleActivityAction> & {
   objectName: string;
-}
+};
 
 const messages = defineMessages({
   createdRule: {
@@ -76,7 +77,7 @@ const getRuleStateMessage = (enabled: string | undefined) => {
     return messages.ruleDisabled;
   }
   return undefined;
-}
+};
 
 interface NotificationRuleActivityProps {
   activity: NotificationRuleActivityItem;
@@ -91,7 +92,19 @@ export const RuleNotificationActivity = ({ activity }: NotificationRuleActivityP
 
   return formatMessage(actionMessage, {
     actor: activity.user,
-    name: <span className={cx('activity-name')}>{activity.objectName}</span>,
+    name: (
+      <Link
+        to={getProjectSettingTabPageLink(
+          activity.organizationSlug,
+          activity.projectSlug,
+          NOTIFICATIONS,
+        )}
+        className={cx('link')}
+        target="_blank"
+      >
+        {activity.objectName}
+      </Link>
+    ),
     user: renderUser,
     ruleState: ruleState ? formatMessage(ruleState) : '',
   });
