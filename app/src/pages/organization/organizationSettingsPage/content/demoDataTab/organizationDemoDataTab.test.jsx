@@ -40,8 +40,8 @@ const world = (extra = {}) => ({
   projects: [
     { name: 'Quality Hub', slug: 'quality-hub', pack: 'hero', exists: false, demo: false },
     { name: 'Getting Started', slug: 'getting-started', pack: 'start', exists: true, demo: false },
+    { name: 'Auto-Analyzer', slug: 'auto-analyzer', pack: 'team', exists: true, demo: true },
   ],
-  people: [{ fullName: 'Joyce Byers', email: 'joyce.byers@example.com', exists: true, demo: true }],
   blockers: [],
   job: null,
   ...extra,
@@ -79,7 +79,7 @@ describe('OrganizationDemoDataTab', () => {
     });
   });
 
-  test('reads the world of the organization and lists its projects and people', () => {
+  test('reads the world of the organization and lists its projects', () => {
     const wrapper = render();
 
     expect(testStore.dispatched(FETCH_DEMO_WORLD_STATUS)[0].payload.orgId).toBe(ORG_ID);
@@ -90,9 +90,25 @@ describe('OrganizationDemoDataTab', () => {
 
     expect(projects).toContain('Quality HubWill be created');
     expect(projects).toContain('Getting StartedExists, not demo data');
-    expect(wrapper.find('[data-automation-id="demoWorldPeople"]').first().text()).toContain(
-      'Joyce ByersGenerated',
+    expect(projects).toContain('Auto-AnalyzerGenerated');
+  });
+
+  test('ignores the people that an older server still sends', () => {
+    const wrapper = render();
+    setWorld(
+      world({
+        projects: [
+          { name: 'Quality Hub', slug: 'quality-hub', pack: 'hero', exists: false, demo: false },
+        ],
+        people: [
+          { fullName: 'Joyce Byers', email: 'joyce.byers@example.com', exists: true, demo: true },
+        ],
+      }),
     );
+    wrapper.update();
+
+    expect(wrapper.text()).not.toContain('Joyce Byers');
+    expect(button(wrapper, 'deleteDemoWorld').prop('disabled')).toBe(true);
   });
 
   test('generates the world after a confirmation', () => {
@@ -161,7 +177,6 @@ describe('OrganizationDemoDataTab', () => {
         projects: [
           { name: 'Quality Hub', slug: 'quality-hub', pack: 'hero', exists: false, demo: false },
         ],
-        people: [],
       }),
     );
 
@@ -176,7 +191,7 @@ describe('OrganizationDemoDataTab', () => {
       testStore.store.dispatch(
         setDemoDataJobAction({
           projectKey: demoWorldKey(ORG_ID),
-          job: { id: 'w', state: 'RUNNING', step: 'people' },
+          job: { id: 'w', state: 'RUNNING', step: 'projects' },
         }),
       );
     });
@@ -184,7 +199,7 @@ describe('OrganizationDemoDataTab', () => {
     expect(button(wrapper, 'generateDemoWorld').prop('disabled')).toBe(true);
     expect(button(wrapper, 'deleteDemoWorld').prop('disabled')).toBe(true);
     expect(wrapper.find('[data-automation-id="demoJobProgress"]').first().text()).toContain(
-      'Working: people',
+      'Working: projects',
     );
   });
 
@@ -226,7 +241,7 @@ describe('OrganizationDemoDataTab', () => {
       testStore.store.dispatch(
         setDemoDataJobAction({
           projectKey: demoWorldKey(ORG_ID),
-          job: { id: 'w', state: 'DONE', step: 'people' },
+          job: { id: 'w', state: 'DONE', step: 'projects' },
         }),
       );
       startDemoDataOperation(testStore.store, demoWorldKey(ORG_ID), DEMO_DATA_GENERATE);

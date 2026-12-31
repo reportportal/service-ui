@@ -32,6 +32,20 @@ jest.mock('./hooks/useManualLaunchesEmptyStateButtons', () => ({
   ],
 }));
 
+const mockEmptyStateProps = jest.fn();
+
+jest.mock('pages/inside/common/emptyStatePage', () => {
+  const { EmptyStatePage } = jest.requireActual('pages/inside/common/emptyStatePage');
+
+  return {
+    EmptyStatePage: (props) => {
+      mockEmptyStateProps(props);
+
+      return EmptyStatePage(props);
+    },
+  };
+});
+
 const CTA_SELECTOR = '[data-automation-id="emptyStateCreateManualLaunchButton"]';
 
 describe('ManualLaunchesEmptyState', () => {
@@ -84,6 +98,14 @@ describe('ManualLaunchesEmptyState', () => {
     expect(onCreateLaunch).toHaveBeenCalledTimes(1);
   });
 
+  test('shows the browser window with the play icon', () => {
+    render({ onCreateLaunch: jest.fn() });
+
+    expect(mockEmptyStateProps).toHaveBeenLastCalledWith(
+      expect.objectContaining({ imageType: 'play' }),
+    );
+  });
+
   test('keeps the links below the CTA', () => {
     render({ onCreateLaunch: jest.fn() });
 
@@ -110,5 +132,29 @@ describe('ManualLaunchesEmptyState', () => {
     render();
 
     expect(container.querySelector(CTA_SELECTOR)).toBeNull();
+  });
+
+  test.each([
+    ['who can create launches', true],
+    ['who cannot create launches', false],
+  ])('shows the Documentation link below the links to a user %s', (_, canCreate) => {
+    mockPermissions.canCreateManualLaunch = canCreate;
+
+    render({ onCreateLaunch: jest.fn() });
+
+    const docsLink = container.querySelector('[data-automation-id="emptyStatePageDocsLink"]');
+    const lastLink = [...container.querySelectorAll('button')].find(
+      (button) => button.textContent === 'Open Test Library',
+    );
+
+    expect(docsLink).not.toBeNull();
+    expect(docsLink.textContent).toContain('Documentation');
+    expect(docsLink.getAttribute('href')).toBe(
+      'https://reportportal.io/docs/test-management-system/manual-launches/',
+    );
+    expect(docsLink.getAttribute('target')).toBe('_blank');
+    expect(
+      lastLink.compareDocumentPosition(docsLink) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 });

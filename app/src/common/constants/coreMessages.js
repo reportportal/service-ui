@@ -14,18 +14,23 @@
  * limitations under the License.
  */
 
-import localeUK from '../../../localization/translated/uk.json';
-import localeRU from '../../../localization/translated/ru.json';
-import localeBE from '../../../localization/translated/be.json';
-import localeZH from '../../../localization/translated/zh.json';
-import localeES from '../../../localization/translated/es.json';
+// Core (host) message catalog per language, each one is a separate chunk. `en` is intentionally
+// absent: English is covered by `defaultMessage` in `defineMessages`.
+const CORE_MESSAGES_LOADERS = {
+  ru: () => import('../../../localization/translated/ru.json'),
+  be: () => import('../../../localization/translated/be.json'),
+  uk: () => import('../../../localization/translated/uk.json'),
+  zh: () => import('../../../localization/translated/zh.json'),
+  es: () => import('../../../localization/translated/es.json'),
+};
 
-// Core (host) message catalog per language. `en` is intentionally absent:
-// English is covered by `defaultMessage` in `defineMessages`.
-export const CORE_MESSAGES = {
-  ru: localeRU,
-  be: localeBE,
-  uk: localeUK,
-  zh: localeZH,
-  es: localeES,
+// Without the catalog the default messages are shown, so a failed load does not block the page
+export const loadCoreMessages = async (lang) => {
+  try {
+    const { default: messages } = (await CORE_MESSAGES_LOADERS[lang]?.()) || {};
+
+    return messages || {};
+  } catch {
+    return {};
+  }
 };

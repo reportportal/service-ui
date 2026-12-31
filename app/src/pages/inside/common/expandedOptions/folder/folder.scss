@@ -111,9 +111,11 @@
         font-size: 13px;
         font-family: $FONT-ROBOTO-REGULAR;
         color: var(--rp-ui-base-e-400);
+        flex-shrink: 0;
         margin-left: 16px;
         min-width: 16px;
         text-align: right;
+        white-space: nowrap;
       }
 
       &--icon {
@@ -211,6 +213,7 @@
     display: flex;
     align-items: center;
     justify-content: flex-end;
+    flex-shrink: 0;
     height: 20px;
     min-width: 16px;
     margin-left: 16px;
