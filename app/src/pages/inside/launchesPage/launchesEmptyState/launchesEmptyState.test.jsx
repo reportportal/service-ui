@@ -19,9 +19,12 @@ import { mount } from 'enzyme';
 import { IntlProvider } from 'react-intl';
 import { Provider } from 'react-redux';
 import { SHOW_MODAL } from 'controllers/modal';
-import { RUN_DEMO_DATA_JOB } from 'controllers/demoData/constants';
+import { fetch } from 'common/utils';
+import { LOGOUT } from 'controllers/auth/constants';
+import { FETCH_DEMO_DATA_STATUS, RUN_DEMO_DATA_JOB } from 'controllers/demoData/constants';
 import {
   DEMO_DATA_GENERATE,
+  demoDataOperationSelector,
   finishDemoDataOperationAction,
   setDemoDataJobAction,
   startDemoDataOperation,
@@ -33,6 +36,10 @@ import {
   QUICK_START_GUIDE_URL,
 } from './launchesEmptyState';
 
+jest.mock('common/utils', () => ({
+  ...jest.requireActual('common/utils'),
+  fetch: jest.fn(),
+}));
 const mockTrackEvent = jest.fn();
 jest.mock('react-tracking', () => ({ useTracking: () => ({ trackEvent: mockTrackEvent }) }));
 let mockRoles;
@@ -93,8 +100,11 @@ const endJob = (state) => {
   });
 };
 
+const STATUS_URL = `../api/v1/demo/${PROJECT}`;
+
 describe('LaunchesEmptyState', () => {
   beforeEach(() => {
+    fetch.mockReset();
     testStore = createDemoDataTestStore(PROJECT);
     mockTrackEvent.mockReset();
     mockRoles = ROLES.editor;
@@ -260,5 +270,70 @@ describe('LaunchesEmptyState', () => {
     render();
 
     expect(eventsOf({ action: 'view_empty_state' })).toHaveLength(2);
+  });
+
+  test('reads the demo data status of the project when it is shown', () => {
+    render();
+
+    expect(testStore.dispatched(FETCH_DEMO_DATA_STATUS).map(({ payload }) => payload)).toEqual([
+      {
+        projectKey: PROJECT,
+        successMessage: 'Demo data has been successfully generated',
+        infoMessage: '',
+      },
+    ]);
+  });
+
+  test('does not read the demo data status for a viewer', () => {
+    mockRoles = ROLES.viewer;
+    render();
+
+    expect(testStore.dispatched(FETCH_DEMO_DATA_STATUS)).toHaveLength(0);
+  });
+
+  test('shows the progress of a job that runs after a page reload and reloads the launches when it ends', () => {
+    // the poll timer of the followed job never fires: the test ends the job itself
+    jest.useFakeTimers();
+    // after a reload the store knows no job, only the server does
+    testStore = createDemoDataTestStore(PROJECT, { sagas: true });
+    const running = { id: 'job-1', kind: 'pack', state: 'RUNNING', step: 'settings' };
+    // a plain value, not a promise: the status read ends in the same act as the mount
+    fetch.mockImplementation((url) => {
+      if (url === STATUS_URL) {
+        return { pack: null, job: running, packs: [] };
+      }
+      throw new Error(`unexpected ${url}`);
+    });
+
+    try {
+      const wrapper = render();
+      wrapper.update();
+
+      expect(fetch).toHaveBeenCalledWith(STATUS_URL);
+      expect(wrapper.find('[data-automation-id="demoJobProgress"]').exists()).toBe(true);
+      expect(generateButton(wrapper).prop('disabled')).toBe(true);
+      expect(onGenerated).not.toHaveBeenCalled();
+
+      // what the followed job sends when it is done
+      const { id } = demoDataOperationSelector(testStore.store.getState(), PROJECT);
+      expect(id).toBe('restored_job-1');
+      act(() => {
+        testStore.store.dispatch(
+          setDemoDataJobAction({ projectKey: PROJECT, job: { ...running, state: 'DONE' } }),
+        );
+        testStore.store.dispatch(finishDemoDataOperationAction({ projectKey: PROJECT, id }));
+      });
+      wrapper.update();
+
+      expect(onGenerated).toHaveBeenCalledTimes(1);
+      expect(generateButton(wrapper).prop('disabled')).toBe(false);
+      expect(wrapper.find('[data-automation-id="demoJobProgress"]').exists()).toBe(false);
+    } finally {
+      // stops the following of the job
+      act(() => {
+        testStore.store.dispatch({ type: LOGOUT });
+      });
+      jest.useRealTimers();
+    }
   });
 });

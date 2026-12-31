@@ -31,6 +31,7 @@ import {
   DEMO_PACK_START,
   demoDataJobSelector,
   demoDataOperationSelector,
+  fetchDemoDataStatusAction,
   runDemoDataJobAction,
   startDemoDataOperation,
 } from 'controllers/demoData';
@@ -105,6 +106,21 @@ export const LaunchesEmptyState = ({ onGenerated }) => {
       trackEvent(LAUNCHES_EMPTY_STATE_EVENTS.VIEW_EMPTY_STATE);
     }
   }, [trackEvent]);
+
+  useEffect(() => {
+    // after a reload the store knows no job: the status read follows a running one again, so its progress is shown,
+    // the button is disabled and the launches are reloaded when it is done
+    if (canSeeDemoData) {
+      dispatch(
+        fetchDemoDataStatusAction({
+          projectKey,
+          successMessage: formatMessage(messages.generated),
+        }),
+      );
+    }
+    // read once per project; the message is the same text on every render
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dispatch, projectKey, canSeeDemoData]);
 
   useEffect(() => {
     // a generation of this project has ended, also one started before the page was opened again or on the Demo Data
