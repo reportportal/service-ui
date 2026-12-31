@@ -27,6 +27,11 @@ import { URLS } from 'common/urls';
 
 import { messages } from '../messages';
 
+const AUTOCOMPLETE_PROPS = {
+  useFixedPositioning: true,
+  adaptiveOptionsHeight: true,
+};
+
 interface AttributeListFieldProps {
   input: {
     value: unknown[];
@@ -48,6 +53,10 @@ interface AttributeListFieldProps {
   isAttributeValueRequired?: boolean;
   keyPlaceholder?: string;
   valuePlaceholder?: string;
+  autocompleteProps?: {
+    useFixedPositioning?: boolean;
+    adaptiveOptionsHeight?: boolean;
+  };
 }
 
 const AttributeListField = ({ input, meta, ...rest }: AttributeListFieldProps) => (
@@ -101,6 +110,7 @@ export const TestPlanAttributes = ({ name = 'attributes', validate }: TestPlanAt
           valuePlaceholder={formatMessage(messages.attributeValuePlaceholderRequired)}
           getURIKey={getURIKey}
           getURIValue={getURIValue}
+          autocompleteProps={AUTOCOMPLETE_PROPS}
         />
       </FieldElement>
     </div>
