@@ -16,7 +16,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useIntl } from 'react-intl';
-import { useSelector } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
 import { useTracking } from 'react-tracking';
 import { isEmpty } from 'es-toolkit/compat';
 import { Button, RunManualIcon } from '@reportportal/ui-kit';
@@ -29,11 +29,14 @@ import { PageLoader } from 'pages/inside/testPlansPage/pageLoader';
 import { ExecutionStatus } from 'pages/inside/manualLaunchesPage/types';
 import { MANUAL_LAUNCHES_PAGE, MANUAL_LAUNCH_DETAILS_PAGE } from 'controllers/pages';
 import { availableBtsIntegrationsSelector } from 'controllers/plugins';
+import { projectKeySelector } from 'controllers/project';
+import { IN_PROGRESS } from 'common/constants/testStatuses';
 import {
   activeManualLaunchExecutionSelector,
   isLoadingActiveManualLaunchExecutionSelector,
   manualLaunchFoldersSelector,
   MANUAL_SCENARIO_TYPE_TEXT,
+  updateManualLaunchExecutionStatusAction,
 } from 'controllers/manualLaunch';
 import {
   useProjectDetails,
@@ -65,6 +68,8 @@ const cx = createClassnames(styles);
 export const ManualLaunchExecutionPage = () => {
   const { formatMessage } = useIntl();
   const { trackEvent } = useTracking();
+  const dispatch = useDispatch();
+  const projectKey = useSelector(projectKeySelector);
   const { organizationSlug, projectSlug } = useProjectDetails();
   const { canManageExecutions } = useUserPermissions();
   const launchId = useManualLaunchId();
@@ -175,8 +180,17 @@ export const ManualLaunchExecutionPage = () => {
     }
   }, [hasStatus]);
 
+  // Same as Run Test in the execution side panel: the execution is saved as In Progress.
   const handleRunTestClick = () => {
     setShowStatusButtons(true);
+    dispatch(
+      updateManualLaunchExecutionStatusAction({
+        projectKey,
+        launchId,
+        executionId: execution.id,
+        status: IN_PROGRESS,
+      }),
+    );
   };
 
   const renderHeaderActions = () => {
