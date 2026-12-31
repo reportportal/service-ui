@@ -45,15 +45,11 @@ const messages = defineMessages({
   description: {
     id: 'OrganizationDemoDataTab.description',
     defaultMessage:
-      'The demo world adds demo people and projects with demo data to this organization: Quality Hub with the full demo, Getting Started with the quick sample, and Auto-Analyzer. The demo people have no password and get no e-mail. Only administrators see this tab.',
+      'The demo world adds projects with demo data to this organization: Quality Hub with the full demo, Getting Started with the quick sample, and Auto-Analyzer. Only administrators see this tab.',
   },
   projects: {
     id: 'OrganizationDemoDataTab.projects',
     defaultMessage: 'Projects',
-  },
-  people: {
-    id: 'OrganizationDemoDataTab.people',
-    defaultMessage: 'People',
   },
   willBeCreated: {
     id: 'OrganizationDemoDataTab.willBeCreated',
@@ -82,12 +78,12 @@ const messages = defineMessages({
   generateConfirm: {
     id: 'OrganizationDemoDataTab.generateConfirm',
     defaultMessage:
-      'The demo people and projects listed on the page are created in this organization, and each project gets its demo data. It takes a few minutes; you can leave the page meanwhile.',
+      'The projects listed on the page are created in this organization, and each project gets its demo data. It takes a few minutes; you can leave the page meanwhile.',
   },
   deleteConfirm: {
     id: 'OrganizationDemoDataTab.deleteConfirm',
     defaultMessage:
-      'The demo projects and the demo people are deleted. Projects that hold other data than demo data stop the delete, and nothing is deleted then. This cannot be undone.',
+      'The demo projects are deleted. Projects that hold other data than demo data stop the delete, and nothing is deleted then. This cannot be undone.',
   },
   generatedNotification: {
     id: 'OrganizationDemoDataTab.generatedNotification',
@@ -161,11 +157,8 @@ export const OrganizationDemoDataTab = () => {
   }
 
   const projects = status.projects ?? [];
-  const people = status.people ?? [];
   const blockers = status.blockers ?? [];
-  const hasDemo =
-    projects.some((item) => item.exists && item.demo) ||
-    people.some((item) => item.exists && item.demo);
+  const hasDemo = projects.some((item) => item.exists && item.demo);
   const finishedJob = job && DEMO_JOB_FINAL_STATES.includes(job.state) ? job : null;
 
   const run = (type, method, successMessage) => {
@@ -219,17 +212,6 @@ export const OrganizationDemoDataTab = () => {
             {projects.map((item) => (
               <li key={item.slug}>
                 <span className={cx('name')}>{item.name}</span>
-                <span className={cx('state')}>{formatMessage(stateOf(item))}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-        <div className={cx('list')} data-automation-id="demoWorldPeople">
-          <h5 className={cx('list-header')}>{formatMessage(messages.people)}</h5>
-          <ul>
-            {people.map((item) => (
-              <li key={item.email}>
-                <span className={cx('name')}>{item.fullName}</span>
                 <span className={cx('state')}>{formatMessage(stateOf(item))}</span>
               </li>
             ))}
