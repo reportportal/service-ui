@@ -4,11 +4,8 @@ export API_URL=${API_URL:-../api}
 export AUTH_URL=${AUTH_URL:-../uat}
 export EXTRA_NGINX_CONFIG=${EXTRA_NGINX_CONFIG:-/etc/nginx/extra-conf.d/*.conf}
 
-if [ "$APP_ENV" = "prod" ]; then
-    export STATIC_CACHE_CONTROL="public, max-age=2592000, s-maxage=31536000"
-else
-    export STATIC_CACHE_CONTROL="public, must-revalidate"
-fi
+# Cache-Control of the files with a content hash in the name
+export STATIC_CACHE_CONTROL=${STATIC_CACHE_CONTROL:-"public, max-age=31536000, immutable"}
 
 echo "Generating config.json from template..."
 
