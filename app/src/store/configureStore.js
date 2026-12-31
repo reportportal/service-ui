@@ -24,6 +24,7 @@ import { initAuthInterceptor } from 'common/utils/fetch';
 import { LOGOUT_COMPLETE } from 'controllers/auth';
 import routesMap, { onBeforeRouteChange } from 'routes/routesMap';
 import { organizationProjectRouteMiddleware } from './organizationProjectRouteMiddleware';
+import { tmsUserSettingsRouteMiddleware } from './tmsUserSettingsRouteMiddleware';
 import { actionSanitizer, stateSanitizer } from './actionSanitizer';
 import reducers from './reducers';
 import { rootSagas } from './rootSaga';
@@ -54,7 +55,12 @@ export const configureStore = (history, preloadedState) => {
   const appReducer = combineReducers({ ...reducers, location: reducer });
   const rootReducer = createRootReducer(appReducer);
   const saga = createSagaMiddleware();
-  const middlewares = applyMiddleware(saga, organizationProjectRouteMiddleware, middleware);
+  const middlewares = applyMiddleware(
+    saga,
+    tmsUserSettingsRouteMiddleware,
+    organizationProjectRouteMiddleware,
+    middleware,
+  );
   const enhancers = composeEnhancers(enhancer, middlewares);
   const store = createStore(rootReducer, preloadedState, enhancers);
 

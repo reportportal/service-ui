@@ -30,7 +30,9 @@ import {
 import { updateTmsUserSettingsAction } from './actionCreators';
 import {
   collectChangedTmsUserSettings,
+  getPendingTmsUserSettingsSync,
   syncTmsUserSettings,
+  syncTmsUserSettingsInBackground,
   syncTmsUserSettingsWithinTimeLimit,
   tmsUserSettingsSagas,
   updateTmsUserSettings,
@@ -278,6 +280,38 @@ describe('controllers/tmsUserSettings/sagas', () => {
       await Promise.resolve();
 
       expect(readSettings()).toEqual({ testCaseListPageSize: 20 });
+    });
+  });
+
+  describe('syncTmsUserSettingsInBackground', () => {
+    const startSync = () =>
+      runSaga(
+        { dispatch: () => {}, getState: () => state },
+        syncTmsUserSettingsInBackground,
+        PROJECT_KEY,
+      );
+
+    test('is pending until the settings are in local storage', async () => {
+      fetchMock.mockResolvedValue({ settings: { testCaseListPageSize: 50 } });
+      startSync();
+      const pendingSync = getPendingTmsUserSettingsSync();
+      expect(pendingSync).not.toBeNull();
+
+      await pendingSync;
+
+      expect(readSettings().testCaseListPageSize).toBe(50);
+      expect(getPendingTmsUserSettingsSync()).toBeNull();
+    });
+
+    test('is not pending after it is cancelled', async () => {
+      fetchMock.mockReturnValue(new Promise(() => {}));
+      const task = startSync();
+      const pendingSync = getPendingTmsUserSettingsSync();
+
+      task.cancel();
+      await pendingSync;
+
+      expect(getPendingTmsUserSettingsSync()).toBeNull();
     });
   });
 

@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { fetch } from 'common/utils';
+import { fetch, isEmptyObject } from 'common/utils';
 import { URLS } from 'common/urls';
 import { call, takeEvery, takeLatest, all, put, select, take } from 'redux-saga/effects';
 import {
@@ -30,6 +30,7 @@ import {
 } from 'controllers/appInfo/actionCreators';
 import { NOTIFICATION_TYPES, showNotification } from 'controllers/notification';
 import { APP_INFO_NAMESPACE, FETCH_APP_INFO, UPDATE_SERVER_SETTINGS } from './constants';
+import { appInfoSelector } from './selectors';
 import { composeAppInfo } from './utils';
 
 // The API answers /info with a reduced, pre-login payload to anonymous callers and with the full one to a
@@ -42,6 +43,15 @@ const AUTHORIZED_FETCH_OPTIONS = {};
 
 const silentFetch = (...args) => fetch(...args).catch(() => null);
 
+// The build info of the UI service does not change while the page is open
+function* getUiInfo() {
+  const { ui: loadedInfo } = yield select(appInfoSelector);
+
+  return isEmptyObject(loadedInfo || {})
+    ? yield call(silentFetch, URLS.appInfoUi(), ANONYMOUS_FETCH_OPTIONS)
+    : loadedInfo;
+}
+
 export function* fetchAppInfo() {
   const isAuthorized = yield select(isAuthorizedSelector);
   try {
@@ -52,7 +62,7 @@ export function* fetchAppInfo() {
         URLS.appInfoApi(),
         isAuthorized ? AUTHORIZED_FETCH_OPTIONS : ANONYMOUS_FETCH_OPTIONS,
       ),
-      call(silentFetch, URLS.appInfoUi(), ANONYMOUS_FETCH_OPTIONS),
+      call(getUiInfo),
     ]);
     yield put(fetchSuccessAction(APP_INFO_NAMESPACE, composeAppInfo(apiInfo, uiInfo || {})));
   } catch (error) {

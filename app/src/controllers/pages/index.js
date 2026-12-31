@@ -89,6 +89,7 @@ export {
   PROJECT_USERDEBUG_LOG_PAGE,
   pageNames,
   adminPageNames,
+  TMS_PAGES,
   OAUTH_SUCCESS,
   HOME_PAGE,
   CLEAR_PAGE_STATE,

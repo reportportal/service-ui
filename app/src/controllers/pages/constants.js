@@ -155,6 +155,22 @@ export const adminPageNames = {
   [PLUGIN_UI_EXTENSION_ADMIN_PAGE]: PLUGIN_UI_EXTENSION_ADMIN_PAGE,
 };
 
+// Pages of the test management (isTMS in routes/constants) and the test case page: their lists use the
+// TMS settings of the user
+export const TMS_PAGES = new Set([
+  MANUAL_LAUNCHES_PAGE,
+  MANUAL_LAUNCH_DETAILS_PAGE,
+  MANUAL_LAUNCH_EXECUTION_PAGE,
+  PROJECT_MILESTONES_PAGE,
+  PROJECT_TEST_PLAN_DETAILS_PAGE,
+  TEST_CASE_LIBRARY_PAGE,
+  TEST_CASE_DETAILS_PAGE,
+  PRODUCT_VERSIONS_PAGE,
+  PRODUCT_VERSIONS_TAB_PAGE,
+  PRODUCT_VERSION_PAGE,
+  PRODUCT_VERSION_TAB_PAGE,
+]);
+
 // Application context levels
 export const APP_LEVEL = {
   PROJECT: 'project',

@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { put, takeEvery, take, all, call } from 'redux-saga/effects';
+import { put, takeEvery, take, all, call, fork, join, cancel } from 'redux-saga/effects';
 import { fetchAppInfoAndWait } from 'controllers/appInfo';
 import { FETCH_USER_ERROR, FETCH_USER_SUCCESS, fetchUserAction } from 'controllers/user';
 import {
@@ -45,25 +45,35 @@ const isTokenUnusable = ({ payload, meta }) =>
   meta?.errorCode === ERROR_CODE_ACCESS_DENIED ||
   meta?.errorCode === ERROR_CODE_NOT_FOUND;
 
+function* fetchUserAndWait() {
+  yield put(fetchUserAction());
+  return yield take([FETCH_USER_SUCCESS, FETCH_USER_ERROR]);
+}
+
 export function* fetchInitialData() {
   clearLegacyTicketsCache();
-  yield put(setTokenAction(getStorageItem(TOKEN_KEY) || DEFAULT_TOKEN));
+  const storedToken = getStorageItem(TOKEN_KEY);
+  yield put(setTokenAction(storedToken || DEFAULT_TOKEN));
   yield put(
     setServiceAvailabilityAction({
       checked: false,
       apiUnavailable: false,
     }),
   );
+  // most often the stored token is valid: its user is requested without waiting for the info
+  const userRequest = storedToken ? yield fork(fetchUserAndWait) : null;
   // anonymous: the login page needs it even when the restored token turns out to be stale
   const appInfoResult = yield call(fetchAppInfoAndWait);
 
   if (appInfoResult.error) {
+    if (userRequest) {
+      yield cancel(userRequest);
+    }
     yield put(setInitialDataReadyAction());
     return;
   }
 
-  yield put(fetchUserAction());
-  const userResult = yield take([FETCH_USER_SUCCESS, FETCH_USER_ERROR]);
+  const userResult = userRequest ? yield join(userRequest) : yield* fetchUserAndWait();
   if (!userResult.error) {
     yield put(authSuccessAction());
     yield put(fetchPluginsAction());
