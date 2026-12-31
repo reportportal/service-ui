@@ -133,12 +133,12 @@ export const TestCaseDetailsHeader = ({
   const items: PopoverItem[] = canManageTestCases
     ? [
         {
-          label: formatMessage(commonMessages.historyOfActions),
-          onClick: handleHistoryOfActions,
-        },
-        {
           label: formatMessage(COMMON_LOCALE_KEYS.DUPLICATE),
           onClick: handleDuplicateTestCase,
+        },
+        {
+          label: formatMessage(commonMessages.historyOfActions),
+          onClick: handleHistoryOfActions,
         },
         {
           label: formatMessage(COMMON_LOCALE_KEYS.DELETE),
