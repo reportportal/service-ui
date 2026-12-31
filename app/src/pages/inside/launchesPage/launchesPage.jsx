@@ -77,7 +77,7 @@ import {
   getFinishedLaunchesUpdate,
   applyFinishedLaunchesUpdate,
   getLaunchesInProgressState,
-  hasFilterValues,
+  isLaunchesEmptyState,
 } from './utils';
 
 const messages = defineMessages({
@@ -626,9 +626,12 @@ export class LaunchesPage extends Component {
 
     const { finishedLaunchesCount } = this.state;
     const canManageActions = canBulkEditItems(userRoles);
-    // the project has no launches: no filter narrows the list (an empty filtered list is "No results")
-    const showEmptyState =
-      !debugMode && activeFilterId === ALL && !hasFilterValues(activeFilterConditions);
+    const showEmptyState = isLaunchesEmptyState({
+      debugMode,
+      pageCount,
+      activeFilterId,
+      filterConditions: activeFilterConditions,
+    });
 
     return (
       <FilterEntitiesContainer

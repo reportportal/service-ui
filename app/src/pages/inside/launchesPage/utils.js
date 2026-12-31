@@ -16,6 +16,7 @@
 
 import { readBatchResult } from 'common/utils/apiResponse';
 import { IN_PROGRESS } from 'common/constants/testStatuses';
+import { ALL, LATEST } from 'common/constants/reservedFilterIds';
 
 // DeleteBulkRS answers 200 even when some launches were not deleted: the launches that are not
 // listed in `successfullyDeleted` failed (their ErrorRS entries carry no id), except those in
@@ -123,3 +124,11 @@ export const hasFilterValues = (conditions = {}) =>
       condition?.value !== null &&
       String(condition.value).trim() !== '',
   );
+
+// The project has no launches: the request has ended with an empty list (pageCount is 0 only after a successful
+// answer, a failed request leaves it empty) and no filter narrows the list (an empty filtered list is "No results")
+export const isLaunchesEmptyState = ({ debugMode, pageCount, activeFilterId, filterConditions }) =>
+  !debugMode &&
+  pageCount === 0 &&
+  [ALL, LATEST].includes(activeFilterId) &&
+  !hasFilterValues(filterConditions);

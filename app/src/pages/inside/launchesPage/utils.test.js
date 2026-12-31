@@ -15,13 +15,17 @@
  */
 
 import { updateLaunchLocallyReducer } from 'controllers/launch/reducer';
-import { UPDATE_LAUNCHES_LOCALLY } from 'controllers/launch/constants';
+import { NAMESPACE, UPDATE_LAUNCHES_LOCALLY } from 'controllers/launch/constants';
+import { fetchErrorAction, fetchSuccessAction } from 'controllers/fetch';
+import { paginationReducer } from 'controllers/pagination';
+import { ALL, LATEST } from 'common/constants/reservedFilterIds';
 import {
   getDeleteLaunchesResult,
   getFinishedLaunchesUpdate,
   applyFinishedLaunchesUpdate,
   getLaunchesInProgressState,
   hasFilterValues,
+  isLaunchesEmptyState,
 } from './utils';
 
 describe('getDeleteLaunchesResult', () => {
@@ -293,5 +297,57 @@ describe('hasFilterValues', () => {
     expect(
       hasFilterValues({ name: { filteringField: 'name', condition: 'cnt', value: 'smoke' } }),
     ).toBe(true);
+  });
+});
+
+describe('isLaunchesEmptyState', () => {
+  const emptyProject = {
+    debugMode: false,
+    pageCount: 0,
+    activeFilterId: ALL,
+    filterConditions: {},
+  };
+  // what the launches page gets as pageCount after the launches request
+  const pageCountAfter = (action) => paginationReducer(NAMESPACE)(undefined, action).totalPages;
+
+  test.each([ALL, LATEST])('is true in the %s view of a project without launches', (filterId) => {
+    expect(isLaunchesEmptyState({ ...emptyProject, activeFilterId: filterId })).toBe(true);
+  });
+
+  test('is false in a saved filter, in debug mode, or when a condition has a value', () => {
+    expect(isLaunchesEmptyState({ ...emptyProject, activeFilterId: 42 })).toBe(false);
+    expect(isLaunchesEmptyState({ ...emptyProject, debugMode: true })).toBe(false);
+    expect(
+      isLaunchesEmptyState({
+        ...emptyProject,
+        filterConditions: { name: { filteringField: 'name', condition: 'cnt', value: 'smoke' } },
+      }),
+    ).toBe(false);
+  });
+
+  test('is true after a successful answer without launches', () => {
+    const pageCount = pageCountAfter(
+      fetchSuccessAction(NAMESPACE, {
+        content: [],
+        page: { number: 1, size: 50, totalElements: 0, totalPages: 0 },
+      }),
+    );
+
+    expect(pageCount).toBe(0);
+    expect(isLaunchesEmptyState({ ...emptyProject, pageCount })).toBe(true);
+  });
+
+  test.each([ALL, LATEST])('is false in the %s view when the request fails', (filterId) => {
+    const pageCount = pageCountAfter(fetchErrorAction(NAMESPACE, new Error('500')));
+
+    expect(pageCount).toBeUndefined();
+    expect(isLaunchesEmptyState({ ...emptyProject, activeFilterId: filterId, pageCount })).toBe(
+      false,
+    );
+  });
+
+  test('is false while the first request is on the way', () => {
+    expect(isLaunchesEmptyState({ ...emptyProject, pageCount: undefined })).toBe(false);
+    expect(isLaunchesEmptyState({ ...emptyProject, pageCount: null })).toBe(false);
   });
 });
