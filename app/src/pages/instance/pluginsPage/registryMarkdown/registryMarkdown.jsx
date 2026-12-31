@@ -18,7 +18,7 @@ import PropTypes from 'prop-types';
 import classNames from 'classnames/bind';
 import DOMPurify from 'dompurify';
 import Parser from 'html-react-parser';
-import { SingletonMarkdownObject } from 'components/main/markdown/singletonMarkdownObject';
+import { marked } from 'marked';
 import styles from './registryMarkdown.scss';
 
 const cx = classNames.bind(styles);
@@ -101,7 +101,8 @@ export const joinChangelogLines = (lines) => (lines || []).join('\n\n');
 /** The changelog as sanitised HTML: markdown in, only the allow-listed markup out. */
 export const registryMarkdownHtml = (lines) =>
   DOMPurify.sanitize(
-    SingletonMarkdownObject.getInstance().markdown(joinChangelogLines(lines)),
+    // line breaks as the markdown editor renders them
+    marked.parse(joinChangelogLines(lines), { breaks: true }),
     REGISTRY_CONTENT,
   ).trim();
 

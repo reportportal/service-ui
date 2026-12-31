@@ -21,8 +21,7 @@ import { COMMON_LOCALE_KEYS } from 'common/constants/localization';
 import { ModalLayout, withModal } from 'components/main/modal';
 import { ATTACHMENT_HAR_FILE_MODAL_ID } from 'controllers/log/attachments';
 import { messages } from './messages';
-import { WithZipJs } from './har/WithZipJs';
-import { PerfCascade } from './har/PerfCascade';
+import { HarViewer } from './har';
 
 @withModal(ATTACHMENT_HAR_FILE_MODAL_ID)
 @injectIntl
@@ -48,12 +47,7 @@ export class AttachmentHarFileModal extends Component {
     const title = fileName || formatMessage(messages.title);
     return (
       <ModalLayout title={title} okButton={this.renderOkButton()}>
-        <WithZipJs>
-          <PerfCascade
-            harData={harData}
-            errorMessage={formatMessage(messages.errorFileStructure)}
-          />
-        </WithZipJs>
+        <HarViewer harData={harData} errorMessage={formatMessage(messages.errorFileStructure)} />
       </ModalLayout>
     );
   };

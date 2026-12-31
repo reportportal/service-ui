@@ -16,12 +16,9 @@
 
 import React, { Component } from 'react';
 import PropTypes from 'prop-types';
-import CodeMirror from 'codemirror';
 import classNames from 'classnames/bind';
-import { regExpMode } from './codemirror-regex-mode';
+import { getTextareaSelection, restoreEditorSelection } from 'common/utils/editorSelection';
 import styles from './regExEditor.scss';
-
-CodeMirror.defineMode('regexp', regExpMode);
 
 const cx = classNames.bind(styles);
 
@@ -60,15 +57,60 @@ export class RegExEditor extends Component {
   }
 
   componentDidMount() {
+    // the textarea stays usable while the editor is loading and when it is not loaded
+    import('./regExpCodeMirror').then(
+      ({ CodeMirror }) => {
+        this.CodeMirror = CodeMirror;
+        this.initEditor();
+      },
+      () => {},
+    );
+  }
+
+  componentWillUnmount() {
+    this.isUnmounted = true;
+  }
+
+  initEditor = () => {
+    // the text of an unfinished composition (IME) is not in the textarea yet
+    if (!this.CodeMirror || this.isUnmounted || this.isComposing || this.isEditorReady) {
+      return;
+    }
     const { options, readonly } = this.props;
-    this.codeMirror = CodeMirror.fromTextArea(this.textareaNode.current, {
+    const textarea = this.textareaNode.current;
+    const selection = getTextareaSelection(textarea);
+    // set first: the textarea loses the focus while the editor is being created
+    this.isEditorReady = true;
+    this.codeMirror = this.CodeMirror.fromTextArea(textarea, {
       ...options,
       readOnly: readonly,
     });
     this.codeMirror.on('change', this.onChangeHandler);
     this.codeMirror.on('blur', this.onBlurHandler);
     this.codeMirror.setValue(this.state.value);
-  }
+    restoreEditorSelection(this.codeMirror, selection);
+  };
+
+  onTextareaChange = ({ target: { value } }) => {
+    this.setState({ value });
+    this.props.onChange(value);
+  };
+
+  onTextareaBlur = ({ target: { value } }) => {
+    if (!this.isEditorReady) {
+      this.props.onBlur(value);
+    }
+  };
+
+  onCompositionStart = () => {
+    this.isComposing = true;
+  };
+
+  onCompositionEnd = () => {
+    this.isComposing = false;
+    // after the change event of the composition
+    setTimeout(this.initEditor);
+  };
 
   onChangeHandler = (instance, changes) => {
     this.setState({
@@ -84,7 +126,7 @@ export class RegExEditor extends Component {
   };
 
   render() {
-    const { error, touched, placeholder } = this.props;
+    const { error, touched, placeholder, readonly } = this.props;
     return (
       <div
         className={cx('code-editor', {
@@ -94,9 +136,15 @@ export class RegExEditor extends Component {
       >
         <textarea
           ref={this.textareaNode}
+          className={cx('plain-text')}
           defaultValue={this.state.value}
           autoComplete="off"
           placeholder={placeholder}
+          readOnly={readonly}
+          onChange={this.onTextareaChange}
+          onBlur={this.onTextareaBlur}
+          onCompositionStart={this.onCompositionStart}
+          onCompositionEnd={this.onCompositionEnd}
         />
       </div>
     );

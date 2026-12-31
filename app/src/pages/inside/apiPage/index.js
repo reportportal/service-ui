@@ -14,4 +14,9 @@
  * limitations under the License.
  */
 
-export { ApiPage } from './apiPage';
+import { createLazyComponent } from 'components/containers/lazyComponent';
+
+// Swagger UI is one of the biggest dependencies, only this page needs it
+export const ApiPage = createLazyComponent(() =>
+  import('./apiPage').then(({ ApiPage: Page }) => Page),
+);

@@ -18,10 +18,9 @@ import React, { Component } from 'react';
 import PropTypes from 'prop-types';
 import classNames from 'classnames/bind';
 import Parser from 'html-react-parser';
-import SyntaxHighlighter from 'react-syntax-highlighter';
-import { atomOneDarkReasonable } from 'react-syntax-highlighter/dist/esm/styles/hljs';
 import DownloadIcon from 'common/img/download-inline.svg';
 import { DEFAULT_HIGHLIGHT_STYLE } from 'common/constants/hightLightStyle';
+import { LazySyntaxHighlighter } from 'components/main/lazySyntaxHighlighter';
 import { buildAssetLink } from '../utils';
 import styles from './logsContent.scss';
 
@@ -76,14 +75,14 @@ export class LogsContent extends Component {
           </a>
         </div>
         <div className={cx('highlight-wrapper', { 'full-screen': isFullscreenMode })}>
-          <SyntaxHighlighter
+          <LazySyntaxHighlighter
             language="json"
-            style={atomOneDarkReasonable}
+            isDark
             customStyle={DEFAULT_HIGHLIGHT_STYLE}
             showLineNumbers
           >
             {content}
-          </SyntaxHighlighter>
+          </LazySyntaxHighlighter>
         </div>
       </div>
     );

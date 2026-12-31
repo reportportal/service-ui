@@ -44,6 +44,27 @@ $COLOR--REGEXP-selection: #d7d4f0;
   &.error.touched {
     border: 1px solid $COLOR--red-failed-2;
   }
+  // shown until the editor is loaded, looks like it
+  .plain-text {
+    display: block;
+    width: 100%;
+    height: 100%;
+    padding: 5px;
+    box-sizing: border-box;
+    border: none;
+    outline: none;
+    resize: none;
+    background: transparent;
+    font-family: $FONT-ROBOTO-REGULAR;
+    color: $COLOR--almost-black;
+    font-size: 13px;
+    line-height: 20px;
+
+    &::placeholder {
+      color: $COLOR--e-300;
+      opacity: 1;
+    }
+  }
   :global {
     .CodeMirror {
       width: 100%;

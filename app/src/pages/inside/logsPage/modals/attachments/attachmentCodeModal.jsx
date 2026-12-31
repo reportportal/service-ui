@@ -19,12 +19,11 @@ import PropTypes from 'prop-types';
 import { connect } from 'react-redux';
 import track from 'react-tracking';
 import { injectIntl } from 'react-intl';
-import SyntaxHighlighter from 'react-syntax-highlighter';
-import { atomOneLight } from 'react-syntax-highlighter/dist/esm/styles/hljs';
 import OpenInIcon from 'common/img/open-in-inline.svg';
 import { COMMON_LOCALE_KEYS } from 'common/constants/localization';
 import { DEFAULT_HIGHLIGHT_STYLE } from 'common/constants/hightLightStyle';
 import { LOG_PAGE_EVENTS } from 'components/main/analytics/events';
+import { LazySyntaxHighlighter } from 'components/main/lazySyntaxHighlighter';
 import { ModalLayout, withModal } from 'components/main/modal';
 import {
   ATTACHMENT_CODE_MODAL_ID,
@@ -100,14 +99,13 @@ export class AttachmentCodeModal extends Component {
           {safeContent.length > MAX_HIGHLIGHTED_LENGTH ? (
             <pre style={CONTENT_STYLE}>{safeContent}</pre>
           ) : (
-            <SyntaxHighlighter
+            <LazySyntaxHighlighter
               language={extension}
-              style={atomOneLight}
               customStyle={CONTENT_STYLE}
               codeTagProps={CODE_TAG_PROPS}
             >
               {safeContent}
-            </SyntaxHighlighter>
+            </LazySyntaxHighlighter>
           )}
         </form>
       </ModalLayout>
