@@ -129,10 +129,11 @@ export const itemsSelector = (state) => {
       return [];
   }
 };
-const testItemSelector = (state, id) => {
-  const items = itemsSelector(state);
-  return items.find((item) => item.id === id);
-};
+// the links look the item up for each row of the list
+const itemsByIdSelector = createSelector(itemsSelector, (items) =>
+  items.reduce((itemsById, item) => itemsById.set(item.id, item), new Map()),
+);
+const testItemSelector = (state, id) => itemsByIdSelector(state).get(id);
 
 export const paginationSelector = (state) => {
   switch (levelSelector(state)) {
@@ -270,19 +271,35 @@ export const breadcrumbsSelector = createSelector(
   },
 );
 
-export const nameLinkSelector = (state, ownProps) => {
-  const { ownLinkParams, itemId, uniqueId } = ownProps;
-  let payload = ownLinkParams?.payload || payloadSelector(state);
+const nameLinkParamsSelectors = [
+  (state, { ownLinkParams }) => ownLinkParams,
+  (state, { itemId }) => itemId,
+  (state, { uniqueId }) => uniqueId,
+  (state, { ownLinkParams }) => ownLinkParams?.payload || payloadSelector(state),
+  (state, { ownLinkParams }) => ownLinkParams?.testItemIds || testItemIdsSelector(state),
+  (state, { ownLinkParams }) => ownLinkParams?.isDebugMode ?? debugModeSelector(state),
+  (state) => pagePropertiesSelector(state),
+  (state, { ownLinkParams, itemId }) => ownLinkParams?.testItem || testItemSelector(state, itemId),
+];
+
+const createNameLink = (
+  ownLinkParams,
+  itemId,
+  uniqueId,
+  linkPayload,
+  linkTestItemIds,
+  isDebugMode,
+  pageQuery,
+  testItem,
+) => {
+  let payload = linkPayload;
   if (payload.dashboardId && !payload.filterId) {
     // copy: the payload belongs to the router location in the store
     payload = { ...payload, filterId: ALL };
   }
-  let testItemIds = ownLinkParams?.testItemIds || testItemIdsSelector(state);
-  const isDebugMode = ownLinkParams?.isDebugMode ?? debugModeSelector(state);
-  let query = pagePropertiesSelector(state);
-  const testItem = ownLinkParams?.testItem || testItemSelector(state, itemId);
-  const hasChildren = testItem?.hasChildren;
-  const page = ownLinkParams?.page || getNextPage(isDebugMode, hasChildren);
+  let testItemIds = linkTestItemIds;
+  let query = pageQuery;
+  const page = ownLinkParams?.page || getNextPage(isDebugMode, testItem?.hasChildren);
   if (testItem) {
     const testItemPath = testItem.path.split('.').slice(0, -1);
     testItemIds = [testItem.launchId, ...testItemPath].join('/');
@@ -303,6 +320,12 @@ export const nameLinkSelector = (state, ownProps) => {
   }
   return createLink(testItemIds, itemId, payload, query, page);
 };
+
+export const nameLinkSelector = (state, ownProps) =>
+  createNameLink(...nameLinkParamsSelectors.map((selector) => selector(state, ownProps)));
+
+// A selector for one link component: the link keeps its identity until its params change
+export const createNameLinkSelector = () => createSelector(nameLinkParamsSelectors, createNameLink);
 
 export const statisticsLinkSelector = createSelector(
   querySelector,

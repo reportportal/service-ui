@@ -206,12 +206,14 @@ export class LogsGridWrapper extends Component {
     filterableLogLevels: [],
   };
 
-  state = {
-    errorLogIndex: null,
-    highlightedRowId: null,
-    isGridRowHighlighted: false,
-    isSauceLabsIntegrationView: false,
-  };
+  constructor(props) {
+    super(props);
+    this.state = {
+      errorLogIndex: null,
+      rowHighlightingConfig: this.createRowHighlightingConfig(null, false),
+      isSauceLabsIntegrationView: false,
+    };
+  }
 
   componentDidMount() {
     if (this.props.logViewMode === DETAILED_LOG_VIEW) {
@@ -223,8 +225,10 @@ export class LogsGridWrapper extends Component {
         const fetchLogCb = () =>
           this.setState({
             errorLogIndex,
-            highlightedRowId: errorLogs[errorLogIndex]?.id,
-            isGridRowHighlighted: true,
+            rowHighlightingConfig: this.createRowHighlightingConfig(
+              errorLogs[errorLogIndex]?.id,
+              true,
+            ),
           });
         this.props.fetchLog(errorLogs[errorLogIndex], fetchLogCb);
       } else {
@@ -235,8 +239,7 @@ export class LogsGridWrapper extends Component {
             removeStorageItem(MOBITRU_JUMP_LOG_INFO_KEY);
             const fetchMobitruLogCb = () => {
               this.setState({
-                highlightedRowId: +logId,
-                isGridRowHighlighted: true,
+                rowHighlightingConfig: this.createRowHighlightingConfig(+logId, true),
               });
             };
 
@@ -268,7 +271,10 @@ export class LogsGridWrapper extends Component {
         this.props.filter !== prevProps.filter ||
         this.props.pageSize !== prevProps.pageSize
       ) {
-        this.setState({ errorLogIndex: null, highlightedRowId: null, isGridRowHighlighted: false });
+        this.setState({
+          errorLogIndex: null,
+          rowHighlightingConfig: this.createRowHighlightingConfig(null, false),
+        });
       }
     }
   }
@@ -278,6 +284,25 @@ export class LogsGridWrapper extends Component {
       this.backToTopListener.unsubscribe();
     }
   }
+
+  // The rows are memoised and get the config as a prop: it is a new object only when a highlight
+  // starts or ends, also when the same row is highlighted again.
+  createRowHighlightingConfig(highlightedRowId, isGridRowHighlighted) {
+    return {
+      highlightedRowId,
+      isGridRowHighlighted,
+      onGridRowHighlighted: this.handleGridRowHighlighted,
+      highlightErrorRow: true,
+    };
+  }
+
+  handleGridRowHighlighted = () =>
+    this.setState(({ rowHighlightingConfig }) => ({
+      rowHighlightingConfig: this.createRowHighlightingConfig(
+        rowHighlightingConfig.highlightedRowId,
+        false,
+      ),
+    }));
 
   highlightErrorLog = (direction) => {
     this.props.tracking.trackEvent(LOG_PAGE_EVENTS.getClickOnHighlightErrorLogEvent(!!direction));
@@ -289,8 +314,10 @@ export class LogsGridWrapper extends Component {
     const fetchLogCb = () =>
       this.setState({
         errorLogIndex: nextErrorLogIndex,
-        highlightedRowId: errorLogs[nextErrorLogIndex]?.id,
-        isGridRowHighlighted: true,
+        rowHighlightingConfig: this.createRowHighlightingConfig(
+          errorLogs[nextErrorLogIndex]?.id,
+          true,
+        ),
       });
 
     this.props.fetchLog(errorLogs[nextErrorLogIndex], fetchLogCb);
@@ -301,8 +328,7 @@ export class LogsGridWrapper extends Component {
 
     const fetchLogCb = () =>
       this.setState({
-        highlightedRowId: logItem.id,
-        isGridRowHighlighted: true,
+        rowHighlightingConfig: this.createRowHighlightingConfig(logItem.id, true),
       });
 
     this.props.fetchLog(logItem, fetchLogCb, true);
@@ -318,18 +344,18 @@ export class LogsGridWrapper extends Component {
     this.props.onChangePageSize(nextPageSize);
   };
 
+  loadNext = () => this.props.loadMoreLogsAction(NEXT);
+
+  loadPrevious = () => this.props.loadMoreLogsAction(PREVIOUS);
+
   getLoadNextCb = () => {
     const { logsPaginationEnabled, loadedPagesRange, pageCount } = this.props;
-    return !logsPaginationEnabled && loadedPagesRange.end < pageCount
-      ? () => this.props.loadMoreLogsAction(NEXT)
-      : undefined;
+    return !logsPaginationEnabled && loadedPagesRange.end < pageCount ? this.loadNext : undefined;
   };
 
   getLoadPreviousCb = () => {
     const { logsPaginationEnabled, loadedPagesRange } = this.props;
-    return !logsPaginationEnabled && loadedPagesRange.start > 1
-      ? () => this.props.loadMoreLogsAction(PREVIOUS)
-      : undefined;
+    return !logsPaginationEnabled && loadedPagesRange.start > 1 ? this.loadPrevious : undefined;
   };
 
   render() {
@@ -366,12 +392,6 @@ export class LogsGridWrapper extends Component {
       className,
       filterableLogLevels,
     } = this.props;
-    const rowHighlightingConfig = {
-      highlightedRowId: this.state.highlightedRowId,
-      isGridRowHighlighted: this.state.isGridRowHighlighted,
-      onGridRowHighlighted: () => this.setState({ isGridRowHighlighted: false }),
-      highlightErrorRow: true,
-    };
 
     return (
       <div className={className}>
@@ -411,7 +431,7 @@ export class LogsGridWrapper extends Component {
                   onChangeLogStatusFilter={onChangeLogStatusFilter}
                   consoleView={consoleView}
                   isNestedStepView={isNestedStepView}
-                  rowHighlightingConfig={rowHighlightingConfig}
+                  rowHighlightingConfig={this.state.rowHighlightingConfig}
                   rawHeaderCellStylesConfig={rawHeaderCellStylesConfig}
                   loadNext={this.getLoadNextCb()}
                   loadPrevious={this.getLoadPreviousCb()}
