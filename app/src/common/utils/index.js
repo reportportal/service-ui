@@ -71,6 +71,7 @@ export { escapeHtml } from './escapeHtml';
 export { findAssignedProjectByOrganization } from './findAssignedProjectByOrganization';
 export { combineNameAndEmailToFrom, separateFromIntoNameAndEmail } from './fieldTransformer';
 export { delay, delayedPut } from './delay';
+export { runWhenPageVisible } from './runWhenPageVisible';
 export { createClassnames } from './createClassnames';
 export { commonValidators } from './validation';
 export { copyToClipboard } from './clipboard';

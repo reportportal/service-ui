@@ -25,7 +25,7 @@ import {
   LAUNCHES_PAGE_VIEWS,
 } from 'components/main/analytics/events';
 import { PageLayout, PageSection } from 'layouts/pageLayout';
-import { fetch } from 'common/utils';
+import { fetch, runWhenPageVisible } from 'common/utils';
 import { URLS } from 'common/urls';
 import { LAUNCH_ITEM_TYPES } from 'common/constants/launchItemTypes';
 import { ANALYZER_TYPES } from 'common/constants/analyzerTypes';
@@ -239,15 +239,11 @@ export class LaunchesPage extends Component {
 
   componentDidUpdate(prevProps) {
     if (!this.state.launchesInProgress.length && this.intervalId) {
-      clearInterval(this.intervalId);
-      this.intervalId = null;
+      this.stopStatusRefresh();
     }
 
     if (this.state.launchesInProgress.length && !this.intervalId) {
-      this.intervalId = setInterval(
-        () => this.fetchLaunchStatus(this.state.launchesInProgress),
-        5000,
-      );
+      this.intervalId = setInterval(this.refreshLaunchStatus, 5000);
     }
     if (
       this.props.loading !== prevProps.loading &&
@@ -260,9 +256,23 @@ export class LaunchesPage extends Component {
   }
 
   componentWillUnmount() {
-    clearInterval(this.intervalId);
+    this.stopStatusRefresh();
     this.props.unselectAllLaunchesAction();
   }
+
+  refreshLaunchStatus = () => {
+    // in a hidden tab only the last refresh is kept, it waits until the user returns
+    this.cancelDelayedRefresh?.();
+    this.cancelDelayedRefresh = runWhenPageVisible(() =>
+      this.fetchLaunchStatus(this.state.launchesInProgress),
+    );
+  };
+
+  stopStatusRefresh = () => {
+    clearInterval(this.intervalId);
+    this.intervalId = null;
+    this.cancelDelayedRefresh?.();
+  };
 
   onHighlightRow = (highlightedRowId) => {
     this.setState({

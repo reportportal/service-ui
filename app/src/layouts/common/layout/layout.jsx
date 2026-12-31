@@ -27,6 +27,10 @@ import styles from './layout.scss';
 
 const cx = classNames.bind(styles);
 
+// The activity events come many times a second, localStorage is read and written synchronously and
+// each write is an event in the other tabs
+const ACTIVITY_UPDATE_INTERVAL = 5000;
+
 @connect(
   (state) => ({
     sessionExpirationConfig: sessionExpirationTimeSelector(state),
@@ -114,9 +118,15 @@ export class Layout extends Component {
     events.forEach((event) => window.removeEventListener(event, this.onActivityChange));
   }
 
+  activityUpdateTime = 0;
+
   onActivityChange = () => {
     const { sessionExpirationConfig, logout } = this.props;
     const currentTime = Date.now();
+    if (currentTime - this.activityUpdateTime < ACTIVITY_UPDATE_INTERVAL) {
+      return;
+    }
+    this.activityUpdateTime = currentTime;
 
     // a missing timestamp (e.g. removed by another tab) means "active now", not "expired"
     const storedTimestamp = getStorageItem(ACTIVITY_TIMESTAMP);
