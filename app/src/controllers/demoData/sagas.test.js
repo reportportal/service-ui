@@ -193,6 +193,23 @@ describe('demo data sagas', () => {
     expect(demoDataOperationSelector(state(), PROJECT)).toBeNull();
   });
 
+  test('shows the sentence of the server when the job queue is full (503)', async () => {
+    const message =
+      'Demo data is being generated elsewhere on this server. Try again in a few minutes.';
+    answer({
+      [PACK_URL]: { reject: { status: 503, message } },
+      [STATUS_URL]: { job: null, packs: [] },
+    });
+
+    startJob();
+    await settle();
+
+    const [toast] = testStore.dispatched(SHOW_NOTIFICATION);
+    expect(toast.payload.message).toBe(message);
+    expect(toast.payload.type).toBe('error');
+    expect(demoDataOperationSelector(state(), PROJECT)).toBeNull();
+  });
+
   test('shows the message of a job that failed', async () => {
     answer({
       [PACK_URL]: job('RUNNING'),

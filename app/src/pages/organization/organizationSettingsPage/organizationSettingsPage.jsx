@@ -20,6 +20,7 @@ import {
   querySelector,
   settingsTabSelector,
   urlOrganizationSlugSelector,
+  userRolesSelector,
 } from 'controllers/pages';
 import { SettingsLayout } from 'layouts/settingsLayout';
 import { useCallback, useMemo, useState } from 'react';
@@ -42,6 +43,7 @@ import { IntegrationsTab } from './content/integrationsTab';
 import { OrganizationDemoDataTab } from './content/demoDataTab';
 import { isAdminSelector } from 'controllers/user';
 import { DEMO_FULL_PACKS_ENABLED } from 'controllers/demoData';
+import { MANAGER } from 'common/constants/projectRoles';
 import { OrganizationSettingsAnalyticsWrapper } from './organizationSettingsAnalyticsWrapper';
 import styles from './organizationSettingsPage.scss';
 
@@ -58,6 +60,8 @@ export const OrganizationSettingsPage = () => {
   const [headerNodes, setHeaderNodes] = useState({});
   const { subPage } = useSelector(querySelector);
   const isAdmin = useSelector(isAdminSelector);
+  const { organizationRole } = useSelector(userRolesSelector);
+  const canUseDemoData = isAdmin || organizationRole === MANAGER;
 
   const createTabLink = useCallback(
     (tabName, extendedParams = {}, page = ORGANIZATION_SETTINGS_TAB_PAGE) => ({
@@ -89,8 +93,8 @@ export const OrganizationSettingsPage = () => {
         mobileDisabled: true,
       },
     };
-    // the demo world creates people and projects: for instance administrators only, and hidden in the release
-    if (isAdmin && DEMO_FULL_PACKS_ENABLED) {
+    // the demo data of the organization: for instance administrators and the managers of this organization
+    if (canUseDemoData && DEMO_FULL_PACKS_ENABLED) {
       navConfig[DEMO_DATA] = {
         name: formatMessage(messages.demoData),
         link: createTabLink(DEMO_DATA),
@@ -100,7 +104,7 @@ export const OrganizationSettingsPage = () => {
     }
 
     return mergeConfig(navConfig);
-  }, [createTabLink, formatMessage, mergeConfig, isAdmin]);
+  }, [createTabLink, formatMessage, mergeConfig, canUseDemoData]);
 
   const navigation = useMemo(() => {
     const title = (

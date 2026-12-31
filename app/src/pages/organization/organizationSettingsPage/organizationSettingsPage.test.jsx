@@ -59,24 +59,28 @@ jest.mock('controllers/plugins', () => ({
   pluginsLoadingSelector: () => false,
   extensionManifestsLoadPendingSelector: () => false,
 }));
+let mockOrganizationRole;
 jest.mock('controllers/pages', () => ({
   ...jest.requireActual('controllers/pages'),
   settingsTabSelector: () => 'general',
   urlOrganizationSlugSelector: () => 'my-organization',
   querySelector: () => ({}),
+  userRolesSelector: () => ({ organizationRole: mockOrganizationRole }),
 }));
 
-const render = (userRole) =>
-  mount(
+const render = (userRole, organizationRole) => {
+  mockOrganizationRole = organizationRole;
+  return mount(
     <Provider store={createStore((state) => state, { user: { info: { userRole } } })}>
       <IntlProvider locale="en" onError={() => {}}>
         <OrganizationSettingsPage />
       </IntlProvider>
     </Provider>,
   );
+};
 
 describe('OrganizationSettingsPage', () => {
-  describe('with the demo world switched on', () => {
+  describe('with the organization demo data switched on', () => {
     beforeEach(() => {
       mockFullPacks = true;
     });
@@ -85,12 +89,20 @@ describe('OrganizationSettingsPage', () => {
       expect(render('ADMINISTRATOR').find('[data-automation-id="tab-demoData"]')).toHaveLength(1);
     });
 
-    test('does not show the Demo data tab to other users', () => {
+    test('shows the Demo data tab to a manager of the organization', () => {
+      expect(render('USER', 'MANAGER').find('[data-automation-id="tab-demoData"]')).toHaveLength(1);
+    });
+
+    test('does not show the Demo data tab to a member of the organization', () => {
+      expect(render('USER', 'MEMBER').find('[data-automation-id="tab-demoData"]')).toHaveLength(0);
+    });
+
+    test('does not show the Demo data tab to a user without a role in the organization', () => {
       expect(render('USER').find('[data-automation-id="tab-demoData"]')).toHaveLength(0);
     });
   });
 
-  describe('with the demo world hidden, as in the release', () => {
+  describe('with the organization demo data hidden, as in the release', () => {
     beforeEach(() => {
       mockFullPacks = false;
     });
