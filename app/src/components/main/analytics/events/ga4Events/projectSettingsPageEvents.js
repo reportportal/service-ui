@@ -132,6 +132,19 @@ export const PROJECT_SETTINGS_DEMO_DATA_EVENTS = {
     element_name: 'button_delete_demo_data',
     place: 'demo_data',
   },
+  // event 77: the click of "Replace with Full demo" or "Replace with Quick sample" that opens the dialog;
+  // pack is the pack that replaces the one in the project
+  clickReplaceInDemoDataTab: (pack) => ({
+    ...getBasicClickEventParameters(PROJECT_SETTINGS),
+    element_name: pack === 'hero' ? 'replace_full_demo_data' : 'replace_quick_sample_demo_data',
+    place: 'demo_data',
+  }),
+  // event 78: the click of Generate on the Full demo card that opens the dialog
+  CLICK_GENERATE_FULL_DEMO_IN_DEMO_DATA_TAB: {
+    ...getBasicClickEventParameters(PROJECT_SETTINGS),
+    element_name: 'generate_full_demo_data',
+    place: 'demo_data',
+  },
 };
 
 export const PROJECT_SETTINGS_NOTIFICATIONS_EVENTS = {
