@@ -47,6 +47,12 @@
   }
 }
 
+// the tooltip wrapper is full width by default, which squeezes the other toolbar controls
+.create-button-wrapper.create-button-wrapper {
+  width: auto;
+  flex-shrink: 0;
+}
+
 // the plus icon is 15x15, the button icon box is 16x16 by default
 .create-button.create-button [class*='icon'] {
   width: 15px;

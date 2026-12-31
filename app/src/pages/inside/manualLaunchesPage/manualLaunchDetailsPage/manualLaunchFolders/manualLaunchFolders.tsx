@@ -93,16 +93,19 @@ export const ManualLaunchFolders = () => {
     return hasNoFilteredFolders ? resetFolderTestsCount(displayFolders) : displayFolders;
   }, [treeFolders, hasNoFilteredFolders]);
 
+  // Expand only the ancestors so the open folder is visible; the folder itself keeps its state.
+  const activeParentFolderId = activeFolder?.parentFolderId;
+
   useEffect(() => {
-    if (urlFolderIdNumber && !isEmpty(treeFolders)) {
+    if (activeParentFolderId && !isEmpty(treeFolders)) {
       dispatch(
         expandManualLaunchFoldersToLevelAction({
-          folderId: urlFolderIdNumber,
+          folderId: activeParentFolderId,
           folders: treeFolders,
         }),
       );
     }
-  }, [urlFolderIdNumber, treeFolders, dispatch]);
+  }, [activeParentFolderId, treeFolders, dispatch]);
 
   const {
     searchFilteredFolders,

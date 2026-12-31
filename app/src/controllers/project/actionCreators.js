@@ -18,6 +18,7 @@ import {
   FETCH_PROJECT_SUCCESS,
   FETCH_PROJECT_ERROR,
   FETCH_PROJECT_PREFERENCES_SUCCESS,
+  FETCH_PROJECT_PREFERENCES_ERROR,
   UPDATE_CONFIGURATION_ATTRIBUTES,
   UPDATE_DEFECT_TYPE,
   UPDATE_DEFECT_TYPE_SUCCESS,
@@ -73,6 +74,10 @@ export const fetchProjectErrorAction = (error, projectKey) => ({
 export const fetchProjectPreferencesSuccessAction = (preferences) => ({
   type: FETCH_PROJECT_PREFERENCES_SUCCESS,
   payload: preferences,
+});
+
+export const fetchProjectPreferencesErrorAction = () => ({
+  type: FETCH_PROJECT_PREFERENCES_ERROR,
 });
 
 export const updateConfigurationAttributesAction = (project) => ({

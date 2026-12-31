@@ -86,4 +86,30 @@ describe('PopoverControl', () => {
     expect(document.querySelector('li a')).toBeNull();
     expect(document.querySelector('li button')?.hasAttribute('disabled')).toBe(true);
   });
+
+  test('renders the tooltip of a disabled item outside of the item, so it is not faded', () => {
+    jest.useFakeTimers();
+    const tooltipRoot = document.createElement('div');
+    tooltipRoot.id = 'tooltip-root';
+    document.body.appendChild(tooltipRoot);
+
+    try {
+      renderControl([{ label: 'Add to Launch', disabled: true, tooltip: 'Add scenario details' }]);
+
+      act(() => {
+        document
+          .querySelector('li button > div')
+          ?.dispatchEvent(new window.MouseEvent('mouseover', { bubbles: true }));
+        jest.runOnlyPendingTimers();
+      });
+
+      expect(tooltipRoot.querySelector('[role="tooltip"]')?.textContent).toBe(
+        'Add scenario details',
+      );
+      expect(document.querySelector('li [role="tooltip"]')).toBeNull();
+    } finally {
+      tooltipRoot.remove();
+      jest.useRealTimers();
+    }
+  });
 });

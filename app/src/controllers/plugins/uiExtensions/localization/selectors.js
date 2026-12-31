@@ -15,25 +15,16 @@
  */
 
 import { createSelector } from 'reselect';
-import { langSelector } from 'controllers/lang';
-import { CORE_MESSAGES } from 'common/constants/coreMessages';
 import { domainSelector } from '../../selectors';
 
 const extensionMessagesSelector = (state) =>
   domainSelector(state).uiExtensions?.extensionMessages || {};
 
 // Flatten all extensions' messages into a single id -> string map (deterministic order).
-const flattenedExtensionMessagesSelector = createSelector(
+export const flattenedExtensionMessagesSelector = createSelector(
   extensionMessagesSelector,
   (messagesByPlugin) =>
     Object.keys(messagesByPlugin)
       .sort((a, b) => a.localeCompare(b))
       .reduce((acc, pluginName) => ({ ...acc, ...messagesByPlugin[pluginName] }), {}),
-);
-
-// Final catalog for IntlProvider: core first, then extension messages on top.
-export const mergedMessagesSelector = createSelector(
-  langSelector,
-  flattenedExtensionMessagesSelector,
-  (lang, extensionMessages) => ({ ...CORE_MESSAGES[lang], ...extensionMessages }),
 );

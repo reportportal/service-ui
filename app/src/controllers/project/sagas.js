@@ -69,6 +69,7 @@ import {
   PREPARE_ACTIVE_PROJECT,
   FETCH_PROJECT_SUCCESS,
   FETCH_PROJECT_ERROR,
+  ERROR_CODES,
 } from './constants';
 import {
   updateDefectTypeSuccessAction,
@@ -83,6 +84,7 @@ import {
   fetchProjectSuccessAction,
   fetchProjectErrorAction,
   fetchProjectPreferencesSuccessAction,
+  fetchProjectPreferencesErrorAction,
   updateProjectFilterPreferencesAction,
   addProjectNotificationSuccessAction,
   fetchProjectNotificationsSuccessAction,
@@ -618,6 +620,9 @@ export function* fetchProjectPreferences({ payload: projectKey }) {
     yield put(fetchProjectPreferencesSuccessAction(preferences));
     yield put(fetchUserFiltersSuccessAction(preferences.filters));
   } catch (error) {
+    if (!isSilentRequestError(error)) {
+      yield put(fetchProjectPreferencesErrorAction());
+    }
     yield call(showRequestErrorNotification, error);
   }
 }
@@ -648,11 +653,14 @@ function* watchHideFilterOnLaunches() {
   yield takeEvery(HIDE_FILTER_ON_LAUNCHES, hideFilterOnLaunches);
 }
 
-function* showFilterOnLaunches({ payload: filter }) {
+export function* showFilterOnLaunches({ payload: filter }) {
   const activeFilter = yield select(activeFilterSelector);
   if (!activeFilter || filter.id !== activeFilter.id) {
     yield put(addFilterAction(filter));
-    yield put(updateProjectFilterPreferencesAction(filter.id, 'PUT'));
+    const userRoles = yield select(userRolesSelector);
+    if (canWorkWithFilters(userRoles)) {
+      yield put(updateProjectFilterPreferencesAction(filter.id, 'PUT'));
+    }
   }
 }
 
@@ -666,6 +674,10 @@ export function* updateProjectFilterPreferences({ payload = {} }) {
     const projectKey = yield select(projectKeySelector);
     yield call(fetch, URLS.projectPreferences(projectKey, filterId), { method });
   } catch (error) {
+    // the filter is already displayed on launches, which is what the PUT was meant to achieve
+    if (method === 'PUT' && error?.errorCode === ERROR_CODES.PREFERENCE_EXISTS) {
+      return;
+    }
     yield call(showRequestErrorNotification, error);
   }
 }

@@ -402,11 +402,10 @@ describe('demo data sagas', () => {
           ? {
               generated: false,
               projects: [],
-              people: [],
               blockers: [],
               job: job('RUNNING', { kind: 'world-delete' }),
             }
-          : { generated: false, projects: [], people: [], blockers: [], job: null },
+          : { generated: false, projects: [], blockers: [], job: null },
       [JOB_URL]: job('DONE', { kind: 'world-delete' }),
     });
 

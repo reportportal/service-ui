@@ -30,8 +30,9 @@ export const dashboardGridTypeSelector = (state) => domainSelector(state).gridTy
 
 export const activeDashboardItemSelector = (state) => domainSelector(state).activeDashboardItem;
 
+// all dashboards of the project: during a search the pagination counts only the matches
 export const totalDashboardsSelector = (state) =>
-  domainSelector(state).pagination.totalElements || 0;
+  domainSelector(state).unfilteredTotal ?? domainSelector(state).pagination.totalElements ?? 0;
 
 export const dashboardFullWidthModeSelector = (state) => domainSelector(state).fullWidthMode;
 

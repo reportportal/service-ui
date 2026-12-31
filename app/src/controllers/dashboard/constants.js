@@ -30,8 +30,10 @@ export const INITIAL_STATE = {
   fullScreenMode: false,
   loading: false,
   pagination: {},
+  unfilteredTotal: null,
 };
 export const NAMESPACE = 'dashboards';
+export const DASHBOARD_NAME_FILTER_KEY = 'filter.cnt.name';
 export const FETCH_DASHBOARDS = 'fetchDashboards';
 export const FETCH_DASHBOARD = 'fetchDashboard';
 export const ADD_DASHBOARD = 'addDashboard';
@@ -53,6 +55,7 @@ export const CHANGE_FULL_SCREEN_MODE = 'changeFullScreenMode';
 export const TOGGLE_FULL_SCREEN_MODE = 'toggleFullScreenMode';
 export const INCREASE_TOTAL_DASHBOARDS_LOCALLY = 'increaseTotalDashboardsLocally';
 export const DECREASE_TOTAL_DASHBOARDS_LOCALLY = 'decreaseTotalDashboardsLocally';
+export const SET_UNFILTERED_TOTAL_DASHBOARDS = 'setUnfilteredTotalDashboards';
 export const UPDATE_DASHBOARD_LOCKED = 'updateDashboardLocked';
 export const UPDATE_DASHBOARD_LOCKED_SUCCESS = 'updateDashboardLockedSuccess';
 export const DEFAULT_SORT_COLUMN = 'creationDate';

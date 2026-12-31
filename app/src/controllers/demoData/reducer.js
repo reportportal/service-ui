@@ -80,7 +80,7 @@ const status = (state = {}, { type, payload }) => {
   }
 };
 
-// What GET /v1/demo/world said about each organization: { [orgId]: { generated, projects, people, blockers, job } }
+// What GET /v1/demo/world said about each organization: { [orgId]: { generated, projects, blockers, job } }
 const world = (state = {}, { type, payload }) => {
   switch (type) {
     case SET_DEMO_WORLD_STATUS:

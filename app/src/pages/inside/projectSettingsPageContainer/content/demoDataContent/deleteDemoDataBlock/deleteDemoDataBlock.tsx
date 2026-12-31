@@ -213,16 +213,20 @@ export const DeleteDemoDataBlock = () => {
       });
   };
 
-  const confirmDelete = () => {
-    // GA4 event 76: on the click of the button, not on the confirmation
+  // GA4 event 76: on the click of Delete in the dialog; opening the dialog and Cancel send nothing
+  const onConfirmDelete = () => {
     trackEvent(PROJECT_SETTINGS_DEMO_DATA_EVENTS.CLICK_DELETE_DATA_IN_DEMO_DATA_TAB);
+    deleteDemoData();
+  };
+
+  const confirmDelete = () => {
     dispatch(
       showModalAction({
         component: (
           <DeleteConfirmationModal
             title={formatMessage(messages.modalTitle)}
             description={formatMessage(messages.modalDescription)}
-            onConfirm={deleteDemoData}
+            onConfirm={onConfirmDelete}
           />
         ),
       }),

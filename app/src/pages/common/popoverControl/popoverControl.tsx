@@ -20,6 +20,7 @@ import { isArray, isEmpty } from 'es-toolkit/compat';
 import { BubblesLoader, Popover, Tooltip } from '@reportportal/ui-kit';
 import { VoidFn } from '@reportportal/ui-kit/common';
 
+import { MODAL_POPUP_Z_INDEX } from 'common/constants/zIndex';
 import { createClassnames } from 'common/utils';
 import { NavLink } from 'components/main/navLink';
 import { TruncatedText } from 'components/truncatedText';
@@ -79,6 +80,8 @@ export const PopoverControl = ({
   setIsOpened,
   isLoading = false,
 }: PopoverControlProps) => {
+  const tooltipRoot = document.getElementById('tooltip-root') ?? undefined;
+
   const renderItem = (item: PopoverItem, groupIndex: number, itemIndex: number) => {
     const {
       label,
@@ -116,6 +119,8 @@ export const PopoverControl = ({
         content={tooltip}
         placement="right"
         tooltipClassName={cx('popover-control__tooltip')}
+        zIndex={MODAL_POPUP_Z_INDEX}
+        portalRoot={tooltipRoot}
       >
         {buttonContent}
       </Tooltip>

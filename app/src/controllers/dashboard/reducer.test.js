@@ -21,8 +21,11 @@ import {
   CHANGE_VISIBILITY_TYPE,
   DASHBOARDS_GRID_VIEW,
   DASHBOARDS_TABLE_VIEW,
+  DECREASE_TOTAL_DASHBOARDS_LOCALLY,
+  INCREASE_TOTAL_DASHBOARDS_LOCALLY,
   INITIAL_STATE,
   REMOVE_DASHBOARD_SUCCESS,
+  SET_UNFILTERED_TOTAL_DASHBOARDS,
   TOGGLE_FULL_SCREEN_MODE,
   UPDATE_DASHBOARD_LOCKED_SUCCESS,
   UPDATE_DASHBOARD_SUCCESS,
@@ -164,6 +167,23 @@ describe('dashboard reducer', () => {
       ...oldState,
       fullWidthMode: true,
     });
+  });
+
+  test('should keep the unfiltered total in sync with added and removed dashboards', () => {
+    const searching = dashboardReducer(INITIAL_STATE, {
+      type: SET_UNFILTERED_TOTAL_DASHBOARDS,
+      payload: 3000,
+    });
+    const removed = dashboardReducer(searching, { type: DECREASE_TOTAL_DASHBOARDS_LOCALLY });
+    expect(removed.unfilteredTotal).toBe(2999);
+    expect(
+      dashboardReducer(removed, { type: INCREASE_TOTAL_DASHBOARDS_LOCALLY }).unfilteredTotal,
+    ).toBe(3000);
+  });
+
+  test('should not count dashboards locally when there is no search', () => {
+    const newState = dashboardReducer(INITIAL_STATE, { type: INCREASE_TOTAL_DASHBOARDS_LOCALLY });
+    expect(newState.unfilteredTotal).toBeNull();
   });
 
   test('should handle TOGGLE_FULL_SCREEN_MODE', () => {

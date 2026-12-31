@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import { FETCH_PROJECT_PREFERENCES_ERROR } from 'controllers/project/constants';
 import {
   FETCH_USER_FILTERS_SUCCESS,
   UPDATE_FILTER_CONDITIONS,
@@ -144,6 +145,12 @@ describe('filter reducer', () => {
 
     test('should return true on FETCH_USER_FILTERS_SUCCESS action', () => {
       expect(launchesFiltersReadyReducer(false, { type: FETCH_USER_FILTERS_SUCCESS })).toBe(true);
+    });
+
+    test('should return true on FETCH_PROJECT_PREFERENCES_ERROR action', () => {
+      expect(launchesFiltersReadyReducer(false, { type: FETCH_PROJECT_PREFERENCES_ERROR })).toBe(
+        true,
+      );
     });
   });
 
