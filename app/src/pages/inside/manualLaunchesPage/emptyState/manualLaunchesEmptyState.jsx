@@ -24,7 +24,7 @@ export const ManualLaunchesEmptyState = ({ onCreateLaunch = null }) => {
   return (
     <div className={cx('manual-launches-empty-state')}>
       <EmptyStatePage
-        imageType="loop"
+        imageType="play"
         title={formatMessage(messages.noLaunches)}
         description={formatMessage(
           canCreateManualLaunch
