@@ -166,8 +166,10 @@ export function* withActiveProject(
     );
   };
 
-  // the project does not wait for its organization when its key is known
-  const projectRequest = projectKey ? yield fork(loadProject, projectKey) : null;
+  // on the first load the project does not wait for its organization when its key is known;
+  // later it waits, so the open page keeps its own project until the new one is ready
+  const isFirstProject = !(yield select(activeProjectKeySelector));
+  const projectRequest = projectKey && isFirstProject ? yield fork(loadProject, projectKey) : null;
 
   const onActiveOrgReady = function* onActiveOrgReady(organizationId) {
     try {

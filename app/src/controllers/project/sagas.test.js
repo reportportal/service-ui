@@ -247,6 +247,37 @@ describe('controllers/project/sagas', () => {
       expect(fetch).toHaveBeenCalledTimes(1);
     });
 
+    test('requests the project only after the organization when another project is open', async () => {
+      fetch.mockResolvedValue({ projectKey: 'A', integrations: [] });
+      const store = createProjectNavigationStore();
+      const task = runSaga(store, projectNavigationSaga);
+      const getRouteActions = () => store.dispatched.filter(({ type }) => type === ROUTE_TYPE);
+
+      store.navigate('a');
+      await flushPromises();
+      expect(store.getState().user.activeProjectKey).toBe('A');
+
+      fetch.mockClear();
+      fetch.mockResolvedValue({ projectKey: 'B', integrations: [] });
+      store.navigate('b', 'other');
+      await flushPromises();
+      expect(fetch).not.toHaveBeenCalled();
+      expect(store.getState().user.activeProjectKey).toBe('A');
+
+      const organization = { id: 2, slug: 'other' };
+      store.getState().organizations.organization.activeOrganization = organization;
+      store.dispatch(fetchSuccessAction(FETCH_ORGANIZATION_BY_SLUG, { items: [organization] }));
+      await flushPromises();
+      task.cancel();
+
+      expect(fetch).toHaveBeenCalledWith(URLS.projectByName('B'));
+      expect(store.getState().user.activeProjectKey).toBe('B');
+      expect(getRouteActions()).toEqual([
+        { type: ROUTE_TYPE, payload: { organizationSlug: 'org', projectSlug: 'a' } },
+        { type: ROUTE_TYPE, payload: { organizationSlug: 'other', projectSlug: 'b' } },
+      ]);
+    });
+
     test('redirects to the organizations list when the organization request fails', () => {
       const store = createProjectNavigationStore();
       const task = runSaga(store, projectNavigationSaga);
