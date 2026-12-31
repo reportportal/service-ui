@@ -44,6 +44,7 @@ export const ManualLaunchesEmptyState = ({ onCreateLaunch = null }) => {
           ) : null
         }
         buttons={buttons}
+        documentationLink={docsReferences.emptyStateManualLaunchesDocs}
       />
     </div>
   );
