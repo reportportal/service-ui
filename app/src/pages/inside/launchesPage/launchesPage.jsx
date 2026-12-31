@@ -31,7 +31,6 @@ import { LAUNCH_ITEM_TYPES } from 'common/constants/launchItemTypes';
 import { ANALYZER_TYPES } from 'common/constants/analyzerTypes';
 import { PaginationToolbar } from 'components/main/paginationToolbar';
 import { userIdSelector } from 'controllers/user';
-import { isDemoInstanceSelector } from 'controllers/appInfo';
 import { projectConfigSelector, projectKeySelector } from 'controllers/project';
 import { withPagination, DEFAULT_PAGINATION, SIZE_KEY, PAGE_KEY } from 'controllers/pagination';
 import { showModalAction } from 'controllers/modal';
@@ -72,12 +71,13 @@ import { canBulkEditItems } from 'common/utils/permissions';
 import { DebugFiltersContainer } from './debugFiltersContainer';
 import { LaunchToolbar } from './LaunchToolbar';
 import { LaunchExportModal } from './modals/launchExportModal';
-import { NoItemsDemo } from './noItemsDemo';
+import { LaunchesEmptyState } from './launchesEmptyState';
 import {
   getDeleteLaunchesResult,
   getFinishedLaunchesUpdate,
   applyFinishedLaunchesUpdate,
   getLaunchesInProgressState,
+  isLaunchesEmptyState,
 } from './utils';
 
 const messages = defineMessages({
@@ -119,7 +119,6 @@ const messages = defineMessages({
     loading: loadingSelector(state),
     projectSetting: projectConfigSelector(state),
     highlightItemId: prevTestItemSelector(state),
-    isDemoInstance: isDemoInstanceSelector(state),
     projectKey: projectKeySelector(state),
     userRoles: userRolesSelector(state),
   }),
@@ -189,7 +188,6 @@ export class LaunchesPage extends Component {
     updateLaunchLocallyAction: PropTypes.func.isRequired,
     updateLaunchesLocallyAction: PropTypes.func.isRequired,
     highlightItemId: PropTypes.number,
-    isDemoInstance: PropTypes.bool,
     userRoles: PropTypes.object,
     projectKey: PropTypes.string.isRequired,
   };
@@ -220,7 +218,6 @@ export class LaunchesPage extends Component {
     fetchLaunchesAction: () => {},
     deleteLaunchesAction: () => {},
     highlightItemId: null,
-    isDemoInstance: false,
     userRoles: {},
   };
 
@@ -532,11 +529,15 @@ export class LaunchesPage extends Component {
     }
   };
 
-  refreshLaunch = () => {
+  reloadLaunches = () => {
     this.setState({
       finishedLaunchesCount: null,
     });
     this.props.fetchLaunchesAction();
+  };
+
+  refreshLaunch = () => {
+    this.reloadLaunches();
     this.props.tracking.trackEvent(LAUNCHES_PAGE_EVENTS.CLICK_REFRESH_BTN);
   };
 
@@ -624,7 +625,6 @@ export class LaunchesPage extends Component {
       launches,
       loading,
       debugMode,
-      isDemoInstance,
       userRoles,
     } = this.props;
 
@@ -636,6 +636,12 @@ export class LaunchesPage extends Component {
 
     const { finishedLaunchesCount } = this.state;
     const canManageActions = canBulkEditItems(userRoles);
+    const showEmptyState = isLaunchesEmptyState({
+      debugMode,
+      pageCount,
+      activeFilterId,
+      filterConditions: activeFilterConditions,
+    });
 
     return (
       <FilterEntitiesContainer
@@ -708,7 +714,9 @@ export class LaunchesPage extends Component {
                 onPatternAnalysis={this.onPatternAnalysis}
                 rowHighlightingConfig={rowHighlightingConfig}
                 noItemsBlock={
-                  isDemoInstance ? <NoItemsDemo onGenerate={this.refreshLaunch} /> : undefined
+                  showEmptyState ? (
+                    <LaunchesEmptyState onGenerated={this.reloadLaunches} />
+                  ) : undefined
                 }
                 selectable={canManageActions || !debugMode}
               />

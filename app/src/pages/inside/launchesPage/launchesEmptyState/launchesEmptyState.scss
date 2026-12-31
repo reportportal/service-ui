@@ -1,5 +1,5 @@
 /*
- * Copyright 2022 EPAM Systems
+ * Copyright 2020 EPAM Systems
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -14,4 +14,38 @@
  * limitations under the License.
  */
 
-export { GenerateDemoDataBlock } from './generateDemoDataBlock';
+.launches-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 45px 0;
+}
+
+.no-data-title {
+  margin: 30px 0 10px 0;
+  color: $COLOR--gray-47;
+  font-size: 16px;
+  font-family: $FONT-SEMIBOLD;
+}
+
+.description {
+  color: $COLOR--gray-47;
+  font-size: 13px;
+  text-align: center;
+
+  a {
+    color: $COLOR--tealish;
+    text-decoration: none;
+  }
+}
+
+.generate {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: 20px;
+}
+
+.progress {
+  margin-top: 16px;
+}
