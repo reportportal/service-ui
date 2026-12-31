@@ -186,6 +186,27 @@ describe('dashboard reducer', () => {
     expect(newState.unfilteredTotal).toBeNull();
   });
 
+  test.each([
+    [DECREASE_TOTAL_DASHBOARDS_LOCALLY, 1, 1, 0, 0],
+    [DECREASE_TOTAL_DASHBOARDS_LOCALLY, 21, 2, 20, 1],
+    [INCREASE_TOTAL_DASHBOARDS_LOCALLY, 1, 1, 2, 1],
+    [INCREASE_TOTAL_DASHBOARDS_LOCALLY, 20, 1, 21, 2],
+  ])(
+    'should update pagination on %s from %i items',
+    (type, totalElements, totalPages, expectedElements, expectedPages) => {
+      const oldState = {
+        ...INITIAL_STATE,
+        pagination: { number: 1, size: 20, totalElements, totalPages },
+      };
+      expect(dashboardReducer(oldState, { type }).pagination).toEqual({
+        number: 1,
+        size: 20,
+        totalElements: expectedElements,
+        totalPages: expectedPages,
+      });
+    },
+  );
+
   test('should handle TOGGLE_FULL_SCREEN_MODE', () => {
     const oldState = {
       ...INITIAL_STATE,

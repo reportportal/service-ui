@@ -100,12 +100,22 @@ const fullScreenModeReducer = (
   }
 };
 
+const changeTotalElements = (state, difference) => {
+  const totalElements = Math.max(0, (state.totalElements || 0) + difference);
+
+  return {
+    ...state,
+    totalElements,
+    totalPages: state.size ? Math.ceil(totalElements / state.size) : state.totalPages,
+  };
+};
+
 const totalDashboardsReducer = (state = INITIAL_STATE.pagination, { type = '' }) => {
   switch (type) {
     case INCREASE_TOTAL_DASHBOARDS_LOCALLY:
-      return { ...state, totalElements: state.totalElements + 1 };
+      return changeTotalElements(state, 1);
     case DECREASE_TOTAL_DASHBOARDS_LOCALLY:
-      return { ...state, totalElements: state.totalElements - 1 };
+      return changeTotalElements(state, -1);
     default:
       return state;
   }

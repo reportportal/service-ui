@@ -233,6 +233,7 @@ function* duplicateDashboard({ payload: dashboard }) {
 
     const newDashboard = yield call(fetch, URLS.dashboard(projectKey, result.id));
     yield put(addDashboardSuccessAction(newDashboard));
+    yield put({ type: INCREASE_TOTAL_DASHBOARDS_LOCALLY });
 
     yield put(
       showNotification({
