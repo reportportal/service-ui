@@ -18,7 +18,7 @@ import { applyMiddleware, combineReducers, createStore } from 'redux';
 import createSagaMiddleware from 'redux-saga';
 import { fetch } from 'common/utils/fetch';
 import { fetchSuccessAction } from 'controllers/fetch';
-import { fetchDashboardsAction } from './actionCreators';
+import { duplicateDashboardAction, fetchDashboardsAction } from './actionCreators';
 import {
   DASHBOARD_NAME_FILTER_KEY,
   DECREASE_TOTAL_DASHBOARDS_LOCALLY,
@@ -124,6 +124,16 @@ describe('controllers/dashboard/sagas: total dashboards', () => {
     store.dispatch({ type: DECREASE_TOTAL_DASHBOARDS_LOCALLY });
     await receiveCount(0, 3000);
     expect(getTotal()).toBe(2999);
+  });
+
+  test('increases the total after a dashboard is duplicated', async () => {
+    clearSearch();
+    receiveList(1);
+    fetch.mockResolvedValue({ id: 2 });
+
+    store.dispatch(duplicateDashboardAction({ id: 1, name: 'demo_copy' }));
+    await flush();
+    expect(getTotal()).toBe(2);
   });
 
   test('ignores the total of a cleared search', async () => {
